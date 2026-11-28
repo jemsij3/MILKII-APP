@@ -258,15 +258,6 @@
       padding: 2px 14px 10px;
     }
 
-    .subcat-section-head {
-      margin: 14px 0 8px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--primary);
-    }
-
     .chip {
       min-height: 44px;
       padding: 8px 14px;
@@ -976,6 +967,58 @@
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .cat-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cat-group > .cat-option {
+      width: 100%;
+    }
+
+    .cat-group.expanded > .cat-option.selected {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-bottom-width: 1px;
+    }
+
+    .subcat-inline-panel {
+      border: 2px solid var(--primary);
+      border-top: none;
+      border-bottom-left-radius: var(--radius);
+      border-bottom-right-radius: var(--radius);
+      background: var(--surface-2);
+      padding: 10px;
+    }
+
+    .subcat-section-head {
+      margin: 0 0 8px;
+      padding: 0 2px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .subcat-inline-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      max-height: 300px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .cat-option.subcat-option {
+      padding: 10px 12px;
+      min-height: 54px;
+      border-radius: var(--radius-sm);
+    }
+
+    .cat-option.subcat-option .cat-option-title {
+      font-size: 14px;
     }
 
     .field-group {
@@ -4162,8 +4205,6 @@
         if (p.step === 1) {
           nextDisabled = !p.cat || !p.subcat;
           const hasUsername = Boolean(state.me && state.me.username);
-          const selectedCat = p.cat ? cats[p.cat] : null;
-          const subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
           bodyHtml = `
             <h3 style="margin:0 0 10px;">${esc(t("step1Title"))}</h3>
             ${!hasUsername ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
@@ -4172,39 +4213,44 @@
               ${Object.keys(cats)
                 .map((key) => {
                   const c = cats[key];
+                  const isSelected = p.cat === key;
+                  const subcats = isSelected && Array.isArray(c.subcategories) ? c.subcategories : [];
+                  const isExpanded = isSelected && subcats.length > 0;
                   return `
-                    <button type="button" class="cat-option${p.cat === key ? " selected" : ""}" data-pick-cat="${esc(key)}">
-                      <span class="cat-option-emoji">${esc(c.emoji)}</span>
-                      <div>
-                        <div class="cat-option-title">${esc(lval(c.label))}</div>
-                        <div class="cat-option-desc">${esc(lval(c.desc))}</div>
-                      </div>
-                    </button>
+                    <div class="cat-group${isExpanded ? " expanded" : ""}">
+                      <button type="button" class="cat-option${isSelected ? " selected" : ""}" data-pick-cat="${esc(key)}" aria-expanded="${isExpanded ? "true" : "false"}">
+                        <span class="cat-option-emoji">${esc(c.emoji)}</span>
+                        <div>
+                          <div class="cat-option-title">${esc(lval(c.label))}</div>
+                          <div class="cat-option-desc">${esc(lval(c.desc))}</div>
+                        </div>
+                      </button>
+                      ${
+                        isExpanded
+                          ? `<div id="postSubcatSection" class="subcat-inline-panel">
+                               <div class="subcat-section-head">${esc(t("chooseSubcatPrompt", { cat: lval(c.label) }))}</div>
+                               <div class="subcat-inline-list">
+                                 ${subcats
+                                   .map(
+                                     (s) => `
+                                       <button type="button" class="cat-option subcat-option${p.subcat === s.v ? " selected" : ""}" data-pick-subcat="${esc(s.v)}">
+                                         <div>
+                                           <div class="cat-option-title">${esc(lval(s.label))}</div>
+                                           <div class="cat-option-desc">${esc(lval(s.desc))}</div>
+                                         </div>
+                                       </button>
+                                     `
+                                   )
+                                   .join("")}
+                               </div>
+                             </div>`
+                          : ""
+                      }
+                    </div>
                   `;
                 })
                 .join("")}
             </div>
-            ${
-              selectedCat && subcats.length > 0
-                ? `<div id="postSubcatSection">
-                     <div class="subcat-section-head">${esc(t("chooseSubcatPrompt", { cat: lval(selectedCat.label) }))}</div>
-                     <div class="cat-picker">
-                       ${subcats
-                         .map(
-                           (s) => `
-                             <button type="button" class="cat-option${p.subcat === s.v ? " selected" : ""}" data-pick-subcat="${esc(s.v)}">
-                               <div>
-                                 <div class="cat-option-title">${esc(lval(s.label))}</div>
-                                 <div class="cat-option-desc">${esc(lval(s.desc))}</div>
-                               </div>
-                             </button>
-                           `
-                         )
-                         .join("")}
-                     </div>
-                   </div>`
-                : ""
-            }
           `;
         } else if (p.step === 2) {
           const photoItems = p.media.filter((m) => m.type === "image");
@@ -6569,6 +6615,7 @@
         document.querySelectorAll("[data-pick-cat]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const newCat = btn.getAttribute("data-pick-cat");
+            const prevTop = btn.getBoundingClientRect().top;
             if (state.post.cat !== newCat) {
               state.post.cat = newCat;
               state.post.subcat = "";
@@ -6576,18 +6623,39 @@
               state.post.errors = {};
             }
             renderApp();
+            const nextBtn = Array.from(document.querySelectorAll("[data-pick-cat]")).find(
+              (el) => el.getAttribute("data-pick-cat") === newCat
+            );
+            if (nextBtn) {
+              const delta = nextBtn.getBoundingClientRect().top - prevTop;
+              if (Math.abs(delta) > 1) {
+                window.scrollBy(0, delta);
+              }
+            }
             const subSec = document.getElementById("postSubcatSection");
-            if (subSec && typeof subSec.scrollIntoView === "function") {
-              subSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            if (subSec) {
+              const rect = subSec.getBoundingClientRect();
+              const viewLimit = window.innerHeight - 90;
+              if (rect.bottom > viewLimit && typeof subSec.scrollIntoView === "function") {
+                subSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
             }
           });
         });
 
         document.querySelectorAll("[data-pick-subcat]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            const prevList = btn.closest(".subcat-inline-list");
+            const prevListScroll = prevList ? prevList.scrollTop : 0;
+            const prevPageY = window.scrollY;
             state.post.subcat = btn.getAttribute("data-pick-subcat") || "";
             state.post.errors = {};
             renderApp();
+            window.scrollTo(0, prevPageY);
+            const nextList = document.querySelector("#postSubcatSection .subcat-inline-list");
+            if (nextList && prevListScroll > 0) {
+              nextList.scrollTop = prevListScroll;
+            }
           });
         });
 
