@@ -2671,9 +2671,33 @@ async function getSettings(db) {
 
   const rawPlans = map.get("plans");
   const plans = {
-    free: 0,
-    standard: Number.isInteger(rawPlans?.standard) ? rawPlans.standard : DEFAULT_PLANS.standard,
-    featured: Number.isInteger(rawPlans?.featured) ? rawPlans.featured : DEFAULT_PLANS.featured
+    free: {
+      enabled: rawPlans?.free?.enabled !== undefined ? Boolean(rawPlans.free.enabled) : true,
+      price: 0,
+      allowance_type: rawPlans?.free?.allowance_type === "unlimited" ? "unlimited" : "count",
+      allowance_count: Number.isInteger(Number(rawPlans?.free?.allowance_count)) ? Number(rawPlans.free.allowance_count) : 3,
+      allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(rawPlans?.free?.allowance_period) ? rawPlans.free.allowance_period : "monthly",
+      publication_days: Number.isInteger(Number(rawPlans?.free?.publication_days)) ? Number(rawPlans.free.publication_days) : 30,
+      restore_on_delete: Boolean(rawPlans?.free?.restore_on_delete),
+      valueOf() { return 0; }
+    },
+    standard: {
+      enabled: rawPlans?.standard?.enabled !== undefined ? Boolean(rawPlans.standard.enabled) : true,
+      price: Number.isInteger(Number(rawPlans?.standard?.price)) ? Number(rawPlans.standard.price) : (Number.isInteger(Number(rawPlans?.standard)) ? Number(rawPlans.standard) : DEFAULT_PLANS.standard),
+      listings_covered: Number.isInteger(Number(rawPlans?.standard?.listings_covered)) ? Number(rawPlans.standard.listings_covered) : 1,
+      publication_days: Number.isInteger(Number(rawPlans?.standard?.publication_days)) ? Number(rawPlans.standard.publication_days) : 30,
+      valueOf() { return this.price; },
+      toString() { return String(this.price); }
+    },
+    featured: {
+      enabled: rawPlans?.featured?.enabled !== undefined ? Boolean(rawPlans.featured.enabled) : true,
+      price: Number.isInteger(Number(rawPlans?.featured?.price)) ? Number(rawPlans.featured.price) : (Number.isInteger(Number(rawPlans?.featured)) ? Number(rawPlans.featured) : DEFAULT_PLANS.featured),
+      listings_covered: Number.isInteger(Number(rawPlans?.featured?.listings_covered)) ? Number(rawPlans.featured.listings_covered) : 1,
+      publication_days: Number.isInteger(Number(rawPlans?.featured?.publication_days)) ? Number(rawPlans.featured.publication_days) : 30,
+      badge: rawPlans?.featured?.badge !== undefined ? Boolean(rawPlans.featured.badge) : true,
+      valueOf() { return this.price; },
+      toString() { return String(this.price); }
+    }
   };
 
   const rawPay = map.get("payment");
@@ -3080,19 +3104,36 @@ function validateSettingsPayload(body) {
 
   const p = body.plans;
   if (!p || typeof p !== "object" || Array.isArray(p)) {
-    return { error: "Plans object is required." };
+    return { error: "Plans configuration is required." };
   }
-  if (p.free !== 0) {
-    return { error: "Free plan fee must stay 0 Birr." };
-  }
-  const cleanPlans = { free: 0 };
-  for (const k of ["standard", "featured"]) {
-    const v = Number(p[k]);
-    if (!Number.isInteger(v) || v < 0 || v > 100000) {
-      return { error: `Plan "${k}" fee must be an integer between 0 and 100000.` };
+  const freeObj = p.free || {};
+  const stdObj = p.standard || {};
+  const featObj = p.featured || {};
+
+  const cleanPlans = {
+    free: {
+      enabled: freeObj.enabled !== undefined ? Boolean(freeObj.enabled) : true,
+      price: 0,
+      allowance_type: freeObj.allowance_type === "unlimited" ? "unlimited" : "count",
+      allowance_count: Number.isInteger(Number(freeObj.allowance_count)) ? Math.max(1, Math.min(1000, Number(freeObj.allowance_count))) : 3,
+      allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(freeObj.allowance_period) ? freeObj.allowance_period : "monthly",
+      publication_days: Number.isInteger(Number(freeObj.publication_days)) ? Math.max(1, Math.min(365, Number(freeObj.publication_days))) : 30,
+      restore_on_delete: Boolean(freeObj.restore_on_delete)
+    },
+    standard: {
+      enabled: stdObj.enabled !== undefined ? Boolean(stdObj.enabled) : true,
+      price: Number.isInteger(Number(stdObj.price)) ? Math.max(0, Math.min(100000, Number(stdObj.price))) : (Number.isInteger(Number(stdObj)) ? stdObj : 30),
+      listings_covered: Number.isInteger(Number(stdObj.listings_covered)) ? Math.max(1, Math.min(100, Number(stdObj.listings_covered))) : 1,
+      publication_days: Number.isInteger(Number(stdObj.publication_days)) ? Math.max(1, Math.min(365, Number(stdObj.publication_days))) : 30
+    },
+    featured: {
+      enabled: featObj.enabled !== undefined ? Boolean(featObj.enabled) : true,
+      price: Number.isInteger(Number(featObj.price)) ? Math.max(0, Math.min(100000, Number(featObj.price))) : (Number.isInteger(Number(featObj)) ? featObj : 100),
+      listings_covered: Number.isInteger(Number(featObj.listings_covered)) ? Math.max(1, Math.min(100, Number(featObj.listings_covered))) : 1,
+      publication_days: Number.isInteger(Number(featObj.publication_days)) ? Math.max(1, Math.min(365, Number(featObj.publication_days))) : 30,
+      badge: featObj.badge !== undefined ? Boolean(featObj.badge) : true
     }
-    cleanPlans[k] = v;
-  }
+  };
 
   const pay = body.payment;
   if (!pay || typeof pay !== "object" || Array.isArray(pay)) {

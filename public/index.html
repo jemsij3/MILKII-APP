@@ -5323,18 +5323,116 @@
         return `
           ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
           <div class="section-card">
-            <h3 class="section-title">${esc(t("settingsPlansTitle"))}</h3>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsFreeNote"))}</span></label>
-              <input class="input" type="number" value="0" disabled style="background:var(--surface-2);color:var(--text-muted);" />
+            <h3 class="section-title">📦 ${esc(t("settingsPlansTitle"))}</h3>
+
+            <!-- Free Plan Subsection -->
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-weight:800;font-size:15px;color:var(--primary);">🆓 Free Plan</div>
+                <label class="check-pill" style="margin:0;">
+                  <input id="setFreeEnabled" type="checkbox"${s.plans.free?.enabled !== false ? " checked" : ""} ${dis} />
+                  <span>Enable Free Plan</span>
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Price (Birr)</span></label>
+                  <input class="input" type="number" value="0" disabled style="background:var(--surface);color:var(--text-muted);" />
+                </div>
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Badge / Tag text</span></label>
+                  <input id="setFreeBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.free?.badge || "FREE")}" ${dis} />
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Allowance (listings per period)</span></label>
+                  <input id="setFreeAllowanceCount" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.plans.free?.allowance_count ?? 3)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Reset Period</span></label>
+                  <select id="setFreeAllowancePeriod" class="select" ${dis}>
+                    <option value="daily"${s.plans.free?.allowance_period === "daily" ? " selected" : ""}>Daily</option>
+                    <option value="weekly"${s.plans.free?.allowance_period === "weekly" ? " selected" : ""}>Weekly</option>
+                    <option value="monthly"${!s.plans.free?.allowance_period || s.plans.free?.allowance_period === "monthly" ? " selected" : ""}>Monthly</option>
+                    <option value="unlimited"${s.plans.free?.allowance_period === "unlimited" ? " selected" : ""}>Unlimited (Lifetime)</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label class="field-label"><span>Publication duration (days)</span></label>
+                  <input id="setFreePublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.free?.publication_days ?? 30)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:0;display:flex;align-items:center;padding-top:20px;">
+                  <label class="check-pill" style="margin:0;">
+                    <input id="setFreeRestoreOnDelete" type="checkbox"${s.plans.free?.restore_on_delete ? " checked" : ""} ${dis} />
+                    <span>Delete restoration</span>
+                  </label>
+                </div>
+              </div>
             </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsStandardFee"))}</span></label>
-              <input id="setPlanStandard" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.standard)}" ${dis} />
+
+            <!-- Standard Plan Subsection -->
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-weight:800;font-size:15px;color:var(--primary);">⭐ Standard Plan</div>
+                <label class="check-pill" style="margin:0;">
+                  <input id="setStandardEnabled" type="checkbox"${s.plans.standard?.enabled !== false ? " checked" : ""} ${dis} />
+                  <span>Enable Standard Plan</span>
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Price (Birr)</span></label>
+                  <input id="setPlanStandard" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.standard?.price ?? s.plans.standard ?? 30)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Badge / Tag text</span></label>
+                  <input id="setStandardBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.standard?.badge || "STANDARD")}" ${dis} />
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label class="field-label"><span>Publication duration (days)</span></label>
+                  <input id="setStandardPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.standard?.publication_days ?? 30)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:0;">
+                  <label class="field-label"><span>Listings covered</span></label>
+                  <input id="setStandardListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.standard?.listings_covered ?? 1)}" ${dis} />
+                </div>
+              </div>
             </div>
-            <div class="field-group" style="margin-bottom:0;">
-              <label class="field-label"><span>${esc(t("settingsFeaturedFee"))}</span></label>
-              <input id="setPlanFeatured" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.featured)}" ${dis} />
+
+            <!-- Featured Plan Subsection -->
+            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <div style="font-weight:800;font-size:15px;color:var(--primary);">🚀 Featured Plan</div>
+                <label class="check-pill" style="margin:0;">
+                  <input id="setFeaturedEnabled" type="checkbox"${s.plans.featured?.enabled !== false ? " checked" : ""} ${dis} />
+                  <span>Enable Featured Plan</span>
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Price (Birr)</span></label>
+                  <input id="setPlanFeatured" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.featured?.price ?? s.plans.featured ?? 100)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>Badge / Tag text</span></label>
+                  <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge || "FEATURED")}" ${dis} />
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
+                <div class="field-group" style="margin-bottom:0;">
+                  <label class="field-label"><span>Publication duration (days)</span></label>
+                  <input id="setFeaturedPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.featured?.publication_days ?? 30)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:0;">
+                  <label class="field-label"><span>Listings covered</span></label>
+                  <input id="setFeaturedListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.featured?.listings_covered ?? 1)}" ${dis} />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -8370,12 +8468,45 @@
       function validateAndCollectSettingsDraft() {
         const s = state.settingsDraft;
         if (!s) return null;
-        const std = Number(s.plans.standard);
-        const feat = Number(s.plans.featured);
-        if (!Number.isInteger(std) || std < 0 || std > 100000 || !Number.isInteger(feat) || feat < 0 || feat > 100000) {
+
+        if (!s.plans || typeof s.plans !== "object") s.plans = {};
+        const freeObj = s.plans.free || {};
+        const stdObj = s.plans.standard || {};
+        const featObj = s.plans.featured || {};
+
+        const freeEnabled = Boolean(document.getElementById("setFreeEnabled")?.checked ?? freeObj.enabled ?? true);
+        const freeAllowanceCount = Number(document.getElementById("setFreeAllowanceCount")?.value ?? freeObj.allowance_count ?? 3);
+        const freeAllowancePeriod = String(document.getElementById("setFreeAllowancePeriod")?.value ?? freeObj.allowance_period ?? "monthly");
+        const freePublicationDays = Number(document.getElementById("setFreePublicationDays")?.value ?? freeObj.publication_days ?? 30);
+        const freeRestoreOnDelete = Boolean(document.getElementById("setFreeRestoreOnDelete")?.checked ?? freeObj.restore_on_delete ?? false);
+        const freeBadge = String(document.getElementById("setFreeBadge")?.value ?? freeObj.badge ?? "FREE").trim().slice(0, 30);
+
+        const stdEnabled = Boolean(document.getElementById("setStandardEnabled")?.checked ?? stdObj.enabled ?? true);
+        const stdPrice = Number(document.getElementById("setPlanStandard")?.value ?? stdObj.price ?? stdObj ?? 30);
+        const stdPublicationDays = Number(document.getElementById("setStandardPublicationDays")?.value ?? stdObj.publication_days ?? 30);
+        const stdListingsCovered = Number(document.getElementById("setStandardListingsCovered")?.value ?? stdObj.listings_covered ?? 1);
+        const stdBadge = String(document.getElementById("setStandardBadge")?.value ?? stdObj.badge ?? "STANDARD").trim().slice(0, 30);
+
+        const featEnabled = Boolean(document.getElementById("setFeaturedEnabled")?.checked ?? featObj.enabled ?? true);
+        const featPrice = Number(document.getElementById("setPlanFeatured")?.value ?? featObj.price ?? featObj ?? 100);
+        const featPublicationDays = Number(document.getElementById("setFeaturedPublicationDays")?.value ?? featObj.publication_days ?? 30);
+        const featListingsCovered = Number(document.getElementById("setFeaturedListingsCovered")?.value ?? featObj.listings_covered ?? 1);
+        const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED").trim().slice(0, 30);
+
+        if (
+          !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
+          !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000 ||
+          !Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000 ||
+          !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
+          !Number.isInteger(stdPublicationDays) || stdPublicationDays < 1 || stdPublicationDays > 365 ||
+          !Number.isInteger(featPublicationDays) || featPublicationDays < 1 || featPublicationDays > 365 ||
+          !Number.isInteger(stdListingsCovered) || stdListingsCovered < 1 || stdListingsCovered > 100 ||
+          !Number.isInteger(featListingsCovered) || featListingsCovered < 1 || featListingsCovered > 100
+        ) {
           state.settingsError = t("settingsErrFee");
           return null;
         }
+
         const cbe = {
           label: String(s.payment.CBE.label || "").trim(),
           number: String(s.payment.CBE.number || "").trim(),
@@ -8443,7 +8574,31 @@
         }
         state.settingsError = "";
         return {
-          plans: { free: 0, standard: std, featured: feat },
+          plans: {
+            free: {
+              enabled: freeEnabled,
+              price: 0,
+              allowance_count: freeAllowanceCount,
+              allowance_period: freeAllowancePeriod,
+              publication_days: freePublicationDays,
+              restore_on_delete: freeRestoreOnDelete,
+              badge: freeBadge
+            },
+            standard: {
+              enabled: stdEnabled,
+              price: stdPrice,
+              publication_days: stdPublicationDays,
+              listings_covered: stdListingsCovered,
+              badge: stdBadge
+            },
+            featured: {
+              enabled: featEnabled,
+              price: featPrice,
+              publication_days: featPublicationDays,
+              listings_covered: featListingsCovered,
+              badge: featBadge
+            }
+          },
           payment: { CBE: cbe, Telebirr: tb },
           limits: { max_pending: mp, ai_daily: ai, upload_daily: up },
           ai: {
@@ -9574,12 +9729,49 @@
         }
 
         if (state.settingsDraft) {
+          if (!state.settingsDraft.plans || typeof state.settingsDraft.plans !== "object") {
+            state.settingsDraft.plans = {};
+          }
+          if (!state.settingsDraft.plans.free || typeof state.settingsDraft.plans.free !== "object") {
+            state.settingsDraft.plans.free = { enabled: true, price: 0, allowance_count: 3, allowance_period: "monthly", publication_days: 30, restore_on_delete: false, badge: "FREE" };
+          }
+          if (!state.settingsDraft.plans.standard || typeof state.settingsDraft.plans.standard !== "object") {
+            const oldVal = Number(state.settingsDraft.plans.standard) || 30;
+            state.settingsDraft.plans.standard = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "STANDARD" };
+          }
+          if (!state.settingsDraft.plans.featured || typeof state.settingsDraft.plans.featured !== "object") {
+            const oldVal = Number(state.settingsDraft.plans.featured) || 100;
+            state.settingsDraft.plans.featured = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "FEATURED" };
+          }
+
           const bindSetInput = (id, setter) => {
             const el = document.getElementById(id);
             if (el) el.addEventListener("input", () => setter(el.value));
           };
-          bindSetInput("setPlanStandard", (v) => { state.settingsDraft.plans.standard = v; });
-          bindSetInput("setPlanFeatured", (v) => { state.settingsDraft.plans.featured = v; });
+          const bindSetCheck = (id, setter) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener("change", () => setter(el.checked));
+          };
+
+          bindSetCheck("setFreeEnabled", (v) => { state.settingsDraft.plans.free.enabled = v; });
+          bindSetInput("setFreeAllowanceCount", (v) => { state.settingsDraft.plans.free.allowance_count = v; });
+          const setFreePer = document.getElementById("setFreeAllowancePeriod");
+          if (setFreePer) setFreePer.addEventListener("change", () => { state.settingsDraft.plans.free.allowance_period = setFreePer.value; });
+          bindSetInput("setFreePublicationDays", (v) => { state.settingsDraft.plans.free.publication_days = v; });
+          bindSetCheck("setFreeRestoreOnDelete", (v) => { state.settingsDraft.plans.free.restore_on_delete = v; });
+          bindSetInput("setFreeBadge", (v) => { state.settingsDraft.plans.free.badge = v; });
+
+          bindSetCheck("setStandardEnabled", (v) => { state.settingsDraft.plans.standard.enabled = v; });
+          bindSetInput("setPlanStandard", (v) => { state.settingsDraft.plans.standard.price = v; });
+          bindSetInput("setStandardPublicationDays", (v) => { state.settingsDraft.plans.standard.publication_days = v; });
+          bindSetInput("setStandardListingsCovered", (v) => { state.settingsDraft.plans.standard.listings_covered = v; });
+          bindSetInput("setStandardBadge", (v) => { state.settingsDraft.plans.standard.badge = v; });
+
+          bindSetCheck("setFeaturedEnabled", (v) => { state.settingsDraft.plans.featured.enabled = v; });
+          bindSetInput("setPlanFeatured", (v) => { state.settingsDraft.plans.featured.price = v; });
+          bindSetInput("setFeaturedPublicationDays", (v) => { state.settingsDraft.plans.featured.publication_days = v; });
+          bindSetInput("setFeaturedListingsCovered", (v) => { state.settingsDraft.plans.featured.listings_covered = v; });
+          bindSetInput("setFeaturedBadge", (v) => { state.settingsDraft.plans.featured.badge = v; });
           bindSetInput("setCbeLabel", (v) => { state.settingsDraft.payment.CBE.label = v; });
           bindSetInput("setCbeNumber", (v) => { state.settingsDraft.payment.CBE.number = v; });
           bindSetInput("setCbeHolder", (v) => { state.settingsDraft.payment.CBE.holder = v; });
