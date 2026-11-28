@@ -1897,7 +1897,7 @@ const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en')`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
@@ -1905,10 +1905,19 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`
+  `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
+  `CREATE TABLE IF NOT EXISTS item_views (item_id INTEGER NOT NULL, viewer_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, viewer_id))`,
+  `CREATE TABLE IF NOT EXISTS deals (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, buyer_id TEXT NOT NULL, seller_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'requested', created_at INTEGER NOT NULL, completed_at INTEGER, UNIQUE(item_id, buyer_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_deals_seller ON deals(seller_id, status)`,
+  `CREATE INDEX IF NOT EXISTS idx_deals_buyer ON deals(buyer_id, status)`,
+  `CREATE TABLE IF NOT EXISTS seller_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, deal_id INTEGER NOT NULL UNIQUE, item_id INTEGER NOT NULL, seller_id TEXT NOT NULL, reviewer_id TEXT NOT NULL, rating INTEGER NOT NULL, comment TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'valid', created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_reviews_seller ON seller_reviews(seller_id, status)`,
+  `CREATE TABLE IF NOT EXISTS security_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, username TEXT, event_type TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'medium', reason TEXT NOT NULL, details TEXT, ip_hash TEXT, status TEXT NOT NULL DEFAULT 'flagged', resolved_by TEXT, resolved_at INTEGER, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_security_user ON security_events(user_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`
 ];
 
 let schemaReady = false;
@@ -2097,11 +2106,23 @@ async function ensureSchema(env) {
         { name: "subcat", def: "subcat TEXT" },
         { name: "cat_needs_review", def: "cat_needs_review INTEGER DEFAULT 0" },
         { name: "approved_at", def: "approved_at INTEGER" },
-        { name: "text_lang", def: "text_lang TEXT DEFAULT 'en'" }
+        { name: "text_lang", def: "text_lang TEXT DEFAULT 'en'" },
+        { name: "views_count", def: "views_count INTEGER DEFAULT 0" }
       ]);
       await env.DB.prepare(
         "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)"
       ).run();
+      await ensureMissingColumns(env.DB, "users", [
+        { name: "last_name", def: "last_name TEXT" },
+        { name: "tg_verified", def: "tg_verified INTEGER DEFAULT 0" },
+        { name: "tg_verified_at", def: "tg_verified_at INTEGER" },
+        { name: "security_status", def: "security_status TEXT DEFAULT 'normal'" },
+        { name: "security_reason", def: "security_reason TEXT" },
+        { name: "security_updated_at", def: "security_updated_at INTEGER" },
+        { name: "last_auth_date", def: "last_auth_date INTEGER" },
+        { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
+        { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" }
+      ]);
       await ensureMissingColumns(env.DB, "banned", [
         { name: "reason", def: "reason TEXT" },
         { name: "banned_at", def: "banned_at INTEGER" },
@@ -2260,7 +2281,10 @@ async function verifyJwt(token, env) {
     id,
     username: typeof payload.username === "string" ? payload.username : "",
     firstName: typeof payload.firstName === "string" ? payload.firstName : "",
+    lastName: typeof payload.lastName === "string" ? payload.lastName : "",
     canDm: payload.canDm ? 1 : 0,
+    tgVerified: Boolean(payload.tgVerified),
+    authDate: Number.isFinite(Number(payload.authDate)) ? Number(payload.authDate) : 0,
     isAdmin: adminSet.has(id),
     isOwner: ownerSet.has(id)
   };
@@ -2283,25 +2307,164 @@ function getRoleSets(env) {
   return { adminSet, ownerSet };
 }
 
+async function getClientIpHash(request, env) {
+  const rawIp =
+    request.headers.get("CF-Connecting-IP") ||
+    (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
+    "unknown";
+  const salt = getJwtSecret(env) || getBotToken(env) || "milkii_ip_salt";
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(`${rawIp}|${salt}`));
+  return toHex(digest).slice(0, 16);
+}
+
+function isSuspiciousBotRequest(request) {
+  const ua = String(request.headers.get("User-Agent") || "").trim().toLowerCase();
+  if (!ua || ua.length < 8) return true;
+  return /(curl\/|wget\/|python-requests|python-urllib|httpx|aiohttp|scrapy|go-http-client|java\/|okhttp|headless|phantomjs|puppeteer|playwright|selenium)/.test(
+    ua
+  );
+}
+
+async function checkRateLimit(db, bucket, maxCount, windowSeconds) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const row = await db
+    .prepare("SELECT window_start, count FROM rate_limits WHERE bucket = ?")
+    .bind(bucket)
+    .first();
+
+  if (!row || nowSec - Number(row.window_start || 0) >= windowSeconds) {
+    await db
+      .prepare(
+        `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, 1)
+         ON CONFLICT(bucket) DO UPDATE SET window_start = excluded.window_start, count = 1`
+      )
+      .bind(bucket, nowSec)
+      .run();
+    return { allowed: true, count: 1 };
+  }
+
+  const nextCount = Number(row.count || 0) + 1;
+  await db
+    .prepare("UPDATE rate_limits SET count = ? WHERE bucket = ?")
+    .bind(nextCount, bucket)
+    .run();
+
+  return { allowed: nextCount <= maxCount, count: nextCount };
+}
+
+async function recordSecurityEvent(db, env, {
+  userId = null,
+  username = "",
+  eventType,
+  severity = "medium",
+  reason,
+  details = null,
+  ipHash = null,
+  autoBlock = false,
+  flagUser = false
+}) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const uid = userId ? String(userId).trim() : null;
+  const { adminSet, ownerSet } = getRoleSets(env);
+  const isStaff = uid ? adminSet.has(uid) || ownerSet.has(uid) : false;
+
+  let targetStatus = "flagged";
+  if (autoBlock && uid && !isStaff) {
+    targetStatus = "blocked";
+  }
+
+  const detailsStr =
+    details !== null && details !== undefined
+      ? typeof details === "string"
+        ? details.slice(0, 400)
+        : JSON.stringify(details).slice(0, 400)
+      : null;
+
+  await db
+    .prepare(
+      `INSERT INTO security_events (user_id, username, event_type, severity, reason, details, ip_hash, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      uid,
+      username ? String(username).slice(0, 64) : null,
+      String(eventType),
+      String(severity),
+      String(reason).slice(0, 220),
+      detailsStr,
+      ipHash || null,
+      targetStatus,
+      nowSec
+    )
+    .run();
+
+  if (uid && !isStaff && (autoBlock || flagUser)) {
+    if (autoBlock) {
+      await db
+        .prepare(
+          `UPDATE users
+           SET security_status = 'blocked',
+               security_reason = ?,
+               security_updated_at = ?
+           WHERE user_id = ?`
+        )
+        .bind(String(reason).slice(0, 220), nowSec, uid)
+        .run();
+    } else {
+      await db
+        .prepare(
+          `UPDATE users
+           SET security_status = CASE WHEN COALESCE(security_status, 'normal') = 'blocked' THEN 'blocked' ELSE 'flagged' END,
+               security_reason = CASE WHEN COALESCE(security_status, 'normal') = 'blocked' THEN security_reason ELSE ? END,
+               security_updated_at = ?
+           WHERE user_id = ?`
+        )
+        .bind(String(reason).slice(0, 220), nowSec, uid)
+        .run();
+    }
+  }
+}
+
 async function verifyTelegramInitData(initData, env) {
   if (!initData || typeof initData !== "string") {
-    return null;
+    return { ok: false, failureReason: "missing_init_data" };
   }
   const botToken = getBotToken(env);
   if (!botToken) {
-    return null;
+    return { ok: false, failureReason: "missing_bot_token" };
   }
 
   const sp = new URLSearchParams(initData);
+  let unverifiedUser = null;
+  try {
+    unverifiedUser = JSON.parse(sp.get("user") || "null");
+  } catch {
+    unverifiedUser = null;
+  }
+  const unverifiedUserId =
+    unverifiedUser && unverifiedUser.id !== undefined && unverifiedUser.id !== null
+      ? String(unverifiedUser.id).trim().slice(0, 32)
+      : null;
+  const unverifiedUsername =
+    unverifiedUser && typeof unverifiedUser.username === "string"
+      ? unverifiedUser.username.trim().replace(/^@/, "").slice(0, 64)
+      : "";
+
   const hash = sp.get("hash");
   if (!hash || !/^[0-9a-fA-F]{64}$/.test(hash)) {
-    return null;
+    return { ok: false, failureReason: "invalid_hash", unverifiedUserId, unverifiedUsername };
   }
 
   const authDate = Number(sp.get("auth_date"));
   const nowSec = Math.floor(Date.now() / 1000);
-  if (!Number.isFinite(authDate) || nowSec - authDate > 86400 || authDate > nowSec + 300) {
-    return null;
+  if (!Number.isFinite(authDate) || authDate <= 0) {
+    return { ok: false, failureReason: "invalid_auth_date", unverifiedUserId, unverifiedUsername };
+  }
+  if (nowSec - authDate > 86400) {
+    return { ok: false, failureReason: "expired_auth_date", unverifiedUserId, unverifiedUsername };
+  }
+  if (authDate > nowSec + 300) {
+    return { ok: false, failureReason: "future_auth_date", unverifiedUserId, unverifiedUsername };
   }
 
   sp.delete("hash");
@@ -2315,52 +2478,72 @@ async function verifyTelegramInitData(initData, env) {
   const computedHex = toHex(computedBuf);
 
   if (!timingSafeEqualHex(computedHex, hash.toLowerCase())) {
-    return null;
+    return { ok: false, failureReason: "hash_mismatch", unverifiedUserId, unverifiedUsername };
   }
 
   let userObj;
   try {
     userObj = JSON.parse(sp.get("user") || "null");
   } catch {
-    return null;
+    return { ok: false, failureReason: "malformed_user" };
   }
-  if (!userObj || userObj.id === undefined || userObj.id === null) {
-    return null;
+  if (!userObj || userObj.id === undefined || userObj.id === null || userObj.is_bot) {
+    return { ok: false, failureReason: "invalid_user_obj" };
   }
 
-  const id = String(userObj.id);
+  const id = String(userObj.id).trim();
+  if (!/^\d{1,20}$/.test(id)) {
+    return { ok: false, failureReason: "invalid_user_id" };
+  }
+
   const username =
     typeof userObj.username === "string"
-      ? userObj.username.trim().replace(/^@/, "")
+      ? userObj.username.trim().replace(/^@/, "").slice(0, 64)
       : "";
   const firstName =
     typeof userObj.first_name === "string" ? userObj.first_name.trim().slice(0, 80) : "";
+  const lastName =
+    typeof userObj.last_name === "string" ? userObj.last_name.trim().slice(0, 80) : "";
   const canDm = userObj.allows_write_to_pm ? 1 : 0;
   const { adminSet, ownerSet } = getRoleSets(env);
 
   return {
-    id,
-    username,
-    firstName,
-    canDm,
-    isAdmin: adminSet.has(id),
-    isOwner: ownerSet.has(id)
+    ok: true,
+    user: {
+      id,
+      username,
+      firstName,
+      lastName,
+      canDm,
+      tgVerified: true,
+      authDate,
+      isAdmin: adminSet.has(id),
+      isOwner: ownerSet.has(id)
+    }
   };
 }
 
 async function authenticateRequest(request, env) {
   const initData = request.headers.get("X-Init-Data") || "";
   if (initData) {
-    return verifyTelegramInitData(initData, env);
+    const res = await verifyTelegramInitData(initData, env);
+    if (res.ok) {
+      return { ok: true, user: res.user };
+    }
+    return { ok: false, authFailure: res };
   }
   const authHeader = request.headers.get("Authorization") || "";
   if (authHeader.startsWith("Bearer ")) {
     const token = authHeader.slice(7).trim();
     if (token) {
-      return verifyJwt(token, env);
+      const jwtUser = await verifyJwt(token, env);
+      if (jwtUser) {
+        return { ok: true, user: jwtUser };
+      }
+      return { ok: false, authFailure: { failureReason: "invalid_jwt" } };
     }
   }
-  return null;
+  return { ok: false, authFailure: { failureReason: "missing_credentials" } };
 }
 
 function parseHeaderLang(request) {
@@ -2949,9 +3132,37 @@ async function destroyMediaList(env, mediaList) {
   await Promise.all(mediaList.map((m) => destroyCloudinaryAsset(env, m)));
 }
 
+async function getUserSecurityState(db, userId) {
+  const row = await db
+    .prepare("SELECT security_status, security_reason, tg_verified FROM users WHERE user_id = ?")
+    .bind(userId)
+    .first();
+  const status = row?.security_status || "normal";
+  return {
+    status,
+    isBlocked: status === "blocked",
+    reason: row?.security_reason || "",
+    tgVerified: Boolean(row?.tg_verified)
+  };
+}
+
+function computeListedDays(approvedAt, createdAt) {
+  const pubTs = Number(approvedAt || createdAt || 0);
+  if (!Number.isFinite(pubTs) || pubTs <= 0) return 0;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return Math.max(0, Math.floor((nowSec - pubTs) / 86400));
+}
+
 function serializePublicItem(row) {
+  const reviewCount = Number(row.seller_review_count || 0);
+  const avgRating =
+    reviewCount > 0 && Number.isFinite(Number(row.seller_avg_rating))
+      ? Number(Number(row.seller_avg_rating).toFixed(1))
+      : null;
+  const publishedAt = Number(row.approved_at || row.created_at || 0);
   return {
     id: row.id,
+    owner_id: row.owner_id ? String(row.owner_id) : "",
     cat: row.cat,
     subcat: row.subcat || "",
     cat_needs_review: Boolean(row.cat_needs_review),
@@ -2968,7 +3179,19 @@ function serializePublicItem(row) {
     tg: row.tg,
     featured: Boolean(row.featured),
     status: row.status,
-    created_at: row.created_at
+    created_at: row.created_at,
+    published_at: publishedAt,
+    views: Number(row.views_count || 0),
+    listed_days: computeListedDays(row.approved_at, row.created_at),
+    seller: {
+      id: row.owner_id ? String(row.owner_id) : "",
+      username: row.tg || row.u_username || "",
+      first_name: row.u_first_name || "",
+      last_name: row.u_last_name || "",
+      tg_verified: Boolean(row.u_tg_verified),
+      avg_rating: avgRating,
+      review_count: reviewCount
+    }
   };
 }
 
@@ -3019,6 +3242,10 @@ async function readJsonBody(request) {
 async function handleUploadSign(request, env, user) {
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account is banned from posting.", 403);
+  }
+  const sec = await getUserSecurityState(env.DB, user.id);
+  if (sec.isBlocked) {
+    return err("Your account is blocked pending security review.", 403);
   }
   if (!user.username) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
@@ -3095,6 +3322,10 @@ async function handleUploadSign(request, env, user) {
 async function handleUploadProxy(request, env, user) {
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account is banned from posting.", 403);
+  }
+  const sec = await getUserSecurityState(env.DB, user.id);
+  if (sec.isBlocked) {
+    return err("Your account is blocked pending security review.", 403);
   }
   if (!user.username) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
@@ -3185,11 +3416,31 @@ async function handleCreateItem(context, request, env, user) {
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account has been banned.", 403);
   }
+  const sec = await getUserSecurityState(env.DB, user.id);
+  if (sec.isBlocked) {
+    return err("Your account is blocked pending security review.", 403);
+  }
   if (!user.username) {
     return err(
       "You need a Telegram username so buyers can message you. Please set one in Telegram Settings and reopen MILKII APP.",
       400
     );
+  }
+  const ipHash = await getClientIpHash(request, env);
+  const postBurst = await checkRateLimit(env.DB, `post_item:${user.id}`, 5, 600);
+  if (!postBurst.allowed) {
+    await recordSecurityEvent(env.DB, env, {
+      userId: user.id,
+      username: user.username,
+      eventType: "spam_listing_burst",
+      severity: "high",
+      reason: "Excessive listing submission rate detected.",
+      details: { count_10m: postBurst.count },
+      ipHash,
+      flagUser: true,
+      autoBlock: postBurst.count >= 12
+    });
+    return err("Too many listing attempts. Please wait a few minutes.", 429);
   }
 
   const settings = await getSettings(env.DB);
@@ -3337,8 +3588,8 @@ async function handleCreateItem(context, request, env, user) {
   const result = await env.DB.prepare(
     `INSERT INTO items (
       owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
-      attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, verified, created_at, text_lang
-    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+      attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, verified, created_at, text_lang, views_count
+    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?, 0)`
   )
     .bind(
       user.id,
@@ -3364,6 +3615,31 @@ async function handleCreateItem(context, request, env, user) {
       textLang
     )
     .run();
+
+  try {
+    const dupRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM items
+       WHERE owner_id = ? AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND created_at >= ?`
+    )
+      .bind(user.id, title, createdAt - 900)
+      .first();
+    if (Number(dupRow?.cnt || 0) >= 3) {
+      await recordSecurityEvent(env.DB, env, {
+        userId: user.id,
+        username: user.username,
+        eventType: "duplicate_spam_pattern",
+        severity: "medium",
+        reason: "Multiple identical listings submitted in a short period.",
+        details: { title, count_15m: Number(dupRow.cnt) },
+        ipHash,
+        flagUser: true,
+        autoBlock: false
+      });
+    }
+  } catch {
+    // Best-effort pattern check
+  }
 
   const catLabel = CATEGORIES[cat]?.label?.en || cat;
   const subcatLabel = subcatObj?.label?.en || subcat;
@@ -3764,6 +4040,13 @@ async function translateWithLlm(env, srcText, from, to, settings) {
 async function handleAi(request, env, user) {
   const FRIENDLY_AI_ERR = "The assistant is busy. Please try again in a moment.";
   const FULL_LANG_NAMES = { en: "english", om: "oromo", am: "amharic" };
+  if (await isUserBanned(env.DB, user.id)) {
+    return err("Your account has been banned.", 403);
+  }
+  const sec = await getUserSecurityState(env.DB, user.id);
+  if (sec.isBlocked) {
+    return err("Your account is blocked pending security review.", 403);
+  }
 
   const body = await readJsonBody(request);
   if (!body || typeof body !== "object") {
@@ -4076,12 +4359,81 @@ export async function onRequest(context) {
     }
   }
 
-  const user = await authenticateRequest(request, env);
-  if (!user) {
+  const authRes = await authenticateRequest(request, env);
+  if (!authRes.ok || !authRes.user) {
+    const f = authRes.authFailure || {};
+    const ipHash = await getClientIpHash(request, env);
+    const failLim = await checkRateLimit(env.DB, `auth_fail:${ipHash}`, 15, 300);
+    if (
+      f.failureReason === "hash_mismatch" ||
+      f.failureReason === "invalid_hash" ||
+      f.failureReason === "malformed_user" ||
+      f.failureReason === "invalid_user_id"
+    ) {
+      if (failLim.count === 5 || failLim.count === 15) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: null,
+          username: f.unverifiedUsername || "",
+          eventType: "invalid_telegram_auth",
+          severity: failLim.count >= 15 ? "high" : "medium",
+          reason: `Repeated invalid or tampered Telegram authentication attempts (${f.failureReason}).`,
+          details: { claimed_user_id: f.unverifiedUserId || null, attempts_5m: failLim.count },
+          ipHash,
+          flagUser: false,
+          autoBlock: false
+        });
+      }
+    }
+    if (!failLim.allowed) {
+      return err("Too many failed authentication attempts. Please try again later.", 429);
+    }
     return err("Unauthorized. Please open MILKII APP from Telegram.", 401);
   }
+  const user = authRes.user;
+  const reqIpHash = await getClientIpHash(request, env);
 
   try {
+    const userSecState = await getUserSecurityState(env.DB, user.id);
+    if (userSecState.isBlocked && !user.isAdmin) {
+      return err("Your account is blocked due to a security rule violation.", 403);
+    }
+
+    if (method !== "GET" && isSuspiciousBotRequest(request) && !user.isAdmin) {
+      const botLim = await checkRateLimit(env.DB, `bot_write:${user.id}`, 3, 300);
+      if (botLim.count === 1 || !botLim.allowed) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: user.id,
+          username: user.username,
+          eventType: "automated_client_write",
+          severity: "high",
+          reason: "Automated script/bot User-Agent attempted write action.",
+          details: { path: route.join("/"), ua: String(request.headers.get("User-Agent") || "").slice(0, 120) },
+          ipHash: reqIpHash,
+          flagUser: true,
+          autoBlock: !botLim.allowed
+        });
+      }
+      return err("Automated requests are not allowed.", 403);
+    }
+
+    const apiBurst = await checkRateLimit(env.DB, `api_burst:${user.id}`, 120, 60);
+    if (!apiBurst.allowed && !user.isAdmin) {
+      if (apiBurst.count === 121 || apiBurst.count === 200) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: user.id,
+          username: user.username,
+          eventType: "excessive_requests",
+          severity: apiBurst.count >= 200 ? "high" : "medium",
+          reason: "Excessive API request rate detected.",
+          details: { requests_60s: apiBurst.count },
+          ipHash: reqIpHash,
+          flagUser: true,
+          autoBlock: apiBurst.count >= 240
+        });
+      }
+      return err("Too many requests. Please slow down.", 429);
+    }
+
     // GET /api/config
     if (method === "GET" && route.length === 1 && route[0] === "config") {
       const settings = await getSettings(env.DB);
@@ -4107,27 +4459,92 @@ export async function onRequest(context) {
     if (method === "GET" && route.length === 1 && route[0] === "me") {
       const headerLang = parseHeaderLang(request);
       const nowSec = Math.floor(Date.now() / 1000);
+      const existingUser = await env.DB.prepare(
+        "SELECT username, first_seen, tg_verified, security_status, username_changes_24h, username_window_start FROM users WHERE user_id = ?"
+      )
+        .bind(user.id)
+        .first();
+
+      let unameChanges = Number(existingUser?.username_changes_24h || 0);
+      let unameWinStart = Number(existingUser?.username_window_start || nowSec);
+      if (nowSec - unameWinStart >= 86400) {
+        unameChanges = 0;
+        unameWinStart = nowSec;
+      }
+      const prevUname = String(existingUser?.username || "").trim();
+      const nextUname = String(user.username || "").trim();
+      let usernameChanged = false;
+      if (existingUser && prevUname && nextUname && prevUname.toLowerCase() !== nextUname.toLowerCase()) {
+        unameChanges += 1;
+        usernameChanged = true;
+      }
+
       await env.DB.prepare(
-        `INSERT INTO users (user_id, username, first_name, lang, can_dm, first_seen, last_seen)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO users (
+           user_id, username, first_name, last_name, lang, can_dm, first_seen, last_seen,
+           tg_verified, tg_verified_at, last_auth_date, username_changes_24h, username_window_start
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id) DO UPDATE SET
            username = excluded.username,
            first_name = excluded.first_name,
+           last_name = excluded.last_name,
            lang = COALESCE(?, users.lang),
            can_dm = excluded.can_dm,
-           last_seen = excluded.last_seen`
+           last_seen = excluded.last_seen,
+           tg_verified = CASE WHEN excluded.tg_verified = 1 THEN 1 ELSE users.tg_verified END,
+           tg_verified_at = COALESCE(users.tg_verified_at, excluded.tg_verified_at),
+           last_auth_date = CASE WHEN excluded.last_auth_date > 0 THEN excluded.last_auth_date ELSE users.last_auth_date END,
+           username_changes_24h = excluded.username_changes_24h,
+           username_window_start = excluded.username_window_start`
       )
         .bind(
           user.id,
           user.username || null,
           user.firstName || null,
+          user.lastName || null,
           headerLang || "en",
           user.canDm,
           nowSec,
           nowSec,
+          user.tgVerified ? 1 : 0,
+          user.tgVerified ? nowSec : null,
+          user.authDate || 0,
+          unameChanges,
+          unameWinStart,
           headerLang
         )
         .run();
+
+      if (usernameChanged && unameChanges >= 3) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: user.id,
+          username: nextUname,
+          eventType: "rapid_username_change",
+          severity: "medium",
+          reason: `Telegram username changed ${unameChanges} times within 24 hours (${prevUname} -> ${nextUname}).`,
+          details: { prev_username: prevUname, next_username: nextUname, changes_24h: unameChanges },
+          ipHash: reqIpHash,
+          flagUser: true,
+          autoBlock: false
+        });
+      }
+
+      const [meRow, sellerStats] = await Promise.all([
+        env.DB.prepare(
+          "SELECT first_name, last_name, first_seen, tg_verified, security_status FROM users WHERE user_id = ?"
+        )
+          .bind(user.id)
+          .first(),
+        env.DB.prepare(
+          `SELECT
+             (SELECT COUNT(*) FROM items WHERE owner_id = ? AND status IN ('approved', 'sold')) AS publishedCount,
+             (SELECT AVG(rating) FROM seller_reviews WHERE seller_id = ? AND status = 'valid') AS avgRating,
+             (SELECT COUNT(*) FROM seller_reviews WHERE seller_id = ? AND status = 'valid') AS reviewCount`
+        )
+          .bind(user.id, user.id, user.id)
+          .first()
+      ]);
 
       const jwtSecret = getJwtSecret(env);
       const token = jwtSecret
@@ -4136,19 +4553,32 @@ export async function onRequest(context) {
               sub: user.id,
               username: user.username,
               firstName: user.firstName,
+              lastName: user.lastName || "",
               canDm: Boolean(user.canDm),
+              tgVerified: Boolean(user.tgVerified),
+              authDate: user.authDate || 0,
               exp: nowSec + 86400
             },
             jwtSecret
           )
         : null;
 
+      const revCnt = Number(sellerStats?.reviewCount || 0);
       return json({
         id: user.id,
         username: user.username,
+        first_name: meRow?.first_name || user.firstName || "",
+        last_name: meRow?.last_name || user.lastName || "",
+        first_seen: meRow?.first_seen || nowSec,
+        tg_verified: Boolean(meRow?.tg_verified || user.tgVerified),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
         canDm: Boolean(user.canDm),
+        stats: {
+          published_count: Number(sellerStats?.publishedCount || 0),
+          avg_rating: revCnt > 0 && sellerStats?.avgRating !== null ? Number(Number(sellerStats.avgRating).toFixed(1)) : null,
+          review_count: revCnt
+        },
         ...(token ? { token } : {})
       });
     }
@@ -4169,22 +4599,35 @@ export async function onRequest(context) {
       const regionParam = (url.searchParams.get("region") || "").trim();
       const cityParam = (url.searchParams.get("city") || "").trim();
 
-      const conditions = ["status = 'approved'"];
+      const conditions = ["i.status = 'approved'"];
       const bindings = [];
 
       if (regionParam && VALID_REGION_SET.has(regionParam)) {
-        conditions.push("region = ?");
+        conditions.push("i.region = ?");
         bindings.push(regionParam);
       }
       if (cityParam) {
-        conditions.push("INSTR(LOWER(COALESCE(city, '')), LOWER(?)) > 0");
+        conditions.push("INSTR(LOWER(COALESCE(i.city, '')), LOWER(?)) > 0");
         bindings.push(cityParam);
       }
 
-      const sql = `SELECT id, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status, created_at
-                   FROM items
+      const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                          i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                          i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                          u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                          u.tg_verified AS u_tg_verified,
+                          sr.avg_rating AS seller_avg_rating,
+                          COALESCE(sr.review_count, 0) AS seller_review_count
+                   FROM items i
+                   LEFT JOIN users u ON u.user_id = i.owner_id
+                   LEFT JOIN (
+                     SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+                     FROM seller_reviews
+                     WHERE status = 'valid'
+                     GROUP BY seller_id
+                   ) sr ON sr.seller_id = i.owner_id
                    WHERE ${conditions.join(" AND ")}
-                   ORDER BY featured DESC, created_at DESC, id DESC
+                   ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                    LIMIT 200`;
 
       const stmt = env.DB.prepare(sql);
@@ -4194,18 +4637,63 @@ export async function onRequest(context) {
 
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
-      const { results } = await env.DB.prepare(
-        `SELECT id, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status,
-                reject_reason, reports, plan, fee, pay_method, pay_ref, verified,
-                CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
-                created_at
-         FROM items
-         WHERE owner_id = ?
-         ORDER BY created_at DESC, id DESC`
-      )
-        .bind(user.id)
-        .all();
-      return json({ items: (results || []).map(serializeOwnerItem) });
+      const [{ results }, { results: dealRows }] = await Promise.all([
+        env.DB.prepare(
+          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured, i.status,
+                  i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
+                  CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
+                  i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                  u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                  u.tg_verified AS u_tg_verified,
+                  sr.avg_rating AS seller_avg_rating,
+                  COALESCE(sr.review_count, 0) AS seller_review_count
+           FROM items i
+           LEFT JOIN users u ON u.user_id = i.owner_id
+           LEFT JOIN (
+             SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+             FROM seller_reviews
+             WHERE status = 'valid'
+             GROUP BY seller_id
+           ) sr ON sr.seller_id = i.owner_id
+           WHERE i.owner_id = ?
+           ORDER BY i.created_at DESC, i.id DESC`
+        )
+          .bind(user.id)
+          .all(),
+        env.DB.prepare(
+          `SELECT d.id, d.item_id, d.buyer_id, d.status, d.created_at, d.completed_at,
+                  bu.username AS buyer_username, bu.first_name AS buyer_first_name, bu.last_name AS buyer_last_name
+           FROM deals d
+           LEFT JOIN users bu ON bu.user_id = d.buyer_id
+           WHERE d.seller_id = ? AND d.status IN ('requested', 'completed')
+           ORDER BY d.created_at DESC
+           LIMIT 200`
+        )
+          .bind(user.id)
+          .all()
+      ]);
+
+      const dealsByItem = new Map();
+      for (const d of dealRows || []) {
+        if (!dealsByItem.has(d.item_id)) dealsByItem.set(d.item_id, []);
+        dealsByItem.get(d.item_id).push({
+          id: d.id,
+          item_id: d.item_id,
+          buyer_id: d.buyer_id,
+          buyer_username: d.buyer_username || "",
+          buyer_name: [d.buyer_first_name, d.buyer_last_name].filter(Boolean).join(" ").trim(),
+          status: d.status,
+          created_at: d.created_at,
+          completed_at: d.completed_at || null
+        });
+      }
+
+      const items = (results || []).map((row) => ({
+        ...serializeOwnerItem(row),
+        deals: dealsByItem.get(row.id) || []
+      }));
+      return json({ items });
     }
 
     // POST /api/items
@@ -4213,7 +4701,316 @@ export async function onRequest(context) {
       return handleCreateItem(context, request, env, user);
     }
 
-    // POST /api/items/:id/(report|sold|delete)
+    // GET /api/sellers/:id (public seller profile, reviews, and eligible unreviewed completed deals for viewer)
+    if (method === "GET" && route.length === 2 && route[0] === "sellers") {
+      const sellerId = String(route[1] || "").trim();
+      if (!/^\d{1,20}$/.test(sellerId)) {
+        return err("Invalid seller ID.");
+      }
+
+      const [sellerRow, countRow, revAggRow, reviewsRes, itemsRes, eligibleDealsRes] = await Promise.all([
+        env.DB.prepare(
+          `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+                  CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+           FROM users u
+           LEFT JOIN banned b ON b.user_id = u.user_id
+           WHERE u.user_id = ?`
+        )
+          .bind(sellerId)
+          .first(),
+        env.DB.prepare(
+          "SELECT COUNT(*) AS published_count FROM items WHERE owner_id = ? AND status IN ('approved', 'sold')"
+        )
+          .bind(sellerId)
+          .first(),
+        env.DB.prepare(
+          "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE seller_id = ? AND status = 'valid'"
+        )
+          .bind(sellerId)
+          .first(),
+        env.DB.prepare(
+          `SELECT r.id, r.deal_id, r.item_id, r.rating, r.comment, r.created_at,
+                  u.first_name AS rev_first_name, u.last_name AS rev_last_name, u.username AS rev_username,
+                  i.title AS item_title
+           FROM seller_reviews r
+           LEFT JOIN users u ON u.user_id = r.reviewer_id
+           LEFT JOIN items i ON i.id = r.item_id
+           WHERE r.seller_id = ? AND r.status = 'valid'
+           ORDER BY r.created_at DESC, r.id DESC
+           LIMIT 50`
+        )
+          .bind(sellerId)
+          .all(),
+        env.DB.prepare(
+          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                  i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
+           FROM items i
+           WHERE i.owner_id = ? AND i.status = 'approved'
+           ORDER BY i.featured DESC, i.created_at DESC
+           LIMIT 30`
+        )
+          .bind(sellerId)
+          .all(),
+        user.id !== sellerId
+          ? env.DB.prepare(
+              `SELECT d.id, d.item_id, d.completed_at, i.title AS item_title
+               FROM deals d
+               LEFT JOIN items i ON i.id = d.item_id
+               LEFT JOIN seller_reviews r ON r.deal_id = d.id
+               WHERE d.seller_id = ? AND d.buyer_id = ? AND d.status = 'completed' AND r.id IS NULL
+               ORDER BY d.completed_at DESC, d.id DESC
+               LIMIT 10`
+            )
+              .bind(sellerId, user.id)
+              .all()
+          : Promise.resolve({ results: [] })
+      ]);
+
+      if (!sellerRow) {
+        return err("Seller not found.", 404);
+      }
+
+      const reviewCount = Number(revAggRow?.review_count || 0);
+      const avgRating =
+        reviewCount > 0 && revAggRow?.avg_rating !== null
+          ? Number(Number(revAggRow.avg_rating).toFixed(1))
+          : null;
+
+      const sellerSummary = {
+        id: sellerRow.user_id,
+        username: sellerRow.username || "",
+        first_name: sellerRow.first_name || "",
+        last_name: sellerRow.last_name || "",
+        tg_verified: Boolean(sellerRow.tg_verified),
+        member_since: sellerRow.first_seen || null,
+        total_listings: Number(countRow?.published_count || 0),
+        avg_rating: avgRating,
+        review_count: reviewCount,
+        banned: Boolean(sellerRow.is_banned)
+      };
+
+      const reviews = (reviewsRes.results || []).map((r) => {
+        const fullName = [r.rev_first_name, r.rev_last_name].filter(Boolean).join(" ").trim();
+        return {
+          id: r.id,
+          deal_id: r.deal_id,
+          item_id: r.item_id,
+          item_title: r.item_title || "",
+          reviewer_name: fullName || (r.rev_username ? "@" + r.rev_username : "Verified buyer"),
+          rating: Number(r.rating),
+          comment: r.comment,
+          created_at: r.created_at
+        };
+      });
+
+      const activeItems = (itemsRes.results || []).map((row) =>
+        serializePublicItem({
+          ...row,
+          u_username: sellerSummary.username,
+          u_first_name: sellerSummary.first_name,
+          u_last_name: sellerSummary.last_name,
+          u_tg_verified: sellerSummary.tg_verified ? 1 : 0,
+          seller_avg_rating: avgRating,
+          seller_review_count: reviewCount
+        })
+      );
+
+      const eligibleDeals = (eligibleDealsRes.results || []).map((d) => ({
+        id: d.id,
+        item_id: d.item_id,
+        item_title: d.item_title || `Listing #${d.item_id}`,
+        completed_at: d.completed_at
+      }));
+
+      return json({
+        seller: sellerSummary,
+        reviews,
+        items: activeItems,
+        eligible_deals: eligibleDeals
+      });
+    }
+
+    // POST /api/deals (buyer initiates genuine interaction on an approved item)
+    if (method === "POST" && route.length === 1 && route[0] === "deals") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const dealLim = await checkRateLimit(env.DB, `deal_create:${user.id}`, 15, 600);
+      if (!dealLim.allowed) {
+        return err("Too many deal requests. Please wait a few minutes.", 429);
+      }
+      const body = await readJsonBody(request);
+      const itemId = Number(body?.item_id);
+      if (!Number.isInteger(itemId) || itemId <= 0) {
+        return err("Invalid item ID.");
+      }
+      const item = await env.DB.prepare(
+        "SELECT id, owner_id, status FROM items WHERE id = ?"
+      )
+        .bind(itemId)
+        .first();
+      if (!item || item.status !== "approved") {
+        return err("Listing is not available.", 404);
+      }
+      if (String(item.owner_id) === user.id) {
+        return err("You cannot start a deal on your own listing.", 400);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO deals (item_id, buyer_id, seller_id, status, created_at)
+         VALUES (?, ?, ?, 'requested', ?)`
+      )
+        .bind(itemId, user.id, String(item.owner_id), nowSec)
+        .run();
+
+      const deal = await env.DB.prepare(
+        "SELECT id, item_id, buyer_id, seller_id, status, created_at, completed_at FROM deals WHERE item_id = ? AND buyer_id = ?"
+      )
+        .bind(itemId, user.id)
+        .first();
+      return json({ ok: true, deal });
+    }
+
+    // POST /api/deals/:id/complete (seller confirms a buyer inquiry/deal is completed)
+    if (method === "POST" && route.length === 3 && route[0] === "deals" && route[2] === "complete") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const dealId = Number(route[1]);
+      if (!Number.isInteger(dealId) || dealId <= 0) {
+        return err("Invalid deal ID.");
+      }
+      const deal = await env.DB.prepare(
+        "SELECT id, item_id, buyer_id, seller_id, status, completed_at FROM deals WHERE id = ?"
+      )
+        .bind(dealId)
+        .first();
+      if (!deal) {
+        return err("Deal not found.", 404);
+      }
+      if (String(deal.seller_id) !== user.id) {
+        return err("Only the seller can confirm completion.", 403);
+      }
+      if (String(deal.buyer_id) === String(deal.seller_id)) {
+        return err("Invalid deal.", 400);
+      }
+      if (deal.status === "cancelled") {
+        return err("Cancelled deals cannot be completed.", 400);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        "UPDATE deals SET status = 'completed', completed_at = COALESCE(completed_at, ?) WHERE id = ?"
+      )
+        .bind(nowSec, dealId)
+        .run();
+      return json({ ok: true, status: "completed", completed_at: deal.completed_at || nowSec });
+    }
+
+    // POST /api/reviews (verified buyer submits review for a completed deal)
+    if (method === "POST" && route.length === 1 && route[0] === "reviews") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const revLim = await checkRateLimit(env.DB, `review_post:${user.id}`, 8, 600);
+      if (!revLim.allowed) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: user.id,
+          username: user.username,
+          eventType: "review_spam_burst",
+          severity: "medium",
+          reason: "Excessive review submission attempts.",
+          details: { count_10m: revLim.count },
+          ipHash: reqIpHash,
+          flagUser: true,
+          autoBlock: false
+        });
+        return err("Too many review submissions. Please wait a few minutes.", 429);
+      }
+
+      const body = await readJsonBody(request);
+      const dealId = Number(body?.deal_id);
+      const rating = Number(body?.rating);
+      const comment = typeof body?.comment === "string" ? body.comment.trim() : "";
+
+      if (!Number.isInteger(dealId) || dealId <= 0) {
+        return err("Valid completed transaction is required to review.");
+      }
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return err("Rating must be between 1 and 5 stars.");
+      }
+      if (comment.length < 3 || comment.length > 400) {
+        return err("Feedback comment must be between 3 and 400 characters.");
+      }
+      if (/(https?:\/\/|t\.me\/)/i.test(comment) || /(.)\1{9,}/.test(comment)) {
+        await recordSecurityEvent(env.DB, env, {
+          userId: user.id,
+          username: user.username,
+          eventType: "abusive_review_blocked",
+          severity: "medium",
+          reason: "Review comment contained external links or repeated-character spam.",
+          details: { deal_id: dealId },
+          ipHash: reqIpHash,
+          flagUser: true,
+          autoBlock: false
+        });
+        return err("Links and spam patterns are not allowed in reviews.");
+      }
+
+      const deal = await env.DB.prepare(
+        "SELECT id, item_id, buyer_id, seller_id, status FROM deals WHERE id = ?"
+      )
+        .bind(dealId)
+        .first();
+      if (!deal) {
+        return err("Eligible transaction not found.", 404);
+      }
+      if (deal.status !== "completed") {
+        return err("You can only review after the seller confirms transaction completion.", 400);
+      }
+      if (String(deal.seller_id) === user.id) {
+        return err("Sellers cannot review themselves.", 403);
+      }
+      if (String(deal.buyer_id) !== user.id) {
+        return err("Only the verified buyer can review this transaction.", 403);
+      }
+
+      const existingRev = await env.DB.prepare(
+        "SELECT id FROM seller_reviews WHERE deal_id = ?"
+      )
+        .bind(dealId)
+        .first();
+      if (existingRev) {
+        return err("You have already reviewed this transaction.", 400);
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const ins = await env.DB.prepare(
+        `INSERT INTO seller_reviews (deal_id, item_id, seller_id, reviewer_id, rating, comment, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'valid', ?)`
+      )
+        .bind(dealId, deal.item_id, String(deal.seller_id), user.id, rating, comment, nowSec)
+        .run();
+
+      const agg = await env.DB.prepare(
+        "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE seller_id = ? AND status = 'valid'"
+      )
+        .bind(String(deal.seller_id))
+        .first();
+
+      const revCount = Number(agg?.review_count || 0);
+      return json(
+        {
+          ok: true,
+          review_id: ins.meta?.last_row_id || null,
+          avg_rating: revCount > 0 && agg?.avg_rating !== null ? Number(Number(agg.avg_rating).toFixed(1)) : null,
+          review_count: revCount
+        },
+        201
+      );
+    }
+
+    // POST /api/items/:id/(view|report|sold|delete)
     if (method === "POST" && route.length === 3 && route[0] === "items") {
       const itemId = Number(route[1]);
       const action = route[2];
@@ -4222,7 +5019,7 @@ export async function onRequest(context) {
       }
 
       const item = await env.DB.prepare(
-        "SELECT id, owner_id, title, status, media FROM items WHERE id = ?"
+        "SELECT id, owner_id, title, status, media, COALESCE(views_count, 0) AS views_count FROM items WHERE id = ?"
       )
         .bind(itemId)
         .first();
@@ -4230,9 +5027,56 @@ export async function onRequest(context) {
         return err("Item not found.", 404);
       }
 
+      if (action === "view") {
+        if (item.status !== "approved") {
+          return json({ ok: true, counted: false, views: Number(item.views_count || 0) });
+        }
+        if (String(item.owner_id) === user.id || isSuspiciousBotRequest(request)) {
+          return json({ ok: true, counted: false, views: Number(item.views_count || 0) });
+        }
+        const viewBurst = await checkRateLimit(env.DB, `view_burst:${user.id}`, 60, 60);
+        if (!viewBurst.allowed) {
+          return json({ ok: true, counted: false, views: Number(item.views_count || 0) });
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        const ins = await env.DB.prepare(
+          "INSERT OR IGNORE INTO item_views (item_id, viewer_id, created_at) VALUES (?, ?, ?)"
+        )
+          .bind(itemId, user.id, nowSec)
+          .run();
+        if (ins.meta && ins.meta.changes > 0) {
+          const upd = await env.DB.prepare(
+            "UPDATE items SET views_count = COALESCE(views_count, 0) + 1 WHERE id = ? RETURNING views_count"
+          )
+            .bind(itemId)
+            .first();
+          return json({
+            ok: true,
+            counted: true,
+            views: Number(upd?.views_count ?? Number(item.views_count || 0) + 1)
+          });
+        }
+        return json({ ok: true, counted: false, views: Number(item.views_count || 0) });
+      }
+
       if (action === "report") {
         if (item.status !== "approved") {
           return err("Only approved items can be reported.");
+        }
+        const repLim = await checkRateLimit(env.DB, `report_burst:${user.id}`, 10, 600);
+        if (!repLim.allowed) {
+          await recordSecurityEvent(env.DB, env, {
+            userId: user.id,
+            username: user.username,
+            eventType: "report_spam_burst",
+            severity: "medium",
+            reason: "Excessive listing report submissions.",
+            details: { count_10m: repLim.count },
+            ipHash: reqIpHash,
+            flagUser: true,
+            autoBlock: false
+          });
+          return err("Too many reports submitted. Please wait a few minutes.", 429);
         }
         const res = await env.DB.prepare(
           "INSERT OR IGNORE INTO reports (item_id, user_id) VALUES (?, ?)"
@@ -4273,6 +5117,7 @@ export async function onRequest(context) {
         const media = safeJsonParse(item.media, []);
         const stmts = [
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
+          env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId)
         ];
         if (user.isAdmin) {
@@ -4846,6 +5691,155 @@ export async function onRequest(context) {
         });
 
         return json({ results: testResults });
+      }
+
+      // GET /api/admin/security?status=all|flagged|blocked|cleared
+      if (method === "GET" && route.length === 2 && route[1] === "security") {
+        const url = new URL(request.url);
+        const statusFilter = (url.searchParams.get("status") || "all").trim().toLowerCase();
+        const allowedStatuses = new Set(["all", "flagged", "blocked", "cleared"]);
+        const activeFilter = allowedStatuses.has(statusFilter) ? statusFilter : "all";
+
+        const [usersRes, eventsRes, countsRow] = await Promise.all([
+          env.DB.prepare(
+            `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
+                    COALESCE(u.security_status, 'normal') AS security_status,
+                    u.security_reason, u.security_updated_at, u.first_seen, u.last_seen,
+                    CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+             FROM users u
+             LEFT JOIN banned b ON b.user_id = u.user_id
+             WHERE COALESCE(u.security_status, 'normal') IN ('flagged', 'blocked', 'cleared')
+                OR EXISTS (SELECT 1 FROM security_events se WHERE se.user_id = u.user_id)
+             ORDER BY
+               CASE COALESCE(u.security_status, 'normal')
+                 WHEN 'flagged' THEN 0
+                 WHEN 'blocked' THEN 1
+                 WHEN 'cleared' THEN 2
+                 ELSE 3
+               END,
+               COALESCE(u.security_updated_at, u.last_seen, 0) DESC
+             LIMIT 100`
+          ).all(),
+          env.DB.prepare(
+            `SELECT id, user_id, username, event_type, severity, reason, details, status, resolved_by, resolved_at, created_at
+             FROM security_events
+             ORDER BY created_at DESC, id DESC
+             LIMIT 150`
+          ).all(),
+          env.DB.prepare(
+            `SELECT
+               COALESCE(SUM(CASE WHEN COALESCE(security_status, 'normal') = 'flagged' THEN 1 ELSE 0 END), 0) AS flagged,
+               COALESCE(SUM(CASE WHEN COALESCE(security_status, 'normal') = 'blocked' THEN 1 ELSE 0 END), 0) AS blocked,
+               COALESCE(SUM(CASE WHEN COALESCE(security_status, 'normal') = 'cleared' THEN 1 ELSE 0 END), 0) AS cleared
+             FROM users`
+          ).first()
+        ]);
+
+        const eventsByUser = new Map();
+        const unattributedEvents = [];
+        for (const ev of eventsRes.results || []) {
+          const cleanEv = {
+            id: ev.id,
+            user_id: ev.user_id || null,
+            username: ev.username || "",
+            event_type: ev.event_type,
+            severity: ev.severity,
+            reason: ev.reason,
+            details: ev.details || null,
+            status: ev.status,
+            created_at: ev.created_at
+          };
+          if (ev.user_id) {
+            if (!eventsByUser.has(ev.user_id)) eventsByUser.set(ev.user_id, []);
+            eventsByUser.get(ev.user_id).push(cleanEv);
+          } else {
+            unattributedEvents.push(cleanEv);
+          }
+        }
+
+        const { adminSet, ownerSet } = getRoleSets(env);
+        const accounts = (usersRes.results || [])
+          .map((u) => {
+            const evs = eventsByUser.get(u.user_id) || [];
+            const effectiveStatus =
+              u.security_status && u.security_status !== "normal"
+                ? u.security_status
+                : evs[0]?.status || "flagged";
+            return {
+              user_id: u.user_id,
+              username: u.username || "",
+              first_name: u.first_name || "",
+              last_name: u.last_name || "",
+              tg_verified: Boolean(u.tg_verified),
+              security_status: effectiveStatus,
+              reason: u.security_reason || evs[0]?.reason || "",
+              detected_at: u.security_updated_at || evs[0]?.created_at || u.last_seen || null,
+              banned: Boolean(u.is_banned),
+              isStaff: adminSet.has(u.user_id) || ownerSet.has(u.user_id),
+              events: evs.slice(0, 8)
+            };
+          })
+          .filter((acc) => activeFilter === "all" || acc.security_status === activeFilter);
+
+        return json({
+          counts: {
+            flagged: Number(countsRow?.flagged || 0),
+            blocked: Number(countsRow?.blocked || 0),
+            cleared: Number(countsRow?.cleared || 0),
+            events: (eventsRes.results || []).length
+          },
+          accounts,
+          unattributed_events: unattributedEvents.slice(0, 30)
+        });
+      }
+
+      // POST /api/admin/security/:userId/:action (block | unblock | clear)
+      if (method === "POST" && route.length === 4 && route[1] === "security") {
+        const targetId = String(route[2] || "").trim();
+        const action = String(route[3] || "").trim();
+        if (!targetId || !["block", "unblock", "clear"].includes(action)) {
+          return err("Invalid security action.");
+        }
+        const { adminSet, ownerSet } = getRoleSets(env);
+        if (adminSet.has(targetId) || ownerSet.has(targetId)) {
+          return err("Cannot modify security status of an admin or owner account.", 400);
+        }
+
+        const targetUser = await env.DB.prepare("SELECT user_id FROM users WHERE user_id = ?")
+          .bind(targetId)
+          .first();
+        if (!targetUser) {
+          return err("User not found.", 404);
+        }
+
+        const body = await readJsonBody(request);
+        const note = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
+        const nowSec = Math.floor(Date.now() / 1000);
+        const nextStatus = action === "block" ? "blocked" : "cleared";
+        const auditAction =
+          action === "block"
+            ? "security_block"
+            : action === "unblock"
+            ? "security_unblock"
+            : "security_clear";
+
+        const stmts = [
+          env.DB.prepare(
+            `UPDATE users
+             SET security_status = ?,
+                 security_reason = CASE WHEN ? != '' THEN ? ELSE CASE WHEN ? = 'cleared' THEN NULL ELSE security_reason END END,
+                 security_updated_at = ?
+             WHERE user_id = ?`
+          ).bind(nextStatus, note, note, nextStatus, nowSec, targetId),
+          env.DB.prepare(
+            `UPDATE security_events
+             SET status = ?, resolved_by = ?, resolved_at = ?
+             WHERE user_id = ?`
+          ).bind(nextStatus, user.id, nowSec, targetId),
+          prepareAuditStmt(env.DB, user, auditAction, "user", targetId, note || nextStatus)
+        ];
+        await env.DB.batch(stmts);
+        return json({ ok: true, security_status: nextStatus });
       }
     }
 

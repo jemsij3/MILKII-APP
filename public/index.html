@@ -1021,6 +1021,19 @@
       font-size: 14px;
     }
 
+    .cat-selected-subcat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     .field-group {
       margin-bottom: 14px;
     }
@@ -1721,6 +1734,150 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .verified-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    .card-stats {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .listing-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .listing-stat-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .listing-stat-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .listing-stat-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .seller-card-inline {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .seller-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .star-picker {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .star-btn {
+      min-height: 44px;
+      min-width: 46px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .star-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .review-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .review-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .sec-badge-flagged {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .sec-badge-blocked {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .sec-badge-cleared {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .deal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -2017,7 +2174,66 @@
         settingsAiTestNoAnswer: "No reply",
         settingsErrAiModels: "AI models list must have 1 to 6 valid models.",
         settingsErrAiModelFormat: "Model must be at most 80 chars and start with @cf/ or @hf/.",
-        settingsErrAiSupport: "Support contact must be empty or a valid Telegram @username."
+        settingsErrAiSupport: "Support contact must be empty or a valid Telegram @username.",
+        verifiedUserBadge: "Verified User",
+        verifiedTgHint: "Telegram authentication verified. Confirms Telegram login only, not seller trustworthiness.",
+        profFullName: "Name",
+        profMemberSince: "Member since",
+        profPublishedAds: "Published ads",
+        profSellerRating: "Seller rating",
+        noReviewsYet: "No reviews yet.",
+        statViews: "Views",
+        statListedFor: "Listed for",
+        daysCount: "{n} days",
+        dayOne: "1 day",
+        daysZero: "Today",
+        statSellerRating: "Seller rating",
+        viewSellerProfile: "View seller profile",
+        sellerProfileTitle: "Seller profile",
+        backToListing: "Back to listing",
+        sellerListingsHeading: "Published listings",
+        sellerReviewsHeading: "Customer reviews",
+        sellerNoActiveListings: "No active listings right now.",
+        leaveReviewHeading: "Leave a review",
+        reviewNeedCompletedDeal: "Only buyers with a seller-confirmed completed deal can submit a review.",
+        reviewSelectDeal: "Completed deal",
+        reviewRatingLabel: "Your rating",
+        reviewCommentLabel: "Feedback comment",
+        reviewCommentPlaceholder: "Describe your experience with this seller...",
+        reviewSubmitBtn: "Submit review",
+        reviewSubmitting: "Submitting...",
+        reviewSubmittedOk: "Thank you! Your review has been published.",
+        dealsHeading: "Buyer inquiries & deals",
+        dealRequested: "Requested",
+        dealCompleted: "Completed",
+        confirmDealBtn: "Confirm deal completed",
+        dealConfirmedOk: "Deal marked as completed. The buyer can now review your service.",
+        dealConfirmPrompt: "Confirm your transaction with {buyer} was completed?",
+        sellerBuyerLabel: "Buyer",
+        adminTabSecurity: "Security",
+        secFilterAll: "All",
+        secFilterFlagged: "Flagged",
+        secFilterBlocked: "Blocked",
+        secFilterCleared: "Cleared",
+        secStatFlagged: "Flagged",
+        secStatBlocked: "Blocked",
+        secStatCleared: "Cleared",
+        secStatEvents: "Events",
+        secEmpty: "No security reports in this filter.",
+        secDetected: "Detected",
+        secReason: "Reason",
+        secRecentEvents: "Recent security events",
+        secUnattributedHeading: "Unattributed authentication & traffic alerts",
+        secBlockBtn: "Block",
+        secUnblockBtn: "Unblock",
+        secClearBtn: "Clear flag",
+        secActionConfirmBlock: "Block this user from posting and interactive actions?",
+        secActionConfirmUnblock: "Unblock this account and clear its security flag?",
+        secActionConfirmClear: "Mark this flagged account as cleared?",
+        secActionDone: "Security status updated.",
+        actSecurityBlock: "Blocked suspicious account",
+        actSecurityUnblock: "Unblocked account",
+        actSecurityClear: "Cleared security flag"
       },
       om: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -2298,7 +2514,66 @@
         settingsAiTestNoAnswer: "Deebiin hin jiru",
         settingsErrAiModels: "Tarreen moodeelota AI 1 hanga 6 qabaachuu qaba.",
         settingsErrAiModelFormat: "Moodeelli max arfii 80 ta'ee @cf/ ykn @hf/ tiin jalqabuu qaba.",
-        settingsErrAiSupport: "Teessoon gargaarsaa duwwaa ykn Telegram @username sirrii ta'uu qaba."
+        settingsErrAiSupport: "Teessoon gargaarsaa duwwaa ykn Telegram @username sirrii ta'uu qaba.",
+        verifiedUserBadge: "Fayyadamaa Mirkanaa'e",
+        verifiedTgHint: "Mirkaneessa seenaa Telegram qofa. Amanamummaa gurguraa hin mirkaneessu.",
+        profFullName: "Maqaa",
+        profMemberSince: "Miseensa ta'ee",
+        profPublishedAds: "Beeksisoota maxxanfaman",
+        profSellerRating: "Sadarkaa gurguraa",
+        noReviewsYet: "Yaadni hin jiru.",
+        statViews: "Ilaalcha",
+        statListedFor: "Kan maxxanfame",
+        daysCount: "Guyyaa {n}",
+        dayOne: "Guyyaa 1",
+        daysZero: "Har'a",
+        statSellerRating: "Sadarkaa gurguraa",
+        viewSellerProfile: "Eenyummaa gurguraa ilaali",
+        sellerProfileTitle: "Eenyummaa gurguraa",
+        backToListing: "Gara meeshaatti deebi'i",
+        sellerListingsHeading: "Meeshaalee maxxanfaman",
+        sellerReviewsHeading: "Yaada maamiltootaa",
+        sellerNoActiveListings: "Amma meeshaan maxxanfame hin jiru.",
+        leaveReviewHeading: "Yaada kenni",
+        reviewNeedCompletedDeal: "Maamiltoonni waliigaltee xumurame qaban qofatu yaada kennuu danda'a.",
+        reviewSelectDeal: "Waliigaltee xumurame",
+        reviewRatingLabel: "Sadarkaa keessan",
+        reviewCommentLabel: "Yaada tajaajilaa",
+        reviewCommentPlaceholder: "Muuxannoo gurguraa kana waliinii barreessaa...",
+        reviewSubmitBtn: "Yaada ergi",
+        reviewSubmitting: "Ergamaa jira...",
+        reviewSubmittedOk: "Galatoomaa! Yaadni keessan maxxanfameera.",
+        dealsHeading: "Gaaffii bittaa fi waliigaltee",
+        dealRequested: "Gaafatameera",
+        dealCompleted: "Xumurameera",
+        confirmDealBtn: "Xumuramuu mirkaneessi",
+        dealConfirmedOk: "Waliigaltichi xumurameera. Bitaan amma yaada kennuu danda'a.",
+        dealConfirmPrompt: "Waliigalteen {buyer} waliinii xumuramuu mirkaneessuu?",
+        sellerBuyerLabel: "Bitaa",
+        adminTabSecurity: "Nageenya",
+        secFilterAll: "Hunda",
+        secFilterFlagged: "Shakkamaa",
+        secFilterBlocked: "Uggurame",
+        secFilterCleared: "Qulqulleeffame",
+        secStatFlagged: "Shakkamaa",
+        secStatBlocked: "Uggurame",
+        secStatCleared: "Qulqulluu",
+        secStatEvents: "Taateewwan",
+        secEmpty: "Gabaasni nageenyaa amma hin jiru.",
+        secDetected: "Kan argame",
+        secReason: "Sababa",
+        secRecentEvents: "Taateewwan dhihoo",
+        secUnattributedHeading: "Akeekkachiisa seenaa fi tiraafikii",
+        secBlockBtn: "Ugguri",
+        secUnblockBtn: "Uggura kaasi",
+        secClearBtn: "Qulqulleessi",
+        secActionConfirmBlock: "Fayyadamaa kana meeshaa maxxansuu fi gochaawwan irraa ugguruu?",
+        secActionConfirmUnblock: "Uggura fayyadamaa kanaa kaasuu?",
+        secActionConfirmClear: "Mallattoo shakkii fayyadamaa kanaa haquu?",
+        secActionDone: "Haalli nageenyaa haaromfameera.",
+        actSecurityBlock: "Herrega shakkamaa uggure",
+        actSecurityUnblock: "Uggura nageenyaa kaase",
+        actSecurityClear: "Mallattoo shakkii haqe"
       },
       am: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -2579,7 +2854,66 @@
         settingsAiTestNoAnswer: "መልስ የለም",
         settingsErrAiModels: "የ AI ሞዴሎች ዝርዝር ከ1 እስከ 6 ትክክለኛ ሞዴሎች ሊኖሩት ይገባል።",
         settingsErrAiModelFormat: "ሞዴሉ ከ80 ፊደል ያልበለጠ እና በ @cf/ ወይም @hf/ መጀመር አለበት።",
-        settingsErrAiSupport: "የድጋፍ አድራሻ ባዶ ወይም ትክክለኛ Telegram @username መሆን አለበት።"
+        settingsErrAiSupport: "የድጋፍ አድራሻ ባዶ ወይም ትክክለኛ Telegram @username መሆን አለበት።",
+        verifiedUserBadge: "የተረጋገጠ ተጠቃሚ",
+        verifiedTgHint: "የ Telegram መግቢያ ተረጋግጧል። ይህ የመለያ ማረጋገጫ እንጂ የታማኝነት ዋስትና አይደለም።",
+        profFullName: "ስም",
+        profMemberSince: "አባል የሆኑበት",
+        profPublishedAds: "የተለጠፉ ማስታወቂያዎች",
+        profSellerRating: "የሻጭ ደረጃ",
+        noReviewsYet: "እስካሁን ግምገማ የለም።",
+        statViews: "እይታዎች",
+        statListedFor: "የቆየበት",
+        daysCount: "{n} ቀናት",
+        dayOne: "1 ቀን",
+        daysZero: "ዛሬ",
+        statSellerRating: "የሻጭ ደረጃ",
+        viewSellerProfile: "የሻጭ መገለጫ ይመልከቱ",
+        sellerProfileTitle: "የሻጭ መገለጫ",
+        backToListing: "ወደ ማስታወቂያው ተመለስ",
+        sellerListingsHeading: "የተለጠፉ እቃዎች",
+        sellerReviewsHeading: "የደንበኞች ግምገማ",
+        sellerNoActiveListings: "በአሁኑ ጊዜ ንቁ ማስታወቂያዎች የሉም።",
+        leaveReviewHeading: "ግምገማ ይስጡ",
+        reviewNeedCompletedDeal: "ግምገማ መስጠት የሚችሉት በሻጭ የተረጋገጠ ግብይት የፈጸሙ ገዢዎች ብቻ ናቸው።",
+        reviewSelectDeal: "የተጠናቀቀ ግብይት",
+        reviewRatingLabel: "ደረጃዎ",
+        reviewCommentLabel: "አስተያየት",
+        reviewCommentPlaceholder: "ከዚህ ሻጭ ጋር የነበረዎትን ልምድ ይጻፉ...",
+        reviewSubmitBtn: "ግምገማ ላክ",
+        reviewSubmitting: "በመላክ ላይ...",
+        reviewSubmittedOk: "እናመሰግናለን! ግምገማዎ ተለጥፏል።",
+        dealsHeading: "የገዢ ጥያቄዎች እና ግብይቶች",
+        dealRequested: "ተጠይቋል",
+        dealCompleted: "ተጠናቅቋል",
+        confirmDealBtn: "ግብይቱ መጠናቀቁን አረጋግጥ",
+        dealConfirmedOk: "ግብይቱ እንደተጠናቀቀ ተመዝግቧል። ገዢው አሁን ግምገማ መስጠት ይችላል።",
+        dealConfirmPrompt: "ከ {buyer} ጋር የተደረገው ግብይት መጠናቀቁን ያረጋግጡ?",
+        sellerBuyerLabel: "ገዢ",
+        adminTabSecurity: "ደህንነት",
+        secFilterAll: "ሁሉም",
+        secFilterFlagged: "የተጠረጠሩ",
+        secFilterBlocked: "የታገዱ",
+        secFilterCleared: "የጸዱ",
+        secStatFlagged: "የተጠረጠሩ",
+        secStatBlocked: "የታገዱ",
+        secStatCleared: "የጸዱ",
+        secStatEvents: "ክስተቶች",
+        secEmpty: "በዚህ ክፍል ምንም የደህንነት ሪፖርት የለም።",
+        secDetected: "የተገኘበት",
+        secReason: "ምክንያት",
+        secRecentEvents: "የቅርብ ጊዜ የደህንነት ክስተቶች",
+        secUnattributedHeading: "ያልተለዩ የመግቢያ እና የትራፊክ ማንቂያዎች",
+        secBlockBtn: "አግድ",
+        secUnblockBtn: "እገዳ አንሳ",
+        secClearBtn: "ምልክት አንሳ",
+        secActionConfirmBlock: "ይህ መለያ እንዳይለጥፍ እና እንዳይሳተፍ ይታገድ?",
+        secActionConfirmUnblock: "የዚህን መለያ እገዳ ያንሱ?",
+        secActionConfirmClear: "የዚህን መለያ የጥርጣሬ ምልክት ያንሱ?",
+        secActionDone: "የደህንነት ሁኔታ ተዘምኗል።",
+        actSecurityBlock: "አጠራጣሪ መለያ አገደ",
+        actSecurityUnblock: "የደህንነት እገዳ አነሳ",
+        actSecurityClear: "የጥርጣሬ ምልክት አነሳ"
       }
     };
 
@@ -2653,6 +2987,18 @@
         aiTesting: false,
         aiTestResults: null,
         aiTestError: "",
+        viewedIds: new Set(),
+        sellerProfile: null,
+        sellerProfileLoading: false,
+        sellerReturnItem: null,
+        reviewRating: 5,
+        reviewDealId: "",
+        reviewComment: "",
+        reviewSubmitting: false,
+        reviewError: "",
+        securityData: null,
+        securityStatusFilter: "all",
+        securityLoading: false,
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -2662,6 +3008,7 @@
           step: 1,
           cat: "",
           subcat: "",
+          subcatOpen: false,
           media: [],
           attrs: {},
           region: "",
@@ -2733,16 +3080,79 @@
         persistRecentChats();
       }
 
+      function recordDealSilently(item) {
+        if (!item || !item.id) return;
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
+        const ownerId = item.owner_id ? String(item.owner_id) : "";
+        if (myId && ownerId && myId === ownerId) return;
+        api("/api/deals", {
+          method: "POST",
+          body: JSON.stringify({ item_id: item.id })
+        }).catch(() => {});
+      }
+
       function openSellerTelegram(cleanTg, item = null) {
         const safeTg = String(cleanTg || "").replace(/[^a-zA-Z0-9_]/g, "");
         if (!safeTg) return;
         recordRecentChat(safeTg, item);
+        recordDealSilently(item);
         const url = `https://t.me/${encodeURIComponent(safeTg)}`;
         if (tg && tg.openTelegramLink) {
           tg.openTelegramLink(url);
         } else {
           window.location.href = url;
         }
+      }
+
+      function formatDateOnly(ts) {
+        if (!ts) return "-";
+        try {
+          return new Date(Number(ts) * 1000).toLocaleDateString();
+        } catch {
+          return String(ts);
+        }
+      }
+
+      function computeListedDaysClient(publishedAt, createdAt) {
+        const pubTs = Number(publishedAt || createdAt || 0);
+        if (!Number.isFinite(pubTs) || pubTs <= 0) return 0;
+        const nowSec = Math.floor(Date.now() / 1000);
+        return Math.max(0, Math.floor((nowSec - pubTs) / 86400));
+      }
+
+      function getItemListedDays(item) {
+        if (item && Number.isFinite(Number(item.listed_days))) {
+          return Math.max(0, Number(item.listed_days));
+        }
+        return computeListedDaysClient(item?.published_at, item?.created_at);
+      }
+
+      function formatListedDays(days) {
+        const n = Math.max(0, Number(days || 0));
+        if (n === 0) return t("daysZero");
+        if (n === 1) return t("dayOne");
+        return t("daysCount", { n });
+      }
+
+      function formatRatingText(avgRating, reviewCount) {
+        const cnt = Number(reviewCount || 0);
+        if (!cnt || avgRating === null || avgRating === undefined) {
+          return t("noReviewsYet");
+        }
+        return `★ ${Number(avgRating).toFixed(1)}/5 (${cnt})`;
+      }
+
+      function formatShortRating(avgRating, reviewCount) {
+        const cnt = Number(reviewCount || 0);
+        if (!cnt || avgRating === null || avgRating === undefined) {
+          return t("noReviewsYet");
+        }
+        return `★ ${Number(avgRating).toFixed(1)}/5`;
+      }
+
+      function renderVerifiedBadge(isVerified) {
+        if (!isVerified) return "";
+        return `<span class="verified-badge" title="${esc(t("verifiedTgHint"))}">✓ ${esc(t("verifiedUserBadge"))}</span>`;
       }
 
       function t(key, vars) {
@@ -3054,6 +3464,10 @@
         const summary = getCardSummary(item);
         const regionLbl = item.region ? getRegionLabel(item.region) : "";
         const cityDisplay = item.city || item.place || "";
+        const views = Number(item.views || 0);
+        const listedTxt = formatListedDays(getItemListedDays(item));
+        const seller = item.seller || {};
+        const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
         return `
           <article class="card" data-open-item="${esc(item.id)}">
             <div class="card-media">
@@ -3070,6 +3484,7 @@
               <div class="card-title">${esc(item.title)}</div>
               ${cityDisplay ? `<div class="card-meta">📍 ${esc(cityDisplay)}</div>` : ""}
               ${regionLbl ? `<div class="card-region">${esc(regionLbl)}</div>` : ""}
+              <div class="card-stats">👁 <span data-card-views="${esc(item.id)}">${esc(views)}</span> · ${esc(listedTxt)} · ${esc(ratingShort)}</div>
               ${summary ? `<div class="card-summary">${esc(summary)}</div>` : ""}
             </div>
           </article>
@@ -3181,6 +3596,11 @@
                           : it.status === "sold"
                           ? t("statusSold")
                           : t("statusPending");
+                      const views = Number(it.views || 0);
+                      const listedTxt = formatListedDays(getItemListedDays(it));
+                      const seller = it.seller || {};
+                      const ratingTxt = formatRatingText(seller.avg_rating, seller.review_count);
+                      const deals = Array.isArray(it.deals) ? it.deals : [];
                       return `
                         <div class="row-card">
                           <div class="row-main">
@@ -3194,6 +3614,7 @@
                             <div class="row-info">
                               <div class="row-title">${esc(it.title)}</div>
                               <div class="row-sub">${esc(formatPrice(it.price))}${loc ? " · " + esc(loc) : ""}</div>
+                              <div class="row-sub">👁 ${esc(views)} ${esc(t("statViews"))} · ${esc(t("statListedFor"))}: ${esc(listedTxt)} · ${esc(ratingTxt)}</div>
                               <span class="status-badge ${stClass}">${esc(stText)}</span>
                               ${
                                 it.status === "rejected" && it.reject_reason
@@ -3202,6 +3623,34 @@
                               }
                             </div>
                           </div>
+                          ${
+                            deals.length
+                              ? `<div style="margin-top:10px;">
+                                   <div style="font-size:12px;font-weight:700;color:var(--text-muted);">${esc(t("dealsHeading"))}</div>
+                                   ${deals
+                                     .map((d) => {
+                                       const buyerDisp =
+                                         d.buyer_name ||
+                                         (d.buyer_username ? "@" + d.buyer_username : `${t("sellerBuyerLabel")} #${d.buyer_id}`);
+                                       const isDone = d.status === "completed";
+                                       return `
+                                         <div class="deal-row">
+                                           <div style="min-width:0;flex:1;">
+                                             <div style="font-size:13px;font-weight:700;word-break:break-word;">${esc(buyerDisp)}</div>
+                                             <span class="status-badge ${isDone ? "st-approved" : "st-pending"}">${esc(isDone ? t("dealCompleted") : t("dealRequested"))}</span>
+                                           </div>
+                                           ${
+                                             !isDone
+                                               ? `<button type="button" class="btn btn-sm btn-primary" data-deal-complete="${esc(d.id)}" data-deal-buyer="${esc(buyerDisp)}">${esc(t("confirmDealBtn"))}</button>`
+                                               : ""
+                                           }
+                                         </div>
+                                       `;
+                                     })
+                                     .join("")}
+                                 </div>`
+                              : ""
+                          }
                           <div class="row-actions">
                             ${
                               it.status !== "sold"
@@ -3330,15 +3779,26 @@
           : me.isAdmin
           ? t("profRoleAdmin")
           : t("profRoleUser");
+        const fullName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim();
+        const stats = me.stats || {};
+        const ratingText = formatRatingText(stats.avg_rating, stats.review_count);
         return `
           <div class="section-card">
-            <h3 class="section-title">${esc(t("profMenuProfile"))}</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h3 class="section-title" style="margin:0;">${esc(t("profMenuProfile"))}</h3>
+              ${renderVerifiedBadge(Boolean(me.tg_verified))}
+            </div>
             <table class="details-table" style="margin-bottom:0;">
+              ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
               <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
               <tr><th>${esc(t("profUserId"))}</th><td>${esc(me.id || "-")}</td></tr>
+              <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(me.first_seen))}</td></tr>
+              <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(stats.published_count || 0))}</td></tr>
+              <tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>
               <tr><th>${esc(t("profRoleLabel"))}</th><td>${esc(roleText)}</td></tr>
               <tr><th>${esc(t("notifTgStatus"))}</th><td>${esc(me.canDm ? t("notifEnabled") : t("notifDisabled"))}</td></tr>
             </table>
+            ${me.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
           </div>
           ${!me.username ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
         `;
@@ -3454,8 +3914,9 @@
       function renderProfileView() {
         const me = state.me || {};
         const isAdmin = Boolean(me.isAdmin);
-        const displayName = me.username ? "@" + me.username : me.id ? `#${me.id}` : "User";
-        const initials = (me.username || "M").slice(0, 1).toUpperCase();
+        const fullName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim();
+        const displayName = fullName || (me.username ? "@" + me.username : me.id ? `#${me.id}` : "User");
+        const initials = (fullName || me.username || "M").slice(0, 1).toUpperCase();
 
         if (!isAdmin && state.profileSection === "admin") {
           state.profileSection = "menu";
@@ -3487,8 +3948,11 @@
               <div class="profile-header-card">
                 <div class="profile-avatar">${esc(initials)}</div>
                 <div class="row-info">
-                  <div class="row-title">${esc(displayName)}</div>
-                  <div class="row-sub">ID: ${esc(me.id || "-")} · ${esc(roleBadge)}</div>
+                  <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span>${esc(displayName)}</span>
+                    ${renderVerifiedBadge(Boolean(me.tg_verified))}
+                  </div>
+                  <div class="row-sub">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleBadge)}</div>
                 </div>
               </div>
               <div class="profile-menu">
@@ -3888,7 +4352,10 @@
           user_unban: t("actUserUnban"),
           settings_update: t("actSettingsUpdate"),
           receipt_view: t("actReceiptView"),
-          ai_test: t("actAiTest")
+          ai_test: t("actAiTest"),
+          security_block: t("actSecurityBlock"),
+          security_unblock: t("actSecurityUnblock"),
+          security_clear: t("actSecurityClear")
         };
         return map[action] || action;
       }
@@ -4099,11 +4566,133 @@
         `;
       }
 
+      function renderAdminSecuritySection() {
+        const data = state.securityData || {
+          counts: { flagged: 0, blocked: 0, cleared: 0, events: 0 },
+          accounts: [],
+          unattributed_events: []
+        };
+        const counts = data.counts || {};
+        const filters = [
+          { id: "all", label: t("secFilterAll") },
+          { id: "flagged", label: t("secFilterFlagged") },
+          { id: "blocked", label: t("secFilterBlocked") },
+          { id: "cleared", label: t("secFilterCleared") }
+        ];
+        const statusClsMap = {
+          flagged: "sec-badge-flagged",
+          blocked: "sec-badge-blocked",
+          cleared: "sec-badge-cleared"
+        };
+        return `
+          <div class="stats-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+            <div class="stat-box"><div class="stat-val">${esc(counts.flagged || 0)}</div><div class="stat-lbl">${esc(t("secStatFlagged"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(counts.blocked || 0)}</div><div class="stat-lbl">${esc(t("secStatBlocked"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(counts.cleared || 0)}</div><div class="stat-lbl">${esc(t("secStatCleared"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(counts.events || 0)}</div><div class="stat-lbl">${esc(t("secStatEvents"))}</div></div>
+          </div>
+          <div class="chips-wrap" style="padding:4px 0 12px;">
+            ${filters
+              .map(
+                (f) =>
+                  `<button type="button" class="chip${state.securityStatusFilter === f.id ? " active" : ""}" data-sec-filter="${esc(f.id)}">${esc(f.label)}</button>`
+              )
+              .join("")}
+          </div>
+          ${
+            state.securityLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : (data.accounts || []).length === 0
+              ? `<div class="state-box"><span class="emoji">🛡️</span>${esc(t("secEmpty"))}</div>`
+              : `<div class="list-stack">
+                  ${(data.accounts || [])
+                    .map((acc) => {
+                      const fullName = [acc.first_name, acc.last_name].filter(Boolean).join(" ").trim();
+                      const handle = acc.username ? "@" + acc.username : fullName || "#" + acc.user_id;
+                      const stCls = statusClsMap[acc.security_status] || "st-pending";
+                      const evs = Array.isArray(acc.events) ? acc.events : [];
+                      return `
+                        <div class="row-card">
+                          <div class="row-main">
+                            <div class="row-info">
+                              <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span>${esc(handle)}</span>
+                                ${renderVerifiedBadge(Boolean(acc.tg_verified))}
+                                <span class="status-badge ${stCls}" style="margin-top:0;">${esc(acc.security_status)}</span>
+                                ${acc.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                              </div>
+                              <div class="row-sub">
+                                ID: ${esc(acc.user_id)}${fullName && acc.username ? " · " + esc(fullName) : ""} · ${esc(t("secDetected"))}: ${esc(formatDateTime(acc.detected_at))}
+                              </div>
+                              ${acc.reason ? `<div class="row-sub" style="color:var(--text);"><strong>${esc(t("secReason"))}:</strong> ${esc(acc.reason)}</div>` : ""}
+                              ${
+                                evs.length
+                                  ? `<div style="margin-top:8px;">
+                                       <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">${esc(t("secRecentEvents"))}</div>
+                                       ${evs
+                                         .slice(0, 4)
+                                         .map(
+                                           (ev) =>
+                                             `<div class="row-sub" style="margin-top:2px;">• [${esc(ev.event_type)}] ${esc(ev.reason)} (${esc(formatDateTime(ev.created_at))})</div>`
+                                         )
+                                         .join("")}
+                                     </div>`
+                                  : ""
+                              }
+                            </div>
+                          </div>
+                          ${
+                            !acc.isStaff
+                              ? `<div class="row-actions">
+                                   ${
+                                     acc.security_status !== "blocked"
+                                       ? `<button type="button" class="btn btn-sm btn-danger" data-sec-action="block" data-sec-user="${esc(acc.user_id)}">${esc(t("secBlockBtn"))}</button>`
+                                       : `<button type="button" class="btn btn-sm btn-primary" data-sec-action="unblock" data-sec-user="${esc(acc.user_id)}">${esc(t("secUnblockBtn"))}</button>`
+                                   }
+                                   ${
+                                     acc.security_status === "flagged"
+                                       ? `<button type="button" class="btn btn-sm" data-sec-action="clear" data-sec-user="${esc(acc.user_id)}">${esc(t("secClearBtn"))}</button>`
+                                       : ""
+                                   }
+                                 </div>`
+                              : ""
+                          }
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>`
+          }
+          ${
+            Array.isArray(data.unattributed_events) && data.unattributed_events.length
+              ? `<div class="section-card" style="margin-top:12px;">
+                   <h4 class="section-title">${esc(t("secUnattributedHeading"))}</h4>
+                   <div class="list-stack">
+                     ${data.unattributed_events
+                       .slice(0, 15)
+                       .map(
+                         (ev) => `
+                           <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
+                             <div class="row-title" style="font-size:13px;">${esc(ev.event_type)}</div>
+                             <div class="row-sub">${esc(ev.reason)}</div>
+                             <div class="row-sub">${esc(formatDateTime(ev.created_at))}${ev.username ? " · @" + esc(ev.username) : ""}</div>
+                           </div>
+                         `
+                       )
+                       .join("")}
+                   </div>
+                 </div>`
+              : ""
+          }
+        `;
+      }
+
       function renderAdminView() {
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [
           { id: "items", label: t("adminTabItems") },
           { id: "users", label: t("adminTabUsers") },
+          { id: "security", label: t("adminTabSecurity") },
           { id: "analytics", label: t("adminTabAnalytics") }
         ];
         if (isOwner) {
@@ -4115,6 +4704,7 @@
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
         else if (current === "users") body = renderAdminUsersSection();
+        else if (current === "security") body = renderAdminSecuritySection();
         else if (current === "analytics") body = renderAdminAnalyticsSection();
         else if (current === "audit" && isOwner) body = renderAdminAuditSection();
         else if (current === "settings") body = renderAdminSettingsSection();
@@ -4215,7 +4805,8 @@
                   const c = cats[key];
                   const isSelected = p.cat === key;
                   const subcats = isSelected && Array.isArray(c.subcategories) ? c.subcategories : [];
-                  const isExpanded = isSelected && subcats.length > 0;
+                  const isExpanded = isSelected && Boolean(p.subcatOpen) && subcats.length > 0;
+                  const selectedSubcatLabel = isSelected && p.subcat ? getSubcategoryLabel(key, p.subcat) : "";
                   return `
                     <div class="cat-group${isExpanded ? " expanded" : ""}">
                       <button type="button" class="cat-option${isSelected ? " selected" : ""}" data-pick-cat="${esc(key)}" aria-expanded="${isExpanded ? "true" : "false"}">
@@ -4223,6 +4814,7 @@
                         <div>
                           <div class="cat-option-title">${esc(lval(c.label))}</div>
                           <div class="cat-option-desc">${esc(lval(c.desc))}</div>
+                          ${selectedSubcatLabel ? `<div class="cat-selected-subcat">✓ ${esc(selectedSubcatLabel)}</div>` : ""}
                         </div>
                       </button>
                       ${
@@ -4673,6 +5265,295 @@
         }
       }
 
+      async function recordItemView(item) {
+        if (!item || !item.id || state.viewedIds.has(item.id)) return;
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
+        const ownerId = item.owner_id ? String(item.owner_id) : "";
+        if (myId && ownerId && myId === ownerId) return;
+        state.viewedIds.add(item.id);
+        try {
+          const res = await api(`/api/items/${item.id}/view`, { method: "POST" });
+          if (res && typeof res.views === "number") {
+            item.views = res.views;
+            for (const x of state.items) {
+              if (x && x.id === item.id) x.views = res.views;
+            }
+            for (const s of state.saved) {
+              if (s && s.id === item.id) s.views = res.views;
+            }
+            const sheetVal = document.getElementById("sheetViewsVal");
+            if (sheetVal) sheetVal.textContent = String(res.views);
+            document.querySelectorAll(`[data-card-views="${item.id}"]`).forEach((el) => {
+              el.textContent = String(res.views);
+            });
+          }
+        } catch {}
+      }
+
+      async function openSellerProfile(sellerId, returnItem = null) {
+        const sid = String(sellerId || "").trim();
+        if (!sid) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        state.sellerReturnItem = returnItem || null;
+        state.sellerProfileLoading = true;
+        state.reviewRating = 5;
+        state.reviewComment = "";
+        state.reviewDealId = "";
+        state.reviewError = "";
+        state.reviewSubmitting = false;
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>
+        `;
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+        document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        try {
+          const data = await api(`/api/sellers/${encodeURIComponent(sid)}`);
+          state.sellerProfile = data;
+          const deals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
+          state.reviewDealId = deals.length ? String(deals[0].id) : "";
+        } catch (e) {
+          state.sellerProfile = null;
+          sheet.innerHTML = `
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>
+              <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+            </div>
+            <div class="state-box">${esc(e.message)}</div>
+          `;
+          document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+          return;
+        } finally {
+          state.sellerProfileLoading = false;
+        }
+
+        renderSellerProfileSheet();
+      }
+
+      function renderSellerProfileSheet() {
+        const sheet = document.getElementById("sheetContent");
+        const data = state.sellerProfile;
+        if (!sheet || !data || !data.seller) return;
+        const s = data.seller;
+        const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
+        const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
+        const ratingText = formatRatingText(s.avg_rating, s.review_count);
+        const isSelf = state.me && String(state.me.id) === String(s.id);
+        const deals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+        const activeItems = Array.isArray(data.items) ? data.items : [];
+        const cats = state.config ? state.config.categories : {};
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${
+                state.sellerReturnItem
+                  ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
+                  : `<h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>`
+              }
+            </div>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+
+          <div class="section-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(displayName)}</h3>
+              ${renderVerifiedBadge(Boolean(s.tg_verified))}
+            </div>
+            <table class="details-table" style="margin-bottom:0;">
+              ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
+              <tr><th>${esc(t("profUsername"))}</th><td>${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</td></tr>
+              <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(s.member_since))}</td></tr>
+              <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(s.total_listings || 0))}</td></tr>
+              <tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>
+            </table>
+            ${s.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
+          </div>
+
+          ${
+            !isSelf
+              ? `<div class="section-card">
+                   <h4 class="section-title">${esc(t("leaveReviewHeading"))}</h4>
+                   ${
+                     deals.length > 0
+                       ? `<div class="field-group">
+                            <label class="field-label"><span>${esc(t("reviewSelectDeal"))}</span></label>
+                            <select id="reviewDealSelect" class="select">
+                              ${deals
+                                .map(
+                                  (d) =>
+                                    `<option value="${esc(d.id)}"${String(state.reviewDealId) === String(d.id) ? " selected" : ""}>${esc(d.item_title)}</option>`
+                                )
+                                .join("")}
+                            </select>
+                          </div>
+                          <div class="field-group">
+                            <label class="field-label"><span>${esc(t("reviewRatingLabel"))}</span></label>
+                            <div class="star-picker">
+                              ${[1, 2, 3, 4, 5]
+                                .map(
+                                  (n) =>
+                                    `<button type="button" class="star-btn${Number(state.reviewRating) === n ? " active" : ""}" data-rev-star="${n}">★ ${n}</button>`
+                                )
+                                .join("")}
+                            </div>
+                          </div>
+                          <div class="field-group">
+                            <label class="field-label"><span>${esc(t("reviewCommentLabel"))}</span></label>
+                            <textarea id="reviewCommentInput" class="textarea" maxlength="400" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(state.reviewComment)}</textarea>
+                          </div>
+                          <div id="reviewFormErr" class="field-error" style="margin-bottom:8px;">${esc(state.reviewError)}</div>
+                          <button type="button" id="submitReviewBtn" class="btn btn-primary" style="width:100%;" ${state.reviewSubmitting ? "disabled" : ""}>${esc(state.reviewSubmitting ? t("reviewSubmitting") : t("reviewSubmitBtn"))}</button>`
+                       : `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewNeedCompletedDeal"))}</div>`
+                   }
+                 </div>`
+              : ""
+          }
+
+          <div class="section-card">
+            <h4 class="section-title">${esc(t("sellerReviewsHeading"))}</h4>
+            ${
+              reviews.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("noReviewsYet"))}</div>`
+                : `<div class="list-stack">
+                    ${reviews
+                      .map(
+                        (r) => `
+                          <div class="review-card">
+                            <div class="review-head">
+                              <strong style="font-size:13px;">${esc(r.reviewer_name)}</strong>
+                              <span style="font-size:12px;font-weight:800;color:var(--primary);">★ ${esc(r.rating)}/5</span>
+                            </div>
+                            ${r.item_title ? `<div class="row-sub" style="margin-bottom:4px;">${esc(r.item_title)}</div>` : ""}
+                            <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${esc(r.comment)}</div>
+                            <div class="row-sub" style="margin-top:4px;">${esc(formatDateOnly(r.created_at))}</div>
+                          </div>
+                        `
+                      )
+                      .join("")}
+                  </div>`
+            }
+          </div>
+
+          <div class="section-card" style="margin-bottom:0;">
+            <h4 class="section-title">${esc(t("sellerListingsHeading"))} (${esc(activeItems.length)})</h4>
+            ${
+              activeItems.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("sellerNoActiveListings"))}</div>`
+                : `<div class="list-stack">
+                    ${activeItems
+                      .map((it) => {
+                        const cover = getCoverImage(it.media);
+                        const cat = cats[it.cat];
+                        return `
+                          <button type="button" class="row-card" data-seller-open-item="${esc(it.id)}" style="text-align:left;cursor:pointer;width:100%;box-shadow:none;background:var(--surface-2);">
+                            <div class="row-main">
+                              <div class="row-thumb">
+                                ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                              </div>
+                              <div class="row-info">
+                                <div class="row-title">${esc(it.title)}</div>
+                                <div class="row-sub">${esc(formatPrice(it.price))} · 👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
+                              </div>
+                            </div>
+                          </button>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        `;
+
+        document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+        const backBtn = document.getElementById("sellerBackItemBtn");
+        if (backBtn && state.sellerReturnItem) {
+          backBtn.addEventListener("click", () => {
+            openItemSheet(state.sellerReturnItem, false);
+          });
+        }
+
+        const dealSel = document.getElementById("reviewDealSelect");
+        if (dealSel) {
+          dealSel.addEventListener("change", () => {
+            state.reviewDealId = dealSel.value;
+          });
+        }
+
+        sheet.querySelectorAll("[data-rev-star]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.reviewRating = Number(btn.getAttribute("data-rev-star")) || 5;
+            sheet.querySelectorAll("[data-rev-star]").forEach((b) => {
+              b.classList.toggle("active", Number(b.getAttribute("data-rev-star")) === state.reviewRating);
+            });
+          });
+        });
+
+        const revCommentEl = document.getElementById("reviewCommentInput");
+        if (revCommentEl) {
+          revCommentEl.addEventListener("input", () => {
+            state.reviewComment = revCommentEl.value;
+          });
+        }
+
+        const submitRevBtn = document.getElementById("submitReviewBtn");
+        if (submitRevBtn) {
+          submitRevBtn.addEventListener("click", async () => {
+            if (state.reviewSubmitting) return;
+            const commentVal = String(state.reviewComment || "").trim();
+            if (commentVal.length < 3) {
+              state.reviewError = t("descErr");
+              const errEl = document.getElementById("reviewFormErr");
+              if (errEl) errEl.textContent = state.reviewError;
+              return;
+            }
+            state.reviewSubmitting = true;
+            state.reviewError = "";
+            submitRevBtn.disabled = true;
+            submitRevBtn.textContent = t("reviewSubmitting");
+            try {
+              await api("/api/reviews", {
+                method: "POST",
+                body: JSON.stringify({
+                  deal_id: Number(state.reviewDealId),
+                  rating: Number(state.reviewRating),
+                  comment: commentVal
+                })
+              });
+              showToast(t("reviewSubmittedOk"));
+              loadBrowseItems();
+              await openSellerProfile(s.id, state.sellerReturnItem);
+            } catch (e) {
+              state.reviewSubmitting = false;
+              state.reviewError = e.message;
+              submitRevBtn.disabled = false;
+              submitRevBtn.textContent = t("reviewSubmitBtn");
+              const errEl = document.getElementById("reviewFormErr");
+              if (errEl) errEl.textContent = e.message;
+            }
+          });
+        }
+
+        sheet.querySelectorAll("[data-seller-open-item]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-seller-open-item"));
+            const target = activeItems.find((x) => x.id === id);
+            if (target) openItemSheet(target, false);
+          });
+        });
+      }
+
       function openItemSheet(item, isAdminPreview = false) {
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
@@ -4680,6 +5561,10 @@
         const cat = cats[item.cat];
         const media = Array.isArray(item.media) ? item.media : [];
         const saved = isSaved(item.id);
+
+        if (!isAdminPreview) {
+          recordItemView(item);
+        }
 
         const slidesHtml = media.length
           ? media
@@ -4723,6 +5608,14 @@
 
         const cleanTg = String(item.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
         const locSummary = formatItemLocation(item);
+        const views = Number(item.views || 0);
+        const listedTxt = formatListedDays(getItemListedDays(item));
+        const seller = item.seller || {};
+        const sellerId = item.owner_id || seller.id || "";
+        const sellerName = [seller.first_name, seller.last_name].filter(Boolean).join(" ").trim();
+        const sellerHandle = seller.username || cleanTg;
+        const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
+        const ratingFull = formatRatingText(seller.avg_rating, seller.review_count);
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -4742,6 +5635,41 @@
           </div>
           <h2 class="detail-title">${esc(item.title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
+
+          <div class="listing-stats-strip">
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val" id="sheetViewsVal">${esc(views)}</div>
+              <div class="listing-stat-lbl">${esc(t("statViews"))}</div>
+            </div>
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val">${esc(listedTxt)}</div>
+              <div class="listing-stat-lbl">${esc(t("statListedFor"))}</div>
+            </div>
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val">${esc(ratingShort)}</div>
+              <div class="listing-stat-lbl">${esc(t("statSellerRating"))}</div>
+            </div>
+          </div>
+
+          ${
+            sellerId
+              ? `<div class="seller-card-inline">
+                   <div class="seller-card-head">
+                     <div style="min-width:0;flex:1;">
+                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                         <strong style="font-size:14px;">${esc(sellerName || (sellerHandle ? "@" + sellerHandle : "#" + sellerId))}</strong>
+                         ${renderVerifiedBadge(Boolean(seller.tg_verified))}
+                       </div>
+                       <div class="row-sub">
+                         ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)}
+                       </div>
+                     </div>
+                     <button type="button" id="viewSellerProfileBtn" class="btn btn-sm">${esc(t("viewSellerProfile"))}</button>
+                   </div>
+                 </div>`
+              : ""
+          }
+
           <div class="detail-desc">${esc(item.desc)}</div>
           ${
             locationRows || attrRows
@@ -4794,6 +5722,13 @@
         }
 
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        const sellerBtn = document.getElementById("viewSellerProfileBtn");
+        if (sellerBtn && sellerId) {
+          sellerBtn.addEventListener("click", () => {
+            openSellerProfile(sellerId, item);
+          });
+        }
 
         if (cleanTg) {
           document.getElementById("msgSellerBtn").addEventListener("click", () => {
@@ -5815,9 +6750,24 @@
         }
       }
 
+      async function loadAdminSecurity() {
+        state.securityLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/security?status=${encodeURIComponent(state.securityStatusFilter || "all")}`);
+          state.securityData = data;
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.securityLoading = false;
+          renderApp();
+        }
+      }
+
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
         if (state.adminSection === "users") return loadAdminUsers(false);
+        if (state.adminSection === "security") return loadAdminSecurity();
         if (state.adminSection === "analytics") return loadAdminAnalytics();
         if (state.adminSection === "audit" && state.me && state.me.isOwner) return loadAdminAudit(false);
         if (state.adminSection === "settings") return loadAdminSettings();
@@ -6134,6 +7084,22 @@
           });
         });
 
+        document.querySelectorAll("[data-deal-complete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dealId = Number(btn.getAttribute("data-deal-complete"));
+            const buyer = btn.getAttribute("data-deal-buyer") || t("sellerBuyerLabel");
+            openPromptDialog(t("dealConfirmPrompt", { buyer }), t("confirm"), async () => {
+              try {
+                await api(`/api/deals/${dealId}/complete`, { method: "POST" });
+                showToast(t("dealConfirmedOk"));
+                loadMineItems();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
         document.querySelectorAll("[data-mine-sold]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = Number(btn.getAttribute("data-mine-sold"));
@@ -6327,6 +7293,39 @@
           btn.addEventListener("click", () => {
             state.analyticsDays = Number(btn.getAttribute("data-analytics-days")) || 30;
             loadAdminAnalytics();
+          });
+        });
+
+        document.querySelectorAll("[data-sec-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.securityStatusFilter = btn.getAttribute("data-sec-filter") || "all";
+            loadAdminSecurity();
+          });
+        });
+
+        document.querySelectorAll("[data-sec-action]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const action = btn.getAttribute("data-sec-action");
+            const uid = btn.getAttribute("data-sec-user");
+            if (!action || !uid) return;
+            const confirmMsg =
+              action === "block"
+                ? t("secActionConfirmBlock")
+                : action === "unblock"
+                ? t("secActionConfirmUnblock")
+                : t("secActionConfirmClear");
+            openPromptDialog(confirmMsg, t("confirm"), async () => {
+              try {
+                await api(`/api/admin/security/${encodeURIComponent(uid)}/${encodeURIComponent(action)}`, {
+                  method: "POST",
+                  body: JSON.stringify({})
+                });
+                showToast(t("secActionDone"));
+                loadAdminSecurity();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
           });
         });
 
@@ -6619,8 +7618,11 @@
             if (state.post.cat !== newCat) {
               state.post.cat = newCat;
               state.post.subcat = "";
+              state.post.subcatOpen = true;
               state.post.attrs = {};
               state.post.errors = {};
+            } else {
+              state.post.subcatOpen = !state.post.subcatOpen;
             }
             renderApp();
             const nextBtn = Array.from(document.querySelectorAll("[data-pick-cat]")).find(
@@ -6645,16 +7647,26 @@
 
         document.querySelectorAll("[data-pick-subcat]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const prevList = btn.closest(".subcat-inline-list");
-            const prevListScroll = prevList ? prevList.scrollTop : 0;
-            const prevPageY = window.scrollY;
+            const group = btn.closest(".cat-group");
+            const catBtn = group ? group.querySelector("[data-pick-cat]") : null;
+            const catKey = catBtn ? catBtn.getAttribute("data-pick-cat") : state.post.cat;
+            const prevCatTop = catBtn ? catBtn.getBoundingClientRect().top : null;
             state.post.subcat = btn.getAttribute("data-pick-subcat") || "";
+            state.post.subcatOpen = false;
             state.post.errors = {};
             renderApp();
-            window.scrollTo(0, prevPageY);
-            const nextList = document.querySelector("#postSubcatSection .subcat-inline-list");
-            if (nextList && prevListScroll > 0) {
-              nextList.scrollTop = prevListScroll;
+            const nextCatBtn = Array.from(document.querySelectorAll("[data-pick-cat]")).find(
+              (el) => el.getAttribute("data-pick-cat") === catKey
+            );
+            if (nextCatBtn) {
+              if (prevCatTop !== null && prevCatTop >= 0) {
+                const delta = nextCatBtn.getBoundingClientRect().top - prevCatTop;
+                if (Math.abs(delta) > 1) {
+                  window.scrollBy(0, delta);
+                }
+              } else if (typeof nextCatBtn.scrollIntoView === "function") {
+                nextCatBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
             }
           });
         });
