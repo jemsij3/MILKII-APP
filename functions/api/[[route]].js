@@ -1905,7 +1905,8 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, public_id TEXT, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -1928,7 +1929,15 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS app_services (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'service', summary TEXT NOT NULL, instructions TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', is_published INTEGER NOT NULL DEFAULT 1, updated_by TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_services_status ON app_services(status, is_published, id)`,
   `CREATE TABLE IF NOT EXISTS user_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, user_name TEXT, feedback_type TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', admin_note TEXT, reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS idx_feedback_status ON user_feedback(status, created_at, id)`
+  `CREATE INDEX IF NOT EXISTS idx_feedback_status ON user_feedback(status, created_at, id)`,
+  `CREATE TABLE IF NOT EXISTS conversations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'direct', user_a TEXT NOT NULL, user_b TEXT NOT NULL, item_id INTEGER, last_message_at INTEGER NOT NULL, created_at INTEGER NOT NULL, UNIQUE(kind, user_a, user_b, item_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_conv_updated ON conversations(last_message_at)`,
+  `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL, sender_id TEXT NOT NULL, recipient_id TEXT, body TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS message_states (message_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0, read_at INTEGER, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (message_id, user_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_msg_states_user ON message_states(user_id, is_read, is_deleted)`,
+  `CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'user', kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, ref_type TEXT, ref_id TEXT, is_read INTEGER NOT NULL DEFAULT 0, read_at INTEGER, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_notifs_user_scope ON notifications(user_id, scope, is_read, is_deleted, created_at)`
 ];
 
 let schemaReady = false;
@@ -2140,6 +2149,53 @@ async function migrateIncomeRecords(db) {
     .run();
 }
 
+async function ensureUserPublicId(db) {
+  const { results } = await db.prepare("SELECT user_id FROM users WHERE public_id IS NULL OR public_id = ''").all();
+  if (!results || results.length === 0) return;
+  const stmts = [];
+  for (const r of results) {
+    const pubId = "usr_" + toHex(crypto.getRandomValues(new Uint8Array(8)));
+    stmts.push(db.prepare("UPDATE users SET public_id = ? WHERE user_id = ?").bind(pubId, r.user_id));
+  }
+  for (let i = 0; i < stmts.length; i += 50) {
+    await db.batch(stmts.slice(i, i + 50));
+  }
+}
+
+async function createNotification(db, { userId, scope = "user", kind = "general", title, body, refType = null, refId = null }) {
+  if (!userId || !title || !body) return;
+  const nowSec = Math.floor(Date.now() / 1000);
+  try {
+    await db.prepare(
+      `INSERT INTO notifications (user_id, scope, kind, title, body, ref_type, ref_id, is_read, is_deleted, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
+    ).bind(String(userId), scope, kind, title, body, refType, refId !== null ? String(refId) : null, nowSec).run();
+  } catch {}
+}
+
+async function createAdminNotifications(env, kind, title, body, refType = null, refId = null) {
+  const { adminSet } = getRoleSets(env);
+  const ids = Array.from(adminSet);
+  if (ids.length === 0) return;
+  await Promise.all(ids.map((aid) => createNotification(env.DB, {
+    userId: aid,
+    scope: "admin",
+    kind,
+    title,
+    body,
+    refType,
+    refId
+  })));
+}
+
+function canViewStaffTelegramIds(user, settings, env) {
+  if (!user || !user.isAdmin) return false;
+  if (user.isOwner) return true;
+  if (getRoleSets(env).ownerSet.has(user.id)) return true;
+  if (env.ADMIN_VIEW_STAFF_IDS === "true") return true;
+  return Boolean(settings?.permissions?.admin_view_staff_ids);
+}
+
 async function ensureSchema(env) {
   if (schemaReady) return true;
   if (!env || !env.DB || typeof env.DB.batch !== "function") {
@@ -2159,6 +2215,7 @@ async function ensureSchema(env) {
         "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)"
       ).run();
       await ensureMissingColumns(env.DB, "users", [
+        { name: "public_id", def: "public_id TEXT" },
         { name: "last_name", def: "last_name TEXT" },
         { name: "tg_verified", def: "tg_verified INTEGER DEFAULT 0" },
         { name: "tg_verified_at", def: "tg_verified_at INTEGER" },
@@ -2169,6 +2226,10 @@ async function ensureSchema(env) {
         { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
         { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" }
       ]);
+      await env.DB.prepare(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)"
+      ).run();
+      await ensureUserPublicId(env.DB);
       await ensureMissingColumns(env.DB, "banned", [
         { name: "reason", def: "reason TEXT" },
         { name: "banned_at", def: "banned_at INTEGER" },
@@ -6112,6 +6173,405 @@ export async function onRequest(context) {
     // POST /api/ai
     if (method === "POST" && route.length === 1 && route[0] === "ai") {
       return handleAi(request, env, user);
+    }
+
+    // GET /api/unread-counts
+    if (method === "GET" && route.length === 1 && route[0] === "unread-counts") {
+      const [msgRow, notifRow] = await Promise.all([
+        env.DB.prepare(
+          `SELECT COUNT(*) AS unread
+           FROM message_states ms
+           JOIN messages m ON m.id = ms.message_id
+           WHERE ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ?`
+        ).bind(user.id, user.id).first(),
+        env.DB.prepare(
+          `SELECT
+             COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
+             COALESCE(SUM(CASE WHEN scope = 'admin' THEN 1 ELSE 0 END), 0) AS admin_notifs
+           FROM notifications
+           WHERE user_id = ? AND is_read = 0 AND is_deleted = 0`
+        ).bind(user.id).first()
+      ]);
+
+      let adminMsgUnread = 0;
+      if (user.isAdmin) {
+        const admMsgRow = await env.DB.prepare(
+          `SELECT COUNT(*) AS unread
+           FROM message_states ms
+           JOIN messages m ON m.id = ms.message_id
+           JOIN conversations c ON c.id = m.conversation_id
+           WHERE c.kind = 'admin_support' AND ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ?`
+        ).bind(user.id, user.id).first();
+        adminMsgUnread = Number(admMsgRow?.unread || 0);
+      }
+
+      return json({
+        messages_unread: Number(msgRow?.unread || 0),
+        notifications_unread: Number(notifRow?.user_notifs || 0),
+        admin_messages_unread: adminMsgUnread,
+        admin_notifications_unread: Number(notifRow?.admin_notifs || 0)
+      });
+    }
+
+    // GET /api/messages/conversations
+    if (method === "GET" && route.length === 2 && route[0] === "messages" && route[1] === "conversations") {
+      const isAdmReq = new URL(request.url).searchParams.get("scope") === "admin" && user.isAdmin;
+      let convsQuery;
+      if (isAdmReq) {
+        convsQuery = env.DB.prepare(
+          `SELECT c.id, c.kind, c.user_a, c.user_b, c.item_id, c.last_message_at, c.created_at,
+                  ua.username AS ua_username, ua.first_name AS ua_first_name, ua.last_name AS ua_last_name, ua.public_id AS ua_public_id,
+                  ub.username AS ub_username, ub.first_name AS ub_first_name, ub.last_name AS ub_last_name, ub.public_id AS ub_public_id,
+                  i.title AS item_title
+           FROM conversations c
+           LEFT JOIN users ua ON ua.user_id = c.user_a
+           LEFT JOIN users ub ON ub.user_id = c.user_b
+           LEFT JOIN items i ON i.id = c.item_id
+           WHERE c.kind = 'admin_support'
+           ORDER BY c.last_message_at DESC
+           LIMIT 100`
+        );
+      } else {
+        convsQuery = env.DB.prepare(
+          `SELECT c.id, c.kind, c.user_a, c.user_b, c.item_id, c.last_message_at, c.created_at,
+                  ua.username AS ua_username, ua.first_name AS ua_first_name, ua.last_name AS ua_last_name, ua.public_id AS ua_public_id,
+                  ub.username AS ub_username, ub.first_name AS ub_first_name, ub.last_name AS ub_last_name, ub.public_id AS ub_public_id,
+                  i.title AS item_title
+           FROM conversations c
+           LEFT JOIN users ua ON ua.user_id = c.user_a
+           LEFT JOIN users ub ON ub.user_id = c.user_b
+           LEFT JOIN items i ON i.id = c.item_id
+           WHERE c.user_a = ? OR c.user_b = ?
+           ORDER BY c.last_message_at DESC
+           LIMIT 100`
+        ).bind(user.id, user.id);
+      }
+
+      const { results: convRows } = await convsQuery.all();
+      const convIds = (convRows || []).map((c) => c.id);
+
+      let unreadMap = new Map();
+      let lastMsgMap = new Map();
+      if (convIds.length > 0) {
+        const placeholders = convIds.map(() => "?").join(",");
+        const [unreadsRes, lastMsgsRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT m.conversation_id, COUNT(*) AS unread
+             FROM message_states ms
+             JOIN messages m ON m.id = ms.message_id
+             WHERE ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ? AND m.conversation_id IN (${placeholders})
+             GROUP BY m.conversation_id`
+          ).bind(user.id, user.id, ...convIds).all(),
+          env.DB.prepare(
+            `SELECT m.conversation_id, m.id, m.sender_id, m.body, m.created_at
+             FROM messages m
+             WHERE m.conversation_id IN (${placeholders})
+             ORDER BY m.created_at DESC`
+          ).bind(...convIds).all()
+        ]);
+        for (const u of unreadsRes.results || []) {
+          unreadMap.set(u.conversation_id, Number(u.unread || 0));
+        }
+        for (const lm of lastMsgsRes.results || []) {
+          if (!lastMsgMap.has(lm.conversation_id)) {
+            lastMsgMap.set(lm.conversation_id, lm);
+          }
+        }
+      }
+
+      const conversations = (convRows || []).map((c) => {
+        const isUserA = String(c.user_a) === user.id;
+        const peerId = isUserA ? c.user_b : c.user_a;
+        const peerUsername = isUserA ? c.ub_username : c.ua_username;
+        const peerFirstName = isUserA ? c.ub_first_name : c.ua_first_name;
+        const peerLastName = isUserA ? c.ub_last_name : c.ua_last_name;
+        const peerPublicId = isUserA ? c.ub_public_id : c.ua_public_id;
+        const peerName = [peerFirstName, peerLastName].filter(Boolean).join(" ").trim() || (peerUsername ? "@" + peerUsername : "User");
+        const lm = lastMsgMap.get(c.id);
+
+        return {
+          id: c.id,
+          kind: c.kind,
+          item_id: c.item_id || null,
+          item_title: c.item_title || null,
+          peer: {
+            id: peerPublicId || peerId,
+            name: peerName,
+            username: peerUsername || ""
+          },
+          last_message: lm ? { id: lm.id, body: lm.body, created_at: lm.created_at, is_mine: String(lm.sender_id) === user.id } : null,
+          unread_count: unreadMap.get(c.id) || 0,
+          last_message_at: c.last_message_at,
+          created_at: c.created_at
+        };
+      });
+
+      return json({ conversations });
+    }
+
+    // GET /api/messages/conversations/:id
+    if (method === "GET" && route.length === 3 && route[0] === "messages" && route[1] === "conversations") {
+      const convId = Number(route[2]);
+      if (!Number.isInteger(convId) || convId <= 0) {
+        return err("Invalid conversation ID.");
+      }
+      const conv = await env.DB.prepare(
+        "SELECT id, kind, user_a, user_b, item_id FROM conversations WHERE id = ?"
+      ).bind(convId).first();
+      if (!conv) {
+        return err("Conversation not found.", 404);
+      }
+      if (conv.kind !== 'admin_support' && String(conv.user_a) !== user.id && String(conv.user_b) !== user.id && !user.isAdmin) {
+        return err("Forbidden.", 403);
+      }
+
+      const [msgRes, peerUser] = await Promise.all([
+        env.DB.prepare(
+          `SELECT m.id, m.conversation_id, m.sender_id, m.body, m.created_at,
+                  ms.is_read, ms.is_deleted
+           FROM messages m
+           JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+           WHERE m.conversation_id = ? AND ms.is_deleted = 0
+           ORDER BY m.created_at ASC, m.id ASC
+           LIMIT 200`
+        ).bind(user.id, convId).all(),
+        env.DB.prepare(
+          "SELECT user_id, public_id, username, first_name, last_name FROM users WHERE user_id = ?"
+        ).bind(String(conv.user_a) === user.id ? conv.user_b : conv.user_a).first()
+      ]);
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `UPDATE message_states
+         SET is_read = 1, read_at = COALESCE(read_at, ?)
+         WHERE user_id = ? AND is_read = 0 AND message_id IN (
+           SELECT id FROM messages WHERE conversation_id = ?
+         )`
+      ).bind(nowSec, user.id, convId).run();
+
+      const messages = (msgRes.results || []).map((m) => ({
+        id: m.id,
+        conversation_id: m.conversation_id,
+        is_mine: String(m.sender_id) === user.id,
+        body: m.body,
+        created_at: m.created_at,
+        is_read: Boolean(m.is_read)
+      }));
+
+      const peerName = peerUser ? ([peerUser.first_name, peerUser.last_name].filter(Boolean).join(" ").trim() || (peerUser.username ? "@" + peerUser.username : "User")) : "Support";
+
+      return json({
+        conversation: {
+          id: conv.id,
+          kind: conv.kind,
+          item_id: conv.item_id || null,
+          peer: {
+            id: peerUser?.public_id || peerUser?.user_id || "",
+            name: peerName,
+            username: peerUser?.username || ""
+          }
+        },
+        messages
+      });
+    }
+
+    // POST /api/messages/send
+    if (method === "POST" && route.length === 1 && route[0] === "messages") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const msgLim = await checkRateLimit(env.DB, `msg_send:${user.id}`, 30, 300);
+      if (!msgLim.allowed) {
+        return err("Message rate limit reached. Please wait a few minutes.", 429);
+      }
+      const body = await readJsonBody(request);
+      const msgText = typeof body?.body === "string" ? body.body.trim() : "";
+      const conversationId = body?.conversation_id !== undefined && body?.conversation_id !== null ? Number(body.conversation_id) : null;
+      const recipientKey = typeof body?.recipient_key === "string" ? body.recipient_key.trim() : "";
+      const itemId = body?.item_id !== undefined && body?.item_id !== null ? Number(body.item_id) : null;
+
+      if (msgText.length < 1 || msgText.length > 1000) {
+        return err("Message body must be between 1 and 1000 characters.");
+      }
+
+      let convId = null;
+      let recipientUserId = null;
+      let convKind = "direct";
+
+      if (conversationId && Number.isInteger(conversationId) && conversationId > 0) {
+        const existingConv = await env.DB.prepare(
+          "SELECT id, kind, user_a, user_b FROM conversations WHERE id = ?"
+        ).bind(conversationId).first();
+        if (!existingConv) {
+          return err("Conversation not found.", 404);
+        }
+        if (existingConv.kind !== 'admin_support' && String(existingConv.user_a) !== user.id && String(existingConv.user_b) !== user.id && !user.isAdmin) {
+          return err("Forbidden.", 403);
+        }
+        convId = existingConv.id;
+        convKind = existingConv.kind;
+        recipientUserId = String(existingConv.user_a) === user.id ? existingConv.user_b : existingConv.user_a;
+        if (user.isAdmin && convKind === 'admin_support') {
+          recipientUserId = existingConv.user_a;
+        }
+      } else if (recipientKey === "support" || recipientKey === "admin" || (user.isAdmin && recipientKey)) {
+        convKind = "admin_support";
+        if (user.isAdmin) {
+          const targetUsr = await env.DB.prepare("SELECT user_id FROM users WHERE user_id = ? OR public_id = ?").bind(recipientKey, recipientKey).first();
+          if (!targetUsr) return err("Target user not found.", 404);
+          recipientUserId = targetUsr.user_id;
+        } else {
+          recipientUserId = user.id;
+        }
+        const userA = user.isAdmin ? recipientUserId : user.id;
+        const userB = user.isAdmin ? user.id : "admin";
+
+        await env.DB.prepare(
+          `INSERT INTO conversations (kind, user_a, user_b, item_id, last_message_at, created_at)
+           VALUES ('admin_support', ?, ?, NULL, ?, ?)
+           ON CONFLICT(kind, user_a, user_b, item_id) DO UPDATE SET last_message_at = excluded.last_message_at`
+        ).bind(userA, userB, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).run();
+
+        const cRow = await env.DB.prepare(
+          "SELECT id FROM conversations WHERE kind = 'admin_support' AND user_a = ? AND user_b = ?"
+        ).bind(userA, userB).first();
+        convId = cRow?.id;
+      } else {
+        const recipientRow = await env.DB.prepare(
+          "SELECT user_id FROM users WHERE public_id = ? OR user_id = ?"
+        ).bind(recipientKey, recipientKey).first();
+        if (!recipientRow) {
+          return err("Recipient not found.", 404);
+        }
+        recipientUserId = recipientRow.user_id;
+        if (recipientUserId === user.id) {
+          return err("You cannot message yourself.", 400);
+        }
+
+        const userA = user.id < recipientUserId ? user.id : recipientUserId;
+        const userB = user.id < recipientUserId ? recipientUserId : user.id;
+
+        await env.DB.prepare(
+          `INSERT INTO conversations (kind, user_a, user_b, item_id, last_message_at, created_at)
+           VALUES ('direct', ?, ?, ?, ?, ?)
+           ON CONFLICT(kind, user_a, user_b, item_id) DO UPDATE SET last_message_at = excluded.last_message_at`
+        ).bind(userA, userB, itemId || null, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).run();
+
+        const cRow = await env.DB.prepare(
+          "SELECT id FROM conversations WHERE kind = 'direct' AND user_a = ? AND user_b = ? AND COALESCE(item_id, 0) = COALESCE(?, 0)"
+        ).bind(userA, userB, itemId || null).first();
+        convId = cRow?.id;
+      }
+
+      if (!convId) {
+        return err("Could not start conversation.", 500);
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const insMsg = await env.DB.prepare(
+        "INSERT INTO messages (conversation_id, sender_id, recipient_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(convId, user.id, recipientUserId || null, msgText, nowSec).run();
+
+      const msgId = insMsg.meta?.last_row_id;
+
+      await env.DB.batch([
+        env.DB.prepare("UPDATE conversations SET last_message_at = ? WHERE id = ?").bind(nowSec, convId),
+        env.DB.prepare("INSERT INTO message_states (message_id, user_id, is_read, read_at) VALUES (?, ?, 1, ?)").bind(msgId, user.id, nowSec),
+        ...(recipientUserId && recipientUserId !== user.id ? [
+          env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, is_deleted) VALUES (?, ?, 0, 0)").bind(msgId, recipientUserId)
+        ] : [])
+      ]);
+
+      if (convKind === 'admin_support' && !user.isAdmin) {
+        safeWaitUntil(context, createAdminNotifications(env, "new_support_message", "New Support Message", `User sent a message: "${msgText.slice(0, 60)}"`, "conversation", convId));
+      } else if (recipientUserId && recipientUserId !== user.id) {
+        safeWaitUntil(context, createNotification(env.DB, {
+          userId: recipientUserId,
+          scope: "user",
+          kind: "new_message",
+          title: "New Message Received",
+          body: `${user.firstName || user.username || "Someone"}: "${msgText.slice(0, 60)}"`,
+          refType: "conversation",
+          refId: convId
+        }));
+      }
+
+      return json({ ok: true, message: { id: msgId, conversation_id: convId, body: msgText, created_at: nowSec, is_mine: true } }, 201);
+    }
+
+    // DELETE /api/messages/:id
+    if (method === "DELETE" && route.length === 2 && route[0] === "messages") {
+      const msgId = Number(route[1]);
+      if (!Number.isInteger(msgId) || msgId <= 0) {
+        return err("Invalid message ID.");
+      }
+      const stateRow = await env.DB.prepare(
+        "SELECT message_id FROM message_states WHERE message_id = ? AND user_id = ?"
+      ).bind(msgId, user.id).first();
+      if (!stateRow) {
+        return err("Message not found.", 404);
+      }
+      await env.DB.prepare(
+        "UPDATE message_states SET is_deleted = 1, is_read = 1, deleted_at = ? WHERE message_id = ? AND user_id = ?"
+      ).bind(Math.floor(Date.now() / 1000), msgId, user.id).run();
+      return json({ ok: true, deleted_id: msgId });
+    }
+
+    // GET /api/notifications
+    if (method === "GET" && route.length === 1 && route[0] === "notifications") {
+      const url = new URL(request.url);
+      const scope = url.searchParams.get("scope") === "admin" && user.isAdmin ? "admin" : "user";
+      const { results } = await env.DB.prepare(
+        `SELECT id, user_id, scope, kind, title, body, ref_type, ref_id, is_read, read_at, created_at
+         FROM notifications
+         WHERE user_id = ? AND scope = ? AND is_deleted = 0
+         ORDER BY created_at DESC, id DESC
+         LIMIT 100`
+      ).bind(user.id, scope).all();
+
+      return json({
+        notifications: (results || []).map((n) => ({
+          id: n.id,
+          scope: n.scope,
+          kind: n.kind,
+          title: n.title,
+          body: n.body,
+          ref_type: n.ref_type || null,
+          ref_id: n.ref_id || null,
+          is_read: Boolean(n.is_read),
+          read_at: n.read_at || null,
+          created_at: n.created_at
+        }))
+      });
+    }
+
+    // POST /api/notifications/read
+    if (method === "POST" && route.length === 2 && route[0] === "notifications" && route[1] === "read") {
+      const body = await readJsonBody(request);
+      const scope = body?.scope === "admin" && user.isAdmin ? "admin" : "user";
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        "UPDATE notifications SET is_read = 1, read_at = COALESCE(read_at, ?) WHERE user_id = ? AND scope = ? AND is_read = 0 AND is_deleted = 0"
+      ).bind(nowSec, user.id, scope).run();
+      return json({ ok: true });
+    }
+
+    // DELETE /api/notifications/:id
+    if (method === "DELETE" && route.length === 2 && route[0] === "notifications") {
+      const notifId = Number(route[1]);
+      if (!Number.isInteger(notifId) || notifId <= 0) {
+        return err("Invalid notification ID.");
+      }
+      const notif = await env.DB.prepare(
+        "SELECT id, user_id FROM notifications WHERE id = ?"
+      ).bind(notifId).first();
+      if (!notif || String(notif.user_id) !== user.id) {
+        return err("Notification not found.", 404);
+      }
+      await env.DB.prepare(
+        "UPDATE notifications SET is_deleted = 1, is_read = 1 WHERE id = ?"
+      ).bind(notifId).run();
+      return json({ ok: true, deleted_id: notifId });
     }
 
     // Admin routes
