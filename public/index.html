@@ -1958,6 +1958,82 @@
       border-radius: var(--radius-sm);
       padding: 10px 12px;
     }
+
+    .policy-box {
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      word-break: break-word;
+    }
+
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .contact-item-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .contact-item-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .contact-item-val {
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 600;
+      word-break: break-word;
+      margin-top: 2px;
+    }
+
+    .svc-card, .feedback-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+    }
+
+    .svc-steps {
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .fb-type-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -2357,7 +2433,103 @@
         actAnnouncementCreate: "Created announcement",
         actAnnouncementUpdate: "Updated announcement",
         actAnnouncementDelete: "Deleted announcement",
-        actIncomeDelete: "Deleted income record"
+        actIncomeDelete: "Deleted income record",
+        profMenuPrivacySafety: "Privacy & Safety",
+        profMenuHelpSupport: "Help & Support",
+        profMenuFeedback: "Feedback",
+        privacyPolicyHeading: "Privacy Policy",
+        contactUsHeading: "Contact Us",
+        contactUsEmpty: "No official contact methods are currently configured.",
+        contactTypePhone: "Phone",
+        contactTypeTelegram: "Telegram",
+        contactTypeEmail: "Email",
+        contactTypeWebsite: "Website",
+        contactTypeOther: "Other",
+        contactOpenAction: "Open",
+        helpSupportHeading: "How to get help",
+        helpSupportDesc: "Get instant, clear step-by-step guidance on posting items, browsing, messaging, reviews, active services, and MILKII APP rules from our AI Assistant.",
+        helpChatAiBtn: "Chat with AI Assistant",
+        helpActiveServicesHeading: "Active Services & Guidelines",
+        helpNoServices: "Core marketplace services are active. Tap Chat with AI Assistant above if you need step-by-step guidance.",
+        feedbackHeading: "Share Your Feedback",
+        feedbackDesc: "Send suggestions, report problems, or share your experience directly with the MILKII APP administrators.",
+        feedbackTypeLabel: "Feedback type",
+        feedbackTypeSuggestion: "Suggestion",
+        feedbackTypeProblem: "Problem Report",
+        feedbackTypeGeneral: "General Feedback",
+        feedbackMsgLabel: "Subject or experience",
+        feedbackMsgPlaceholder: "Describe your suggestion, problem, or experience...",
+        feedbackSubmitBtn: "Submit Feedback",
+        feedbackSubmitting: "Submitting...",
+        feedbackSentBanner: "Thank you! Your feedback has been submitted to the administrators.",
+        feedbackErrLength: "Feedback message must be 5 to 1000 characters.",
+        feedbackMineHeading: "Your submitted feedback",
+        feedbackMineEmpty: "You have not submitted any feedback yet.",
+        feedbackStatusNew: "New",
+        feedbackStatusReviewed: "Reviewed",
+        feedbackStatusResolved: "Resolved",
+        adminTabFeedback: "Feedback",
+        adminTabContactsPolicy: "Contacts & Policy",
+        adminTabServicesAi: "Services & AI",
+        adminFeedbackEmpty: "No user feedback in this filter.",
+        adminMarkReviewed: "Mark Reviewed",
+        adminMarkResolved: "Mark Resolved",
+        adminMarkNew: "Mark New",
+        adminFeedbackConfirmDelete: "Delete this feedback record?",
+        adminFeedbackDeletedOk: "Feedback deleted.",
+        adminFeedbackUpdatedOk: "Feedback status updated.",
+        adminContactsHeading: "Official Contact Methods",
+        adminContactAddHeading: "Add contact method",
+        adminContactEditHeading: "Edit contact method",
+        adminContactTypeLabel: "Contact type",
+        adminContactLabelLabel: "Label",
+        adminContactLabelPlaceholder: "e.g. Support Telegram",
+        adminContactValueLabel: "Phone, @username, URL, or email",
+        adminContactValuePlaceholder: "e.g. @milkii_support or +251...",
+        adminContactSaveBtn: "Save contact",
+        adminContactAddBtn: "Add contact",
+        adminContactSavedOk: "Contact method saved.",
+        adminContactDeletedOk: "Contact method removed.",
+        adminContactConfirmDelete: "Remove this contact method?",
+        adminContactEnable: "Enable",
+        adminContactDisable: "Disable",
+        adminContactDisabledTag: "Disabled",
+        adminPolicyHeading: "Privacy Policy",
+        adminPolicyTitleLabel: "Policy title",
+        adminPolicyContentLabel: "Policy text",
+        adminPolicySaveBtn: "Save Privacy Policy",
+        adminPolicySavedOk: "Privacy Policy saved.",
+        adminServicesHeading: "Services, Rules & AI Knowledge Base",
+        adminKnowledgeSyncedNote: "AI Knowledge v{v} · Synchronized",
+        adminSyncKnowledgeBtn: "Sync AI Knowledge",
+        adminSyncKnowledgeOk: "AI knowledge synchronized.",
+        adminServiceAddHeading: "Add service, rule, or guide",
+        adminServiceEditHeading: "Edit service, rule, or guide",
+        adminServiceCatLabel: "Entry type",
+        adminServiceCatService: "Service",
+        adminServiceCatFeature: "Feature",
+        adminServiceCatRule: "Rule",
+        adminServiceCatGuide: "Guide",
+        adminServiceTitleLabel: "Title",
+        adminServiceSummaryLabel: "Short summary",
+        adminServiceInstructionsLabel: "Step-by-step instructions (optional)",
+        adminServiceStatusActive: "Active",
+        adminServiceStatusUnpublished: "Unpublished",
+        adminServiceStatusRemoved: "Removed",
+        adminServiceSaveBtn: "Save & Sync",
+        adminServiceAddBtn: "Add & Publish",
+        adminServiceSavedOk: "Service saved and AI knowledge synchronized.",
+        adminServiceDeletedOk: "Service deleted from marketplace & AI knowledge.",
+        adminServiceConfirmDelete: "Permanently delete this entry?",
+        actContactCreate: "Added contact method",
+        actContactUpdate: "Updated contact method",
+        actContactDelete: "Deleted contact method",
+        actPolicyUpdate: "Updated Privacy Policy",
+        actServiceCreate: "Added service/rule",
+        actServiceUpdate: "Updated service/rule",
+        actServiceDelete: "Deleted service/rule",
+        actFeedbackStatus: "Updated feedback status",
+        actFeedbackDelete: "Deleted feedback"
       },
       om: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -2741,7 +2913,103 @@
         actAnnouncementCreate: "Beeksisa uume",
         actAnnouncementUpdate: "Beeksisa fooyyesse",
         actAnnouncementDelete: "Beeksisa haqe",
-        actIncomeDelete: "Galmee galii haqe"
+        actIncomeDelete: "Galmee galii haqe",
+        profMenuPrivacySafety: "Privacy & Safety",
+        profMenuHelpSupport: "Help & Support",
+        profMenuFeedback: "Feedback",
+        privacyPolicyHeading: "Imaammata Iccitii",
+        contactUsHeading: "Nu Qunnamaa",
+        contactUsEmpty: "Tooftaan quunnamtii qindaa'e amma hin jiru.",
+        contactTypePhone: "Bilbila",
+        contactTypeTelegram: "Telegram",
+        contactTypeEmail: "Imeelii",
+        contactTypeWebsite: "Weebsaayitii",
+        contactTypeOther: "Kan biraa",
+        contactOpenAction: "Bani",
+        helpSupportHeading: "Akkaataa gargaarsa argattan",
+        helpSupportDesc: "Meeshaa maxxansuu, sakatta'uu, ergaa, yaada maamiltootaa, tajaajilootaa fi seerota MILKII APP irratti deeggarsa argachuuf gargaaraa AI fayyadamaa.",
+        helpChatAiBtn: "Chat with AI Assistant",
+        helpActiveServicesHeading: "Tajaajilootaa fi Qajeelfamoota",
+        helpNoServices: "Tajaajiloonni gabaa hojii irra jiru. Gargaarsaaf Chat with AI Assistant tuqaa.",
+        feedbackHeading: "Yaada Keessan Ergaa",
+        feedbackDesc: "Yaada fooyya'insaa, rakkoo argame ykn muuxannoo keessan bulchitoota MILKII APP tiif ergaa.",
+        feedbackTypeLabel: "Gosa yaadaa",
+        feedbackTypeSuggestion: "Yaada fooyya'insaa",
+        feedbackTypeProblem: "Gabaasa rakkoo",
+        feedbackTypeGeneral: "Yaada waliigalaa",
+        feedbackMsgLabel: "Ergaa ykn muuxannoo",
+        feedbackMsgPlaceholder: "Yaada keessan, rakkoo ykn muuxannoo barreessaa...",
+        feedbackSubmitBtn: "Yaada Ergi",
+        feedbackSubmitting: "Ergamaa jira...",
+        feedbackSentBanner: "Galatoomaa! Yaadni keessan bulchitootaaf ergameera.",
+        feedbackErrLength: "Ergaan arfii 5 hanga 1000 ta'uu qaba.",
+        feedbackMineHeading: "Yaada kanaan dura ergitan",
+        feedbackMineEmpty: "Amma yaada ergitan hin qabdan.",
+        feedbackStatusNew: "Haaraa",
+        feedbackStatusReviewed: "Ilaalameera",
+        feedbackStatusResolved: "Furameera",
+        adminTabFeedback: "Yaada",
+        adminTabContactsPolicy: "Quunnamtii & Iccitii",
+        adminTabServicesAi: "Tajaajila & AI",
+        adminFeedbackEmpty: "Yaadni fayyadamtootaa hin jiru.",
+        adminMarkReviewed: "Ilaalameera",
+        adminMarkResolved: "Furameera",
+        adminMarkNew: "Haaraa",
+        adminFeedbackConfirmDelete: "Yaada kana haquu?",
+        adminFeedbackDeletedOk: "Yaadni haqameera.",
+        adminFeedbackUpdatedOk: "Haalli yaadaa haaromfameera.",
+        adminContactsHeading: "Tooftaalee Quunnamtii",
+        adminContactAddHeading: "Tooftaa quunnamtii dabali",
+        adminContactEditHeading: "Tooftaa quunnamtii gulaali",
+        adminContactTypeLabel: "Gosa",
+        adminContactLabelLabel: "Maqaa",
+        adminContactLabelPlaceholder: "fkn. Support Telegram",
+        adminContactValueLabel: "Bilbila, @username, link, ykn imeelii",
+        adminContactValuePlaceholder: "fkn. @milkii_support ykn +251...",
+        adminContactSaveBtn: "Ol-kaayi",
+        adminContactAddBtn: "Dabali",
+        adminContactSavedOk: "Tooftaan quunnamtii ol-kaa'ameera.",
+        adminContactDeletedOk: "Tooftaan quunnamtii haqameera.",
+        adminContactConfirmDelete: "Tooftaa quunnamtii kana haquu?",
+        adminContactEnable: "Bani",
+        adminContactDisable: "Cufi",
+        adminContactDisabledTag: "Cufame",
+        adminPolicyHeading: "Imaammata Iccitii",
+        adminPolicyTitleLabel: "Mata duree",
+        adminPolicyContentLabel: "Barreeffama imaammataa",
+        adminPolicySaveBtn: "Imaammata Ol-kaayi",
+        adminPolicySavedOk: "Imaammanni iccitii ol-kaa'ameera.",
+        adminServicesHeading: "Tajaajila, Seera fi Beekumsa AI",
+        adminKnowledgeSyncedNote: "Beekumsa AI v{v} · Wal-simeera",
+        adminSyncKnowledgeBtn: "Beekumsa AI Wal-simsiisi",
+        adminSyncKnowledgeOk: "Beekumsi AI wal-simeera.",
+        adminServiceAddHeading: "Tajaajila, seera ykn qajeelfama dabali",
+        adminServiceEditHeading: "Tajaajila ykn seera gulaali",
+        adminServiceCatLabel: "Gosa",
+        adminServiceCatService: "Tajaajila",
+        adminServiceCatFeature: "Amala",
+        adminServiceCatRule: "Seera",
+        adminServiceCatGuide: "Qajeelfama",
+        adminServiceTitleLabel: "Mata duree",
+        adminServiceSummaryLabel: "Cuunfaa",
+        adminServiceInstructionsLabel: "Tarkaanfiiwwan (dirqama miti)",
+        adminServiceStatusActive: "Hojjetaa",
+        adminServiceStatusUnpublished: "Hin maxxanfamne",
+        adminServiceStatusRemoved: "Haqame",
+        adminServiceSaveBtn: "Ol-kaayi & Wal-simsiisi",
+        adminServiceAddBtn: "Dabali & Maxxansi",
+        adminServiceSavedOk: "Tajaajilli ol-kaa'amee beekumsi AI haaromfameera.",
+        adminServiceDeletedOk: "Tajaajilli haqameera.",
+        adminServiceConfirmDelete: "Galmee kana haquu?",
+        actContactCreate: "Quunnamtii dabale",
+        actContactUpdate: "Quunnamtii fooyyesse",
+        actContactDelete: "Quunnamtii haqe",
+        actPolicyUpdate: "Imaammata iccitii fooyyesse",
+        actServiceCreate: "Tajaajila/seera dabale",
+        actServiceUpdate: "Tajaajila/seera fooyyesse",
+        actServiceDelete: "Tajaajila/seera haqe",
+        actFeedbackStatus: "Haala yaadaa fooyyesse",
+        actFeedbackDelete: "Yaada fayyadamaa haqe"
       },
       am: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -3125,7 +3393,103 @@
         actAnnouncementCreate: "ማስታወቂያ ፈጠረ",
         actAnnouncementUpdate: "ማስታወቂያ አሻሻለ",
         actAnnouncementDelete: "ማስታወቂያ ሰረዘ",
-        actIncomeDelete: "የገቢ መዝገብ ሰረዘ"
+        actIncomeDelete: "የገቢ መዝገብ ሰረዘ",
+        profMenuPrivacySafety: "Privacy & Safety",
+        profMenuHelpSupport: "Help & Support",
+        profMenuFeedback: "Feedback",
+        privacyPolicyHeading: "የግላዊነት ፖሊሲ",
+        contactUsHeading: "ያግኙን",
+        contactUsEmpty: "እስካሁን የተዋቀረ ኦፊሴላዊ የመገናኛ ዘዴ የለም።",
+        contactTypePhone: "ስልክ",
+        contactTypeTelegram: "Telegram",
+        contactTypeEmail: "ኢሜይል",
+        contactTypeWebsite: "ድህረ ገጽ",
+        contactTypeOther: "ሌላ",
+        contactOpenAction: "ክፈት",
+        helpSupportHeading: "እርዳታ እንዴት ማግኘት ይቻላል",
+        helpSupportDesc: "እቃ መለጠፍ፣ መፈለግ፣ መልዕክት፣ ግምገማ፣ ንቁ አገልግሎቶች እና የ MILKII APP ደንቦች ላይ ደረጃ በደረጃ መመሪያ ለማግኘት ከ AI ረዳት ጋር ይወያዩ።",
+        helpChatAiBtn: "Chat with AI Assistant",
+        helpActiveServicesHeading: "ንቁ አገልግሎቶች እና መመሪያዎች",
+        helpNoServices: "ዋና የገበያ አገልግሎቶች ንቁ ናቸው። መመሪያ ከፈለጉ ከላይ ያለውን Chat with AI Assistant ይጫኑ።",
+        feedbackHeading: "ግብረመልስዎን ያጋሩ",
+        feedbackDesc: "ሀሳብ፣ የችግር ሪፖርት ወይም ልምድዎን ለ MILKII APP አስተዳዳሪዎች ይላኩ።",
+        feedbackTypeLabel: "የግብረመልስ አይነት",
+        feedbackTypeSuggestion: "ሀሳብ / ማሻሻያ",
+        feedbackTypeProblem: "የችግር ሪፖርት",
+        feedbackTypeGeneral: "አጠቃላይ ግብረመልስ",
+        feedbackMsgLabel: "ርዕስ ወይም መልዕክት",
+        feedbackMsgPlaceholder: "ሀሳብዎን፣ ችግሩን ወይም ልምድዎን ይጻፉ...",
+        feedbackSubmitBtn: "ግብረመልስ ላክ",
+        feedbackSubmitting: "በመላክ ላይ...",
+        feedbackSentBanner: "እናመሰግናለን! ግብረመልስዎ ለአስተዳዳሪዎች ተልኳል።",
+        feedbackErrLength: "መልዕክቱ ከ5 እስከ 1000 ፊደላት መሆን አለበት።",
+        feedbackMineHeading: "ከዚህ ቀደም የላኩት ግብረመልስ",
+        feedbackMineEmpty: "እስካሁን ምንም ግብረመልስ አልላኩም።",
+        feedbackStatusNew: "አዲስ",
+        feedbackStatusReviewed: "ታይቷል",
+        feedbackStatusResolved: "ተፈትቷል",
+        adminTabFeedback: "ግብረመልስ",
+        adminTabContactsPolicy: "አድራሻ እና ፖሊሲ",
+        adminTabServicesAi: "አገልግሎት እና AI",
+        adminFeedbackEmpty: "በዚህ ክፍል የተጠቃሚ ግብረመልስ የለም።",
+        adminMarkReviewed: "ታይቷል በል",
+        adminMarkResolved: "ተፈትቷል በል",
+        adminMarkNew: "አዲስ በል",
+        adminFeedbackConfirmDelete: "ይህ ግብረመልስ ይሰረዝ?",
+        adminFeedbackDeletedOk: "ግብረመልሱ ተሰርዟል።",
+        adminFeedbackUpdatedOk: "የግብረመልስ ሁኔታ ተዘምኗል።",
+        adminContactsHeading: "ኦፊሴላዊ የመገናኛ ዘዴዎች",
+        adminContactAddHeading: "የመገናኛ ዘዴ ጨምር",
+        adminContactEditHeading: "የመገናኛ ዘዴ አርትዕ",
+        adminContactTypeLabel: "አይነት",
+        adminContactLabelLabel: "ስም",
+        adminContactLabelPlaceholder: "ምሳሌ፡ የድጋፍ Telegram",
+        adminContactValueLabel: "ስልክ፣ @username፣ ሊንክ ወይም ኢሜይል",
+        adminContactValuePlaceholder: "ምሳሌ፡ @milkii_support ወይም +251...",
+        adminContactSaveBtn: "አስቀምጥ",
+        adminContactAddBtn: "ጨምር",
+        adminContactSavedOk: "የመገናኛ ዘዴው ተቀምጧል።",
+        adminContactDeletedOk: "የመገናኛ ዘዴው ተሰርዟል።",
+        adminContactConfirmDelete: "ይህ የመገናኛ ዘዴ ይሰረዝ?",
+        adminContactEnable: "አንቃ",
+        adminContactDisable: "አሰናክል",
+        adminContactDisabledTag: "የተሰናከለ",
+        adminPolicyHeading: "የግላዊነት ፖሊሲ",
+        adminPolicyTitleLabel: "የፖሊሲ ርዕስ",
+        adminPolicyContentLabel: "የፖሊሲ ጽሑፍ",
+        adminPolicySaveBtn: "ፖሊሲውን አስቀምጥ",
+        adminPolicySavedOk: "የግላዊነት ፖሊሲው ተቀምጧል።",
+        adminServicesHeading: "አገልግሎቶች፣ ደንቦች እና የ AI እውቀት",
+        adminKnowledgeSyncedNote: "የ AI እውቀት v{v} · ተመሳስሏል",
+        adminSyncKnowledgeBtn: "የ AI እውቀት አመሳስል",
+        adminSyncKnowledgeOk: "የ AI እውቀት ተመሳስሏል።",
+        adminServiceAddHeading: "አገልግሎት፣ ደንብ ወይም መመሪያ ጨምር",
+        adminServiceEditHeading: "አገልግሎት ወይም ደንብ አርትዕ",
+        adminServiceCatLabel: "አይነት",
+        adminServiceCatService: "አገልግሎት",
+        adminServiceCatFeature: "ባህሪ",
+        adminServiceCatRule: "ደንብ",
+        adminServiceCatGuide: "መመሪያ",
+        adminServiceTitleLabel: "ርዕስ",
+        adminServiceSummaryLabel: "ማጠቃለያ",
+        adminServiceInstructionsLabel: "ደረጃ በደረጃ መመሪያ (አማራጭ)",
+        adminServiceStatusActive: "ንቁ",
+        adminServiceStatusUnpublished: "ያልታተመ",
+        adminServiceStatusRemoved: "የተወገደ",
+        adminServiceSaveBtn: "አስቀምጥ እና አመሳስል",
+        adminServiceAddBtn: "ጨምር እና አትም",
+        adminServiceSavedOk: "አገልግሎቱ ተቀምጧል እና የ AI እውቀት ተዘምኗል።",
+        adminServiceDeletedOk: "አገልግሎቱ ተሰርዟል።",
+        adminServiceConfirmDelete: "ይህ መዝገብ በቋሚነት ይሰረዝ?",
+        actContactCreate: "የመገናኛ ዘዴ ጨመረ",
+        actContactUpdate: "የመገናኛ ዘዴ አሻሻለ",
+        actContactDelete: "የመገናኛ ዘዴ ሰረዘ",
+        actPolicyUpdate: "የግላዊነት ፖሊሲ አሻሻለ",
+        actServiceCreate: "አገልግሎት/ደንብ ጨመረ",
+        actServiceUpdate: "አገልግሎት/ደንብ አሻሻለ",
+        actServiceDelete: "አገልግሎት/ደንብ ሰረዘ",
+        actFeedbackStatus: "የግብረመልስ ሁኔታ አሻሻለ",
+        actFeedbackDelete: "ግብረመልስ ሰረዘ"
       }
     };
 
@@ -3227,6 +3591,44 @@
         itemReviewComment: "",
         itemReviewSubmitting: false,
         itemReviewError: "",
+        supportInfo: null,
+        supportInfoLoading: false,
+        privacyTab: "policy",
+        myFeedback: [],
+        myFeedbackLoading: false,
+        fbType: "suggestion",
+        fbMessage: "",
+        fbSubmitting: false,
+        fbError: "",
+        fbSuccess: false,
+        adminFeedback: [],
+        adminFeedbackCounts: { total: 0, new: 0, reviewed: 0, resolved: 0 },
+        adminFeedbackFilter: "all",
+        adminFeedbackLoading: false,
+        adminContacts: [],
+        adminContactsLoading: false,
+        contactEditId: null,
+        contactFormType: "telegram",
+        contactFormLabel: "",
+        contactFormValue: "",
+        contactFormEnabled: true,
+        contactSaving: false,
+        contactError: "",
+        policyTitleDraft: "",
+        policyContentDraft: "",
+        policySaving: false,
+        policyError: "",
+        adminServices: [],
+        adminServicesLoading: false,
+        knowledgeMeta: { version: 1, synced_at: 0, sync_pending: false },
+        svcEditId: null,
+        svcFormCat: "service",
+        svcFormTitle: "",
+        svcFormSummary: "",
+        svcFormInstructions: "",
+        svcFormStatus: "active",
+        svcSaving: false,
+        svcError: "",
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -4158,6 +4560,196 @@
         `;
       }
 
+      function isSafeExternalHref(url) {
+        const s = String(url || "").trim();
+        if (!s) return false;
+        return /^https?:\/\//i.test(s) || /^tel:[+\d]/i.test(s) || /^mailto:[^\s@]+@[^\s@]+/i.test(s);
+      }
+
+      function contactTypeLabel(type) {
+        if (type === "phone") return t("contactTypePhone");
+        if (type === "telegram") return t("contactTypeTelegram");
+        if (type === "email") return t("contactTypeEmail");
+        if (type === "website") return t("contactTypeWebsite");
+        return t("contactTypeOther");
+      }
+
+      function contactTypeIcon(type) {
+        if (type === "phone") return "📞";
+        if (type === "telegram") return "✈️";
+        if (type === "email") return "✉️";
+        if (type === "website") return "🌐";
+        return "📌";
+      }
+
+      function renderPrivacySafetySection() {
+        if (state.supportInfoLoading && !state.supportInfo) {
+          return `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+        }
+        const info = state.supportInfo || {};
+        const policy = info.privacy_policy || { title: t("privacyPolicyHeading"), content: "" };
+        const contacts = Array.isArray(info.contacts) ? info.contacts : [];
+        return `
+          <div class="section-card">
+            <h3 class="section-title">🔒 ${esc(policy.title || t("privacyPolicyHeading"))}</h3>
+            <div class="policy-box">${esc(policy.content || "")}</div>
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">📞 ${esc(t("contactUsHeading"))}</h3>
+            ${
+              contacts.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("contactUsEmpty"))}</div>`
+                : `<div class="contact-list">
+                     ${contacts
+                       .map((c) => {
+                         const href = isSafeExternalHref(c.href) ? c.href : "";
+                         const isTg = c.type === "telegram" && /^https:\/\/t\.me\//i.test(href);
+                         return `
+                           <div class="contact-item">
+                             <div class="contact-item-main">
+                               <div class="contact-item-title">${contactTypeIcon(c.type)} ${esc(c.label)} <span style="font-size:11px;color:var(--text-muted);font-weight:600;">(${esc(contactTypeLabel(c.type))})</span></div>
+                               <div class="contact-item-val">${esc(c.value)}</div>
+                             </div>
+                             ${
+                               isTg
+                                 ? `<button type="button" class="btn btn-sm btn-primary" data-open-tg-contact="${esc(href)}">${esc(t("contactOpenAction"))}</button>`
+                                 : href
+                                 ? `<a class="btn btn-sm btn-primary" href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">${esc(t("contactOpenAction"))}</a>`
+                                 : ""
+                             }
+                           </div>
+                         `;
+                       })
+                       .join("")}
+                   </div>`
+            }
+          </div>
+        `;
+      }
+
+      function renderHelpSupportSection() {
+        const info = state.supportInfo || {};
+        const services = Array.isArray(info.services) ? info.services : [];
+        const catLabel = (cat) => {
+          if (cat === "feature") return t("adminServiceCatFeature");
+          if (cat === "rule") return t("adminServiceCatRule");
+          if (cat === "guide") return t("adminServiceCatGuide");
+          return t("adminServiceCatService");
+        };
+        return `
+          <div class="section-card">
+            <h3 class="section-title">🤖 ${esc(t("helpSupportHeading"))}</h3>
+            <p class="row-sub" style="margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--text);">${esc(t("helpSupportDesc"))}</p>
+            <button type="button" id="openAiFromHelpBtn" class="btn btn-primary" style="width:100%;">🤖 ${esc(t("helpChatAiBtn"))}</button>
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">📋 ${esc(t("helpActiveServicesHeading"))}</h3>
+            ${
+              state.supportInfoLoading && !state.supportInfo
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
+                : services.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("helpNoServices"))}</div>`
+                : `<div class="list-stack">
+                     ${services
+                       .map(
+                         (s) => `
+                           <div class="svc-card">
+                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                               <strong style="font-size:14px;">${esc(s.title)}</strong>
+                               <span class="fb-type-badge">${esc(catLabel(s.category))}</span>
+                             </div>
+                             <div class="row-sub" style="color:var(--text);font-size:13px;">${esc(s.summary)}</div>
+                             ${s.instructions ? `<div class="svc-steps">${esc(s.instructions)}</div>` : ""}
+                           </div>
+                         `
+                       )
+                       .join("")}
+                   </div>`
+            }
+          </div>
+        `;
+      }
+
+      function feedbackTypeLabel(tp) {
+        if (tp === "problem") return t("feedbackTypeProblem");
+        if (tp === "general") return t("feedbackTypeGeneral");
+        return t("feedbackTypeSuggestion");
+      }
+
+      function feedbackStatusLabel(st) {
+        if (st === "resolved") return t("feedbackStatusResolved");
+        if (st === "reviewed") return t("feedbackStatusReviewed");
+        return t("feedbackStatusNew");
+      }
+
+      function feedbackStatusCls(st) {
+        if (st === "resolved") return "st-approved";
+        if (st === "reviewed") return "st-pending";
+        return "sec-badge-cleared";
+      }
+
+      function renderFeedbackSection() {
+        const list = Array.isArray(state.myFeedback) ? state.myFeedback : [];
+        return `
+          <div class="section-card">
+            <h3 class="section-title">💬 ${esc(t("feedbackHeading"))}</h3>
+            <p class="row-sub" style="margin:0 0 12px;font-size:13px;">${esc(t("feedbackDesc"))}</p>
+            ${
+              state.fbSuccess
+                ? `<div class="notice-banner" style="margin-bottom:12px;">✅ ${esc(t("feedbackSentBanner"))}</div>`
+                : ""
+            }
+            <div class="field-group">
+              <label class="field-label" for="fbTypeSelect"><span>${esc(t("feedbackTypeLabel"))}</span></label>
+              <select id="fbTypeSelect" class="select">
+                <option value="suggestion"${state.fbType === "suggestion" ? " selected" : ""}>${esc(t("feedbackTypeSuggestion"))}</option>
+                <option value="problem"${state.fbType === "problem" ? " selected" : ""}>${esc(t("feedbackTypeProblem"))}</option>
+                <option value="general"${state.fbType === "general" ? " selected" : ""}>${esc(t("feedbackTypeGeneral"))}</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="fbMsgInput">
+                <span>${esc(t("feedbackMsgLabel"))}</span>
+                <span class="char-count">${esc(String(state.fbMessage || "").length)}/1000</span>
+              </label>
+              <textarea id="fbMsgInput" class="textarea" rows="4" maxlength="1000" placeholder="${esc(t("feedbackMsgPlaceholder"))}">${esc(state.fbMessage || "")}</textarea>
+            </div>
+            ${state.fbError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.fbError)}</div>` : ""}
+            <button type="button" id="fbSubmitBtn" class="btn btn-primary" style="width:100%;" ${state.fbSubmitting ? "disabled" : ""}>
+              ${esc(state.fbSubmitting ? t("feedbackSubmitting") : t("feedbackSubmitBtn"))}
+            </button>
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">${esc(t("feedbackMineHeading"))}</h3>
+            ${
+              state.myFeedbackLoading && list.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
+                : list.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("feedbackMineEmpty"))}</div>`
+                : `<div class="list-stack">
+                     ${list
+                       .map(
+                         (f) => `
+                           <div class="feedback-card">
+                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                               <span class="fb-type-badge">${esc(feedbackTypeLabel(f.feedback_type))}</span>
+                               <span class="status-badge ${feedbackStatusCls(f.status)}" style="margin-top:0;">${esc(feedbackStatusLabel(f.status))}</span>
+                             </div>
+                             <div class="detail-desc" style="margin:0 0 6px;padding:8px 10px;font-size:13px;">${esc(f.message)}</div>
+                             <div class="row-sub">${esc(formatDateTime(f.created_at))}</div>
+                           </div>
+                         `
+                       )
+                       .join("")}
+                   </div>`
+            }
+          </div>
+        `;
+      }
+
       function renderProfileView() {
         const me = state.me || {};
         const isAdmin = Boolean(me.isAdmin);
@@ -4174,6 +4766,9 @@
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: me.canDm ? "" : "!" },
               { id: "admin", label: t("profMenuAdminDashboard"), icon: "🛡️", meta: "" },
+              { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
+              { id: "help_support", label: t("profMenuHelpSupport"), icon: "🎧", meta: "" },
+              { id: "feedback", label: t("profMenuFeedback"), icon: "💬", meta: "" },
               { id: "settings", label: t("profMenuAccountSettings"), icon: "⚙️", meta: "" }
             ]
           : [
@@ -4181,6 +4776,9 @@
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: me.canDm ? "" : "!" },
               { id: "mine", label: t("profMenuMyItems"), icon: "📦", meta: state.mineLoadedOnce ? String(state.mine.length) : "" },
               { id: "saved", label: t("profMenuSavedItems"), icon: "💛", meta: String(state.saved.length) },
+              { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
+              { id: "help_support", label: t("profMenuHelpSupport"), icon: "🎧", meta: "" },
+              { id: "feedback", label: t("profMenuFeedback"), icon: "💬", meta: "" },
               { id: "settings", label: t("profMenuAccountSettings"), icon: "⚙️", meta: "" }
             ];
 
@@ -4230,6 +4828,9 @@
           mine: t("profMenuMyItems"),
           saved: t("profMenuSavedItems"),
           admin: t("profMenuAdminDashboard"),
+          privacy_safety: t("profMenuPrivacySafety"),
+          help_support: t("profMenuHelpSupport"),
+          feedback: t("profMenuFeedback"),
           settings: t("profMenuAccountSettings")
         };
 
@@ -4239,6 +4840,9 @@
         else if (state.profileSection === "mine") body = renderMineView();
         else if (state.profileSection === "saved") body = renderSavedView();
         else if (state.profileSection === "admin" && isAdmin) body = renderAdminView();
+        else if (state.profileSection === "privacy_safety") body = renderPrivacySafetySection();
+        else if (state.profileSection === "help_support") body = renderHelpSupportSection();
+        else if (state.profileSection === "feedback") body = renderFeedbackSection();
         else if (state.profileSection === "settings") body = renderProfileAccountSettingsSection();
 
         return `
@@ -4640,7 +5244,16 @@
           announcement_create: t("actAnnouncementCreate"),
           announcement_update: t("actAnnouncementUpdate"),
           announcement_delete: t("actAnnouncementDelete"),
-          income_delete: t("actIncomeDelete")
+          income_delete: t("actIncomeDelete"),
+          contact_create: t("actContactCreate"),
+          contact_update: t("actContactUpdate"),
+          contact_delete: t("actContactDelete"),
+          policy_update: t("actPolicyUpdate"),
+          service_create: t("actServiceCreate"),
+          service_update: t("actServiceUpdate"),
+          service_delete: t("actServiceDelete"),
+          feedback_status: t("actFeedbackStatus"),
+          feedback_delete: t("actFeedbackDelete")
         };
         return map[action] || action;
       }
@@ -5039,11 +5652,287 @@
         `;
       }
 
+      function renderAdminFeedbackSection() {
+        const counts = state.adminFeedbackCounts || { total: 0, new: 0, reviewed: 0, resolved: 0 };
+        const filters = [
+          { id: "all", label: `${t("secFilterAll")} (${counts.total || 0})` },
+          { id: "new", label: `${t("feedbackStatusNew")} (${counts.new || 0})` },
+          { id: "reviewed", label: `${t("feedbackStatusReviewed")} (${counts.reviewed || 0})` },
+          { id: "resolved", label: `${t("feedbackStatusResolved")} (${counts.resolved || 0})` }
+        ];
+        return `
+          <div class="chips-wrap" style="padding:4px 0 12px;">
+            ${filters
+              .map(
+                (f) =>
+                  `<button type="button" class="chip${state.adminFeedbackFilter === f.id ? " active" : ""}" data-fb-filter="${esc(f.id)}">${esc(f.label)}</button>`
+              )
+              .join("")}
+          </div>
+          ${
+            state.adminFeedbackLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : state.adminFeedback.length === 0
+              ? `<div class="state-box"><span class="emoji">💬</span>${esc(t("adminFeedbackEmpty"))}</div>`
+              : `<div class="list-stack">
+                   ${state.adminFeedback
+                     .map((f) => {
+                       const author = f.user_name && f.username
+                         ? `${f.user_name} (@${f.username})`
+                         : f.username
+                         ? `@${f.username}`
+                         : f.user_name
+                         ? `${f.user_name} (#${f.user_id})`
+                         : `#${f.user_id}`;
+                       return `
+                         <div class="row-card">
+                           <div class="audit-row-head">
+                             <div style="min-width:0;flex:1;">
+                               <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                 <span>${esc(author)}</span>
+                                 <span class="fb-type-badge">${esc(feedbackTypeLabel(f.feedback_type))}</span>
+                               </div>
+                               <div class="row-sub">ID: ${esc(f.user_id)} · ${esc(formatDateTime(f.created_at))}</div>
+                             </div>
+                             <span class="status-badge ${feedbackStatusCls(f.status)}" style="margin-top:0;">${esc(feedbackStatusLabel(f.status))}</span>
+                           </div>
+                           <div class="detail-desc" style="margin:8px 0;padding:8px 10px;font-size:13px;">${esc(f.message)}</div>
+                           <div class="row-actions">
+                             ${
+                               f.status !== "reviewed"
+                                 ? `<button type="button" class="btn btn-sm" data-fb-status="reviewed" data-fb-id="${esc(f.id)}">${esc(t("adminMarkReviewed"))}</button>`
+                                 : ""
+                             }
+                             ${
+                               f.status !== "resolved"
+                                 ? `<button type="button" class="btn btn-sm btn-primary" data-fb-status="resolved" data-fb-id="${esc(f.id)}">${esc(t("adminMarkResolved"))}</button>`
+                                 : ""
+                             }
+                             ${
+                               f.status !== "new"
+                                 ? `<button type="button" class="btn btn-sm" data-fb-status="new" data-fb-id="${esc(f.id)}">${esc(t("adminMarkNew"))}</button>`
+                                 : ""
+                             }
+                             <button type="button" class="btn btn-sm btn-danger" data-fb-delete="${esc(f.id)}">${esc(t("deleteBtn"))}</button>
+                           </div>
+                         </div>
+                       `;
+                     })
+                     .join("")}
+                 </div>`
+          }
+        `;
+      }
+
+      function renderAdminContactsPolicySection() {
+        const contacts = Array.isArray(state.adminContacts) ? state.adminContacts : [];
+        const isEditing = Boolean(state.contactEditId);
+        return `
+          <div class="section-card">
+            <h3 class="section-title">${esc(isEditing ? t("adminContactEditHeading") : t("adminContactAddHeading"))}</h3>
+            <div class="field-group">
+              <label class="field-label" for="contactTypeSelect"><span>${esc(t("adminContactTypeLabel"))}</span></label>
+              <select id="contactTypeSelect" class="select">
+                <option value="telegram"${state.contactFormType === "telegram" ? " selected" : ""}>${esc(t("contactTypeTelegram"))}</option>
+                <option value="phone"${state.contactFormType === "phone" ? " selected" : ""}>${esc(t("contactTypePhone"))}</option>
+                <option value="email"${state.contactFormType === "email" ? " selected" : ""}>${esc(t("contactTypeEmail"))}</option>
+                <option value="website"${state.contactFormType === "website" ? " selected" : ""}>${esc(t("contactTypeWebsite"))}</option>
+                <option value="other"${state.contactFormType === "other" ? " selected" : ""}>${esc(t("contactTypeOther"))}</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="contactLabelInput"><span>${esc(t("adminContactLabelLabel"))}</span></label>
+              <input id="contactLabelInput" class="input" type="text" maxlength="60" placeholder="${esc(t("adminContactLabelPlaceholder"))}" value="${esc(state.contactFormLabel)}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="contactValueInput"><span>${esc(t("adminContactValueLabel"))}</span></label>
+              <input id="contactValueInput" class="input" type="text" maxlength="160" placeholder="${esc(t("adminContactValuePlaceholder"))}" value="${esc(state.contactFormValue)}" />
+            </div>
+            <label class="check-row" style="margin-bottom:10px;">
+              <input id="contactEnabledCheck" type="checkbox" ${state.contactFormEnabled ? "checked" : ""} />
+              <span>${esc(t("adminContactEnable"))}</span>
+            </label>
+            ${state.contactError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.contactError)}</div>` : ""}
+            <div class="action-row">
+              <button type="button" id="contactSaveBtn" class="btn btn-primary" ${state.contactSaving ? "disabled" : ""}>
+                ${esc(isEditing ? t("adminContactSaveBtn") : t("adminContactAddBtn"))}
+              </button>
+              ${
+                isEditing
+                  ? `<button type="button" id="contactCancelEditBtn" class="btn">${esc(t("annCancelEditBtn"))}</button>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">${esc(t("adminContactsHeading"))}</h3>
+            ${
+              state.adminContactsLoading
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
+                : contacts.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("contactUsEmpty"))}</div>`
+                : `<div class="list-stack">
+                     ${contacts
+                       .map(
+                         (c) => `
+                           <div class="row-card">
+                             <div class="audit-row-head">
+                               <div style="min-width:0;flex:1;">
+                                 <div class="row-title">${contactTypeIcon(c.type)} ${esc(c.label)}</div>
+                                 <div class="row-sub">${esc(contactTypeLabel(c.type))} · ${esc(c.value)}</div>
+                               </div>
+                               <span class="status-badge ${c.is_enabled ? "st-approved" : "st-pending"}" style="margin-top:0;">
+                                 ${esc(c.is_enabled ? t("adminServiceStatusActive") : t("adminContactDisabledTag"))}
+                               </span>
+                             </div>
+                             <div class="row-actions" style="margin-top:8px;">
+                               <button type="button" class="btn btn-sm" data-contact-toggle="${esc(c.id)}">${esc(c.is_enabled ? t("adminContactDisable") : t("adminContactEnable"))}</button>
+                               <button type="button" class="btn btn-sm" data-contact-edit="${esc(c.id)}">${esc(t("annActionEdit"))}</button>
+                               <button type="button" class="btn btn-sm btn-danger" data-contact-delete="${esc(c.id)}">${esc(t("deleteBtn"))}</button>
+                             </div>
+                           </div>
+                         `
+                       )
+                       .join("")}
+                   </div>`
+            }
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">🔒 ${esc(t("adminPolicyHeading"))}</h3>
+            <div class="field-group">
+              <label class="field-label" for="policyTitleInput"><span>${esc(t("adminPolicyTitleLabel"))}</span></label>
+              <input id="policyTitleInput" class="input" type="text" maxlength="100" value="${esc(state.policyTitleDraft)}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="policyContentInput"><span>${esc(t("adminPolicyContentLabel"))}</span></label>
+              <textarea id="policyContentInput" class="textarea" rows="8" maxlength="8000">${esc(state.policyContentDraft)}</textarea>
+            </div>
+            ${state.policyError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.policyError)}</div>` : ""}
+            <button type="button" id="savePolicyBtn" class="btn btn-primary" style="width:100%;" ${state.policySaving ? "disabled" : ""}>
+              ${esc(t("adminPolicySaveBtn"))}
+            </button>
+          </div>
+        `;
+      }
+
+      function renderAdminServicesSection() {
+        const services = Array.isArray(state.adminServices) ? state.adminServices : [];
+        const meta = state.knowledgeMeta || { version: 1, synced_at: 0 };
+        const isEditing = Boolean(state.svcEditId);
+        const statusCls = (s) =>
+          s === "active" ? "st-approved" : s === "removed" ? "st-rejected" : "st-pending";
+        const statusLabel = (s) =>
+          s === "active"
+            ? t("adminServiceStatusActive")
+            : s === "removed"
+            ? t("adminServiceStatusRemoved")
+            : t("adminServiceStatusUnpublished");
+        const catLabel = (cat) => {
+          if (cat === "feature") return t("adminServiceCatFeature");
+          if (cat === "rule") return t("adminServiceCatRule");
+          if (cat === "guide") return t("adminServiceCatGuide");
+          return t("adminServiceCatService");
+        };
+        return `
+          <div class="section-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h3 class="section-title" style="margin:0;">🤖 ${esc(t("adminServicesHeading"))}</h3>
+                <div class="row-sub">${esc(t("adminKnowledgeSyncedNote", { v: meta.version || 1 }))}${meta.synced_at ? " · " + esc(formatDateTime(meta.synced_at)) : ""}</div>
+              </div>
+              <button type="button" id="syncKnowledgeBtn" class="btn btn-sm btn-primary">${esc(t("adminSyncKnowledgeBtn"))}</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">${esc(isEditing ? t("adminServiceEditHeading") : t("adminServiceAddHeading"))}</h3>
+            <div class="field-group">
+              <label class="field-label" for="svcCatSelect"><span>${esc(t("adminServiceCatLabel"))}</span></label>
+              <select id="svcCatSelect" class="select">
+                <option value="service"${state.svcFormCat === "service" ? " selected" : ""}>${esc(t("adminServiceCatService"))}</option>
+                <option value="feature"${state.svcFormCat === "feature" ? " selected" : ""}>${esc(t("adminServiceCatFeature"))}</option>
+                <option value="rule"${state.svcFormCat === "rule" ? " selected" : ""}>${esc(t("adminServiceCatRule"))}</option>
+                <option value="guide"${state.svcFormCat === "guide" ? " selected" : ""}>${esc(t("adminServiceCatGuide"))}</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="svcTitleInput"><span>${esc(t("adminServiceTitleLabel"))}</span></label>
+              <input id="svcTitleInput" class="input" type="text" maxlength="100" value="${esc(state.svcFormTitle)}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="svcSummaryInput"><span>${esc(t("adminServiceSummaryLabel"))}</span></label>
+              <textarea id="svcSummaryInput" class="textarea" rows="2" maxlength="400">${esc(state.svcFormSummary)}</textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="svcInstructionsInput"><span>${esc(t("adminServiceInstructionsLabel"))}</span></label>
+              <textarea id="svcInstructionsInput" class="textarea" rows="3" maxlength="1500">${esc(state.svcFormInstructions)}</textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="svcStatusSelect"><span>${esc(t("adminServiceStatusActive"))} / ${esc(t("adminServiceStatusUnpublished"))}</span></label>
+              <select id="svcStatusSelect" class="select">
+                <option value="active"${state.svcFormStatus === "active" ? " selected" : ""}>${esc(t("adminServiceStatusActive"))}</option>
+                <option value="unpublished"${state.svcFormStatus === "unpublished" ? " selected" : ""}>${esc(t("adminServiceStatusUnpublished"))}</option>
+                <option value="removed"${state.svcFormStatus === "removed" ? " selected" : ""}>${esc(t("adminServiceStatusRemoved"))}</option>
+              </select>
+            </div>
+            ${state.svcError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.svcError)}</div>` : ""}
+            <div class="action-row">
+              <button type="button" id="svcSaveBtn" class="btn btn-primary" ${state.svcSaving ? "disabled" : ""}>
+                ${esc(isEditing ? t("adminServiceSaveBtn") : t("adminServiceAddBtn"))}
+              </button>
+              ${
+                isEditing
+                  ? `<button type="button" id="svcCancelEditBtn" class="btn">${esc(t("annCancelEditBtn"))}</button>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          ${
+            state.adminServicesLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : `<div class="list-stack">
+                   ${services
+                     .map(
+                       (s) => `
+                         <div class="row-card">
+                           <div class="audit-row-head">
+                             <div style="min-width:0;flex:1;">
+                               <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                 <span>${esc(s.title)}</span>
+                                 <span class="fb-type-badge">${esc(catLabel(s.category))}</span>
+                               </div>
+                               <div class="row-sub" style="color:var(--text);margin-top:4px;">${esc(s.summary)}</div>
+                             </div>
+                             <span class="status-badge ${statusCls(s.status)}" style="margin-top:0;">${esc(statusLabel(s.status))}</span>
+                           </div>
+                           ${s.instructions ? `<div class="svc-steps">${esc(s.instructions)}</div>` : ""}
+                           <div class="row-actions" style="margin-top:8px;">
+                             <button type="button" class="btn btn-sm" data-svc-toggle="${esc(s.id)}">
+                               ${esc(s.status === "active" ? t("annActionUnpublish") : t("annActionPublish"))}
+                             </button>
+                             <button type="button" class="btn btn-sm" data-svc-edit="${esc(s.id)}">${esc(t("annActionEdit"))}</button>
+                             <button type="button" class="btn btn-sm btn-danger" data-svc-delete="${esc(s.id)}">${esc(t("deleteBtn"))}</button>
+                           </div>
+                         </div>
+                       `
+                     )
+                     .join("")}
+                 </div>`
+          }
+        `;
+      }
+
       function renderAdminView() {
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [
           { id: "items", label: t("adminTabItems") },
           { id: "announcements", label: t("adminTabAnnouncements") },
+          { id: "feedback", label: t("adminTabFeedback") },
+          { id: "contacts_policy", label: t("adminTabContactsPolicy") },
+          { id: "services", label: t("adminTabServicesAi") },
           { id: "users", label: t("adminTabUsers") },
           { id: "security", label: t("adminTabSecurity") },
           { id: "analytics", label: t("adminTabAnalytics") }
@@ -5057,6 +5946,9 @@
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
         else if (current === "announcements") body = renderAdminAnnouncementsSection();
+        else if (current === "feedback") body = renderAdminFeedbackSection();
+        else if (current === "contacts_policy") body = renderAdminContactsPolicySection();
+        else if (current === "services") body = renderAdminServicesSection();
         else if (current === "users") body = renderAdminUsersSection();
         else if (current === "security") body = renderAdminSecuritySection();
         else if (current === "analytics") body = renderAdminAnalyticsSection();
@@ -7382,9 +8274,90 @@
         }
       }
 
+      async function loadSupportInfo() {
+        state.supportInfoLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/support/info");
+          state.supportInfo = data;
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.supportInfoLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadMyFeedback() {
+        state.myFeedbackLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/feedback/mine");
+          state.myFeedback = Array.isArray(data.feedback) ? data.feedback : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.myFeedbackLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminFeedback() {
+        state.adminFeedbackLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/feedback?status=${encodeURIComponent(state.adminFeedbackFilter || "all")}`);
+          state.adminFeedback = Array.isArray(data.feedback) ? data.feedback : [];
+          state.adminFeedbackCounts = data.counts || { total: 0, new: 0, reviewed: 0, resolved: 0 };
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminFeedbackLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminContactsPolicy() {
+        state.adminContactsLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/admin/contacts");
+          state.adminContacts = Array.isArray(data.contacts) ? data.contacts : [];
+          if (data.privacy_policy) {
+            state.policyTitleDraft = data.privacy_policy.title || "";
+            state.policyContentDraft = data.privacy_policy.content || "";
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminContactsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminServices() {
+        state.adminServicesLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/admin/services");
+          state.adminServices = Array.isArray(data.services) ? data.services : [];
+          if (data.knowledge_meta) {
+            state.knowledgeMeta = data.knowledge_meta;
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminServicesLoading = false;
+          renderApp();
+        }
+      }
+
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
         if (state.adminSection === "announcements") return loadAdminAnnouncements();
+        if (state.adminSection === "feedback") return loadAdminFeedback();
+        if (state.adminSection === "contacts_policy") return loadAdminContactsPolicy();
+        if (state.adminSection === "services") return loadAdminServices();
         if (state.adminSection === "users") return loadAdminUsers(false);
         if (state.adminSection === "security") return loadAdminSecurity();
         if (state.adminSection === "analytics") return loadAdminAnalytics();
@@ -7526,6 +8499,12 @@
               loadMineItems();
             } else if (sec === "admin") {
               loadCurrentAdminSection();
+            } else if (sec === "privacy_safety" || sec === "help_support") {
+              loadSupportInfo();
+            } else if (sec === "feedback") {
+              state.fbError = "";
+              state.fbSuccess = false;
+              loadMyFeedback();
             } else if (sec === "notifications") {
               if (!state.mineLoadedOnce) loadMineItems();
               if (isAdmin && !state.adminStats) loadAdminItems();
@@ -7535,6 +8514,77 @@
             }
           });
         });
+
+        document.querySelectorAll("[data-open-tg-contact]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const href = btn.getAttribute("data-open-tg-contact");
+            if (!href || !/^https:\/\/t\.me\/[A-Za-z0-9_]{3,64}$/i.test(href)) return;
+            if (tg && typeof tg.openTelegramLink === "function") {
+              try { tg.openTelegramLink(href); return; } catch {}
+            }
+            window.open(href, "_blank", "noopener,noreferrer");
+          });
+        });
+
+        const openAiFromHelpBtn = document.getElementById("openAiFromHelpBtn");
+        if (openAiFromHelpBtn) {
+          openAiFromHelpBtn.addEventListener("click", () => {
+            state.view = "ai";
+            renderApp();
+          });
+        }
+
+        const fbTypeSelect = document.getElementById("fbTypeSelect");
+        if (fbTypeSelect) {
+          fbTypeSelect.addEventListener("change", () => {
+            state.fbType = fbTypeSelect.value || "suggestion";
+          });
+        }
+
+        const fbMsgInput = document.getElementById("fbMsgInput");
+        if (fbMsgInput) {
+          fbMsgInput.addEventListener("input", () => {
+            state.fbMessage = fbMsgInput.value;
+            const cntEl = fbMsgInput.closest(".field-group")?.querySelector(".char-count");
+            if (cntEl) cntEl.textContent = `${state.fbMessage.length}/1000`;
+          });
+        }
+
+        const fbSubmitBtn = document.getElementById("fbSubmitBtn");
+        if (fbSubmitBtn) {
+          fbSubmitBtn.addEventListener("click", async () => {
+            if (state.fbSubmitting) return;
+            const msg = String(state.fbMessage || "").trim();
+            if (msg.length < 5 || msg.length > 1000) {
+              state.fbError = t("feedbackErrLength");
+              state.fbSuccess = false;
+              renderApp();
+              return;
+            }
+            state.fbSubmitting = true;
+            state.fbError = "";
+            state.fbSuccess = false;
+            renderApp();
+            try {
+              await api("/api/feedback", {
+                method: "POST",
+                body: JSON.stringify({
+                  feedback_type: state.fbType || "suggestion",
+                  message: msg
+                })
+              });
+              state.fbMessage = "";
+              state.fbSuccess = true;
+              showToast(t("feedbackSentBanner"));
+              await loadMyFeedback();
+            } catch (e) {
+              state.fbError = e.message;
+            } finally {
+              state.fbSubmitting = false;
+              renderApp();
+            }
+          });
+        }
 
         const profileBackBtn = document.getElementById("profileBackBtn");
         if (profileBackBtn) {
@@ -8140,6 +9190,386 @@
         const auditLoadMoreBtn = document.getElementById("auditLoadMoreBtn");
         if (auditLoadMoreBtn) {
           auditLoadMoreBtn.addEventListener("click", () => loadAdminAudit(true));
+        }
+
+        document.querySelectorAll("[data-fb-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminFeedbackFilter = btn.getAttribute("data-fb-filter") || "all";
+            loadAdminFeedback();
+          });
+        });
+
+        document.querySelectorAll("[data-fb-status]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-fb-id"));
+            const status = btn.getAttribute("data-fb-status");
+            if (!id || !status) return;
+            try {
+              await api(`/api/admin/feedback/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ status })
+              });
+              showToast(t("adminFeedbackUpdatedOk"));
+              loadAdminFeedback();
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-fb-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-fb-delete"));
+            if (!id) return;
+            openConfirmDialog(t("adminFeedbackConfirmDelete"), async () => {
+              try {
+                await api(`/api/admin/feedback/${id}`, { method: "DELETE" });
+                showToast(t("adminFeedbackDeletedOk"));
+                loadAdminFeedback();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        const contactTypeSelect = document.getElementById("contactTypeSelect");
+        if (contactTypeSelect) {
+          contactTypeSelect.addEventListener("change", () => {
+            state.contactFormType = contactTypeSelect.value || "telegram";
+          });
+        }
+        const contactLabelInput = document.getElementById("contactLabelInput");
+        if (contactLabelInput) {
+          contactLabelInput.addEventListener("input", () => {
+            state.contactFormLabel = contactLabelInput.value;
+          });
+        }
+        const contactValueInput = document.getElementById("contactValueInput");
+        if (contactValueInput) {
+          contactValueInput.addEventListener("input", () => {
+            state.contactFormValue = contactValueInput.value;
+          });
+        }
+        const contactEnabledCheck = document.getElementById("contactEnabledCheck");
+        if (contactEnabledCheck) {
+          contactEnabledCheck.addEventListener("change", () => {
+            state.contactFormEnabled = contactEnabledCheck.checked;
+          });
+        }
+
+        const contactSaveBtn = document.getElementById("contactSaveBtn");
+        if (contactSaveBtn) {
+          contactSaveBtn.addEventListener("click", async () => {
+            if (state.contactSaving) return;
+            state.contactSaving = true;
+            state.contactError = "";
+            renderApp();
+            try {
+              const payload = {
+                type: state.contactFormType,
+                label: String(state.contactFormLabel || "").trim(),
+                value: String(state.contactFormValue || "").trim(),
+                is_enabled: Boolean(state.contactFormEnabled)
+              };
+              if (state.contactEditId) {
+                await api(`/api/admin/contacts/${state.contactEditId}`, {
+                  method: "PUT",
+                  body: JSON.stringify(payload)
+                });
+              } else {
+                await api("/api/admin/contacts", {
+                  method: "POST",
+                  body: JSON.stringify(payload)
+                });
+              }
+              state.contactEditId = null;
+              state.contactFormLabel = "";
+              state.contactFormValue = "";
+              state.contactFormEnabled = true;
+              showToast(t("adminContactSavedOk"));
+              state.supportInfo = null;
+              await loadAdminContactsPolicy();
+            } catch (e) {
+              state.contactError = e.message;
+            } finally {
+              state.contactSaving = false;
+              renderApp();
+            }
+          });
+        }
+
+        const contactCancelEditBtn = document.getElementById("contactCancelEditBtn");
+        if (contactCancelEditBtn) {
+          contactCancelEditBtn.addEventListener("click", () => {
+            state.contactEditId = null;
+            state.contactFormType = "telegram";
+            state.contactFormLabel = "";
+            state.contactFormValue = "";
+            state.contactFormEnabled = true;
+            state.contactError = "";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-contact-toggle]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-contact-toggle"));
+            const existing = state.adminContacts.find((c) => Number(c.id) === id);
+            if (!existing) return;
+            try {
+              await api(`/api/admin/contacts/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ is_enabled: !existing.is_enabled })
+              });
+              state.supportInfo = null;
+              showToast(t("adminContactSavedOk"));
+              await loadAdminContactsPolicy();
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-contact-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-contact-edit"));
+            const existing = state.adminContacts.find((c) => Number(c.id) === id);
+            if (!existing) return;
+            state.contactEditId = existing.id;
+            state.contactFormType = existing.type || "telegram";
+            state.contactFormLabel = existing.label || "";
+            state.contactFormValue = existing.value || "";
+            state.contactFormEnabled = Boolean(existing.is_enabled);
+            state.contactError = "";
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-contact-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-contact-delete"));
+            if (!id) return;
+            openConfirmDialog(t("adminContactConfirmDelete"), async () => {
+              try {
+                await api(`/api/admin/contacts/${id}`, { method: "DELETE" });
+                if (Number(state.contactEditId) === id) {
+                  state.contactEditId = null;
+                  state.contactFormLabel = "";
+                  state.contactFormValue = "";
+                }
+                state.supportInfo = null;
+                showToast(t("adminContactDeletedOk"));
+                await loadAdminContactsPolicy();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        const policyTitleInput = document.getElementById("policyTitleInput");
+        if (policyTitleInput) {
+          policyTitleInput.addEventListener("input", () => {
+            state.policyTitleDraft = policyTitleInput.value;
+          });
+        }
+        const policyContentInput = document.getElementById("policyContentInput");
+        if (policyContentInput) {
+          policyContentInput.addEventListener("input", () => {
+            state.policyContentDraft = policyContentInput.value;
+          });
+        }
+        const savePolicyBtn = document.getElementById("savePolicyBtn");
+        if (savePolicyBtn) {
+          savePolicyBtn.addEventListener("click", async () => {
+            if (state.policySaving) return;
+            state.policySaving = true;
+            state.policyError = "";
+            renderApp();
+            try {
+              await api("/api/admin/privacy-policy", {
+                method: "PUT",
+                body: JSON.stringify({
+                  title: String(state.policyTitleDraft || "").trim(),
+                  content: String(state.policyContentDraft || "").trim()
+                })
+              });
+              state.supportInfo = null;
+              showToast(t("adminPolicySavedOk"));
+              await loadAdminContactsPolicy();
+            } catch (e) {
+              state.policyError = e.message;
+            } finally {
+              state.policySaving = false;
+              renderApp();
+            }
+          });
+        }
+
+        const svcCatSelect = document.getElementById("svcCatSelect");
+        if (svcCatSelect) {
+          svcCatSelect.addEventListener("change", () => {
+            state.svcFormCat = svcCatSelect.value || "service";
+          });
+        }
+        const svcTitleInput = document.getElementById("svcTitleInput");
+        if (svcTitleInput) {
+          svcTitleInput.addEventListener("input", () => {
+            state.svcFormTitle = svcTitleInput.value;
+          });
+        }
+        const svcSummaryInput = document.getElementById("svcSummaryInput");
+        if (svcSummaryInput) {
+          svcSummaryInput.addEventListener("input", () => {
+            state.svcFormSummary = svcSummaryInput.value;
+          });
+        }
+        const svcInstructionsInput = document.getElementById("svcInstructionsInput");
+        if (svcInstructionsInput) {
+          svcInstructionsInput.addEventListener("input", () => {
+            state.svcFormInstructions = svcInstructionsInput.value;
+          });
+        }
+        const svcStatusSelect = document.getElementById("svcStatusSelect");
+        if (svcStatusSelect) {
+          svcStatusSelect.addEventListener("change", () => {
+            state.svcFormStatus = svcStatusSelect.value || "active";
+          });
+        }
+
+        const svcSaveBtn = document.getElementById("svcSaveBtn");
+        if (svcSaveBtn) {
+          svcSaveBtn.addEventListener("click", async () => {
+            if (state.svcSaving) return;
+            state.svcSaving = true;
+            state.svcError = "";
+            renderApp();
+            try {
+              const st = state.svcFormStatus || "active";
+              const payload = {
+                category: state.svcFormCat || "service",
+                title: String(state.svcFormTitle || "").trim(),
+                summary: String(state.svcFormSummary || "").trim(),
+                instructions: String(state.svcFormInstructions || "").trim(),
+                status: st,
+                is_published: st === "active"
+              };
+              if (state.svcEditId) {
+                await api(`/api/admin/services/${state.svcEditId}`, {
+                  method: "PUT",
+                  body: JSON.stringify(payload)
+                });
+              } else {
+                await api("/api/admin/services", {
+                  method: "POST",
+                  body: JSON.stringify(payload)
+                });
+              }
+              state.svcEditId = null;
+              state.svcFormTitle = "";
+              state.svcFormSummary = "";
+              state.svcFormInstructions = "";
+              state.svcFormStatus = "active";
+              state.supportInfo = null;
+              showToast(t("adminServiceSavedOk"));
+              await loadAdminServices();
+            } catch (e) {
+              state.svcError = e.message;
+            } finally {
+              state.svcSaving = false;
+              renderApp();
+            }
+          });
+        }
+
+        const svcCancelEditBtn = document.getElementById("svcCancelEditBtn");
+        if (svcCancelEditBtn) {
+          svcCancelEditBtn.addEventListener("click", () => {
+            state.svcEditId = null;
+            state.svcFormCat = "service";
+            state.svcFormTitle = "";
+            state.svcFormSummary = "";
+            state.svcFormInstructions = "";
+            state.svcFormStatus = "active";
+            state.svcError = "";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-svc-toggle]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-svc-toggle"));
+            const existing = state.adminServices.find((s) => Number(s.id) === id);
+            if (!existing) return;
+            const nextStatus = existing.status === "active" ? "unpublished" : "active";
+            try {
+              await api(`/api/admin/services/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ status: nextStatus, is_published: nextStatus === "active" })
+              });
+              state.supportInfo = null;
+              showToast(t("adminServiceSavedOk"));
+              await loadAdminServices();
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-svc-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-svc-edit"));
+            const existing = state.adminServices.find((s) => Number(s.id) === id);
+            if (!existing) return;
+            state.svcEditId = existing.id;
+            state.svcFormCat = existing.category || "service";
+            state.svcFormTitle = existing.title || "";
+            state.svcFormSummary = existing.summary || "";
+            state.svcFormInstructions = existing.instructions || "";
+            state.svcFormStatus = existing.status || "active";
+            state.svcError = "";
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-svc-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-svc-delete"));
+            if (!id) return;
+            openConfirmDialog(t("adminServiceConfirmDelete"), async () => {
+              try {
+                await api(`/api/admin/services/${id}`, { method: "DELETE" });
+                if (Number(state.svcEditId) === id) {
+                  state.svcEditId = null;
+                  state.svcFormTitle = "";
+                  state.svcFormSummary = "";
+                  state.svcFormInstructions = "";
+                }
+                state.supportInfo = null;
+                showToast(t("adminServiceDeletedOk"));
+                await loadAdminServices();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        const syncKnowledgeBtn = document.getElementById("syncKnowledgeBtn");
+        if (syncKnowledgeBtn) {
+          syncKnowledgeBtn.addEventListener("click", async () => {
+            try {
+              const res = await api("/api/admin/knowledge-sync", { method: "POST" });
+              if (res && res.knowledge_meta) {
+                state.knowledgeMeta = res.knowledge_meta;
+              }
+              showToast(t("adminSyncKnowledgeOk"));
+              renderApp();
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
         }
 
         if (state.settingsDraft) {
