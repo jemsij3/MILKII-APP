@@ -1274,6 +1274,13 @@
       background: var(--primary-soft);
     }
 
+    .plan-card.disabled {
+      opacity: 0.68;
+      cursor: not-allowed;
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+
     .plan-price {
       background: var(--yellow);
       color: var(--yellow-text);
@@ -2191,6 +2198,16 @@
         planStandardDesc: "Priority review by admin",
         planFeatured: "Featured",
         planFeaturedDesc: "Top of list with a star ★",
+        freeAllowanceText: "{allowed} free listings per {period}, with {remaining} remaining",
+        freeAllowanceZero: "0 free listings remaining for this {period}. Resets next period.",
+        freeAllowanceExhaustedBadge: "Limit reached",
+        freeAllowanceDuration: "{days} days publication",
+        stdPlanDuration: "{days} days publication · {covered} listing",
+        featPlanDuration: "{days} days publication · Star badge ★",
+        period_daily: "day",
+        period_weekly: "week",
+        period_monthly: "month",
+        period_unlimited: "lifetime",
         step5Title: "Manual payment",
         chooseMethod: "Payment method",
         payToAccount: "Send {amount} Birr to:",
@@ -2671,6 +2688,16 @@
         planStandardDesc: "Dursa ilaalama",
         planFeatured: "Addaa (Featured)",
         planFeaturedDesc: "Gubbaa irratti urjii ★ waliin mul'ata",
+        freeAllowanceText: "Maxxansa bilisaa {period}tti {allowed} keessaa {remaining} hafeera",
+        freeAllowanceZero: "{period} kanaaf maxxansi bilisaa 0 hafeera. Yeroo itti aanu haaroma.",
+        freeAllowanceExhaustedBadge: "Dhumateera",
+        freeAllowanceDuration: "Guyyoota {days}f mul'ata",
+        stdPlanDuration: "Guyyoota {days}f mul'ata · Maxxansa {covered}",
+        featPlanDuration: "Guyyoota {days}f mul'ata · Asxaa urjii ★",
+        period_daily: "guyyaa",
+        period_weekly: "torban",
+        period_monthly: "ji'a",
+        period_unlimited: "dhaabbataa",
         step5Title: "Kaffaltii harkaa",
         chooseMethod: "Karaa kaffaltii",
         payToAccount: "Birrii {amount} kanaatti ergaa:",
@@ -3151,6 +3178,16 @@
         planStandardDesc: "ቅድሚያ ይገመገማል",
         planFeatured: "ልዩ (Featured)",
         planFeaturedDesc: "ከኮከብ ★ ጋር ከላይ ይታያል",
+        freeAllowanceText: "በ{period} ከ{allowed} ነጻ ማስታወቂያዎች {remaining} ቀርተዋል",
+        freeAllowanceZero: "ለዚህ {period} 0 ነጻ ማስታወቂያዎች ቀርተዋል። በሚቀጥለው ጊዜ ይታደሳል።",
+        freeAllowanceExhaustedBadge: "አልቋል",
+        freeAllowanceDuration: "ለ{days} ቀናት የሚቆይ",
+        stdPlanDuration: "ለ{days} ቀናት የሚቆይ · {covered} ማስታወቂያ",
+        featPlanDuration: "ለ{days} ቀናት የሚቆይ · የኮከብ ምልክት ★",
+        period_daily: "ቀን",
+        period_weekly: "ሳምንት",
+        period_monthly: "ወር",
+        period_unlimited: "ያልተገደበ",
         step5Title: "የእጅ ክፍያ",
         chooseMethod: "የክፍያ ዘዴ",
         payToAccount: "{amount} ብር ወደዚህ ይላኩ:",
@@ -3659,6 +3696,32 @@
           submitting: false,
           submitted: false
         };
+      }
+
+      function getPlanConfig(planId) {
+        const plans = (state.config && state.config.plans) || {};
+        const cfg = plans[planId] || {};
+        const enabled = cfg.enabled !== false;
+        let price = 0;
+        if (planId === "standard") {
+          price = Number.isInteger(Number(cfg.price)) ? Number(cfg.price) : (Number.isInteger(Number(cfg)) ? Number(cfg) : 30);
+        } else if (planId === "featured") {
+          price = Number.isInteger(Number(cfg.price)) ? Number(cfg.price) : (Number.isInteger(Number(cfg)) ? Number(cfg) : 100);
+        }
+        return {
+          enabled,
+          price,
+          badge: typeof cfg.badge === "string" ? cfg.badge : (planId === "featured" ? "FEATURED" : (planId === "standard" ? "STANDARD" : "FREE")),
+          publication_days: Number(cfg.publication_days) || 30,
+          listings_covered: Number(cfg.listings_covered) || 1,
+          allowance_count: Number(cfg.allowance_count) || 3,
+          allowance_period: cfg.allowance_period || "monthly",
+          restore_on_delete: Boolean(cfg.restore_on_delete)
+        };
+      }
+
+      function getPlanFee(planId) {
+        return getPlanConfig(planId).price;
       }
 
       function loadSavedItems() {
@@ -6439,29 +6502,125 @@
             </div>
           `;
         } else if (p.step === 4) {
-          const planRows = [
-            { id: "free", title: t("planFree"), desc: t("planFreeDesc"), fee: Number(plans.free || 0) },
-            { id: "standard", title: t("planStandard"), desc: t("planStandardDesc"), fee: Number(plans.standard || 0) },
-            { id: "featured", title: t("planFeatured"), desc: t("planFeaturedDesc"), fee: Number(plans.featured || 0) }
-          ];
+          const freeCfg = getPlanConfig("free");
+          const stdCfg = getPlanConfig("standard");
+          const featCfg = getPlanConfig("featured");
+
+          const freeAllowance = state.me?.free_allowance || {
+            enabled: freeCfg.enabled,
+            allowed: freeCfg.allowance_count,
+            used: 0,
+            remaining: freeCfg.allowance_count,
+            period: freeCfg.allowance_period,
+            available: freeCfg.enabled
+          };
+          const freeRemaining = Number(freeAllowance.remaining ?? freeCfg.allowance_count);
+          const freeAllowed = Number(freeAllowance.allowed ?? freeCfg.allowance_count);
+          const freePeriodKey = freeAllowance.period || freeCfg.allowance_period || "monthly";
+          const periodWord = t("period_" + freePeriodKey) || freePeriodKey;
+          const isFreeAvailable = freeCfg.enabled && freeRemaining > 0;
+
+          // If currently selected plan is unavailable, adjust selection
+          if (p.plan === "free" && !isFreeAvailable) {
+            if (stdCfg.enabled) p.plan = "standard";
+            else if (featCfg.enabled) p.plan = "featured";
+          } else if (p.plan === "standard" && !stdCfg.enabled) {
+            if (isFreeAvailable) p.plan = "free";
+            else if (featCfg.enabled) p.plan = "featured";
+          } else if (p.plan === "featured" && !featCfg.enabled) {
+            if (isFreeAvailable) p.plan = "free";
+            else if (stdCfg.enabled) p.plan = "standard";
+          }
+
+          const planCards = [];
+
+          if (freeCfg.enabled) {
+            const allowanceNote = isFreeAvailable
+              ? t("freeAllowanceText", { allowed: freeAllowed, remaining: freeRemaining, period: periodWord })
+              : t("freeAllowanceZero", { period: periodWord });
+
+            planCards.push({
+              id: "free",
+              title: t("planFree"),
+              badge: freeCfg.badge || "FREE",
+              desc: t("planFreeDesc"),
+              allowanceNote,
+              durationNote: t("freeAllowanceDuration", { days: freeCfg.publication_days }),
+              fee: 0,
+              available: isFreeAvailable,
+              unavailableReason: !isFreeAvailable ? t("freeAllowanceExhaustedBadge") : ""
+            });
+          }
+
+          if (stdCfg.enabled) {
+            planCards.push({
+              id: "standard",
+              title: t("planStandard"),
+              badge: stdCfg.badge || "STANDARD",
+              desc: t("planStandardDesc"),
+              allowanceNote: "",
+              durationNote: t("stdPlanDuration", { days: stdCfg.publication_days, covered: stdCfg.listings_covered }),
+              fee: stdCfg.price,
+              available: true,
+              unavailableReason: ""
+            });
+          }
+
+          if (featCfg.enabled) {
+            planCards.push({
+              id: "featured",
+              title: t("planFeatured"),
+              badge: featCfg.badge || "FEATURED",
+              desc: t("planFeaturedDesc"),
+              allowanceNote: "",
+              durationNote: t("featPlanDuration", { days: featCfg.publication_days }),
+              fee: featCfg.price,
+              available: true,
+              unavailableReason: ""
+            });
+          }
+
+          const hasValidSelection = planCards.some((pl) => pl.id === p.plan && pl.available);
+          if (!hasValidSelection) {
+            const firstAvail = planCards.find((pl) => pl.available);
+            if (firstAvail) p.plan = firstAvail.id;
+            else nextDisabled = true;
+          }
+
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step4Title"))}</h3>
-            ${planRows
-              .map(
-                (pl) => `
-                  <div class="plan-card${p.plan === pl.id ? " selected" : ""}" data-pick-plan="${esc(pl.id)}">
-                    <div>
-                      <div style="font-weight:800;font-size:15px;">${esc(pl.title)}</div>
-                      <div style="font-size:13px;color:var(--text-muted);">${esc(pl.desc)}</div>
-                    </div>
-                    <div class="plan-price">${esc(pl.fee)} ${esc(t("birr"))}</div>
-                  </div>
-                `
-              )
-              .join("")}
+            ${
+              planCards.length === 0
+                ? `<div class="notice-box">No listing plans are currently available.</div>`
+                : planCards
+                    .map((pl) => {
+                      const isSelected = p.plan === pl.id && pl.available;
+                      const isDisabled = !pl.available;
+                      return `
+                        <div class="plan-card${isSelected ? " selected" : ""}${isDisabled ? " disabled" : ""}"
+                             data-pick-plan="${esc(pl.id)}"
+                             ${isDisabled ? 'aria-disabled="true"' : ""}>
+                          <div style="flex:1;">
+                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                              <span style="font-weight:800;font-size:15px;">${esc(pl.title)}</span>
+                              ${pl.badge ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--primary-soft);color:var(--primary);">${esc(pl.badge)}</span>` : ""}
+                              ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
+                            </div>
+                            <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
+                            ${pl.allowanceNote ? `<div style="font-size:12px;font-weight:600;color:${isDisabled ? "#ef4444" : "var(--primary)"};margin-bottom:2px;">📊 ${esc(pl.allowanceNote)}</div>` : ""}
+                            <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
+                          </div>
+                          <div class="plan-price" style="${isDisabled ? "background:var(--border);color:var(--text-muted);" : ""}">
+                            ${esc(pl.fee)} ${esc(t("birr"))}
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join("")
+            }
           `;
         } else if (p.step === 5) {
-          const fee = Number(plans[p.plan] || 0);
+          const fee = getPlanFee(p.plan);
           const payCfg = (state.config && state.config.payment) || {};
           const pm = payCfg[p.payMethod] || payCfg.CBE || { label: p.payMethod, number: "", holder: "" };
           const hasPayAccount = Boolean(pm && pm.number && pm.holder);
@@ -6518,7 +6677,7 @@
             </div>
           `;
         } else if (p.step === 6 && cat) {
-          const fee = plans[p.plan] ?? 0;
+          const fee = getPlanFee(p.plan);
           const cover = p.media.find((m) => m.type === "image");
           const attrRows = cat.fields
             .map((f) => {
@@ -8168,8 +8327,7 @@
         renderApp();
 
         try {
-          const plans = state.config.plans;
-          const fee = plans[p.plan] ?? 0;
+          const fee = getPlanFee(p.plan);
           const payload = {
             cat: p.cat,
             subcat: p.subcat,
@@ -8203,6 +8361,7 @@
 
           p.submitted = true;
           p.submitting = false;
+          api("/api/me").then((me) => { state.me = me; }).catch(() => {});
           renderApp();
         } catch (e) {
           p.submitting = false;
@@ -8627,6 +8786,7 @@
               if (state.view !== "post" || state.post.submitted) {
                 state.post = createEmptyPost(state.lang);
               }
+              api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
               state.view = "post";
               renderApp();
               return;
@@ -9987,7 +10147,7 @@
             const p = state.post;
             if (p.step === 1) {
               state.view = "browse";
-            } else if (p.step === 6 && p.plan === "free") {
+            } else if (p.step === 6 && (p.plan === "free" || getPlanFee(p.plan) === 0)) {
               p.step = 4;
             } else {
               p.step -= 1;
@@ -10025,7 +10185,16 @@
               }
               p.step = 4;
             } else if (p.step === 4) {
-              p.step = p.plan === "free" ? 6 : 5;
+              const currentFee = getPlanFee(p.plan);
+              if (p.plan === "free") {
+                const freeCfg = getPlanConfig("free");
+                const freeRem = Number(state.me?.free_allowance?.remaining ?? freeCfg.allowance_count);
+                if (freeCfg.enabled && freeRem <= 0) {
+                  showToast(t("freeAllowanceZero", { period: t("period_" + (freeCfg.allowance_period || "monthly")) }));
+                  return;
+                }
+              }
+              p.step = currentFee === 0 ? 6 : 5;
             } else if (p.step === 5) {
               if (!validateStep5()) {
                 renderApp();
@@ -10276,6 +10445,9 @@
 
         document.querySelectorAll("[data-pick-plan]").forEach((card) => {
           card.addEventListener("click", () => {
+            if (card.classList.contains("disabled") || card.getAttribute("aria-disabled") === "true") {
+              return;
+            }
             state.post.plan = card.getAttribute("data-pick-plan");
             renderApp();
           });

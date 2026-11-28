@@ -2741,6 +2741,49 @@ async function getSettings(db) {
   return { plans, payment, limits, ai };
 }
 
+async function getUserFreeListingStatus(db, userId, freeSettings) {
+  const enabled = freeSettings?.enabled !== false;
+  const allowance = Number.isInteger(Number(freeSettings?.allowance_count))
+    ? Math.max(1, Number(freeSettings.allowance_count))
+    : 3;
+  const period = ["daily", "weekly", "monthly", "unlimited"].includes(freeSettings?.allowance_period)
+    ? freeSettings.allowance_period
+    : "monthly";
+
+  let thresholdSec = 0;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (period === "daily") {
+    thresholdSec = nowSec - 86400;
+  } else if (period === "weekly") {
+    thresholdSec = nowSec - 7 * 86400;
+  } else if (period === "monthly") {
+    thresholdSec = nowSec - 30 * 86400;
+  } else if (period === "unlimited") {
+    thresholdSec = 0;
+  }
+
+  let query = "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND (plan = 'free' OR fee = 0 OR plan IS NULL OR plan = '') AND status != 'rejected'";
+  const binds = [String(userId)];
+  if (thresholdSec > 0) {
+    query += " AND created_at >= ?";
+    binds.push(thresholdSec);
+  }
+
+  const row = await db.prepare(query).bind(...binds).first();
+  const used = Number(row?.cnt || 0);
+  const remaining = Math.max(0, allowance - used);
+  const available = enabled && remaining > 0;
+
+  return {
+    enabled,
+    allowed: allowance,
+    used,
+    remaining,
+    period,
+    available
+  };
+}
+
 const DEFAULT_PRIVACY_POLICY = {
   title: "MILKII APP Privacy Policy",
   content: [
@@ -4003,7 +4046,29 @@ async function handleCreateItem(context, request, env, user) {
   if (!Object.prototype.hasOwnProperty.call(settings.plans, plan)) {
     return err("Invalid listing plan.");
   }
-  const fee = settings.plans[plan];
+  const planCfg = settings.plans[plan] || {};
+  if (planCfg.enabled === false) {
+    return err(`The ${plan} plan is currently disabled by administrator.`, 400);
+  }
+
+  let fee = 0;
+  if (plan === "free") {
+    fee = 0;
+    const freeStatus = await getUserFreeListingStatus(env.DB, user.id, settings.plans.free);
+    if (!freeStatus.enabled) {
+      return err("Free plan is currently disabled by administrator. Please select Standard or Featured plan.", 400);
+    }
+    if (!freeStatus.available) {
+      return err(`You have reached your limit of ${freeStatus.allowed} free listings for this ${freeStatus.period} period. Please select the Standard or Featured plan.`, 400);
+    }
+  } else if (plan === "standard") {
+    fee = Number.isInteger(Number(planCfg.price)) ? Number(planCfg.price) : 30;
+  } else if (plan === "featured") {
+    fee = Number.isInteger(Number(planCfg.price)) ? Number(planCfg.price) : 100;
+  }
+  if (!Number.isInteger(fee) || fee < 0) {
+    fee = 0;
+  }
   const featured = plan === "featured" ? 1 : 0;
 
   let payMethod = null;
@@ -4715,9 +4780,11 @@ function buildAssistantSystemPrompt(settings, liveItemsInfo, headerLang, liveKno
     ? "WARNING: Knowledge sync is pending. If a user asks about brand-new or changing services/fees, explain it is being updated and direct them to Contact Us."
     : `Synchronized knowledge version: v${liveKnowledge?.version || 1}.`;
 
+  const stdPrice = Number(settings?.plans?.standard?.price ?? settings?.plans?.standard ?? 30);
+  const featPrice = Number(settings?.plans?.featured?.price ?? settings?.plans?.featured ?? 100);
   const liveFacts = [
     syncNote,
-    `Plans & fees (Birr): Free = ${Number(settings?.plans?.free || 0)} Birr, Standard = ${Number(settings?.plans?.standard ?? 30)} Birr, Featured = ${Number(settings?.plans?.featured ?? 100)} Birr.`,
+    `Plans & fees (Birr): Free = 0 Birr, Standard = ${stdPrice} Birr, Featured = ${featPrice} Birr.`,
     `Limits: max ${Number(settings?.limits?.max_pending ?? 5)} pending items per seller, ${LIMITS.maxImages} photos max (JPG/PNG/WEBP, 10 MB), ${LIMITS.maxVideos} video max (MP4/MOV/WEBM, up to ${LIMITS.maxVideoSeconds}s, 30 MB).`,
     `Payment methods supported: ${cbeLabel} (CBE) and ${tbLabel} (Telebirr). Exact payment numbers appear in Step 5 during paid listing submission.`,
     `Official Contact Us channels:\n${contactsBlock}`
@@ -5460,7 +5527,7 @@ export async function onRequest(context) {
         });
       }
 
-      const [meRow, sellerStats] = await Promise.all([
+      const [meRow, sellerStats, settings] = await Promise.all([
         env.DB.prepare(
           "SELECT first_name, last_name, first_seen, tg_verified, security_status FROM users WHERE user_id = ?"
         )
@@ -5473,8 +5540,10 @@ export async function onRequest(context) {
              (SELECT COUNT(*) FROM seller_reviews WHERE seller_id = ? AND status = 'valid') AS reviewCount`
         )
           .bind(user.id, user.id, user.id)
-          .first()
+          .first(),
+        getSettings(env.DB)
       ]);
+      const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans.free);
 
       const jwtSecret = getJwtSecret(env);
       const token = jwtSecret
@@ -5509,6 +5578,7 @@ export async function onRequest(context) {
           avg_rating: revCnt > 0 && sellerStats?.avgRating !== null ? Number(Number(sellerStats.avgRating).toFixed(1)) : null,
           review_count: revCnt
         },
+        free_allowance: freeAllowance,
         ...(token ? { token } : {})
       });
     }
