@@ -156,64 +156,451 @@ const REGIONS = [
 ];
 
 const CATEGORIES = {
-  phones: {
-    emoji: "📱",
+  properties: {
+    emoji: "🏠",
     label: {
-      en: "Phones & Electronics",
-      om: "Bilbilaafi Elektirooniksii",
-      am: "ስልኮች እና ኤሌክትሮኒክስ"
+      en: "Properties",
+      om: "Qabeenyaafi Mana",
+      am: "ንብረት እና ቤቶች"
     },
     desc: {
-      en: "Smartphones, laptops, TVs, audio & accessories",
-      om: "Bilbila, laaptooppii, TV, sagaleefi miidhagina isaa",
-      am: "ስማርት ስልኮች፣ ላፕቶፖች፣ ቴሌቪዥን እና መለዋወጫዎች"
+      en: "Houses, apartments, land, shops & commercial properties",
+      om: "Manneen, appaartimaantii, lafa, suuqii fi gamoo daldalaa",
+      am: "ቤቶች፣ አፓርታማዎች፣ መሬት፣ ሱቆች እና የንግድ ህንፃዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. 3 Bedroom Apartment for Rent in Bole",
+      om: "fkn. Appaartimaantii Kutaa 3 Kireeffamu",
+      am: "ምሳሌ፡ በቦሌ የሚከራይ ባለ 3 መኝታ አፓርታማ"
+    },
+    subcategories: [
+      {
+        v: "houses",
+        label: { en: "Houses", om: "Manneen", am: "ቤቶች" },
+        desc: {
+          en: "Residential houses and family homes for sale or rent",
+          om: "Manneen jireenyaa gurgurtaa ykn kiraaf",
+          am: "ለሽያጭ ወይም ለኪራይ የቀረቡ የመኖሪያ ቤቶች"
+        }
+      },
+      {
+        v: "apartments",
+        label: { en: "Apartments", om: "Appaartimaantii", am: "አፓርታማዎች" },
+        desc: {
+          en: "Flats, condominiums, and multi-unit apartments",
+          om: "Kondominiyeemiifi manneen appaartimaantii",
+          am: "ኮንዶሚኒየሞች እና አፓርታማ ቤቶች"
+        }
+      },
+      {
+        v: "villas",
+        label: { en: "Villas", om: "Viillaa", am: "ቪላዎች" },
+        desc: {
+          en: "Spacious standalone villas and compound homes",
+          om: "Manneen viillaa bal'aa mooraa qaban",
+          am: "ሰፊ ግቢ ያላቸው ቪላ ቤቶች"
+        }
+      },
+      {
+        v: "land_plots",
+        label: { en: "Land & Plots", om: "Lafaafi Iddoo", am: "መሬት እና ቦታዎች" },
+        desc: {
+          en: "Residential, commercial, and agricultural land plots",
+          om: "Lafa jireenyaa, daldalaafi qonnaa",
+          am: "ለመኖሪያ፣ ለንግድ እና ለእርሻ የሚሆኑ ቦታዎች"
+        }
+      },
+      {
+        v: "offices",
+        label: { en: "Offices", om: "Waajjiraalee", am: "ቢሮዎች" },
+        desc: {
+          en: "Office spaces and business rooms ready for work",
+          om: "Bakka hojii waajjiraafi kutaa daldalaa",
+          am: "ለስራ ዝግጁ የሆኑ የቢሮ ክፍሎች"
+        }
+      },
+      {
+        v: "shops",
+        label: { en: "Shops", om: "Suuqiiwwan", am: "ሱቆች" },
+        desc: {
+          en: "Retail shops, market stalls, and street-front spaces",
+          om: "Suuqii daldalaafi bakka gurgurtaa",
+          am: "የችርቻሮ ሱቆች እና የንግድ መደብሮች"
+        }
+      },
+      {
+        v: "warehouses",
+        label: { en: "Warehouses", om: "Kuusaa (Warehouses)", am: "መጋዘኖች" },
+        desc: {
+          en: "Storage facilities, depots, and industrial spaces",
+          om: "Bakka kuusaa meeshaaleefi warshaa",
+          am: "የእቃ ማከማቻ መጋዘኖች እና የኢንዱስትሪ ቦታዎች"
+        }
+      },
+      {
+        v: "hotels",
+        label: { en: "Hotels", om: "Hoteelota", am: "ሆቴሎች" },
+        desc: {
+          en: "Hotels, guest houses, lodges, and hospitality venues",
+          om: "Hoteelota, keessummootaafi bakka boqonnaa",
+          am: "ሆቴሎች፣ የእንግዳ ማረፊያዎች እና ሎጆች"
+        }
+      },
+      {
+        v: "commercial_buildings",
+        label: { en: "Commercial Buildings", om: "Gamoowwan Daldalaa", am: "የንግድ ህንፃዎች" },
+        desc: {
+          en: "Multi-story buildings, malls, and business complexes",
+          om: "Gamoowwan daldalaa gurguddoo",
+          am: "የንግድ ህንፃዎች እና የገበያ ማዕከላት"
+        }
+      },
+      {
+        v: "property_services",
+        label: { en: "Property Services", om: "Tajaajila Qabeenyaa", am: "የንብረት አገልግሎቶች" },
+        desc: {
+          en: "Brokerage, valuation, property management & consulting",
+          om: "Daldala manaa, tilmaamaafi bulchiinsa qabeenyaa",
+          am: "የንብረት ደላላነት፣ ግምት እና አስተዳደር አገልግሎት"
+        }
+      }
+    ],
+    card: ["offer_type", "condition", "area_sqm"],
+    fields: [
+      {
+        key: "offer_type",
+        type: "select",
+        required: true,
+        label: { en: "Listing type", om: "Gosa dhiyeessii", am: "የአገልግሎት አይነት" },
+        options: [
+          { v: "For Sale", en: "For Sale", om: "Gurgurtaaf", am: "የሚሸጥ" },
+          { v: "For Rent", en: "For Rent", om: "Kiraaf", am: "የሚከራይ" },
+          { v: "Short Stay / Lease", en: "Short Stay / Lease", om: "Turtii gabaabaaf", am: "ለአጭር ጊዜ ኪራይ / ሊዝ" }
+        ]
+      },
+      {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        options: [
+          { v: "Brand New", en: "Brand New", om: "Haaraa", am: "አዲስ" },
+          { v: "Renovated", en: "Renovated", om: "Kan haaromfame", am: "የታደሰ" },
+          { v: "Good Condition", en: "Good Condition", om: "Haala gaarii", am: "ጥሩ ሁኔታ ላይ ያለ" },
+          { v: "Needs Renovation", en: "Needs Renovation", om: "Haaromsuu barbaada", am: "እድሳት የሚፈልግ" },
+          { v: "Under Construction / Plot", en: "Under Construction / Plot", om: "Ijaarsa irra / Lafa duwwaa", am: "በግንባታ ላይ / ባዶ ቦታ" }
+        ]
+      },
+      {
+        key: "bedrooms",
+        type: "number",
+        required: false,
+        min: 0,
+        max: 100,
+        label: { en: "Bedrooms / Rooms", om: "Kutaa ciisichaa / Kutaa", am: "መኝታ ቤቶች / ክፍሎች" },
+        placeholder: { en: "e.g. 3", om: "fkn. 3", am: "ምሳሌ፡ 3" }
+      },
+      {
+        key: "area_sqm",
+        type: "number",
+        required: false,
+        min: 1,
+        max: 1000000,
+        label: { en: "Area (sqm)", om: "Bal'ina (kaaree meetira)", am: "ስፋት (ካሬ ሜትር)" },
+        placeholder: { en: "e.g. 150", om: "fkn. 150", am: "ምሳሌ፡ 150" }
+      }
+    ]
+  },
+
+  vehicle: {
+    emoji: "🚗",
+    label: {
+      en: "Vehicle",
+      om: "Konkolaataa",
+      am: "ተሽከርካሪዎች"
+    },
+    desc: {
+      en: "Cars, motorcycles, trucks, parts & vehicle services",
+      om: "Konkolaattota, mootora, tiraakii, qaamoleefi suphaa",
+      am: "መኪኖች፣ ሞተር ሳይክሎች፣ የጭነት መኪኖች እና መለዋወጫዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Toyota Corolla 2018 Automatic",
+      om: "fkn. Toyota Corolla 2018 Automatic",
+      am: "ምሳሌ፡ Toyota Corolla 2018 አውቶማቲክ"
+    },
+    subcategories: [
+      {
+        v: "cars",
+        label: { en: "Cars", om: "Konkolaattota", am: "መኪኖች" },
+        desc: {
+          en: "Sedans, SUVs, hatchbacks, and personal vehicles",
+          om: "Konkolaattota dhuunfaa, SUV fi sedan",
+          am: "የግል መኪኖች፣ SUV እና ሴዳኖች"
+        }
+      },
+      {
+        v: "motorcycles",
+        label: { en: "Motorcycles", om: "Mootorota", am: "ሞተር ሳይክሎች" },
+        desc: {
+          en: "Motorbikes, scooters, Bajaj, and three-wheelers",
+          om: "Mootorsaykilii, iskuutarii fi Baajaajii",
+          am: "ሞተር ሳይክሎች፣ ስኩተሮች እና ባጃጆች"
+        }
+      },
+      {
+        v: "trucks",
+        label: { en: "Trucks", om: "Tiraakiiwwan", am: "የጭነት መኪኖች" },
+        desc: {
+          en: "Cargo trucks, pickups, and commercial transport vehicles",
+          om: "Konkolaattota fe'umsaa fi piikaappii",
+          am: "የጭነት መኪኖች እና ፒካፖች"
+        }
+      },
+      {
+        v: "buses",
+        label: { en: "Buses", om: "Otoobusoota", am: "አውቶቡሶች" },
+        desc: {
+          en: "Minibuses, coaches, and passenger transport buses",
+          om: "Minibaasii fi otoobusii imaltootaa",
+          am: "ሚኒባሶች እና የህዝብ ማመላለሻ አውቶቡሶች"
+        }
+      },
+      {
+        v: "heavy_equipment",
+        label: { en: "Heavy Equipment", om: "Meeshaalee Ulfaatoo", am: "ከባድ ማሽነሪዎች" },
+        desc: {
+          en: "Excavators, loaders, tractors, and machinery",
+          om: "Eksikaaveetara, tiraaktaraafi maashiniiwwan",
+          am: "ኤክስካቫተሮች፣ ትራክተሮች እና ከባድ ማሽኖች"
+        }
+      },
+      {
+        v: "vehicle_parts",
+        label: { en: "Vehicle Parts", om: "Qaamolee Konkolaataa", am: "የተሽከርካሪ መለዋወጫዎች" },
+        desc: {
+          en: "Engines, tires, batteries, brakes, and spare parts",
+          om: "Mootora, gommaa, baatirii fi qaamolee jijjiirraa",
+          am: "ሞተር፣ ጎማ፣ ባትሪ እና ሌሎች መለዋወጫዎች"
+        }
+      },
+      {
+        v: "vehicle_accessories",
+        label: { en: "Vehicle Accessories", om: "Miidhagina Konkolaataa", am: "የተሽከርካሪ አክሰሰሪዎች" },
+        desc: {
+          en: "Car audio, seat covers, lights, mats, and racks",
+          om: "Sagalee konkolaataa, uffata teessoo fi ifa",
+          am: "የመኪና ድምጽ፣ መቀመጫ ልብስ፣ መብራት እና መለዋወጫ"
+        }
+      },
+      {
+        v: "vehicle_services",
+        label: { en: "Vehicle Services", om: "Tajaajila Konkolaataa", am: "የተሽከርካሪ አገልግሎቶች" },
+        desc: {
+          en: "Auto repair, mechanics, car wash, and inspection",
+          om: "Suphaa konkolaataa, mekaanikaa fi dhiqannaa",
+          am: "የመኪና ጥገና፣ ሜካኒክ፣ እጥበት እና ፍተሻ"
+        }
+      }
+    ],
+    card: ["brand", "model", "condition"],
+    fields: [
+      {
+        key: "brand",
+        type: "text",
+        required: true,
+        maxLength: 40,
+        label: { en: "Brand / Make", om: "Biraandii", am: "ብራንድ / ሞዴል" },
+        placeholder: { en: "e.g. Toyota, Hyundai, Suzuki", om: "fkn. Toyota, Hyundai, Suzuki", am: "ምሳሌ፡ Toyota, Hyundai" }
+      },
+      {
+        key: "model",
+        type: "text",
+        required: true,
+        maxLength: 40,
+        label: { en: "Model", om: "Moodeelii", am: "ሞዴል" },
+        placeholder: { en: "e.g. Corolla, Tucson, Vitz", om: "fkn. Corolla, Tucson, Vitz", am: "ምሳሌ፡ Corolla, Vitz" }
+      },
+      {
+        key: "year",
+        type: "number",
+        required: false,
+        min: 1950,
+        max: 2035,
+        label: { en: "Year", om: "Bara oomishaa", am: "የተመረተበት ዓመት" },
+        placeholder: { en: "e.g. 2018", om: "fkn. 2018", am: "ምሳሌ፡ 2018" }
+      },
+      {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        options: [
+          { v: "Brand New", en: "Brand New", om: "Haaraa", am: "አዲስ" },
+          { v: "Foreign Used", en: "Foreign Used", om: "Alatti kan tajaajile", am: "ከውጭ የገባ (ያገለገለ)" },
+          { v: "Locally Used", en: "Locally Used", om: "Biyya keessatti kan tajaajile", am: "በሀገር ውስጥ ያገለገለ" },
+          { v: "For Parts", en: "For Parts", om: "Qaamaaf", am: "ለመለዋወጫ" }
+        ]
+      },
+      {
+        key: "transmission",
+        type: "select",
+        required: false,
+        label: { en: "Transmission", om: "Gear (Transmission)", am: "ማርሽ" },
+        options: [
+          { v: "Automatic", en: "Automatic", om: "Awutomaatikii", am: "አውቶማቲክ" },
+          { v: "Manual", en: "Manual", om: "Maanuwaalii", am: "ማኑዋል" },
+          { v: "Not applicable", en: "Not applicable", om: "Hin ilaallatu", am: "አይመለከትም" }
+        ]
+      },
+      {
+        key: "fuel_type",
+        type: "select",
+        required: false,
+        label: { en: "Fuel type", om: "Gosa boba'aa", am: "የነዳጅ አይነት" },
+        options: [
+          { v: "Petrol", en: "Petrol", om: "Beenziinaa", am: "ቤንዚን" },
+          { v: "Diesel", en: "Diesel", om: "Naaftaa", am: "ናፍጣ" },
+          { v: "Electric", en: "Electric", om: "Elektirika", am: "ኤሌክትሪክ" },
+          { v: "Hybrid", en: "Hybrid", om: "Haybiriidii", am: "ሃይብሪድ" },
+          { v: "Not applicable", en: "Not applicable", om: "Hin ilaallatu", am: "አይመለከትም" }
+        ]
+      }
+    ]
+  },
+
+  electronics: {
+    emoji: "📱",
+    label: {
+      en: "Electronics",
+      om: "Elektirooniksii",
+      am: "ኤሌክትሮኒክስ"
+    },
+    desc: {
+      en: "Phones, laptops, TVs, cameras, audio & accessories",
+      om: "Bilbila, laaptooppii, TV, kaameeraa, sagaleefi meeshaa dabalataa",
+      am: "ስልኮች፣ ላፕቶፖች፣ ቴሌቪዥን፣ ካሜራ እና መለዋወጫዎች"
     },
     titlePlaceholder: {
       en: "e.g. Samsung Galaxy A54 128GB",
       om: "fkn. Samsung Galaxy A54 128GB",
       am: "ምሳሌ፡ Samsung Galaxy A54 128GB"
     },
+    subcategories: [
+      {
+        v: "smartphones",
+        label: { en: "Smartphones", om: "Bilbila Ismaartii", am: "ስማርት ስልኮች" },
+        desc: {
+          en: "New and used mobile phones across all brands",
+          om: "Bilbiloota haaraafi tajaajilan hunda",
+          am: "አዲስ እና ያገለገሉ ሞባይል ስልኮች"
+        }
+      },
+      {
+        v: "tablets",
+        label: { en: "Tablets", om: "Taableetii", am: "ታብሌቶች" },
+        desc: {
+          en: "iPads, Android tablets, and e-readers",
+          om: "iPad, taableetii Android fi e-readers",
+          am: "አይፓዶች እና አንድሮይድ ታብሌቶች"
+        }
+      },
+      {
+        v: "laptops",
+        label: { en: "Laptops", om: "Laaptooppii", am: "ላፕቶፖች" },
+        desc: {
+          en: "Work, study, business, and gaming laptops",
+          om: "Laaptooppii hojii, barnootaafi taphaa",
+          am: "ለስራ፣ ለትምህርት እና ለጌም የሚሆኑ ላፕቶፖች"
+        }
+      },
+      {
+        v: "desktop_computers",
+        label: { en: "Desktop Computers", om: "Kompiitara Deeskitooppii", am: "ዴስክቶፕ ኮምፒውተሮች" },
+        desc: {
+          en: "Desktop PCs, monitors, workstations, and all-in-ones",
+          om: "Kompiitara deeskitooppii, moniitaraafi all-in-one",
+          am: "ዴስክቶፕ ኮምፒውተሮች እና ሞኒተሮች"
+        }
+      },
+      {
+        v: "tvs",
+        label: { en: "TVs", om: "Televizyiinii (TV)", am: "ቴሌቪዥኖች" },
+        desc: {
+          en: "Smart TVs, LED/OLED screens, and receivers",
+          om: "Smart TV, iskiiriinii LED fi risiivara",
+          am: "ስማርት ቲቪዎች፣ LED ስክሪኖች እና ሪሲቨሮች"
+        }
+      },
+      {
+        v: "cameras",
+        label: { en: "Cameras", om: "Kaameeraa", am: "ካሜራዎች" },
+        desc: {
+          en: "DSLR, mirrorless, video cameras, and lenses",
+          om: "Kaameeraa DSLR, viidiyoo fi leensii",
+          am: "DSLR፣ ቪዲዮ ካሜራዎች እና ሌንሶች"
+        }
+      },
+      {
+        v: "audio_devices",
+        label: { en: "Audio Devices", om: "Meeshaalee Sagalee", am: "የድምጽ መሳሪያዎች" },
+        desc: {
+          en: "Speakers, headphones, earphones, and sound systems",
+          om: "Ispeekerii, hedfoni, iyirfonii fi meeshaa sagalee",
+          am: "ስፒከሮች፣ ሄድፎኖች እና የድምጽ ሲስተሞች"
+        }
+      },
+      {
+        v: "gaming_devices",
+        label: { en: "Gaming Devices", om: "Meeshaalee Taphaa", am: "የጌም መሳሪያዎች" },
+        desc: {
+          en: "PlayStation, Xbox, controllers, and gaming gear",
+          om: "PlayStation, Xbox, kontiroolaraafi meeshaa taphaa",
+          am: "PlayStation፣ Xbox፣ ጆይስቲኮች እና የጌም እቃዎች"
+        }
+      },
+      {
+        v: "computer_accessories",
+        label: { en: "Computer Accessories", om: "Meeshaa Dabalataa Kompiitaraa", am: "የኮምፒውተር መለዋወጫዎች" },
+        desc: {
+          en: "Keyboards, mice, external drives, cables, and bags",
+          om: "Kiiboordii, maawsii, haardidiiskii fi keebilii",
+          am: "ኪቦርድ፣ ማውስ፣ ሃርድ ዲስክ እና ገመዶች"
+        }
+      },
+      {
+        v: "phone_accessories",
+        label: { en: "Phone Accessories", om: "Meeshaa Dabalataa Bilbilaa", am: "የስልክ መለዋወጫዎች" },
+        desc: {
+          en: "Chargers, power banks, cases, screen protectors & cables",
+          om: "Chaarjarii, paawar baankii, kavarii fi keebilii",
+          am: "ቻርጀሮች፣ ፓወር ባንክ፣ ከቨር እና ስክሪን መከላከያ"
+        }
+      },
+      {
+        v: "smart_watches",
+        label: { en: "Smart Watches", om: "Sa'aatii Ismaartii", am: "ስማርት ሰዓቶች" },
+        desc: {
+          en: "Apple Watch, Galaxy Watch, and fitness trackers",
+          om: "Apple Watch, Galaxy Watch fi sa'aatii ismaartii",
+          am: "አፕል ዎች፣ ጋላክሲ ዎች እና ስማርት የእጅ ሰዓቶች"
+        }
+      }
+    ],
     card: ["brand", "model", "condition"],
     fields: [
       {
-        key: "item_type",
-        type: "select",
-        required: true,
-        label: { en: "Item type", om: "Gosa meeshaa", am: "የእቃው አይነት" },
-        options: [
-          { v: "Phone", en: "Phone", om: "Bilbila", am: "ስልክ" },
-          { v: "Tablet", en: "Tablet", om: "Taableetii", am: "ታብሌት" },
-          { v: "Laptop", en: "Laptop", om: "Laaptooppii", am: "ላፕቶፕ" },
-          { v: "TV/Monitor", en: "TV/Monitor", om: "TV/Monitara", am: "ቴሌቪዥን/ሞኒተር" },
-          { v: "Headphones/Speaker", en: "Headphones/Speaker", om: "Hedfoni/Ispeekerii", am: "ሄድፎን/ስፒከር" },
-          { v: "Accessories/Charger", en: "Accessories/Charger", om: "Chaarjarii/Meeshaa dabalataa", am: "ቻርጀር/መለዋወጫ" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
-      },
-      {
         key: "brand",
-        type: "select",
+        type: "text",
         required: true,
+        maxLength: 40,
         label: { en: "Brand", om: "Biraandii", am: "ብራንድ" },
-        options: [
-          { v: "Samsung", en: "Samsung", om: "Samsung", am: "Samsung" },
-          { v: "Apple", en: "Apple", om: "Apple", am: "Apple" },
-          { v: "Tecno", en: "Tecno", om: "Tecno", am: "Tecno" },
-          { v: "Infinix", en: "Infinix", om: "Infinix", am: "Infinix" },
-          { v: "itel", en: "itel", om: "itel", am: "itel" },
-          { v: "Xiaomi", en: "Xiaomi", om: "Xiaomi", am: "Xiaomi" },
-          { v: "Huawei", en: "Huawei", om: "Huawei", am: "Huawei" },
-          { v: "Oppo", en: "Oppo", om: "Oppo", am: "Oppo" },
-          { v: "HP", en: "HP", om: "HP", am: "HP" },
-          { v: "Dell", en: "Dell", om: "Dell", am: "Dell" },
-          { v: "Lenovo", en: "Lenovo", om: "Lenovo", am: "Lenovo" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
+        placeholder: { en: "e.g. Samsung, Apple, HP, Sony", om: "fkn. Samsung, Apple, HP, Sony", am: "ምሳሌ፡ Samsung, Apple, HP" }
       },
       {
         key: "model",
         type: "text",
-        required: true,
+        required: false,
         maxLength: 40,
         label: { en: "Model", om: "Moodeelii", am: "ሞዴል" },
         placeholder: { en: "e.g. A54, iPhone 13, Pavilion 15", om: "fkn. A54, iPhone 13, Pavilion 15", am: "ምሳሌ፡ A54, iPhone 13" }
@@ -270,62 +657,106 @@ const CATEGORIES = {
     ]
   },
 
-  clothes: {
+  fashion: {
     emoji: "👕",
     label: {
-      en: "Clothes & Shoes",
-      om: "Uffataafi Kophee",
-      am: "ልብስ እና ጫማ"
+      en: "Fashion",
+      om: "Faashinii",
+      am: "ፋሽን"
     },
     desc: {
-      en: "Men, women, kids clothing, shoes & bags",
-      om: "Uffata dhiiraa, dubartii, daa'immanii, kopheefi boorsaa",
-      am: "የወንዶች፣ የሴቶች፣ የልጆች ልብስ፣ ጫማ እና ቦርሳ"
+      en: "Clothing, shoes, bags, watches & jewelry",
+      om: "Uffata, kophee, boorsaa, sa'aatiifi faaya",
+      am: "ልብሶች፣ ጫማዎች፣ ቦርሳዎች፣ ሰዓቶች እና ጌጣጌጥ"
     },
     titlePlaceholder: {
       en: "e.g. Original Nike Air Force 1 Size 42",
       om: "fkn. Kophee Nike Air Force 1 Lakkoofsa 42",
       am: "ምሳሌ፡ ኦሪጅናል Nike ጫማ ቁጥር 42"
     },
-    card: ["item_type", "size", "condition"],
+    subcategories: [
+      {
+        v: "mens_clothing",
+        label: { en: "Men's Clothing", om: "Uffata Dhiiraa", am: "የወንዶች ልብስ" },
+        desc: {
+          en: "Shirts, trousers, suits, jackets & traditional wear",
+          om: "Shamizii, surree, suutii, jaakkeettiifi uffata aadaa",
+          am: "ሸሚዝ፣ ሱሪ፣ ሙሉ ልብስ፣ ጃኬት እና ባህላዊ ልብስ"
+        }
+      },
+      {
+        v: "womens_clothing",
+        label: { en: "Women's Clothing", om: "Uffata Dubartootaa", am: "የሴቶች ልብስ" },
+        desc: {
+          en: "Dresses, tops, skirts, abayas, coats & habesha kemis",
+          om: "Qamisii, iskaartii, abayaa, koottiifi uffata aadaa",
+          am: "ቀሚስ፣ ጉርድ ቀሚስ፣ አባያ እና የሀበሻ ቀሚስ"
+        }
+      },
+      {
+        v: "kids_clothing",
+        label: { en: "Kids Clothing", om: "Uffata Ijoollee", am: "የልጆች ልብስ" },
+        desc: {
+          en: "Everyday and special outfits for boys and girls",
+          om: "Uffata ijoollee dhiiraafi dubraa",
+          am: "ለወንድ እና ለሴት ልጆች የሚሆኑ ልብሶች"
+        }
+      },
+      {
+        v: "shoes",
+        label: { en: "Shoes", om: "Kophee", am: "ጫማዎች" },
+        desc: {
+          en: "Sneakers, formal shoes, heels, boots & sandals",
+          om: "Kophee ispoortii, idilee, hiilsiifi sandaalii",
+          am: "ስኒከር፣ የስራ ጫማ፣ ሂል እና ሳንዳል"
+        }
+      },
+      {
+        v: "bags",
+        label: { en: "Bags", om: "Boorsaa", am: "ቦርሳዎች" },
+        desc: {
+          en: "Handbags, backpacks, travel luggage & wallets",
+          om: "Boorsaa harkaa, dugdaa, imalaafi waaleetii",
+          am: "የእጅ ቦርሳ፣ የጀርባ ቦርሳ፣ ሻንጣ እና ዋሌት"
+        }
+      },
+      {
+        v: "watches",
+        label: { en: "Watches", om: "Sa'aatii Harkaa", am: "የእጅ ሰዓቶች" },
+        desc: {
+          en: "Classic, luxury, casual, and sport wristwatches",
+          om: "Sa'aatii harkaa kilasikii fi ispoortii",
+          am: "ክላሲክ እና የስፖርት የእጅ ሰዓቶች"
+        }
+      },
+      {
+        v: "jewelry",
+        label: { en: "Jewelry", om: "Faaya (Jewelry)", am: "ጌጣጌጥ" },
+        desc: {
+          en: "Necklaces, rings, bracelets, earrings & gold/silver",
+          om: "Kudhaama, qubeellaa, amartii fi meeshaa faayaa",
+          am: "የአንገት ሀብል፣ ቀለበት፣ አምባር እና የጆሮ ጌጥ"
+        }
+      },
+      {
+        v: "accessories",
+        label: { en: "Accessories", om: "Meeshaalee Miidhaginaa", am: "አክሰሰሪዎች" },
+        desc: {
+          en: "Sunglasses, belts, hats, scarves & fashion extras",
+          om: "Manatsarii aduu, qabattoo, kooffiyaafi shaashii",
+          am: "መነጽር፣ ቀበቶ፣ ኮፍያ እና ሻርፕ"
+        }
+      }
+    ],
+    card: ["size", "condition", "brand"],
     fields: [
-      {
-        key: "gender_group",
-        type: "select",
-        required: true,
-        label: { en: "For", om: "Eenyuuf", am: "ለማን" },
-        options: [
-          { v: "Men", en: "Men", om: "Dhiiraaf", am: "ለወንዶች" },
-          { v: "Women", en: "Women", om: "Dubartiif", am: "ለሴቶች" },
-          { v: "Boys", en: "Boys", om: "Ijoollee dhiiraaf", am: "ለወንድ ልጆች" },
-          { v: "Girls", en: "Girls", om: "Ijoollee dubraaf", am: "ለሴት ልጆች" },
-          { v: "Baby", en: "Baby", om: "Daa'imaaf", am: "ለጨቅላ ሕፃናት" },
-          { v: "Unisex", en: "Unisex", om: "Hundaaf (Unisex)", am: "ለሁሉም (Unisex)" }
-        ]
-      },
-      {
-        key: "item_type",
-        type: "select",
-        required: true,
-        label: { en: "Item type", om: "Gosa uffataa", am: "የእቃው አይነት" },
-        options: [
-          { v: "Shirt/Top", en: "Shirt/Top", om: "Shamizii/T-shirt", am: "ሸሚዝ/ቲሸርት" },
-          { v: "Trousers/Jeans", en: "Trousers/Jeans", om: "Surree/Jiinsii", am: "ሱሪ/ጂንስ" },
-          { v: "Dress/Skirt", en: "Dress/Skirt", om: "Qamisii/Iskaartii", am: "ቀሚስ/ጉርድ ቀሚስ" },
-          { v: "Jacket/Coat", en: "Jacket/Coat", om: "Jaakkeettii/Koottii", am: "ጃኬት/ኮት" },
-          { v: "Traditional wear", en: "Traditional wear", om: "Uffata aadaa", am: "ባህላዊ ልብስ" },
-          { v: "Shoes", en: "Shoes", om: "Kophee", am: "ጫማ" },
-          { v: "Bag", en: "Bag", om: "Boorsaa", am: "ቦርሳ" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
-      },
       {
         key: "size",
         type: "text",
         required: true,
-        maxLength: 15,
+        maxLength: 20,
         label: { en: "Size", om: "Safara (Size)", am: "መጠን (Size)" },
-        placeholder: { en: "S, M, L, 42, 6-7 years", om: "S, M, L, 42, waggaa 6-7", am: "S, M, L, 42, 6-7 ዓመት" }
+        placeholder: { en: "S, M, L, 42, One size", om: "S, M, L, 42, One size", am: "S, M, L, 42" }
       },
       {
         key: "condition",
@@ -358,149 +789,99 @@ const CATEGORIES = {
     ]
   },
 
-  food: {
-    emoji: "🌾",
-    label: {
-      en: "Food & Farm Products",
-      om: "Nyaataafi Oomisha Qonnaa",
-      am: "ምግብ እና የእርሻ ውጤቶች"
-    },
-    desc: {
-      en: "Coffee, honey, spices, grains & fresh farm produce",
-      om: "Buna, damma, mi'eessituu, midhaaniifi kuduraa qonnaa",
-      am: "ቡና፣ ማር፣ ቅመማ ቅመም፣ እህል እና ትኩስ የእርሻ ምርቶች"
-    },
-    titlePlaceholder: {
-      en: "e.g. Pure Ethiopian Forest Honey 5kg",
-      om: "fkn. Damma Qulqulluu Bosonaa 5kg",
-      am: "ምሳሌ፡ ንጹህ የደን ማር 5 ኪሎ"
-    },
-    card: ["food_type", "quantity", "delivery"],
-    fields: [
-      {
-        key: "food_type",
-        type: "select",
-        required: true,
-        label: { en: "Category", om: "Gosa nyaataa", am: "የምግብ አይነት" },
-        options: [
-          { v: "Coffee", en: "Coffee", om: "Buna", am: "ቡና" },
-          { v: "Spices", en: "Spices", om: "Mi'eessituu", am: "ቅመማ ቅመም" },
-          { v: "Grains & cereals", en: "Grains & cereals", om: "Midhaan", am: "እህል እና ጥራጥሬ" },
-          { v: "Fruits & vegetables", en: "Fruits & vegetables", om: "Kuduraafi muduraa", am: "ፍራፍሬ እና አትክልት" },
-          { v: "Cooked food", en: "Cooked food", om: "Nyaata bilchaataa", am: "የበሰለ ምግብ" },
-          { v: "Dairy & eggs", en: "Dairy & eggs", om: "Aannan, dhadhaa fi hanqaaquu", am: "ወተት፣ ቅቤ እና እንቁላል" },
-          { v: "Meat & fish", en: "Meat & fish", om: "Foonii fi qurxummii", am: "ስጋ እና አሳ" },
-          { v: "Honey", en: "Honey", om: "Damma", am: "ማር" },
-          { v: "Drinks", en: "Drinks", om: "Dhugaatii", am: "መጠጦች" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
-      },
-      {
-        key: "quantity",
-        type: "number",
-        required: true,
-        min: 1,
-        max: 100000,
-        label: { en: "Quantity", om: "Baay'ina", am: "መጠን" },
-        placeholder: { en: "e.g. 5", om: "fkn. 5", am: "ምሳሌ፡ 5" }
-      },
-      {
-        key: "unit",
-        type: "select",
-        required: true,
-        label: { en: "Unit", om: "Safartuu", am: "መለኪያ" },
-        options: [
-          { v: "kg", en: "kg", om: "kg", am: "ኪሎ (kg)" },
-          { v: "gram", en: "gram", om: "giraama", am: "ግራም" },
-          { v: "litre", en: "litre", om: "liitira", am: "ሊትር" },
-          { v: "piece", en: "piece", om: "tokko/kappaa", am: "ፍሬ" },
-          { v: "dozen", en: "dozen", om: "darzanii", am: "ደርዘን" },
-          { v: "pack", en: "pack", om: "paakkii", am: "ፓኬት" },
-          { v: "sack", en: "sack", om: "kiisha/jooraa", am: "ጆንያ" }
-        ]
-      },
-      {
-        key: "price_per",
-        type: "select",
-        required: true,
-        label: { en: "Pricing", om: "Haala gatii", am: "የዋጋ አሰላል" },
-        options: [
-          { v: "Price is per unit", en: "Price is per unit", om: "Gatiin safartuu tokkooti", am: "ዋጋው ለአንድ መለኪያ ነው" },
-          { v: "Price is total for all quantity", en: "Price is total for all quantity", om: "Gatiin baay'ina hundaati", am: "ዋጋው ለጠቅላላው መጠን ነው" }
-        ]
-      },
-      {
-        key: "ready",
-        type: "select",
-        required: true,
-        label: { en: "Availability", om: "Yeroo argamu", am: "ዝግጁነት" },
-        options: [
-          { v: "Ready now", en: "Ready now", om: "Amma qophaa'aa dha", am: "አሁን ዝግጁ ነው" },
-          { v: "Order 1 day ahead", en: "Order 1 day ahead", om: "Guyyaa 1 dura ajajuu", am: "1 ቀን ቀድሞ ማዘዝ" },
-          { v: "Seasonal / on request", en: "Seasonal / on request", om: "Waqtii / gaaffiidhaan", am: "በወቅቱ / በትዕዛዝ" }
-        ]
-      },
-      {
-        key: "made_on",
-        type: "date",
-        required: false,
-        label: { en: "Harvest or production date", om: "Guyyaa oomishaa / haamaa", am: "የተመረተበት/የተሰበሰበበት ቀን" }
-      },
-      {
-        key: "best_before",
-        type: "date",
-        required: false,
-        label: { en: "Best before", om: "Hanga guyyaa itti fayyadamu", am: "የአገልግሎት ማብቂያ ቀን" }
-      },
-      {
-        key: "delivery",
-        type: "select",
-        required: true,
-        label: { en: "Delivery", om: "Geessuu", am: "አቅርቦት" },
-        options: [
-          { v: "Pickup only", en: "Pickup only", om: "Bakka jiruu fudhachuu qofa", am: "መጥቶ መውሰድ ብቻ" },
-          { v: "I can deliver", en: "I can deliver", om: "Nan geessa", am: "ማድረስ እችላለሁ" },
-          { v: "Both", en: "Both", om: "Lamaanuu ni danda'ama", am: "ሁለቱም ይቻላል" }
-        ]
-      }
-    ]
-  },
-
   home: {
     emoji: "🛋️",
     label: {
-      en: "Home & Furniture",
-      om: "Meeshaa Manaa",
-      am: "የቤት ዕቃዎች"
+      en: "Home, Furniture & Garden",
+      om: "Manaa, Meeshaa Manaafi Biqiltuu",
+      am: "የቤት ዕቃዎች እና አትክልት"
     },
     desc: {
-      en: "Sofas, tables, kitchenware, appliances & decor",
-      om: "Siree, minjaala, meeshaa kushiinaa fi miidhagina manaa",
-      am: "ሶፋ፣ ጠረጴዛ፣ የወጥ ቤት ዕቃዎች እና የቤት መገልገያዎች"
+      en: "Furniture, beds, sofas, kitchenware, decor & garden tools",
+      om: "Siree, soofaa, minjaala, kushiinaa, miidhaginaafi iddoo biqiltuu",
+      am: "ፈርኒቸር፣ አልጋ፣ ሶፋ፣ የወጥ ቤት እቃ እና የአትክልት መሳሪያዎች"
     },
     titlePlaceholder: {
       en: "e.g. Solid Wood Dining Table with 4 Chairs",
       om: "fkn. Minjaala Muka Qulqulluu Teessoo 4 waliin",
       am: "ምሳሌ፡ የእንጨት የምግብ ጠረጴዛ ከ4 ወንበር ጋር"
     },
-    card: ["item_type", "condition", "delivery"],
-    fields: [
+    subcategories: [
       {
-        key: "item_type",
-        type: "select",
-        required: true,
-        label: { en: "Item type", om: "Gosa meeshaa", am: "የእቃው አይነት" },
-        options: [
-          { v: "Furniture", en: "Furniture", om: "Meeshaa mukaa (Furniture)", am: "የቤት እቃ (ፈርኒቸር)" },
-          { v: "Appliances", en: "Appliances", om: "Meeshaa elektirikii manaa", am: "የኤሌክትሪክ መገልገያ" },
-          { v: "Kitchen items", en: "Kitchen items", om: "Meeshaa kushiinaa", am: "የወጥ ቤት ዕቃዎች" },
-          { v: "Bedding & curtains", en: "Bedding & curtains", om: "Uffata sireefi golgaa", am: "የአልጋ ልብስ እና መጋረጃ" },
-          { v: "Decor", en: "Decor", om: "Miidhagina manaa", am: "የቤት ማስዋቢያ" },
-          { v: "Building materials", en: "Building materials", om: "Meeshaa ijaarsaa", am: "የግንባታ እቃዎች" },
-          { v: "Garden", en: "Garden", om: "Meeshaa iddoo biqiltuu", am: "የአትክልት ስፍራ እቃ" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
+        v: "furniture",
+        label: { en: "Furniture", om: "Meeshaa Mukaa (Furniture)", am: "ፈርኒቸር" },
+        desc: {
+          en: "Wardrobes, shelves, cabinets & home furniture sets",
+          om: "Koomodinii, saanduqa uffataa fi meeshaa manaa",
+          am: "ቁምሳጥኖች፣ መደርደሪያዎች እና የቤት ፈርኒቸር"
+        }
       },
+      {
+        v: "beds",
+        label: { en: "Beds", om: "Sireewwan", am: "አልጋዎች" },
+        desc: {
+          en: "Bed frames, mattresses, bunk beds, and headboards",
+          om: "Sireewwan, firaashii fi siree dachaa",
+          am: "የእንጨት እና የብረት አልጋዎች እና ፍራሾች"
+        }
+      },
+      {
+        v: "sofas",
+        label: { en: "Sofas", om: "Soofaalee", am: "ሶፋዎች" },
+        desc: {
+          en: "Living room sofas, L-shaped couches, and armchairs",
+          om: "Soofaa kutaa keessummaa fi L-shape",
+          am: "የሳሎን ሶፋዎች እና ምቹ መቀመጫዎች"
+        }
+      },
+      {
+        v: "tables",
+        label: { en: "Tables", om: "Minjaalota", am: "ጠረጴዛዎች" },
+        desc: {
+          en: "Dining tables, coffee tables, study & office desks",
+          om: "Minjaala nyaataa, bunaa fi barnootaa",
+          am: "የምግብ፣ የቡና እና የስራ ጠረጴዛዎች"
+        }
+      },
+      {
+        v: "chairs",
+        label: { en: "Chairs", om: "Teessoowwan", am: "ወንበሮች" },
+        desc: {
+          en: "Dining chairs, office chairs, stools & plastic seats",
+          om: "Teessoo nyaataa, waajjiraa fi barcuma",
+          am: "የምግብ፣ የቢሮ እና የፕላስቲክ ወንበሮች"
+        }
+      },
+      {
+        v: "kitchen_equipment",
+        label: { en: "Kitchen Equipment", om: "Meeshaa Kushiinaa", am: "የወጥ ቤት ዕቃዎች" },
+        desc: {
+          en: "Cookware, stoves, blenders, fridges & dining sets",
+          om: "Distii, midhaan bilcheessituu, firiijiifi meeshaa nyaataa",
+          am: "ማብሰያ እቃዎች፣ ምድጃ፣ ፍሪጅ እና የምግብ እቃዎች"
+        }
+      },
+      {
+        v: "home_decoration",
+        label: { en: "Home Decoration", om: "Miidhagina Manaa", am: "የቤት ማስዋቢያ" },
+        desc: {
+          en: "Carpets, curtains, wall art, lamps, and mirrors",
+          om: "Minkixaa, golgaa, suuraa girgiddaa fi ifaa",
+          am: "ምንጣፎች፣ መጋረጃዎች፣ መብራቶች እና መስታወቶች"
+        }
+      },
+      {
+        v: "garden_tools",
+        label: { en: "Garden Tools", om: "Meeshaa Iddoo Biqiltuu", am: "የአትክልት መሳሪያዎች" },
+        desc: {
+          en: "Pots, hoses, lawn tools, outdoor seating & plants",
+          om: "Qodaa biqiltuu, tuubboo bishaaniifi meeshaa iddoo biqiltuu",
+          am: "የአበባ ድስቶች፣ የውሃ ቱቦዎች እና የግቢ መሳሪያዎች"
+        }
+      }
+    ],
+    card: ["condition", "material", "delivery"],
+    fields: [
       {
         key: "condition",
         type: "select",
@@ -552,39 +933,517 @@ const CATEGORIES = {
     ]
   },
 
-  school: {
-    emoji: "📚",
+  babies_kids: {
+    emoji: "🧸",
     label: {
-      en: "School & Books",
-      om: "Barnootaafi Kitaabota",
-      am: "ትምህርት እና መጻሕፍት"
+      en: "Babies and Kids",
+      om: "Daa'immaniifi Ijoollee",
+      am: "ሕፃናት እና ልጆች"
     },
     desc: {
-      en: "Textbooks, university reference books, stationery & uniforms",
-      om: "Kitaabota barnootaa, qalamaafi uffata mana barumsaa",
-      am: "መማሪያ መጻሕፍት፣ የዩኒቨርሲቲ ማጣቀሻዎች እና ዩኒፎርም"
+      en: "Baby clothing, toys, strollers, cribs & school supplies",
+      om: "Uffata daa'imaa, meeshaa taphaa, siree daa'imaafi meeshaa barumsaa",
+      am: "የሕፃናት ልብስ፣ መጫወቻ፣ አልጋ፣ ጋሪ እና የትምህርት እቃዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Foldable Baby Stroller Like New",
+      om: "fkn. Gaarii Daa'imaa Dacha'u Haaraa",
+      am: "ምሳሌ፡ ተጣጣፊ የሕፃናት ጋሪ"
+    },
+    subcategories: [
+      {
+        v: "baby_clothing",
+        label: { en: "Baby Clothing", om: "Uffata Daa'imaa", am: "የሕፃናት ልብስ" },
+        desc: {
+          en: "Newborn sets, onesies, baby shoes & warm outfits",
+          om: "Uffata daa'imman haaraa dhalataniifi kophee",
+          am: "ለጨቅላ ሕፃናት የሚሆኑ ልብሶች እና ጫማዎች"
+        }
+      },
+      {
+        v: "toys",
+        label: { en: "Toys", om: "Meeshaa Taphaa", am: "መጫወቻዎች" },
+        desc: {
+          en: "Dolls, building blocks, games & educational toys",
+          om: "Meeshaa taphaa, biloogii fi tapha sammuu",
+          am: "አሻንጉሊቶች፣ የልጆች መጫወቻዎች እና ጌሞች"
+        }
+      },
+      {
+        v: "baby_furniture",
+        label: { en: "Baby Furniture", om: "Siree fi Meeshaa Daa'imaa", am: "የሕፃናት ፈርኒቸር" },
+        desc: {
+          en: "Cribs, cradles, changing tables & kids beds",
+          om: "Siree daa'imaa, miinjalaafi saanduqa",
+          am: "የሕፃናት አልጋዎች፣ መተኛ እና መቀመጫዎች"
+        }
+      },
+      {
+        v: "baby_equipment",
+        label: { en: "Baby Equipment", om: "Meeshaa Gargaarsa Daa'imaa", am: "የሕፃናት መገልገያዎች" },
+        desc: {
+          en: "Strollers, car seats, baby carriers & high chairs",
+          om: "Gaarii daa'imaa, teessoo konkolaataa fi baattuu",
+          am: "የሕፃናት ጋሪ፣ የመኪና ወንበር እና ማቀፊያ"
+        }
+      },
+      {
+        v: "school_supplies",
+        label: { en: "School Supplies", om: "Meeshaa Mana Barumsaa", am: "የትምህርት ቤት እቃዎች" },
+        desc: {
+          en: "Backpacks, lunch boxes, uniforms & kids stationery",
+          om: "Boorsaa barumsaa, qodaa laaqanaa fi uffata barumsaa",
+          am: "የትምህርት ቦርሳ፣ የምሳ እቃ እና የልጆች ዩኒፎርም"
+        }
+      }
+    ],
+    card: ["age_group", "condition"],
+    fields: [
+      {
+        key: "age_group",
+        type: "select",
+        required: true,
+        label: { en: "Age group", om: "Umurii", am: "የእድሜ ክልል" },
+        options: [
+          { v: "0-12 months", en: "0-12 months", om: "Ji'a 0-12", am: "0-12 ወር" },
+          { v: "1-3 years", en: "1-3 years", om: "Waggaa 1-3", am: "1-3 ዓመት" },
+          { v: "4-7 years", en: "4-7 years", om: "Waggaa 4-7", am: "4-7 ዓመት" },
+          { v: "8-12 years", en: "8-12 years", om: "Waggaa 8-12", am: "8-12 ዓመት" },
+          { v: "All ages", en: "All ages", om: "Umurii hundaaf", am: "ለሁሉም እድሜ" }
+        ]
+      },
+      {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        options: [
+          { v: "New", en: "New", om: "Haaraa", am: "አዲስ" },
+          { v: "Like new", en: "Like new", om: "Akkuma haaraa", am: "እንደ አዲስ" },
+          { v: "Used - good", en: "Used - good", om: "Kan tajaajile - gaarii", am: "ያገለገለ - ጥሩ" },
+          { v: "Used - fair", en: "Used - fair", om: "Kan tajaajile - giddugaleessa", am: "ያገለገለ - መካከለኛ" }
+        ]
+      },
+      {
+        key: "size",
+        type: "text",
+        required: false,
+        maxLength: 25,
+        label: { en: "Size (optional)", om: "Safara", am: "መጠን" },
+        placeholder: { en: "e.g. 6-12 months", om: "fkn. Ji'a 6-12", am: "ምሳሌ፡ 6-12 ወር" }
+      },
+      {
+        key: "delivery",
+        type: "select",
+        required: false,
+        label: { en: "Delivery", om: "Geessuu", am: "አቅርቦት" },
+        options: [
+          { v: "Pickup only", en: "Pickup only", om: "Bakka jiruu fudhachuu qofa", am: "መጥቶ መውሰድ ብቻ" },
+          { v: "I can deliver", en: "I can deliver", om: "Nan geessa", am: "ማድረስ እችላለሁ" },
+          { v: "Both", en: "Both", om: "Lamaanuu ni danda'ama", am: "ሁለቱም ይቻላል" }
+        ]
+      }
+    ]
+  },
+
+  health_beauty: {
+    emoji: "💄",
+    label: {
+      en: "Health & Beauty",
+      om: "Fayyaafi Miidhagina",
+      am: "ጤና እና ውበት"
+    },
+    desc: {
+      en: "Cosmetics, perfumes, hair care, medical & wellness items",
+      om: "Kuula, shittoo, meeshaa rifeensaa, yaalaafi fayyaa",
+      am: "ኮስሜቲክስ፣ ሽቶ፣ የፀጉር ምርቶች እና የህክምና መሳሪያዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Original Perfume 100ml Sealed",
+      om: "fkn. Shittoon Qulqulluu 100ml Haaraa",
+      am: "ምሳሌ፡ ኦሪጅናል ሽቶ 100ml"
+    },
+    subcategories: [
+      {
+        v: "cosmetics",
+        label: { en: "Cosmetics", om: "Meeshaa Miidhaginaa", am: "ኮስሜቲክስ" },
+        desc: {
+          en: "Skincare creams, makeup, lotions & facial products",
+          om: "Kireemii fuulaa, meekaappiifi looshinii",
+          am: "የፊት ክሬሞች፣ ሜካፕ እና የቆዳ እንክብካቤ"
+        }
+      },
+      {
+        v: "perfumes",
+        label: { en: "Perfumes", om: "Shittoowwan", am: "ሽቶዎች" },
+        desc: {
+          en: "Original men's and women's fragrances & colognes",
+          om: "Shittoofi urgooftuu dhiiraafi dubartii",
+          am: "የወንዶች እና የሴቶች ኦሪጅናል ሽቶዎች"
+        }
+      },
+      {
+        v: "hair_products",
+        label: { en: "Hair Products", om: "Meeshaa Rifeensaa", am: "የፀጉር ምርቶች" },
+        desc: {
+          en: "Shampoos, oils, wigs, hair extensions & dryers",
+          om: "Shaampoo, zayitii rifeensaa, wiigiifi diraayara",
+          am: "ሻምፖ፣ የፀጉር ቅባት፣ ዊግ እና የፀጉር ማድረቂያ"
+        }
+      },
+      {
+        v: "medical_equipment",
+        label: { en: "Medical Equipment", om: "Meeshaa Yaalaa", am: "የህክምና መሳሪያዎች" },
+        desc: {
+          en: "Blood pressure monitors, thermometers & clinic gear",
+          om: "Safartuu dhiibbaa dhiigaa, hoo'aafi meeshaa yaalaa",
+          am: "የደም ግፊት መለኪያ፣ ቴርሞሜትር እና የክሊኒክ እቃ"
+        }
+      },
+      {
+        v: "fitness_products",
+        label: { en: "Fitness Products", om: "Meeshaa Fayyaafi Ispoortii", am: "የፊትነስ ምርቶች" },
+        desc: {
+          en: "Massagers, posture supports, yoga & wellness gear",
+          om: "Masaajara, gargaarsa qaamaa fi meeshaa fayyaa",
+          am: "ማሳጀር፣ የዮጋ እና የአካል ብቃት እቃዎች"
+        }
+      }
+    ],
+    card: ["brand", "condition", "delivery"],
+    fields: [
+      {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        options: [
+          { v: "Brand New (sealed)", en: "Brand New (sealed)", om: "Haaraa (cufamaa)", am: "አዲስ (ያልተከፈተ)" },
+          { v: "New", en: "New", om: "Haaraa", am: "አዲስ" },
+          { v: "Like new", en: "Like new", om: "Akkuma haaraa", am: "እንደ አዲስ" },
+          { v: "Used - good", en: "Used - good", om: "Kan tajaajile - gaarii", am: "ያገለገለ - ጥሩ" }
+        ]
+      },
+      {
+        key: "brand",
+        type: "text",
+        required: false,
+        maxLength: 40,
+        label: { en: "Brand", om: "Biraandii", am: "ብራንድ" },
+        placeholder: { en: "e.g. Nivea, Dior, Omron", om: "fkn. Nivea, Dior, Omron", am: "ምሳሌ፡ Nivea, Dior" }
+      },
+      {
+        key: "quantity",
+        type: "text",
+        required: false,
+        maxLength: 30,
+        label: { en: "Volume / Pack size", om: "Hanga / Safara", am: "መጠን" },
+        placeholder: { en: "e.g. 100ml, 1 pack", om: "fkn. 100ml, paakkii 1", am: "ምሳሌ፡ 100ml" }
+      },
+      {
+        key: "delivery",
+        type: "select",
+        required: false,
+        label: { en: "Delivery", om: "Geessuu", am: "አቅርቦት" },
+        options: [
+          { v: "Pickup only", en: "Pickup only", om: "Bakka jiruu fudhachuu qofa", am: "መጥቶ መውሰድ ብቻ" },
+          { v: "I can deliver", en: "I can deliver", om: "Nan geessa", am: "ማድረስ እችላለሁ" },
+          { v: "Both", en: "Both", om: "Lamaanuu ni danda'ama", am: "ሁለቱም ይቻላል" }
+        ]
+      }
+    ]
+  },
+
+  agriculture_food: {
+    emoji: "🌾",
+    label: {
+      en: "Agriculture & Food",
+      om: "Qonnaafi Nyaata",
+      am: "ግብርና እና ምግብ"
+    },
+    desc: {
+      en: "Farm equipment, livestock, crops, seeds & food products",
+      om: "Meeshaa qonnaa, beelada, midhaan, sanyii fi nyaata",
+      am: "የእርሻ መሳሪያ፣ እንስሳት፣ ሰብሎች፣ ዘር እና የምግብ ምርቶች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Pure Ethiopian Forest Honey 5kg",
+      om: "fkn. Damma Qulqulluu Bosonaa 5kg",
+      am: "ምሳሌ፡ ንጹህ የደን ማር 5 ኪሎ"
+    },
+    subcategories: [
+      {
+        v: "farm_equipment",
+        label: { en: "Farm Equipment", om: "Meeshaa Qonnaa", am: "የእርሻ መሳሪያዎች" },
+        desc: {
+          en: "Pumps, sprayers, tillers, beehives & irrigation gear",
+          om: "Paampii bishaanii, gaagura kanniisaafi meeshaa qonnaa",
+          am: "የውሃ ፓምፕ፣ መርጫ፣ ቀፎ እና የእርሻ መገልገያዎች"
+        }
+      },
+      {
+        v: "livestock",
+        label: { en: "Livestock", om: "Beelada", am: "እንስሳት" },
+        desc: {
+          en: "Cattle, sheep, goats, poultry, horses & animal feed",
+          om: "Loon, hoolaa, re'ee, lukkuu fi nyaata beeladaa",
+          am: "ከብቶች፣ በጎች፣ ፍየሎች፣ ዶሮዎች እና መኖ"
+        }
+      },
+      {
+        v: "crops",
+        label: { en: "Crops", om: "Midhaaniifi Kuduraa", am: "ሰብሎች እና ፍራፍሬ" },
+        desc: {
+          en: "Teff, coffee beans, grains, spices, vegetables & fruit",
+          om: "Xaafii, buna, boqqolloo, mi'eessituu fi kuduraa",
+          am: "ጤፍ፣ ቡና፣ ጥራጥሬ፣ ቅመማ ቅመም እና አትክልት"
+        }
+      },
+      {
+        v: "seeds",
+        label: { en: "Seeds", om: "Sanyiiwwan", am: "ዘሮች" },
+        desc: {
+          en: "Vegetable seeds, grain seeds & seedlings",
+          om: "Sanyii kuduraa, midhaaniifi biqiltuu",
+          am: "የአትክልት ዘሮች፣ የሰብል ዘሮች እና ችግኞች"
+        }
+      },
+      {
+        v: "fertilizers",
+        label: { en: "Fertilizers", om: "Xaa'oo (Fertilizers)", am: "ማዳበሪያዎች" },
+        desc: {
+          en: "Organic compost, soil boosters & agricultural inputs",
+          om: "Xaa'oo uumamaafi galtee qonnaa",
+          am: "የተፈጥሮ ማዳበሪያ እና የእርሻ ግብዓቶች"
+        }
+      },
+      {
+        v: "food_products",
+        label: { en: "Food Products", om: "Oomisha Nyaataa", am: "የምግብ ምርቶች" },
+        desc: {
+          en: "Honey, butter, dairy, cooked food, oil & drinks",
+          om: "Damma, dhadhaa, aannan, nyaata qophaa'aa fi dhugaatii",
+          am: "ማር፣ ቅቤ፣ ወተት፣ የተዘጋጀ ምግብ እና መጠጦች"
+        }
+      }
+    ],
+    card: ["quantity", "ready", "delivery"],
+    fields: [
+      {
+        key: "quantity",
+        type: "number",
+        required: true,
+        min: 1,
+        max: 100000,
+        label: { en: "Quantity", om: "Baay'ina", am: "መጠን" },
+        placeholder: { en: "e.g. 5", om: "fkn. 5", am: "ምሳሌ፡ 5" }
+      },
+      {
+        key: "unit",
+        type: "select",
+        required: true,
+        label: { en: "Unit", om: "Safartuu", am: "መለኪያ" },
+        options: [
+          { v: "kg", en: "kg", om: "kg", am: "ኪሎ (kg)" },
+          { v: "gram", en: "gram", om: "giraama", am: "ግራም" },
+          { v: "litre", en: "litre", om: "liitira", am: "ሊትር" },
+          { v: "piece", en: "piece", om: "tokko/kappaa", am: "ፍሬ" },
+          { v: "dozen", en: "dozen", om: "darzanii", am: "ደርዘን" },
+          { v: "pack", en: "pack", om: "paakkii", am: "ፓኬት" },
+          { v: "sack", en: "sack", om: "kiisha/jooraa", am: "ጆንያ" }
+        ]
+      },
+      {
+        key: "price_per",
+        type: "select",
+        required: true,
+        label: { en: "Pricing", om: "Haala gatii", am: "የዋጋ አሰላል" },
+        options: [
+          { v: "Price is per unit", en: "Price is per unit", om: "Gatiin safartuu tokkooti", am: "ዋጋው ለአንድ መለኪያ ነው" },
+          { v: "Price is total for all quantity", en: "Price is total for all quantity", om: "Gatiin baay'ina hundaati", am: "ዋጋው ለጠቅላላው መጠን ነው" }
+        ]
+      },
+      {
+        key: "ready",
+        type: "select",
+        required: true,
+        label: { en: "Availability", om: "Yeroo argamu", am: "ዝግጁነት" },
+        options: [
+          { v: "Ready now", en: "Ready now", om: "Amma qophaa'aa dha", am: "አሁን ዝግጁ ነው" },
+          { v: "Order 1 day ahead", en: "Order 1 day ahead", om: "Guyyaa 1 dura ajajuu", am: "1 ቀን ቀድሞ ማዘዝ" },
+          { v: "Seasonal / on request", en: "Seasonal / on request", om: "Waqtii / gaaffiidhaan", am: "በወቅቱ / በትዕዛዝ" }
+        ]
+      },
+      {
+        key: "delivery",
+        type: "select",
+        required: true,
+        label: { en: "Delivery", om: "Geessuu", am: "አቅርቦት" },
+        options: [
+          { v: "Pickup only", en: "Pickup only", om: "Bakka jiruu fudhachuu qofa", am: "መጥቶ መውሰድ ብቻ" },
+          { v: "I can deliver", en: "I can deliver", om: "Nan geessa", am: "ማድረስ እችላለሁ" },
+          { v: "Both", en: "Both", om: "Lamaanuu ni danda'ama", am: "ሁለቱም ይቻላል" }
+        ]
+      }
+    ]
+  },
+
+  sports_outdoors: {
+    emoji: "⚽",
+    label: {
+      en: "Sports Outdoors",
+      om: "Ispoortiifi Bakkee",
+      am: "ስፖርት እና ከቤት ውጭ"
+    },
+    desc: {
+      en: "Gym equipment, football gear, bicycles & camping",
+      om: "Meeshaa jiimii, kubbaa miilaa, saayikiliifi imala bakkee",
+      am: "የጂም እቃዎች፣ የእግር ኳስ እቃ፣ ብስክሌት እና የጉዞ እቃዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Mountain Bicycle 26-inch Aluminum Frame",
+      om: "fkn. Saayikilii Gaaraa 26-inch",
+      am: "ምሳሌ፡ የተራራ ብስክሌት 26 ኢንች"
+    },
+    subcategories: [
+      {
+        v: "fitness_equipment",
+        label: { en: "Fitness Equipment", om: "Meeshaa Jiimii", am: "የጂም መሳሪያዎች" },
+        desc: {
+          en: "Dumbbells, treadmills, benches & home gym gear",
+          om: "Ulfaatina kaafamu, treadmills fi meeshaa jiimii",
+          am: "ዳምቤል፣ ትሬድሚል እና የቤት ውስጥ የጂም እቃዎች"
+        }
+      },
+      {
+        v: "football",
+        label: { en: "Football", om: "Kubbaa Miilaa", am: "እግር ኳስ" },
+        desc: {
+          en: "Jerseys, football boots, balls & training cones",
+          om: "Uffata kubbaa, kophee, kubbaafi meeshaa shaakalaa",
+          am: "ማልያ፣ የእግር ኳስ ጫማ፣ ኳስ እና መለማመጃ እቃዎች"
+        }
+      },
+      {
+        v: "cycling",
+        label: { en: "Cycling", om: "Saayikilii", am: "ብስክሌት" },
+        desc: {
+          en: "Road bikes, mountain bikes, helmets & bike parts",
+          om: "Saayikilii daandiifi gaaraa, heelmeetii fi qaamolee",
+          am: "ብስክሌቶች፣ ሄልሜት እና የብስክሌት መለዋወጫዎች"
+        }
+      },
+      {
+        v: "outdoor_equipment",
+        label: { en: "Outdoor Equipment", om: "Meeshaa Bakkee", am: "የውጭ ጉዞ እቃዎች" },
+        desc: {
+          en: "Tents, hiking backpacks, sleeping bags & flasks",
+          om: "Dunkaana, boorsaa imalaa, siree imalaafi faanoosii",
+          am: "ድንኳን፣ የጉዞ ቦርሳ፣ መተኛ እና የካምፒንግ እቃዎች"
+        }
+      }
+    ],
+    card: ["condition", "brand"],
+    fields: [
+      {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        options: [
+          { v: "New", en: "New", om: "Haaraa", am: "አዲስ" },
+          { v: "Like new", en: "Like new", om: "Akkuma haaraa", am: "እንደ አዲስ" },
+          { v: "Used - good", en: "Used - good", om: "Kan tajaajile - gaarii", am: "ያገለገለ - ጥሩ" },
+          { v: "Used - fair", en: "Used - fair", om: "Kan tajaajile - giddugaleessa", am: "ያገለገለ - መካከለኛ" }
+        ]
+      },
+      {
+        key: "brand",
+        type: "text",
+        required: false,
+        maxLength: 30,
+        label: { en: "Brand (optional)", om: "Biraandii", am: "ብራንድ" },
+        placeholder: { en: "e.g. Adidas, Giant, Decathlon", om: "fkn. Adidas, Giant", am: "ምሳሌ፡ Adidas, Giant" }
+      },
+      {
+        key: "size",
+        type: "text",
+        required: false,
+        maxLength: 25,
+        label: { en: "Size / Weight (optional)", om: "Safara / Ulfaatina", am: "መጠን / ክብደት" },
+        placeholder: { en: "e.g. 10kg, Size 43", om: "fkn. 10kg, Lakk. 43", am: "ምሳሌ፡ 10 ኪሎ፣ ቁጥር 43" }
+      },
+      {
+        key: "delivery",
+        type: "select",
+        required: false,
+        label: { en: "Delivery", om: "Geessuu", am: "አቅርቦት" },
+        options: [
+          { v: "Pickup only", en: "Pickup only", om: "Bakka jiruu fudhachuu qofa", am: "መጥቶ መውሰድ ብቻ" },
+          { v: "I can deliver", en: "I can deliver", om: "Nan geessa", am: "ማድረስ እችላለሁ" },
+          { v: "Both", en: "Both", om: "Lamaanuu ni danda'ama", am: "ሁለቱም ይቻላል" }
+        ]
+      }
+    ]
+  },
+
+  education: {
+    emoji: "📚",
+    label: {
+      en: "Education",
+      om: "Barnoota",
+      am: "ትምህርት"
+    },
+    desc: {
+      en: "Courses, books, training & school materials",
+      om: "Koorsii, kitaabota, leenjiifi meeshaalee barnootaa",
+      am: "ኮርሶች፣ መጻሕፍት፣ ስልጠና እና የትምህርት ቁሳቁሶች"
     },
     titlePlaceholder: {
       en: "e.g. Grade 12 Physics Extreme Book",
       om: "fkn. Kitaaba Fiiziksii Kutaa 12ffaa",
       am: "ምሳሌ፡ የ12ኛ ክፍል ፊዚክስ ኤክስትሪም መጽሐፍ"
     },
-    card: ["item_type", "level", "condition"],
-    fields: [
+    subcategories: [
       {
-        key: "item_type",
-        type: "select",
-        required: true,
-        label: { en: "Item type", om: "Gosa meeshaa", am: "የእቃው አይነት" },
-        options: [
-          { v: "Textbook", en: "Textbook", om: "Kitaaba barnootaa", am: "መማሪያ መጽሐፍ" },
-          { v: "Exercise books & stationery", en: "Exercise books & stationery", om: "Dabtaraafi meeshaa barreeffamaa", am: "ደብተር እና የጽህፈት መሳሪያ" },
-          { v: "School uniform", en: "School uniform", om: "Uffata mana barumsaa", am: "የትምህርት ቤት ዩኒፎርም" },
-          { v: "Calculator/electronics", en: "Calculator/electronics", om: "Kaalkuleetara/elektirooniksii", am: "ካልኩሌተር/ኤሌክትሮኒክስ" },
-          { v: "Notes & exam material", en: "Notes & exam material", om: "Yaadannoo fi qormaata", am: "ማስታወሻ እና የፈተና ወረቀቶች" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
+        v: "courses",
+        label: { en: "Courses", om: "Koorsiiwwan", am: "ኮርሶች" },
+        desc: {
+          en: "Language classes, tutoring, IT & academic courses",
+          om: "Barnoota afaanii, IT fi qopheessuu qormaataa",
+          am: "የቋንቋ፣ የአይቲ እና የአስጠኚነት ትምህርቶች"
+        }
       },
+      {
+        v: "books",
+        label: { en: "Books", om: "Kitaabota", am: "መጻሕፍት" },
+        desc: {
+          en: "Textbooks, university guides, novels & reference books",
+          om: "Kitaabota barnootaa, yuunivarsiitiifi seenaa",
+          am: "መማሪያ መጻሕፍት፣ የዩኒቨርሲቲ ማጣቀሻ እና ልቦለዶች"
+        }
+      },
+      {
+        v: "training",
+        label: { en: "Training", om: "Leenjii", am: "ስልጠና" },
+        desc: {
+          en: "Vocational workshops, driving, coding & skill training",
+          om: "Leenjii ogummaa, konkolaataa oofuu fi koodingii",
+          am: "የሙያ፣ የመንጃ ፈቃድ እና የክህሎት ስልጠናዎች"
+        }
+      },
+      {
+        v: "school_materials",
+        label: { en: "School Materials", om: "Meeshaalee Barnootaa", am: "የትምህርት ቁሳቁሶች" },
+        desc: {
+          en: "Notebooks, stationery, exam papers & study tools",
+          om: "Dabtara, qalama, waraqaa qormaataafi meeshaa barreeffamaa",
+          am: "ደብተር፣ የጽህፈት መሳሪያ እና የጥናት ማስታወሻዎች"
+        }
+      }
+    ],
+    card: ["level", "subject", "condition"],
+    fields: [
       {
         key: "level",
         type: "select",
@@ -602,49 +1461,261 @@ const CATEGORIES = {
         ]
       },
       {
+        key: "condition",
+        type: "select",
+        required: true,
+        label: { en: "Condition / Type", om: "Haala / Gosa", am: "ሁኔታ / አይነት" },
+        options: [
+          { v: "New", en: "New", om: "Haaraa", am: "አዲስ" },
+          { v: "Like new", en: "Like new", om: "Akkuma haaraa", am: "እንደ አዲስ" },
+          { v: "Used - good", en: "Used - good", om: "Kan tajaajile - gaarii", am: "ያገለገለ - ጥሩ" },
+          { v: "Used - fair", en: "Used - fair", om: "Kan tajaajile - giddugaleessa", am: "ያገለገለ - መካከለኛ" },
+          { v: "Service / Course", en: "Service / Course", om: "Koorsii / Leenjii", am: "ኮርስ / ስልጠና" }
+        ]
+      },
+      {
         key: "subject",
         type: "text",
         required: false,
         maxLength: 40,
-        label: { en: "Subject", om: "Gosa barnootaa", am: "የትምህርት አይነት" },
-        placeholder: { en: "e.g. Biology, Accounting", om: "fkn. Baayoloojii, Herrega", am: "ምሳሌ፡ ባዮሎጂ፣ አካውንቲንግ" }
+        label: { en: "Subject / Field", om: "Gosa barnootaa", am: "የትምህርት አይነት" },
+        placeholder: { en: "e.g. Biology, Accounting, English", om: "fkn. Baayoloojii, Herrega", am: "ምሳሌ፡ ባዮሎጂ፣ አካውንቲንግ" }
       },
       {
         key: "author",
         type: "text",
         required: false,
         maxLength: 40,
-        label: { en: "Author", om: "Barreessaa", am: "ደራሲ" },
+        label: { en: "Author / Provider", om: "Barreessaa / Kennituu", am: "ደራሲ / አሰልጣኝ" },
         placeholder: { en: "e.g. Campbell", om: "fkn. Campbell", am: "ምሳሌ፡ Campbell" }
       },
       {
         key: "edition_year",
         type: "text",
         required: false,
-        maxLength: 10,
-        label: { en: "Edition / Year", om: "Maxxansa / Bara", am: "እትም / ዓ.ም" },
+        maxLength: 15,
+        label: { en: "Edition / Schedule", om: "Maxxansa / Sagantaa", am: "እትም / መርሃ ግብር" },
         placeholder: { en: "e.g. 2016 EC", om: "fkn. 2016", am: "ምሳሌ፡ 2016" }
+      }
+    ]
+  },
+
+  community: {
+    emoji: "🤝",
+    label: {
+      en: "Community",
+      om: "Hawaasa",
+      am: "ማህበረሰብ"
+    },
+    desc: {
+      en: "Events, announcements, lost and found & donations",
+      om: "Qophiilee, beeksisa, kan badeefi argame akkasumas deeggarsa",
+      am: "ዝግጅቶች፣ ማስታወቂያዎች፣ የጠፋ እና የተገኘ እና ልገሳዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Community Tech Meetup in Addis Ababa",
+      om: "fkn. Walgahii Teeknoolojii Addis Ababa",
+      am: "ምሳሌ፡ በአዲስ አበባ የማህበረሰብ ዝግጅት"
+    },
+    subcategories: [
+      {
+        v: "events",
+        label: { en: "Events", om: "Qophiilee", am: "ዝግጅቶች" },
+        desc: {
+          en: "Local festivals, seminars, exhibitions & meetups",
+          om: "Ayyaanota, seminaarota, agarsiisaafi walgahii",
+          am: "አውደ ርዕዮች፣ ሴሚናሮች እና የማህበረሰብ ዝግጅቶች"
+        }
       },
       {
-        key: "condition",
+        v: "announcements",
+        label: { en: "Announcements", om: "Beeksisa", am: "ማስታወቂያዎች" },
+        desc: {
+          en: "Public notices, community updates & local alerts",
+          om: "Beeksisa uummataafi odeeffannoo naannoo",
+          am: "የህዝብ ማስታወቂያዎች እና የአካባቢ መረጃዎች"
+        }
+      },
+      {
+        v: "lost_and_found",
+        label: { en: "Lost and Found", om: "Kan Badeefi Argame", am: "የጠፋ እና የተገኘ" },
+        desc: {
+          en: "Report lost documents, keys, pets or found items",
+          om: "Waraqaa eenyummaa, furtuu ykn meeshaa bade/argame",
+          am: "የጠፉ መታወቂያዎች፣ ቁልፎች ወይም የተገኙ እቃዎች"
+        }
+      },
+      {
+        v: "donations",
+        label: { en: "Donations", om: "Deeggarsa (Tola Ooltummaa)", am: "ልገሳዎች" },
+        desc: {
+          en: "Free giveaways, charity drives & community aid",
+          om: "Meeshaa bilisaan kennamuufi gargaarsa tola ooltummaa",
+          am: "በነጻ የሚለገሱ እቃዎች እና የበጎ አድራጎት እርዳታ"
+        }
+      }
+    ],
+    card: ["event_date", "contact_note"],
+    fields: [
+      {
+        key: "event_date",
+        type: "date",
+        required: false,
+        label: { en: "Date (optional)", om: "Guyyaa (dirqama miti)", am: "ቀን (አማራጭ)" }
+      },
+      {
+        key: "contact_note",
+        type: "text",
+        required: false,
+        maxLength: 60,
+        label: { en: "Organizer / Note (optional)", om: "Qopheessaa / Yaadannoo", am: "አዘጋጅ / ማስታወሻ" },
+        placeholder: { en: "e.g. Free entry, call or DM on Telegram", om: "fkn. Seensi bilisaa, Telegram irratti dubbisaa", am: "ምሳሌ፡ መግቢያ ነጻ፣ በቴሌግራም ያናግሩ" }
+      }
+    ]
+  },
+
+  jobs: {
+    emoji: "💼",
+    label: {
+      en: "Jobs",
+      om: "Carraa Hojii",
+      am: "ስራዎች"
+    },
+    desc: {
+      en: "Full-time, part-time, freelance, remote & skilled jobs",
+      om: "Hojii yeroo guutuu, walakkaa, firiilaansii, maannoo fi ogummaa",
+      am: "የሙሉ ሰዓት፣ የትርፍ ሰዓት፣ ፍሪላንስ፣ ሪሞት እና የሙያ ስራዎች"
+    },
+    titlePlaceholder: {
+      en: "e.g. Experienced Accountant Wanted in Hawassa",
+      om: "fkn. Herreegaa Muuxannoo Qabu Hawassaatti Barbaadama",
+      am: "ምሳሌ፡ ልምድ ያለው አካውንታንት በሃዋሳ ይፈለጋል"
+    },
+    subcategories: [
+      {
+        v: "full_time_jobs",
+        label: { en: "Full Time Jobs", om: "Hojii Yeroo Guutuu", am: "የሙሉ ሰዓት ስራዎች" },
+        desc: {
+          en: "Permanent and full-schedule employment roles",
+          om: "Carraa hojii dhaabbataafi sa'aatii guutuu",
+          am: "ቋሚ እና የሙሉ ሰዓት የስራ ማስታወቂያዎች"
+        }
+      },
+      {
+        v: "part_time_jobs",
+        label: { en: "Part Time Jobs", om: "Hojii Sa'aatii Walakkaa", am: "የትርፍ ሰዓት ስራዎች" },
+        desc: {
+          en: "Flexible shifts, evening, or weekend jobs",
+          om: "Hojii sa'aatii muraasaafi guyyaa boqonnaa",
+          am: "የትርፍ ሰዓት እና የፈረቃ ስራዎች"
+        }
+      },
+      {
+        v: "freelance_jobs",
+        label: { en: "Freelance Jobs", om: "Hojii Firiilaansii", am: "ፍሪላንስ ስራዎች" },
+        desc: {
+          en: "Short-term contracts and project-based gigs",
+          om: "Hojii kontiraata gabaabaafi piroojektii",
+          am: "በፕሮጀክት እና በአጭር ጊዜ ውል የሚሰሩ ስራዎች"
+        }
+      },
+      {
+        v: "remote_jobs",
+        label: { en: "Remote Jobs", om: "Hojii Manaa (Remote)", am: "የሪሞት ስራዎች" },
+        desc: {
+          en: "Work-from-home and online digital roles",
+          om: "Hojii toora interneetiin mana taa'anii hojjetamu",
+          am: "ከቤት ሆነው በኦንላይን የሚሰሩ ስራዎች"
+        }
+      },
+      {
+        v: "construction_jobs",
+        label: { en: "Construction Jobs", om: "Hojii Ijaarsaa", am: "የግንባታ ስራዎች" },
+        desc: {
+          en: "Site engineers, masons, carpenters & electricians",
+          om: "Injinara, hojjetoota ijaarsaafi elektirikii",
+          am: "መሐንዲሶች፣ አናጺዎች፣ ግንበኞች እና ኤሌክትሪሻኖች"
+        }
+      },
+      {
+        v: "driver_jobs",
+        label: { en: "Driver Jobs", om: "Hojii Konkolaachisaa", am: "የሹፌር ስራዎች" },
+        desc: {
+          en: "Personal, delivery, truck, and taxi driver openings",
+          om: "Konkolaachisaa dhuunfaa, tiraakiifi geessuu",
+          am: "የግል፣ የዴሊቨሪ እና የከባድ መኪና ሹፌር ስራዎች"
+        }
+      },
+      {
+        v: "office_jobs",
+        label: { en: "Office Jobs", om: "Hojii Waajjiraa", am: "የቢሮ ስራዎች" },
+        desc: {
+          en: "Admin, accounting, sales, HR & customer support",
+          om: "Bulchiinsa, herrega, gurgurtaafi deeggarsa maamilaa",
+          am: "አስተዳደር፣ አካውንቲንግ፣ ሽያጭ እና የደንበኛ አገልግሎት"
+        }
+      },
+      {
+        v: "teaching_jobs",
+        label: { en: "Teaching Jobs", om: "Hojii Barsiisummaa", am: "የመምህርነት ስራዎች" },
+        desc: {
+          en: "School teachers, tutors, lecturers & instructors",
+          om: "Barsiisota mana barumsaa, koollejjii fi asxannii",
+          am: "የትምህርት ቤት መምህራን፣ አስጠኚዎች እና መካሪዎች"
+        }
+      },
+      {
+        v: "healthcare_jobs",
+        label: { en: "Healthcare Jobs", om: "Hojii Fayyaa", am: "የጤና ባለሙያ ስራዎች" },
+        desc: {
+          en: "Doctors, nurses, pharmacists, lab & clinic staff",
+          om: "Doktoroota, narsota, faarmaasii fi laaboraatoorii",
+          am: "ዶክተሮች፣ ነርሶች፣ ፋርማሲስቶች እና የላብራቶሪ ባለሙያዎች"
+        }
+      }
+    ],
+    card: ["experience", "salary_period", "company_name"],
+    fields: [
+      {
+        key: "experience",
         type: "select",
         required: true,
-        label: { en: "Condition", om: "Haala", am: "ሁኔታ" },
+        label: { en: "Experience level", om: "Muuxannoo barbaadamu", am: "የስራ ልምድ" },
         options: [
-          { v: "New", en: "New", om: "Haaraa", am: "አዲስ" },
-          { v: "Like new", en: "Like new", om: "Akkuma haaraa", am: "እንደ አዲስ" },
-          { v: "Used - good", en: "Used - good", om: "Kan tajaajile - gaarii", am: "ያገለገለ - ጥሩ" },
-          { v: "Used - fair", en: "Used - fair", om: "Kan tajaajile - giddugaleessa", am: "ያገለገለ - መካከለኛ" }
+          { v: "Entry level / No experience", en: "Entry level / No experience", om: "Haaraa / Muuxannoo malee", am: "ጀማሪ / ያለ ልምድ" },
+          { v: "1-2 years", en: "1-2 years", om: "Waggaa 1-2", am: "1-2 ዓመት" },
+          { v: "3-5 years", en: "3-5 years", om: "Waggaa 3-5", am: "3-5 ዓመት" },
+          { v: "5+ years", en: "5+ years", om: "Waggaa 5+", am: "5+ ዓመት" }
         ]
       },
       {
-        key: "quantity",
-        type: "number",
+        key: "salary_period",
+        type: "select",
+        required: true,
+        label: { en: "Salary / Pay basis", om: "Kaffaltiin akkamitti", am: "የደመወዝ አከፋፈል" },
+        options: [
+          { v: "Monthly", en: "Monthly", om: "Ji'atti", am: "በወር" },
+          { v: "Weekly", en: "Weekly", om: "Torbanitti", am: "በሳምንት" },
+          { v: "Daily", en: "Daily", om: "Guyyaatti", am: "በቀን" },
+          { v: "Per project", en: "Per project", om: "Piroojektiitti", am: "በፕሮጀክት" },
+          { v: "Negotiable", en: "Negotiable", om: "Kan mari'atamu", am: "በስምምነት" }
+        ]
+      },
+      {
+        key: "company_name",
+        type: "text",
         required: false,
-        min: 1,
-        max: 1000,
-        label: { en: "Quantity", om: "Baay'ina", am: "ብዛት" },
-        placeholder: { en: "e.g. 1", om: "fkn. 1", am: "ምሳሌ፡ 1" }
+        maxLength: 50,
+        label: { en: "Company / Employer (optional)", om: "Dhaabbata / Hojjechiisaa", am: "ድርጅት / ቀጣሪ" },
+        placeholder: { en: "e.g. Abay Trading PLC", om: "fkn. Abay Trading PLC", am: "ምሳሌ፡ አባይ ትሬዲንግ" }
+      },
+      {
+        key: "education_req",
+        type: "text",
+        required: false,
+        maxLength: 50,
+        label: { en: "Qualification (optional)", om: "Sadarkaa barnootaa", am: "የትምህርት ዝግጅት" },
+        placeholder: { en: "e.g. BA Degree, Grade 10+", om: "fkn. Digirii, Kutaa 10+", am: "ምሳሌ፡ ዲግሪ፣ 10ኛ ክፍል+" }
       }
     ]
   },
@@ -657,35 +1728,100 @@ const CATEGORIES = {
       am: "አገልግሎቶች"
     },
     desc: {
-      en: "Repairs, tutoring, delivery, tailoring & skilled services",
-      om: "Suphaa, barsiisuu, geessuu, hodhaa uffataafi ogummaa",
-      am: "ጥገና፣ አስጠኚነት፣ ትራንስፖርት፣ ልብስ ስፌት እና ሙያዊ አገልግሎቶች"
+      en: "Repairs, cleaning, transport, IT, design & event services",
+      om: "Suphaa, qulqullina, geejjiba, IT, dizaayiniifi qophiiwwan",
+      am: "ጥገና፣ ጽዳት፣ ትራንስፖርት፣ አይቲ፣ ዲዛይን እና የዝግጅት አገልግሎቶች"
     },
     titlePlaceholder: {
       en: "e.g. Laptop & Phone Software/Hardware Repair",
       om: "fkn. Suphaa Laaptooppiifi Bilbilaa",
       am: "ምሳሌ፡ የላፕቶፕ እና የስልክ ጥገና አገልግሎት"
     },
-    card: ["service_type", "pricing_unit", "location_type"],
-    fields: [
+    subcategories: [
       {
-        key: "service_type",
-        type: "select",
-        required: true,
-        label: { en: "Service type", om: "Gosa tajaajilaa", am: "የአገልግሎት አይነት" },
-        options: [
-          { v: "Repair & maintenance", en: "Repair & maintenance", om: "Suphaa", am: "ጥገና እና እድሳት" },
-          { v: "Tutoring & lessons", en: "Tutoring & lessons", om: "Barsiisuu (Tutoring)", am: "አስጠኚነት እና ትምህርት" },
-          { v: "Cleaning", en: "Cleaning", om: "Qulqulleessuu", am: "ጽዳት" },
-          { v: "Transport & delivery", en: "Transport & delivery", om: "Geejjibaafi geessuu", am: "ትራንስፖርት እና ዴሊቨሪ" },
-          { v: "Construction & painting", en: "Construction & painting", om: "Ijaarsaafi halluu dibuu", am: "ግንባታ እና ቀለም ቅብ" },
-          { v: "Beauty & hair", en: "Beauty & hair", om: "Miidhaginaafi rifeensa", am: "ውበት እና ፀጉር" },
-          { v: "Photo & video", en: "Photo & video", om: "Suuraafi viidiyoo", am: "ፎቶ እና ቪዲዮ" },
-          { v: "Design & IT", en: "Design & IT", om: "Dizaayiniifi IT", am: "ዲዛይን እና አይቲ" },
-          { v: "Tailoring", en: "Tailoring", om: "Hodhaa uffataa", am: "ልብስ ስፌት" },
-          { v: "Other", en: "Other", om: "Kan biraa", am: "ሌላ" }
-        ]
+        v: "repair_services",
+        label: { en: "Repair Services", om: "Tajaajila Suphaa", am: "የጥገና አገልግሎቶች" },
+        desc: {
+          en: "Phone, computer, home appliance & plumbing repairs",
+          om: "Suphaa bilbilaa, kompiitaraa fi meeshaa manaa",
+          am: "የስልክ፣ የኮምፒውተር እና የቤት እቃዎች ጥገና"
+        }
       },
+      {
+        v: "cleaning_services",
+        label: { en: "Cleaning Services", om: "Tajaajila Qulqullinaa", am: "የጽዳት አገልግሎቶች" },
+        desc: {
+          en: "Home, office, carpet, sofa & deep cleaning teams",
+          om: "Qulqulleessuu manaa, waajjiraa fi soofaa",
+          am: "የቤት፣ የቢሮ፣ የምንጣፍ እና የሶፋ ጽዳት"
+        }
+      },
+      {
+        v: "construction_services",
+        label: { en: "Construction Services", om: "Tajaajila Ijaarsaa", am: "የግንባታ አገልግሎቶች" },
+        desc: {
+          en: "Building, painting, tiling, welding & electrical work",
+          om: "Ijaarsa, halluu dibuu, sibiilaa fi hojii elektirikii",
+          am: "ግንባታ፣ ቀለም ቅብ፣ ሴራሚክ፣ ብየዳ እና ኤሌክትሪክ"
+        }
+      },
+      {
+        v: "transport_services",
+        label: { en: "Transport Services", om: "Tajaajila Geejjibaa", am: "የትራንስፖርት አገልግሎቶች" },
+        desc: {
+          en: "Moving, cargo delivery, courier & car rental with driver",
+          om: "Fe'umsaa, geessuu meeshaa fi jijjiirraa manaa",
+          am: "እቃ ማጓጓዝ፣ ዴሊቨሪ እና የመኪና ኪራይ አገልግሎት"
+        }
+      },
+      {
+        v: "it_services",
+        label: { en: "IT Services", om: "Tajaajila IT", am: "የአይቲ (IT) አገልግሎቶች" },
+        desc: {
+          en: "Web development, networking, CCTV & software setup",
+          om: "Weebsaayitii, neetwoorkii, CCTV fi sooftiweerii",
+          am: "ዌብሳይት፣ ኔትወርክ፣ ሴኪዩሪቲ ካሜራ እና ሶፍትዌር"
+        }
+      },
+      {
+        v: "design_services",
+        label: { en: "Design Services", om: "Tajaajila Dizaayinii", am: "የዲዛይን አገልግሎቶች" },
+        desc: {
+          en: "Logos, graphics, interior design, UI & branding",
+          om: "Loogoo, giraafiksii fi dizaayinii keessoo manaa",
+          am: "ሎጎ፣ ግራፊክስ፣ የቤት ውስጥ ዲዛይን እና ብራንዲንግ"
+        }
+      },
+      {
+        v: "marketing_services",
+        label: { en: "Marketing Services", om: "Tajaajila Beeksisaafi Gabaa", am: "የማርኬቲንግ አገልግሎቶች" },
+        desc: {
+          en: "Social media promotion, digital ads & brand growth",
+          om: "Beeksisa miidiyaa hawaasaa fi guddina daldalaa",
+          am: "የሶሻል ሚዲያ ማስታወቂያ እና የገበያ ማስተዋወቅ"
+        }
+      },
+      {
+        v: "photography",
+        label: { en: "Photography", om: "Suuraafi Viidiyoo", am: "ፎቶግራፍ እና ቪዲዮ" },
+        desc: {
+          en: "Wedding, event, product, and portrait photography",
+          om: "Suuraafi viidiyoo cidhaa, qophiifi oomishaa",
+          am: "የሰርግ፣ የዝግጅት እና የምርት ፎቶ እና ቪዲዮ"
+        }
+      },
+      {
+        v: "event_services",
+        label: { en: "Event Services", om: "Tajaajila Qophiilee", am: "የዝግጅት አገልግሎቶች" },
+        desc: {
+          en: "Catering, tents, sound systems, decor & MC services",
+          om: "Qophii nyaataa, dunkaana, sagaleefi miidhagina cidhaa",
+          am: "ምግብ ዝግጅት፣ ድንኳን፣ ዲኮር እና የሰርግ አገልግሎት"
+        }
+      }
+    ],
+    card: ["pricing_unit", "location_type"],
+    fields: [
       {
         key: "pricing_unit",
         type: "select",
@@ -751,11 +1887,17 @@ const CATEGORIES = {
   }
 };
 
+function getSubcategoryObj(catKey, subcatKey) {
+  const cat = CATEGORIES[catKey];
+  if (!cat || !Array.isArray(cat.subcategories)) return null;
+  return cat.subcategories.find((s) => s.v === subcatKey) || null;
+}
+
 const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en')`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en')`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
@@ -789,6 +1931,160 @@ async function ensureMissingColumns(db, tableName, columnsToEnsure) {
   }
 }
 
+const LEGACY_CATEGORY_KEYS = new Set(["phones", "clothes", "food", "home", "school", "services"]);
+
+function mapLegacyTaxonomyRow(row) {
+  const oldCat = typeof row.cat === "string" ? row.cat.trim() : "";
+  const oldSub = typeof row.subcat === "string" ? row.subcat.trim() : "";
+  if (oldSub && getSubcategoryObj(oldCat, oldSub)) {
+    return null;
+  }
+  if (!LEGACY_CATEGORY_KEYS.has(oldCat) && CATEGORIES[oldCat]) {
+    return null;
+  }
+
+  let attrs = {};
+  if (typeof row.attrs === "string" && row.attrs.trim()) {
+    try {
+      const parsed = JSON.parse(row.attrs);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) attrs = parsed;
+    } catch {}
+  } else if (row.attrs && typeof row.attrs === "object") {
+    attrs = row.attrs;
+  }
+
+  if (oldCat === "phones") {
+    const t = String(attrs.item_type || "");
+    const map = {
+      "Phone": "smartphones",
+      "Tablet": "tablets",
+      "Laptop": "laptops",
+      "TV/Monitor": "tvs",
+      "Headphones/Speaker": "audio_devices",
+      "Accessories/Charger": "phone_accessories"
+    };
+    const subcat = map[t] || null;
+    return { cat: "electronics", subcat, needsReview: subcat ? 0 : 1 };
+  }
+
+  if (oldCat === "clothes") {
+    const g = String(attrs.gender_group || "");
+    const t = String(attrs.item_type || "");
+    if (g === "Baby") {
+      return { cat: "babies_kids", subcat: "baby_clothing", needsReview: 0 };
+    }
+    if (t === "Shoes") {
+      return { cat: "fashion", subcat: "shoes", needsReview: 0 };
+    }
+    if (t === "Bag") {
+      return { cat: "fashion", subcat: "bags", needsReview: 0 };
+    }
+    if (g === "Men") {
+      return { cat: "fashion", subcat: "mens_clothing", needsReview: 0 };
+    }
+    if (g === "Women") {
+      return { cat: "fashion", subcat: "womens_clothing", needsReview: 0 };
+    }
+    if (g === "Boys" || g === "Girls") {
+      return { cat: "fashion", subcat: "kids_clothing", needsReview: 0 };
+    }
+    return { cat: "fashion", subcat: null, needsReview: 1 };
+  }
+
+  if (oldCat === "food") {
+    const ft = String(attrs.food_type || "");
+    if (["Coffee", "Spices", "Grains & cereals", "Fruits & vegetables"].includes(ft)) {
+      return { cat: "agriculture_food", subcat: "crops", needsReview: 0 };
+    }
+    if (["Cooked food", "Dairy & eggs", "Meat & fish", "Honey", "Drinks"].includes(ft)) {
+      return { cat: "agriculture_food", subcat: "food_products", needsReview: 0 };
+    }
+    return { cat: "agriculture_food", subcat: null, needsReview: 1 };
+  }
+
+  if (oldCat === "home") {
+    const t = String(attrs.item_type || "");
+    const map = {
+      "Furniture": "furniture",
+      "Kitchen items": "kitchen_equipment",
+      "Decor": "home_decoration",
+      "Garden": "garden_tools"
+    };
+    const subcat = map[t] || null;
+    return { cat: "home", subcat, needsReview: subcat ? 0 : 1 };
+  }
+
+  if (oldCat === "school") {
+    const t = String(attrs.item_type || "");
+    if (t === "Textbook") {
+      return { cat: "education", subcat: "books", needsReview: 0 };
+    }
+    if (t === "Exercise books & stationery" || t === "Notes & exam material") {
+      return { cat: "education", subcat: "school_materials", needsReview: 0 };
+    }
+    return { cat: "education", subcat: null, needsReview: 1 };
+  }
+
+  if (oldCat === "services") {
+    const st = String(attrs.service_type || "");
+    if (st === "Tutoring & lessons") {
+      return { cat: "education", subcat: null, needsReview: 1 };
+    }
+    const map = {
+      "Repair & maintenance": "repair_services",
+      "Cleaning": "cleaning_services",
+      "Transport & delivery": "transport_services",
+      "Construction & painting": "construction_services",
+      "Photo & video": "photography"
+    };
+    const subcat = map[st] || null;
+    return { cat: "services", subcat, needsReview: subcat ? 0 : 1 };
+  }
+
+  if (!CATEGORIES[oldCat]) {
+    return { cat: oldCat, subcat: null, needsReview: 1 };
+  }
+  return null;
+}
+
+async function migrateTaxonomyV2(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'taxonomy_v2_migrated'")
+    .first();
+  if (marker && marker.value === "1") {
+    return;
+  }
+
+  const { results } = await db
+    .prepare("SELECT id, cat, subcat, attrs FROM items")
+    .all();
+
+  const updates = [];
+  for (const row of results || []) {
+    const mapped = mapLegacyTaxonomyRow(row);
+    if (!mapped) continue;
+    updates.push(
+      db
+        .prepare("UPDATE items SET cat = ?, subcat = ?, cat_needs_review = ? WHERE id = ?")
+        .bind(mapped.cat, mapped.subcat, mapped.needsReview, row.id)
+    );
+  }
+
+  for (let i = 0; i < updates.length; i += 50) {
+    await db.batch(updates.slice(i, i + 50));
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('taxonomy_v2_migrated', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run();
+}
+
 async function ensureSchema(env) {
   if (schemaReady) return true;
   if (!env || !env.DB || typeof env.DB.batch !== "function") {
@@ -798,14 +2094,20 @@ async function ensureSchema(env) {
     schemaPromise = (async () => {
       await env.DB.batch(SCHEMA_STATEMENTS.map((sql) => env.DB.prepare(sql)));
       await ensureMissingColumns(env.DB, "items", [
+        { name: "subcat", def: "subcat TEXT" },
+        { name: "cat_needs_review", def: "cat_needs_review INTEGER DEFAULT 0" },
         { name: "approved_at", def: "approved_at INTEGER" },
         { name: "text_lang", def: "text_lang TEXT DEFAULT 'en'" }
       ]);
+      await env.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)"
+      ).run();
       await ensureMissingColumns(env.DB, "banned", [
         { name: "reason", def: "reason TEXT" },
         { name: "banned_at", def: "banned_at INTEGER" },
         { name: "banned_by", def: "banned_by TEXT" }
       ]);
+      await migrateTaxonomyV2(env.DB);
       schemaReady = true;
       return true;
     })().catch(() => {
@@ -1395,22 +2697,23 @@ async function isUserBanned(db, userId) {
   return Boolean(row);
 }
 
-async function checkAndIncrementUsage(db, tableName, userId, maxDaily) {
+async function checkAndIncrementUsage(db, tableName, userId, maxDaily, amount = 1) {
+  const inc = Number.isInteger(amount) && amount > 0 ? amount : 1;
   const day = todayUtc();
   const row = await db
     .prepare(`SELECT n FROM ${tableName} WHERE user_id = ? AND day = ?`)
     .bind(userId, day)
     .first();
   const current = row ? Number(row.n || 0) : 0;
-  if (current >= maxDaily) {
+  if (current + inc > maxDaily) {
     return false;
   }
   await db
     .prepare(
-      `INSERT INTO ${tableName} (user_id, day, n) VALUES (?, ?, 1)
-       ON CONFLICT(user_id, day) DO UPDATE SET n = n + 1`
+      `INSERT INTO ${tableName} (user_id, day, n) VALUES (?, ?, ?)
+       ON CONFLICT(user_id, day) DO UPDATE SET n = n + ?`
     )
-    .bind(userId, day)
+    .bind(userId, day, inc, inc)
     .run();
   return true;
 }
@@ -1650,6 +2953,8 @@ function serializePublicItem(row) {
   return {
     id: row.id,
     cat: row.cat,
+    subcat: row.subcat || "",
+    cat_needs_review: Boolean(row.cat_needs_review),
     title: row.title,
     price: row.price,
     negotiable: Boolean(row.negotiable),
@@ -1719,7 +3024,14 @@ async function handleUploadSign(request, env, user) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
   }
   const body = await readJsonBody(request);
-  if (!body || (body.type !== "image" && body.type !== "video")) {
+  const isBatch = body && Array.isArray(body.types);
+  const typesList = isBatch ? body.types : body ? [body.type] : [];
+
+  if (
+    typesList.length < 1 ||
+    typesList.length > 7 ||
+    typesList.some((tp) => tp !== "image" && tp !== "video")
+  ) {
     return err("Invalid upload type.");
   }
 
@@ -1735,28 +3047,48 @@ async function handleUploadSign(request, env, user) {
     env.DB,
     "upload_usage",
     user.id,
-    maxUploads
+    maxUploads,
+    typesList.length
   );
   if (!allowedUpload) {
     return err(`Daily upload limit reached (${maxUploads} per day). Try again tomorrow.`, 429);
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const public_id = `milkii/items/${user.id}/${crypto.randomUUID()}`;
-  const allowed_formats = body.type === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp";
-
-  const signature = await signCloudinaryParams(
-    { allowed_formats, public_id, timestamp },
-    cloud.apiSecret
+  const signatures = await Promise.all(
+    typesList.map(async (tp) => {
+      const public_id = `milkii/items/${user.id}/${crypto.randomUUID()}`;
+      const allowed_formats = tp === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp";
+      const signature = await signCloudinaryParams(
+        { allowed_formats, public_id, timestamp },
+        cloud.apiSecret
+      );
+      return {
+        type: tp,
+        timestamp,
+        public_id,
+        allowed_formats,
+        signature
+      };
+    })
   );
 
+  if (isBatch) {
+    return json({
+      cloud_name: cloud.cloudName,
+      api_key: cloud.apiKey,
+      signatures
+    });
+  }
+
+  const single = signatures[0];
   return json({
     cloud_name: cloud.cloudName,
     api_key: cloud.apiKey,
-    timestamp,
-    public_id,
-    allowed_formats,
-    signature
+    timestamp: single.timestamp,
+    public_id: single.public_id,
+    allowed_formats: single.allowed_formats,
+    signature: single.signature
   });
 }
 
@@ -1882,6 +3214,12 @@ async function handleCreateItem(context, request, env, user) {
     return err("Invalid category.");
   }
 
+  const subcat = typeof body.subcat === "string" ? body.subcat.trim() : "";
+  const subcatObj = getSubcategoryObj(cat, subcat);
+  if (!subcatObj) {
+    return err("Please select a valid subcategory.");
+  }
+
   const title = typeof body.title === "string" ? body.title.trim() : "";
   if (title.length < 3 || title.length > 60) {
     return err("Title must be between 3 and 60 characters.");
@@ -1998,14 +3336,15 @@ async function handleCreateItem(context, request, env, user) {
   const createdAt = Math.floor(Date.now() / 1000);
   const result = await env.DB.prepare(
     `INSERT INTO items (
-      owner_id, tg, cat, title, price, negotiable, region, city, place, descr,
+      owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
       attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, verified, created_at, text_lang
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?)`
   )
     .bind(
       user.id,
       user.username,
       cat,
+      subcat,
       title,
       priceNum,
       negotiable,
@@ -2027,7 +3366,8 @@ async function handleCreateItem(context, request, env, user) {
     .run();
 
   const catLabel = CATEGORIES[cat]?.label?.en || cat;
-  let adminMsg = `New item waiting: ${title} (${catLabel}) - plan ${plan}, ${fee} Birr`;
+  const subcatLabel = subcatObj?.label?.en || subcat;
+  let adminMsg = `New item waiting: ${title} (${catLabel} › ${subcatLabel}) - plan ${plan}, ${fee} Birr`;
   if (fee > 0) {
     adminMsg += `\nPayment: ${payMethod}, ref ${payRef}. Check your CBE/Telebirr balance, then approve.`;
   }
@@ -2039,23 +3379,30 @@ async function handleCreateItem(context, request, env, user) {
 const APP_KNOWLEDGE = `MILKII APP Facts:
 - What it is: A buy-and-sell Telegram Mini App marketplace covering all of Ethiopia (all 14 regions: Addis Ababa, Dire Dawa, Afar, Amhara, Benishangul-Gumuz, Gambela, Harari, Oromia, Sidama, Somali, South Ethiopia, South West Ethiopia, Central Ethiopia, Tigray, and any city or town). All prices are in Ethiopian Birr.
 - Languages: English, Afaan Oromoo, and Amharic. Switch anytime using the language selector at the top right.
-- 6 Categories and fields:
-  1. Phones & Electronics (phones): required Item type, Brand, Model, Condition; optional Storage, Color, Includes.
-  2. Clothes & Shoes (clothes): required For (Men/Women/Boys/Girls/Baby/Unisex), Item type, Size, Condition; optional Brand, Color.
-  3. Food & Farm Products (food): required Category (Coffee, Spices, Grains & cereals, Fruits & vegetables, Cooked food, Dairy & eggs, Meat & fish, Honey, Drinks, Other), Quantity, Unit, Pricing, Availability, Delivery; optional Harvest/production date, Best before.
-  4. Home & Furniture (home): required Item type, Condition, Delivery; optional Size/Dimensions, Material, Quantity.
-  5. School & Books (school): required Item type, Education level, Condition; optional Subject, Author, Edition/Year, Quantity.
-  6. Services (services): required Service type, Pricing unit, Areas served, Availability, Service location; optional Years of experience, Languages spoken.
-- Browse, search and filter: On the Browse tab, filter by Region (All Ethiopia or a specific region), City/Town, Category chips, or search keywords (title, description, city, region, brand, attributes). Tap any listing card to view full details, photos/video, and seller button.
+- 13 Categories and Subcategories:
+  1. Properties: Houses, Apartments, Villas, Land & Plots, Offices, Shops, Warehouses, Hotels, Commercial Buildings, Property Services.
+  2. Vehicle: Cars, Motorcycles, Trucks, Buses, Heavy Equipment, Vehicle Parts, Vehicle Accessories, Vehicle Services.
+  3. Electronics: Smartphones, Tablets, Laptops, Desktop Computers, TVs, Cameras, Audio Devices, Gaming Devices, Computer Accessories, Phone Accessories, Smart Watches.
+  4. Fashion: Men's Clothing, Women's Clothing, Kids Clothing, Shoes, Bags, Watches, Jewelry, Accessories.
+  5. Home, Furniture & Garden: Furniture, Beds, Sofas, Tables, Chairs, Kitchen Equipment, Home Decoration, Garden Tools.
+  6. Babies and Kids: Baby Clothing, Toys, Baby Furniture, Baby Equipment, School Supplies.
+  7. Health & Beauty: Cosmetics, Perfumes, Hair Products, Medical Equipment, Fitness Products.
+  8. Agriculture & Food: Farm Equipment, Livestock, Crops, Seeds, Fertilizers, Food Products.
+  9. Sports Outdoors: Fitness Equipment, Football, Cycling, Outdoor Equipment.
+  10. Education: Courses, Books, Training, School Materials.
+  11. Community: Events, Announcements, Lost and Found, Donations.
+  12. Jobs: Full Time Jobs, Part Time Jobs, Freelance Jobs, Remote Jobs, Construction Jobs, Driver Jobs, Office Jobs, Teaching Jobs, Healthcare Jobs.
+  13. Services: Repair Services, Cleaning Services, Construction Services, Transport Services, IT Services, Design Services, Marketing Services, Photography, Event Services.
+- Browse, search and filter: On Home, filter by Region (All Ethiopia or a specific region), City/Town, Main Category chips (then choose a Subcategory chip underneath), or search keywords (title, description, city, region, category, subcategory, attributes). Tap any listing card to view full details, photos/video, and seller button.
 - Posting an item (6 steps): Seller must have a Telegram @username set in Telegram Settings > Username.
-  Step 1: Choose one of the 6 categories.
+  Step 1: Choose one of the 13 main categories and its subcategory.
   Step 2: Upload 1 to 6 photos (JPG, PNG, WEBP, max 10 MB each) and optionally 1 video (MP4, MOV, WEBM, max 10 seconds, max 30 MB). First photo is Cover (tap another photo to make it Cover).
   Step 3: Fill category fields, Region, City/Town (2-40 chars), optional Neighborhood/Area (max 40 chars), language of title/description, Title (3-60 chars), Price in Birr (or Starting price for services) with optional Negotiable checkbox, and Description (10-300 chars).
   Step 4: Choose plan: Free (shown after admin checks), Standard (priority review by admin), or Featured (top of list with a star ★). Free skips Step 5 and goes to Step 6.
   Step 5 (paid plans only): Choose CBE or Telebirr, send the exact Birr amount to the account details shown inside the app at the payment step, enter the transaction reference (3-60 chars), and upload a compressed receipt screenshot (under 700 KB).
   Step 6: Confirm the item is legal and as described, then Submit listing.
-- Approval and statuses: Every new item starts as pending. An admin checks it as soon as possible (never promise a specific approval time). Once approved, it appears in Browse. If rejected, the seller sees "rejected" and any admin reason under My items. Banned users cannot upload or post, and all their listings and media are deleted.
-- Messaging, saving, translating, reporting, managing items: Open an item and tap Message seller to chat on Telegram. Tap Save to store items in Saved on your device. Tap Report this item to alert admins. Tap Translate with AI to translate an item's title and description. In My items, sellers can tap Mark sold or Delete on their own items.
+- Approval and statuses: Every new item starts as pending. An admin checks it as soon as possible (never promise a specific approval time). Once approved, it appears in the marketplace. If rejected, the seller sees "rejected" and any admin reason under My Items in My Profile. Banned users cannot upload or post, and all their listings and media are deleted.
+- Messaging, saving, translating, reporting, managing items: Open an item and tap Message seller (or use the Message tab) to chat on Telegram. Tap Save to store items in Saved Items on your device. Tap Report this item to alert admins. Tap Translate with AI to translate an item's title and description. Under My Profile > My Items, sellers can tap Mark sold or Delete on their own items.
 - Notifications: Press Start in the bot chat and tap Allow when prompted so MILKII APP can send approval, rejection, or account updates via Telegram.
 - Prohibited items & safety: No illegal items, weapons, drugs, stolen goods, or fake/counterfeit products. Always inspect items in person, meet in a public place, and never pay before seeing the item. MILKII APP does not guarantee delivery or handle refunds.`;
 
@@ -2187,20 +3534,34 @@ function extractQueryKeywords(text) {
 function matchCategoryKeysFromKeywords(keywords) {
   const matched = new Set();
   const extraSynonyms = {
-    phones: ["phone", "phones", "mobile", "laptop", "samsung", "iphone", "tecno", "infinix", "bilbila", "ስልክ", "ላፕቶፕ"],
-    clothes: ["clothes", "shoe", "shoes", "shirt", "dress", "jacket", "uffata", "kophee", "ልብስ", "ጫማ"],
-    food: ["food", "coffee", "honey", "spice", "grain", "buna", "damma", "nyaata", "ምግብ", "ቡና", "ማር"],
-    home: ["home", "furniture", "sofa", "table", "bed", "kitchen", "siree", "minjaala", "ሶፋ", "ጠረጴዛ"],
-    school: ["school", "book", "books", "textbook", "uniform", "kitaaba", "barnoota", "መጽሐፍ", "ትምህርት"],
-    services: ["service", "services", "repair", "tutor", "cleaning", "delivery", "tajaajila", "suphaa", "አገልግሎት", "ጥገና"]
+    properties: ["house", "apartment", "villa", "land", "plot", "office", "shop", "warehouse", "hotel", "rent", "sale", "mana", "kireeffamu", "ቤት", "አፓርታማ", "መሬት"],
+    vehicle: ["car", "cars", "toyota", "motorcycle", "bajaj", "truck", "bus", "konkolaataa", "mootora", "መኪና", "ሞተር"],
+    electronics: ["phone", "phones", "smartphone", "mobile", "tablet", "laptop", "computer", "samsung", "iphone", "tecno", "infinix", "tv", "camera", "speaker", "bilbila", "ስልክ", "ላፕቶፕ"],
+    fashion: ["clothes", "fashion", "shoe", "shoes", "shirt", "dress", "jacket", "bag", "watch", "jewelry", "uffata", "kophee", "ልብስ", "ጫማ"],
+    home: ["home", "furniture", "sofa", "table", "bed", "chair", "kitchen", "garden", "decor", "siree", "minjaala", "ሶፋ", "ጠረጴዛ", "አልጋ"],
+    babies_kids: ["baby", "babies", "kids", "toy", "toys", "stroller", "crib", "daa'ima", "ijoollee", "ሕፃን", "ልጆች"],
+    health_beauty: ["health", "beauty", "cosmetics", "perfume", "hair", "medical", "cream", "shittoo", "ሽቶ", "ውበት"],
+    agriculture_food: ["agriculture", "farm", "livestock", "cattle", "crop", "crops", "seed", "fertilizer", "food", "coffee", "honey", "spice", "grain", "teff", "buna", "damma", "nyaata", "ምግብ", "ቡና", "ማር", "እርሻ"],
+    sports_outdoors: ["sport", "sports", "fitness", "gym", "football", "bicycle", "cycling", "tent", "outdoor", "ispoortii", "ስፖርት", "ብስክሌት"],
+    education: ["education", "course", "courses", "school", "book", "books", "training", "textbook", "kitaaba", "barnoota", "መጽሐፍ", "ትምህርት"],
+    community: ["community", "event", "events", "announcement", "lost", "found", "donation", "hawaasa", "ማህበረሰብ", "ልገሳ"],
+    jobs: ["job", "jobs", "hiring", "vacancy", "driver", "remote", "freelance", "hojii", "ስራ", "ቅጥር"],
+    services: ["service", "services", "repair", "cleaning", "construction", "transport", "design", "marketing", "photography", "tajaajila", "suphaa", "አገልግሎት", "ጥገና"]
   };
 
   for (const [catKey, cat] of Object.entries(CATEGORIES)) {
+    const subTexts = (cat.subcategories || []).flatMap((s) => [
+      s.v,
+      s.label?.en || "",
+      s.label?.om || "",
+      s.label?.am || ""
+    ]);
     const labelText = [
       catKey,
       cat.label?.en || "",
       cat.label?.om || "",
       cat.label?.am || "",
+      ...subTexts,
       ...(extraSynonyms[catKey] || [])
     ]
       .join(" ")
@@ -2225,16 +3586,16 @@ async function findRelevantLiveItems(db, lastUserMessage) {
     for (const kw of keywords) {
       const pattern = `%${kw}%`;
       orParts.push(
-        "(LOWER(COALESCE(title, '')) LIKE ? OR LOWER(COALESCE(descr, '')) LIKE ? OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(region, '')) LIKE ?)"
+        "(LOWER(COALESCE(title, '')) LIKE ? OR LOWER(COALESCE(descr, '')) LIKE ? OR LOWER(COALESCE(city, '')) LIKE ? OR LOWER(COALESCE(region, '')) LIKE ? OR LOWER(COALESCE(subcat, '')) LIKE ?)"
       );
-      bindings.push(pattern, pattern, pattern, pattern);
+      bindings.push(pattern, pattern, pattern, pattern, pattern);
     }
     if (catMatches.length > 0) {
       orParts.push(`cat IN (${catMatches.map(() => "?").join(", ")})`);
       bindings.push(...catMatches);
     }
 
-    const sql = `SELECT id, title, price, region, city, cat
+    const sql = `SELECT id, title, price, region, city, cat, subcat
                  FROM items
                  WHERE status = 'approved' AND (${orParts.join(" OR ")})
                  ORDER BY featured DESC, created_at DESC, id DESC
@@ -2248,7 +3609,7 @@ async function findRelevantLiveItems(db, lastUserMessage) {
     usedFallbackNewest = true;
     const res = await db
       .prepare(
-        `SELECT id, title, price, region, city, cat
+        `SELECT id, title, price, region, city, cat, subcat
          FROM items
          WHERE status = 'approved'
          ORDER BY featured DESC, created_at DESC, id DESC
@@ -2266,7 +3627,8 @@ async function findRelevantLiveItems(db, lastUserMessage) {
       price_birr: r.price,
       region: r.region || "",
       city: r.city || "",
-      category: r.cat
+      category: r.cat,
+      subcategory: r.subcat || ""
     }))
   };
 }
@@ -2819,7 +4181,7 @@ export async function onRequest(context) {
         bindings.push(cityParam);
       }
 
-      const sql = `SELECT id, cat, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status, created_at
+      const sql = `SELECT id, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status, created_at
                    FROM items
                    WHERE ${conditions.join(" AND ")}
                    ORDER BY featured DESC, created_at DESC, id DESC
@@ -2833,7 +4195,7 @@ export async function onRequest(context) {
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
       const { results } = await env.DB.prepare(
-        `SELECT id, cat, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status,
+        `SELECT id, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media, tg, featured, status,
                 reject_reason, reports, plan, fee, pay_method, pay_ref, verified,
                 CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
                 created_at
@@ -2953,7 +4315,7 @@ export async function onRequest(context) {
         }
 
         const { results } = await env.DB.prepare(
-          `SELECT id, owner_id, tg, cat, title, price, negotiable, region, city, place, descr, text_lang, attrs, media,
+          `SELECT id, owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media,
                   status, reject_reason, reports, featured, plan, fee, pay_method, pay_ref, verified,
                   CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
                   created_at

@@ -254,6 +254,19 @@
     }
     .chips-wrap::-webkit-scrollbar { display: none; }
 
+    .chips-wrap.subchips-wrap {
+      padding: 2px 14px 10px;
+    }
+
+    .subcat-section-head {
+      margin: 14px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
     .chip {
       min-height: 44px;
       padding: 8px 14px;
@@ -1125,16 +1138,66 @@
       border-radius: 6px;
     }
 
+    .upload-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     .media-progress {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 5px 5px;
+      text-align: center;
+    }
+
+    .media-progress-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .media-progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .media-progress-fill {
+      height: 100%;
+      background: #4ade80;
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    .video-thumb-badge {
+      position: absolute;
+      left: 4px;
+      top: 4px;
       background: rgba(0, 0, 0, 0.72);
       color: #fff;
-      font-size: 11px;
-      padding: 4px;
-      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
     }
 
     .plan-card {
@@ -1739,6 +1802,10 @@
         submit: "Submit listing",
         submitting: "Submitting...",
         step1Title: "Choose category",
+        chooseSubcatPrompt: "Choose subcategory in {cat}",
+        subcatLabel: "Subcategory",
+        catNeedsReviewBadge: "Category review",
+        errSelectSubcat: "Please select a subcategory.",
         step1Notice: "Do not post illegal items, weapons, drugs, stolen goods, or fake products.",
         step2Title: "Photos & video",
         step2Desc: "Up to 6 photos and one video of 10 seconds. Good, clear photos sell faster.",
@@ -1747,6 +1814,8 @@
         addPhotos: "Add photos",
         addVideo: "Add video (<=10s)",
         coverTag: "Cover",
+        preparing: "Preparing...",
+        finishing: "Finishing...",
         uploading: "Uploading...",
         failedRetry: "Failed · Retry",
         errPhotoRead: "Could not read one of the photos.",
@@ -2014,6 +2083,10 @@
         submit: "Ergi",
         submitting: "Ergamaa jira...",
         step1Title: "Ramaddii filadhu",
+        chooseSubcatPrompt: "Ramaddii xiqqaa {cat} filadhu",
+        subcatLabel: "Ramaddii xiqqaa",
+        catNeedsReviewBadge: "Ilaalcha ramaddii",
+        errSelectSubcat: "Maaloo ramaddii xiqqaa filadhaa.",
         step1Notice: "Meeshaa seeraan alaa, meeshaa waraanaa, qoricha sammuu hadoochu, meeshaa hatame ykn sobaa hin maxxansinaa.",
         step2Title: "Suuraafi viidiyoo",
         step2Desc: "Suuraa hanga 6 fi viidiyoo sekondii 10 tokko. Suuraan qulqulluun dafee gurgurama.",
@@ -2022,6 +2095,8 @@
         addPhotos: "Suuraa dabali",
         addVideo: "Viidiyoo dabali (<=10s)",
         coverTag: "Fuuldura",
+        preparing: "Qophaa'aa jira...",
+        finishing: "Xumuramaa jira...",
         uploading: "Ol-ba'aa jira...",
         failedRetry: "Kufe · Irra deebi'i",
         errPhotoRead: "Suuraa tokko dubbisuun hin danda'amne.",
@@ -2289,6 +2364,10 @@
         submit: "ላክ",
         submitting: "በመላክ ላይ...",
         step1Title: "ምድብ ይምረጡ",
+        chooseSubcatPrompt: "በ {cat} ውስጥ ንዑስ ምድብ ይምረጡ",
+        subcatLabel: "ንዑስ ምድብ",
+        catNeedsReviewBadge: "ምድብ ማረጋገጫ",
+        errSelectSubcat: "እባክዎ ንዑስ ምድብ ይምረጡ።",
         step1Notice: "ህገ-ወጥ እቃዎችን፣ የጦር መሳሪያ፣ አደንዛዥ እጽ፣ የተሰረቀ ወይም ሀሰተኛ እቃ አይለጥፉ።",
         step2Title: "ፎቶ እና ቪዲዮ",
         step2Desc: "እስከ 6 ፎቶ እና አንድ የ10 ሰከንድ ቪዲዮ። ጥሩ ፎቶ ፈጥኖ ይሸጣል።",
@@ -2297,6 +2376,8 @@
         addPhotos: "ፎቶ ጨምር",
         addVideo: "ቪዲዮ ጨምር (<=10s)",
         coverTag: "ዋና",
+        preparing: "በማዘጋጀት ላይ...",
+        finishing: "በማጠናቀቅ ላይ...",
         uploading: "በመጫን ላይ...",
         failedRetry: "አልተሳካም · ድገም",
         errPhotoRead: "ፎቶውን ማንበብ አልተቻለም።",
@@ -2516,6 +2597,7 @@
         regionFilter: savedRegion,
         cityFilter: "",
         catFilter: "all",
+        subcatFilter: "all",
         saved: loadSavedItems(),
         recentChats: loadRecentChats(),
         msgSearch: "",
@@ -2536,6 +2618,7 @@
         return {
           step: 1,
           cat: "",
+          subcat: "",
           media: [],
           attrs: {},
           region: "",
@@ -2749,9 +2832,21 @@
         return String(rawVal);
       }
 
+      function getSubcategoryObj(catKey, subcatVal) {
+        const cat = state.config && state.config.categories && state.config.categories[catKey];
+        if (!cat || !Array.isArray(cat.subcategories) || !subcatVal) return null;
+        return cat.subcategories.find((s) => s.v === subcatVal) || null;
+      }
+
+      function getSubcategoryLabel(catKey, subcatVal) {
+        const sub = getSubcategoryObj(catKey, subcatVal);
+        if (sub) return lval(sub.label);
+        return "";
+      }
+
       function getCardSummary(item) {
         const cat = state.config && state.config.categories[item.cat];
-        if (!cat || !Array.isArray(cat.card)) return "";
+        if (!cat || !Array.isArray(cat.card)) return getSubcategoryLabel(item.cat, item.subcat);
         const attrs = item.attrs || {};
         const parts = [];
         for (const key of cat.card) {
@@ -2759,13 +2854,16 @@
           if (!field) continue;
           const val = attrs[key];
           if (val === undefined || val === null || val === "") continue;
-          if (item.cat === "food" && key === "quantity") {
+          if (item.cat === "agriculture_food" && key === "quantity") {
             const unitField = cat.fields.find((f) => f.key === "unit");
             const unitTxt = unitField && attrs.unit ? getOptionText(unitField, attrs.unit) : "";
             parts.push(`${val}${unitTxt ? " " + unitTxt : ""}`);
           } else {
             parts.push(formatFieldValue(item.cat, field, val));
           }
+        }
+        if (parts.length === 0) {
+          return getSubcategoryLabel(item.cat, item.subcat);
         }
         return parts.join(" · ");
       }
@@ -2791,7 +2889,10 @@
       }
 
       function itemMatchesFilters(item) {
-        if (state.catFilter !== "all" && item.cat !== state.catFilter) return false;
+        if (state.catFilter !== "all") {
+          if (item.cat !== state.catFilter) return false;
+          if (state.subcatFilter !== "all" && item.subcat !== state.subcatFilter) return false;
+        }
         if (state.regionFilter && item.region !== state.regionFilter) return false;
         const cityNeedle = state.cityFilter.trim().toLowerCase();
         if (cityNeedle) {
@@ -2802,6 +2903,7 @@
         if (!q) return true;
 
         const cat = state.config && state.config.categories[item.cat];
+        const subcatLbl = getSubcategoryLabel(item.cat, item.subcat);
         const parts = [
           item.title,
           item.desc,
@@ -2809,7 +2911,9 @@
           getRegionLabel(item.region),
           item.city,
           item.place,
-          cat ? lval(cat.label) : ""
+          cat ? lval(cat.label) : "",
+          subcatLbl,
+          item.subcat || ""
         ];
         const attrs = item.attrs || {};
         if (cat) {
@@ -2932,6 +3036,8 @@
       function renderBrowseView() {
         const cats = state.config ? state.config.categories : {};
         const regions = getRegions();
+        const selectedCat = state.catFilter !== "all" ? cats[state.catFilter] : null;
+        const subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
         const filtered = state.items.filter(itemMatchesFilters);
 
         return `
@@ -2953,7 +3059,7 @@
             </select>
             <input id="cityFilter" class="loc-input" type="search" value="${esc(state.cityFilter)}" placeholder="${esc(t("cityFilterPlaceholder"))}" />
           </div>
-          <div class="chips-wrap">
+          <div class="chips-wrap" role="tablist" aria-label="Categories">
             <button type="button" class="chip${state.catFilter === "all" ? " active" : ""}" data-cat="all">${esc(t("allCats"))}</button>
             ${Object.keys(cats)
               .map(
@@ -2965,6 +3071,21 @@
               )
               .join("")}
           </div>
+          ${
+            selectedCat && subcats.length > 0
+              ? `<div class="chips-wrap subchips-wrap" role="tablist" aria-label="Subcategories">
+                   <button type="button" class="chip${state.subcatFilter === "all" ? " active" : ""}" data-subcat="all">${esc(t("allCats"))}</button>
+                   ${subcats
+                     .map(
+                       (s) => `
+                         <button type="button" class="chip${state.subcatFilter === s.v ? " active" : ""}" data-subcat="${esc(s.v)}">
+                           <span>${esc(lval(s.label))}</span>
+                         </button>`
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
           <main class="content">
             ${
               state.itemsLoading
@@ -3524,7 +3645,7 @@
                             <div class="row-info">
                               <div class="row-title">${esc(it.title)}</div>
                               <div class="row-sub">
-                                ${esc(cat ? lval(cat.label) : it.cat)} · ${esc(formatPrice(it.price))}
+                                ${esc(cat ? lval(cat.label) : it.cat)}${getSubcategoryLabel(it.cat, it.subcat) ? " › " + esc(getSubcategoryLabel(it.cat, it.subcat)) : ""} · ${esc(formatPrice(it.price))}
                               </div>
                               ${loc ? `<div class="row-sub">📍 ${esc(loc)}</div>` : ""}
                               <div class="row-sub">
@@ -3533,6 +3654,7 @@
                               </div>
                               <div class="row-sub">
                                 Reports: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(it.status)}</span>
+                                ${it.cat_needs_review ? ` · <span class="status-badge st-pending">${esc(t("catNeedsReviewBadge"))}</span>` : ""}
                               </div>
                             </div>
                           </div>
@@ -4038,8 +4160,10 @@
         let nextDisabled = false;
 
         if (p.step === 1) {
-          nextDisabled = !p.cat;
+          nextDisabled = !p.cat || !p.subcat;
           const hasUsername = Boolean(state.me && state.me.username);
+          const selectedCat = p.cat ? cats[p.cat] : null;
+          const subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
           bodyHtml = `
             <h3 style="margin:0 0 10px;">${esc(t("step1Title"))}</h3>
             ${!hasUsername ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
@@ -4060,14 +4184,38 @@
                 })
                 .join("")}
             </div>
+            ${
+              selectedCat && subcats.length > 0
+                ? `<div id="postSubcatSection">
+                     <div class="subcat-section-head">${esc(t("chooseSubcatPrompt", { cat: lval(selectedCat.label) }))}</div>
+                     <div class="cat-picker">
+                       ${subcats
+                         .map(
+                           (s) => `
+                             <button type="button" class="cat-option${p.subcat === s.v ? " selected" : ""}" data-pick-subcat="${esc(s.v)}">
+                               <div>
+                                 <div class="cat-option-title">${esc(lval(s.label))}</div>
+                                 <div class="cat-option-desc">${esc(lval(s.desc))}</div>
+                               </div>
+                             </button>
+                           `
+                         )
+                         .join("")}
+                     </div>
+                   </div>`
+                : ""
+            }
           `;
         } else if (p.step === 2) {
           const photoItems = p.media.filter((m) => m.type === "image");
           const videoItems = p.media.filter((m) => m.type === "video");
-          const hasBusy = p.media.some((m) => m.status === "queued" || m.status === "uploading");
+          const hasBusy = p.media.some(
+            (m) => m.status === "preparing" || m.status === "queued" || m.status === "uploading"
+          );
           const hasError = p.media.some((m) => m.status === "error");
           const donePhotos = photoItems.filter((m) => m.status === "done").length;
           nextDisabled = donePhotos < 1 || hasBusy || hasError;
+          const statusBannerText = getUploadSummaryText(p.media);
 
           bodyHtml = `
             <h3 style="margin:0 0 8px;">${esc(t("step2Title"))}</h3>
@@ -4086,25 +4234,36 @@
                 <input id="videoPicker" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" ${videoItems.length >= 1 ? "disabled" : ""} />
               </label>
             </div>
+            ${statusBannerText ? `<div id="uploadStatusBar" class="upload-status-bar">${esc(statusBannerText)}</div>` : ""}
             <div class="media-grid">
               ${p.media
                 .map((m, idx) => {
                   const firstImgIdx = p.media.findIndex((x) => x.type === "image");
                   const isCover = m.type === "image" && idx === firstImgIdx;
+                  const isActive = m.status === "preparing" || m.status === "queued" || m.status === "uploading";
+                  const progText = getMediaProgressText(m);
+                  const pct = Math.max(0, Math.min(100, Number(m.progress || 0)));
                   return `
                     <div class="media-tile${isCover ? " cover" : ""}" data-make-cover="${esc(m.uid)}">
                       ${
                         m.type === "image"
-                          ? `<img src="${esc(m.previewUrl)}" alt="" />`
-                          : `<video src="${esc(m.previewUrl)}" muted playsinline></video>`
+                          ? m.previewUrl
+                            ? `<img src="${esc(m.previewUrl)}" alt="" />`
+                            : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px;">🖼️</div>`
+                          : m.posterUrl
+                          ? `<img src="${esc(m.posterUrl)}" alt="" /><span class="video-thumb-badge">▶</span>`
+                          : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;">🎥</div>`
                       }
                       <button type="button" class="media-remove" data-remove-media="${esc(m.uid)}" aria-label="Remove">✕</button>
                       ${isCover ? `<span class="media-cover-tag">${esc(t("coverTag"))}</span>` : ""}
                       ${
-                        m.status === "uploading" || m.status === "queued"
-                          ? `<div class="media-progress">${esc(t("uploading"))} ${esc(m.progress)}%</div>`
+                        isActive
+                          ? `<div class="media-progress">
+                               <div class="media-progress-text">${esc(progText)}</div>
+                               <div class="media-progress-track"><div class="media-progress-fill" style="width:${pct}%"></div></div>
+                             </div>`
                           : m.status === "error"
-                          ? `<div class="media-progress" style="background:rgba(198,40,40,0.9);cursor:pointer;" data-retry-media="${esc(m.uid)}">${esc(t("failedRetry"))}</div>`
+                          ? `<div class="media-progress" style="background:rgba(198,40,40,0.92);cursor:pointer;" data-retry-media="${esc(m.uid)}">${esc(t("failedRetry"))}</div>`
                           : ""
                       }
                     </div>
@@ -4397,11 +4556,12 @@
                   <span class="price-tag">${esc(formatPrice(Number(p.price || 0)))}</span>
                   ${p.negotiable ? `<span class="neg-badge" style="margin-left:6px;">${esc(t("negotiable"))}</span>` : ""}
                   <div class="row-title" style="margin-top:4px;">${esc(p.title)}</div>
-                  <div class="row-sub">📍 ${esc(formatItemLocation({ region: p.region, city: p.city, place: p.place }))} · ${esc(lval(cat.label))}</div>
+                  <div class="row-sub">📍 ${esc(formatItemLocation({ region: p.region, city: p.city, place: p.place }))} · ${esc(lval(cat.label))}${getSubcategoryLabel(p.cat, p.subcat) ? " › " + esc(getSubcategoryLabel(p.cat, p.subcat)) : ""}</div>
                 </div>
               </div>
               <div class="detail-desc" style="margin-top:10px;margin-bottom:10px;">${esc(p.desc)}</div>
               <table class="details-table" style="margin-bottom:6px;">
+                ${getSubcategoryLabel(p.cat, p.subcat) ? `<tr><th>${esc(t("subcatLabel"))}</th><td>${esc(getSubcategoryLabel(p.cat, p.subcat))}</td></tr>` : ""}
                 <tr><th>${esc(t("regionLabel"))}</th><td>${esc(getRegionLabel(p.region))}</td></tr>
                 <tr><th>${esc(t("cityLabel"))}</th><td>${esc(p.city)}</td></tr>
                 ${p.place.trim() ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(p.place.trim())}</td></tr>` : ""}
@@ -4507,7 +4667,9 @@
               .join("")
           : "";
 
+        const subcatLbl = getSubcategoryLabel(item.cat, item.subcat);
         const locationRows = `
+          ${subcatLbl ? `<tr><th>${esc(t("subcatLabel"))}</th><td>${esc(subcatLbl)}</td></tr>` : ""}
           ${item.region ? `<tr><th>${esc(t("regionLabel"))}</th><td>${esc(getRegionLabel(item.region))}</td></tr>` : ""}
           ${item.city ? `<tr><th>${esc(t("cityLabel"))}</th><td>${esc(item.city)}</td></tr>` : ""}
           ${item.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(item.place)}</td></tr>` : ""}
@@ -4520,7 +4682,7 @@
           <div class="sheet-handle"></div>
           <div class="sheet-header">
             <span style="font-weight:700;font-size:13px;color:var(--text-muted);">
-              ${esc(cat ? cat.emoji + " " + lval(cat.label) : item.cat)}
+              ${esc(cat ? cat.emoji + " " + lval(cat.label) : item.cat)}${subcatLbl ? " › " + esc(subcatLbl) : ""}
             </span>
             <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
@@ -4809,23 +4971,77 @@
         if (e.target.id === "dialogBackdrop") closeDialog();
       });
 
+      const MAX_CONCURRENT_UPLOADS = 4;
+
+      function formatUploadSpeed(bps) {
+        if (!Number.isFinite(bps) || bps <= 0) return "";
+        if (bps >= 1024 * 1024) {
+          return (bps / (1024 * 1024)).toFixed(1) + " MB/s";
+        }
+        return Math.max(1, Math.round(bps / 1024)) + " KB/s";
+      }
+
+      function getMediaProgressText(m) {
+        if (m.status === "preparing") return t("preparing");
+        if (m.phase === "finishing" || (m.status === "uploading" && m.progress >= 100)) {
+          return `100% · ${t("finishing")}`;
+        }
+        if (m.status === "queued") return `${t("uploading")} 0%`;
+        const pct = Math.max(0, Math.min(100, Number(m.progress || 0)));
+        return m.speedText ? `${pct}% · ${m.speedText}` : `${t("uploading")} ${pct}%`;
+      }
+
+      function getUploadSummaryText(mediaList) {
+        const active = (mediaList || []).filter(
+          (m) => m.status === "preparing" || m.status === "queued" || m.status === "uploading"
+        );
+        if (active.length === 0) return "";
+        const totalBps = active.reduce((acc, m) => acc + (m.status === "uploading" ? Number(m.speedBps || 0) : 0), 0);
+        const avgPct = Math.round(active.reduce((acc, m) => acc + Number(m.progress || 0), 0) / active.length);
+        const spd = formatUploadSpeed(totalBps);
+        const base = `${t("uploading")} (${active.length}) · ${avgPct}%`;
+        return spd ? `${base} · ${spd}` : base;
+      }
+
+      function updateUploadProgressDom(mediaItem) {
+        const tile = document.querySelector(`[data-make-cover="${mediaItem.uid}"]`);
+        if (tile) {
+          const textEl = tile.querySelector(".media-progress-text");
+          if (textEl) textEl.textContent = getMediaProgressText(mediaItem);
+          const fillEl = tile.querySelector(".media-progress-fill");
+          if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, Number(mediaItem.progress || 0)))}%`;
+        }
+        const barEl = document.getElementById("uploadStatusBar");
+        if (barEl) {
+          const summary = getUploadSummaryText(state.post.media);
+          if (summary) barEl.textContent = summary;
+        }
+      }
+
       function compressImageFile(file, maxDim, quality) {
         return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error(t("errPhotoRead")));
-          reader.onload = () => {
-            const img = new Image();
-            img.onerror = () => reject(new Error(t("errPhotoRead")));
-            img.onload = () => {
+          let objectUrl = "";
+          let settled = false;
+          const done = (fn, val) => {
+            if (settled) return;
+            settled = true;
+            if (objectUrl) {
+              try { URL.revokeObjectURL(objectUrl); } catch {}
+            }
+            fn(val);
+          };
+
+          const drawAndExport = (img) => {
+            try {
               let w = img.naturalWidth || img.width;
               let h = img.naturalHeight || img.height;
-              if (!w || !h) return reject(new Error(t("errPhotoRead")));
+              if (!w || !h) return done(reject, new Error(t("errPhotoRead")));
               if (w > maxDim || h > maxDim) {
                 if (w >= h) {
-                  h = Math.round((h * maxDim) / w);
+                  h = Math.max(1, Math.round((h * maxDim) / w));
                   w = maxDim;
                 } else {
-                  w = Math.round((w * maxDim) / h);
+                  w = Math.max(1, Math.round((w * maxDim) / h));
                   h = maxDim;
                 }
               }
@@ -4833,16 +5049,37 @@
               canvas.width = w;
               canvas.height = h;
               const ctx = canvas.getContext("2d");
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = "medium";
               ctx.drawImage(img, 0, 0, w, h);
               canvas.toBlob(
                 (blob) => {
-                  if (!blob) return reject(new Error(t("errPhotoRead")));
-                  resolve(blob);
+                  if (!blob) return done(reject, new Error(t("errPhotoRead")));
+                  done(resolve, blob);
                 },
                 "image/jpeg",
                 quality
               );
-            };
+            } catch {
+              done(reject, new Error(t("errPhotoRead")));
+            }
+          };
+
+          if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+            objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => drawAndExport(img);
+            img.onerror = () => done(reject, new Error(t("errPhotoRead")));
+            img.src = objectUrl;
+            return;
+          }
+
+          const reader = new FileReader();
+          reader.onerror = () => done(reject, new Error(t("errPhotoRead")));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => done(reject, new Error(t("errPhotoRead")));
+            img.onload = () => drawAndExport(img);
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
@@ -4858,28 +5095,119 @@
         });
       }
 
-      function getVideoDuration(file) {
+      function getVideoMetadataFast(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file);
           const video = document.createElement("video");
           video.preload = "metadata";
           video.muted = true;
-          video.onloadedmetadata = () => {
-            const dur = video.duration;
-            URL.revokeObjectURL(url);
-            resolve(dur);
+          video.playsInline = true;
+          let settled = false;
+          const cleanup = () => {
+            try { video.removeAttribute("src"); video.load(); } catch {}
+            try { URL.revokeObjectURL(url); } catch {}
           };
+          const metaTimer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              cleanup();
+              reject(new Error("Could not read video metadata"));
+            }
+          }, 9000);
+
+          video.onloadedmetadata = () => {
+            if (settled) return;
+            const duration = video.duration;
+            if (!Number.isFinite(duration) || duration <= 0 || duration > 10) {
+              settled = true;
+              clearTimeout(metaTimer);
+              cleanup();
+              resolve({ duration, posterUrl: "" });
+              return;
+            }
+            const posterTimer = setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(metaTimer);
+                cleanup();
+                resolve({ duration, posterUrl: "" });
+              }
+            }, 350);
+
+            video.onseeked = () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(metaTimer);
+              clearTimeout(posterTimer);
+              let posterUrl = "";
+              try {
+                const vw = video.videoWidth || 240;
+                const vh = video.videoHeight || 240;
+                const maxP = 240;
+                const pw = vw >= vh ? maxP : Math.max(1, Math.round((vw * maxP) / vh));
+                const ph = vh > vw ? maxP : Math.max(1, Math.round((vh * maxP) / vw));
+                const c = document.createElement("canvas");
+                c.width = pw;
+                c.height = ph;
+                c.getContext("2d").drawImage(video, 0, 0, pw, ph);
+                posterUrl = c.toDataURL("image/jpeg", 0.65);
+              } catch {}
+              cleanup();
+              resolve({ duration, posterUrl });
+            };
+            try {
+              video.currentTime = Math.min(0.15, duration / 2);
+            } catch {
+              settled = true;
+              clearTimeout(metaTimer);
+              clearTimeout(posterTimer);
+              cleanup();
+              resolve({ duration, posterUrl: "" });
+            }
+          };
+
           video.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error("Could not read video metadata"));
+            if (!settled) {
+              settled = true;
+              clearTimeout(metaTimer);
+              cleanup();
+              reject(new Error("Could not read video metadata"));
+            }
           };
           video.src = url;
         });
       }
 
+      async function prefetchUploadSigns(items) {
+        const list = (items || []).filter((m) => m && !m.prefetchedSign && !m.aborted);
+        if (!list.length) return;
+        try {
+          const res = await api("/api/upload-sign", {
+            method: "POST",
+            body: JSON.stringify({ types: list.map((m) => m.type) })
+          });
+          if (res && Array.isArray(res.signatures)) {
+            res.signatures.forEach((sig, i) => {
+              if (list[i] && sig) {
+                list[i].prefetchedSign = {
+                  cloud_name: res.cloud_name,
+                  api_key: res.api_key,
+                  timestamp: sig.timestamp,
+                  public_id: sig.public_id,
+                  allowed_formats: sig.allowed_formats,
+                  signature: sig.signature
+                };
+              }
+            });
+          }
+        } catch {
+          // Individual upload calls will retry or surface error cleanly
+        }
+      }
+
       function processUploadQueue() {
         const active = state.post.media.filter((m) => m.status === "uploading").length;
-        const available = 2 - active;
+        const available = MAX_CONCURRENT_UPLOADS - active;
         if (available <= 0) return;
 
         const queued = state.post.media.filter((m) => m.status === "queued").slice(0, available);
@@ -4889,8 +5217,12 @@
       }
 
       async function startSingleUpload(mediaItem) {
+        if (!mediaItem || mediaItem.aborted) return;
         mediaItem.status = "uploading";
+        mediaItem.phase = "uploading";
         mediaItem.progress = 0;
+        mediaItem.speedBps = 0;
+        mediaItem.speedText = "";
         mediaItem.errorText = "";
         renderApp();
 
@@ -4900,10 +5232,19 @@
           let uploadedId = "";
 
           try {
-            const sign = await api("/api/upload-sign", {
-              method: "POST",
-              body: JSON.stringify({ type: mediaItem.type })
-            });
+            if (mediaItem.signPromise) {
+              try { await mediaItem.signPromise; } catch {}
+              mediaItem.signPromise = null;
+            }
+            let sign = mediaItem.prefetchedSign || null;
+            mediaItem.prefetchedSign = null;
+            if (!sign) {
+              sign = await api("/api/upload-sign", {
+                method: "POST",
+                body: JSON.stringify({ type: mediaItem.type })
+              });
+            }
+            if (mediaItem.aborted) return;
 
             const form = new FormData();
             form.append("file", mediaItem.file, fileName);
@@ -4915,20 +5256,42 @@
 
             await new Promise((resolve, reject) => {
               const xhr = new XMLHttpRequest();
+              mediaItem.xhr = xhr;
+              xhr.timeout = 120000;
               xhr.open(
                 "POST",
                 `https://api.cloudinary.com/v1_1/${encodeURIComponent(
                   String(sign.cloud_name || "").trim()
                 )}/${mediaItem.type}/upload`
               );
+
+              const startedAt = Date.now();
+              let lastTime = startedAt;
+              let lastLoaded = 0;
+              let smoothBps = 0;
+
               xhr.upload.onprogress = (ev) => {
-                if (ev.lengthComputable) {
-                  mediaItem.progress = Math.round((ev.loaded / ev.total) * 100);
-                  const el = document.querySelector(`[data-make-cover="${mediaItem.uid}"] .media-progress`);
-                  if (el) el.textContent = `${t("uploading")} ${mediaItem.progress}%`;
+                if (!ev.lengthComputable || mediaItem.aborted) return;
+                const now = Date.now();
+                const dt = now - lastTime;
+                if (dt >= 250 || ev.loaded >= ev.total) {
+                  const totalDt = Math.max(1, now - startedAt);
+                  const instBps = dt > 0 ? ((ev.loaded - lastLoaded) * 1000) / dt : (ev.loaded * 1000) / totalDt;
+                  smoothBps = smoothBps > 0 ? smoothBps * 0.6 + instBps * 0.4 : instBps;
+                  lastTime = now;
+                  lastLoaded = ev.loaded;
+                  mediaItem.speedBps = smoothBps;
+                  mediaItem.speedText = formatUploadSpeed(smoothBps);
                 }
+                mediaItem.progress = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+                if (ev.loaded >= ev.total) {
+                  mediaItem.phase = "finishing";
+                }
+                updateUploadProgressDom(mediaItem);
               };
+
               xhr.onload = () => {
+                mediaItem.xhr = null;
                 if (xhr.status >= 200 && xhr.status < 300) {
                   resolve();
                 } else {
@@ -4943,16 +5306,33 @@
                 }
               };
               xhr.onerror = () => {
+                mediaItem.xhr = null;
                 const netErr = new Error("Network error");
                 netErr.isNetwork = true;
                 reject(netErr);
+              };
+              xhr.ontimeout = () => {
+                mediaItem.xhr = null;
+                const netErr = new Error("Upload timed out");
+                netErr.isNetwork = true;
+                reject(netErr);
+              };
+              xhr.onabort = () => {
+                mediaItem.xhr = null;
+                const abortErr = new Error("Cancelled");
+                abortErr.isAbort = true;
+                reject(abortErr);
               };
               xhr.send(form);
             });
 
             uploadedId = sign.public_id;
           } catch (directErr) {
+            if (directErr && directErr.isAbort) return;
             if (directErr && directErr.isNetwork) {
+              mediaItem.phase = "finishing";
+              mediaItem.speedText = "";
+              updateUploadProgressDom(mediaItem);
               const fallbackForm = new FormData();
               fallbackForm.append("type", mediaItem.type);
               fallbackForm.append("file", mediaItem.file, fileName);
@@ -4966,11 +5346,19 @@
             }
           }
 
+          if (mediaItem.aborted) return;
           mediaItem.id = uploadedId;
           mediaItem.status = "done";
+          mediaItem.phase = "done";
           mediaItem.progress = 100;
+          mediaItem.speedBps = 0;
+          mediaItem.speedText = "";
         } catch (e) {
+          if (mediaItem.aborted || (e && e.isAbort)) return;
           mediaItem.status = "error";
+          mediaItem.phase = "error";
+          mediaItem.speedBps = 0;
+          mediaItem.speedText = "";
           mediaItem.errorText = e.message || "Upload failed";
           showToast(mediaItem.errorText);
         } finally {
@@ -4990,31 +5378,75 @@
         if (files.length > room) {
           showToast(t("errPhotoMax"));
         }
+        if (!slice.length) return;
 
-        for (const file of slice) {
-          try {
-            const blob = await compressImageFile(file, 1280, 0.8);
-            if (blob.size > 10 * 1024 * 1024) {
-              showToast(t("errPhotoBig"));
-              continue;
-            }
-            const uid = "m_" + Math.random().toString(36).slice(2, 10);
-            const previewUrl = URL.createObjectURL(blob);
-            state.post.media.push({
-              uid,
-              type: "image",
-              previewUrl,
-              id: "",
-              status: "queued",
-              progress: 0,
-              file: blob
-            });
-          } catch (e) {
-            showToast(e.message || t("errPhotoRead"));
-          }
-        }
+        const created = slice.map((rawFile) => {
+          const item = {
+            uid: "m_" + Math.random().toString(36).slice(2, 10),
+            type: "image",
+            previewUrl: "",
+            id: "",
+            status: "preparing",
+            phase: "preparing",
+            progress: 0,
+            speedBps: 0,
+            speedText: "",
+            file: null,
+            prefetchedSign: null,
+            signPromise: null,
+            xhr: null,
+            aborted: false
+          };
+          state.post.media.push(item);
+          return { item, rawFile };
+        });
+
         renderApp();
-        processUploadQueue();
+
+        // Batch-sign in parallel with image compression so uploads start with 0 extra server wait
+        const batchSignPromise = prefetchUploadSigns(created.map((x) => x.item));
+        for (const pair of created) {
+          pair.item.signPromise = batchSignPromise;
+        }
+
+        let nextIdx = 0;
+        const workers = Array.from({ length: Math.min(2, created.length) }, async () => {
+          while (nextIdx < created.length) {
+            const pair = created[nextIdx++];
+            const { item, rawFile } = pair;
+            if (item.aborted) continue;
+            try {
+              const blob = await compressImageFile(rawFile, 1000, 0.72);
+              if (item.aborted) continue;
+              if (blob.size > 10 * 1024 * 1024) {
+                showToast(t("errPhotoBig"));
+                const rmIdx = state.post.media.indexOf(item);
+                if (rmIdx >= 0) {
+                  if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                  state.post.media.splice(rmIdx, 1);
+                  renderApp();
+                }
+                continue;
+              }
+              item.previewUrl = URL.createObjectURL(blob);
+              item.file = blob;
+              item.status = "queued";
+              item.phase = "queued";
+              processUploadQueue();
+            } catch (e) {
+              if (item.aborted) continue;
+              const rmIdx = state.post.media.indexOf(item);
+              if (rmIdx >= 0) {
+                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                state.post.media.splice(rmIdx, 1);
+                renderApp();
+              }
+              showToast(e.message || t("errPhotoRead"));
+            }
+          }
+        });
+
+        await Promise.all(workers);
       }
 
       async function handleVideoFile(file) {
@@ -5028,26 +5460,48 @@
           showToast(t("errVideoBig"));
           return;
         }
+
+        const item = {
+          uid: "m_" + Math.random().toString(36).slice(2, 10),
+          type: "video",
+          previewUrl: "",
+          posterUrl: "",
+          id: "",
+          status: "preparing",
+          phase: "preparing",
+          progress: 0,
+          speedBps: 0,
+          speedText: "",
+          file,
+          prefetchedSign: null,
+          xhr: null,
+          aborted: false
+        };
+        state.post.media.push(item);
+        renderApp();
+
         try {
-          const duration = await getVideoDuration(file);
-          if (!Number.isFinite(duration) || duration > 10) {
+          const [meta] = await Promise.all([
+            getVideoMetadataFast(file),
+            prefetchUploadSigns([item])
+          ]);
+          if (item.aborted) return;
+          if (!Number.isFinite(meta.duration) || meta.duration > 10) {
+            const idx = state.post.media.indexOf(item);
+            if (idx >= 0) state.post.media.splice(idx, 1);
+            renderApp();
             showToast(t("errVideoLong"));
             return;
           }
-          const uid = "m_" + Math.random().toString(36).slice(2, 10);
-          const previewUrl = URL.createObjectURL(file);
-          state.post.media.push({
-            uid,
-            type: "video",
-            previewUrl,
-            id: "",
-            status: "queued",
-            progress: 0,
-            file
-          });
-          renderApp();
+          item.posterUrl = meta.posterUrl || "";
+          item.status = "queued";
+          item.phase = "queued";
           processUploadQueue();
         } catch (e) {
+          if (item.aborted) return;
+          const idx = state.post.media.indexOf(item);
+          if (idx >= 0) state.post.media.splice(idx, 1);
+          renderApp();
           showToast(e.message || t("errVideoLong"));
         }
       }
@@ -5155,6 +5609,7 @@
           const fee = plans[p.plan] ?? 0;
           const payload = {
             cat: p.cat,
+            subcat: p.subcat,
             region: p.region,
             city: p.city.trim(),
             place: p.place.trim(),
@@ -5607,7 +6062,18 @@
 
         document.querySelectorAll("[data-cat]").forEach((chip) => {
           chip.addEventListener("click", () => {
-            state.catFilter = chip.getAttribute("data-cat");
+            const nextCat = chip.getAttribute("data-cat");
+            if (state.catFilter !== nextCat) {
+              state.catFilter = nextCat;
+              state.subcatFilter = "all";
+            }
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-subcat]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            state.subcatFilter = chip.getAttribute("data-subcat") || "all";
             renderApp();
           });
         });
@@ -6060,10 +6526,15 @@
           postNextBtn.addEventListener("click", () => {
             const p = state.post;
             if (p.step === 1) {
-              if (!p.cat) return;
+              if (!p.cat || !p.subcat) {
+                if (p.cat && !p.subcat) showToast(t("errSelectSubcat"));
+                return;
+              }
               p.step = 2;
             } else if (p.step === 2) {
-              const hasBusy = p.media.some((m) => m.status === "queued" || m.status === "uploading");
+              const hasBusy = p.media.some(
+                (m) => m.status === "preparing" || m.status === "queued" || m.status === "uploading"
+              );
               const hasErr = p.media.some((m) => m.status === "error");
               const donePhotos = p.media.filter((m) => m.type === "image" && m.status === "done").length;
               if (hasBusy || hasErr || donePhotos < 1) {
@@ -6100,9 +6571,22 @@
             const newCat = btn.getAttribute("data-pick-cat");
             if (state.post.cat !== newCat) {
               state.post.cat = newCat;
+              state.post.subcat = "";
               state.post.attrs = {};
               state.post.errors = {};
             }
+            renderApp();
+            const subSec = document.getElementById("postSubcatSection");
+            if (subSec && typeof subSec.scrollIntoView === "function") {
+              subSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-pick-subcat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.post.subcat = btn.getAttribute("data-pick-subcat") || "";
+            state.post.errors = {};
             renderApp();
           });
         });
@@ -6111,7 +6595,9 @@
         if (photoPicker) {
           photoPicker.addEventListener("change", (e) => {
             if (e.target.files && e.target.files.length) {
-              handlePhotoFiles(e.target.files);
+              const picked = Array.from(e.target.files);
+              e.target.value = "";
+              handlePhotoFiles(picked);
             }
           });
         }
@@ -6120,7 +6606,9 @@
         if (videoPicker) {
           videoPicker.addEventListener("change", (e) => {
             if (e.target.files && e.target.files[0]) {
-              handleVideoFile(e.target.files[0]);
+              const picked = e.target.files[0];
+              e.target.value = "";
+              handleVideoFile(picked);
             }
           });
         }
@@ -6132,6 +6620,11 @@
             const idx = state.post.media.findIndex((m) => m.uid === uid);
             if (idx >= 0) {
               const removed = state.post.media[idx];
+              removed.aborted = true;
+              if (removed.xhr) {
+                try { removed.xhr.abort(); } catch {}
+                removed.xhr = null;
+              }
               if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
               state.post.media.splice(idx, 1);
               renderApp();
@@ -6146,8 +6639,12 @@
             const uid = btn.getAttribute("data-retry-media");
             const item = state.post.media.find((m) => m.uid === uid);
             if (item) {
+              item.prefetchedSign = null;
               item.status = "queued";
+              item.phase = "queued";
               item.progress = 0;
+              item.speedBps = 0;
+              item.speedText = "";
               renderApp();
               processUploadQueue();
             }
