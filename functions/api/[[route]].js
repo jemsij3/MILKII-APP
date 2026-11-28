@@ -1917,7 +1917,12 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_reviews_seller ON seller_reviews(seller_id, status)`,
   `CREATE TABLE IF NOT EXISTS security_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, username TEXT, event_type TEXT NOT NULL, severity TEXT NOT NULL DEFAULT 'medium', reason TEXT NOT NULL, details TEXT, ip_hash TEXT, status TEXT NOT NULL DEFAULT 'flagged', resolved_by TEXT, resolved_at INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_security_user ON security_events(user_id, created_at)`,
-  `CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, message TEXT NOT NULL, is_published INTEGER NOT NULL DEFAULT 1, created_by TEXT, updated_by TEXT, published_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_announcements_pub ON announcements(is_published, published_at, id)`,
+  `CREATE TABLE IF NOT EXISTS income_records (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER UNIQUE, seller_id TEXT NOT NULL, seller_username TEXT, item_title TEXT NOT NULL, item_cat TEXT, plan TEXT NOT NULL, amount INTEGER NOT NULL, pay_method TEXT, pay_ref TEXT, status TEXT NOT NULL DEFAULT 'completed', approved_by TEXT, paid_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_income_paid_at ON income_records(status, paid_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_income_plan ON income_records(status, plan)`
 ];
 
 let schemaReady = false;
@@ -2094,6 +2099,41 @@ async function migrateTaxonomyV2(db) {
     .run();
 }
 
+async function migrateIncomeRecords(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'income_records_v1_migrated'")
+    .first();
+  if (marker && marker.value === "1") {
+    return;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO income_records (
+         item_id, seller_id, seller_username, item_title, item_cat, plan,
+         amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+       )
+       SELECT
+         id, owner_id, tg, title, cat, COALESCE(NULLIF(plan, ''), 'standard'),
+         fee, pay_method, pay_ref, 'completed', 'migration',
+         COALESCE(approved_at, created_at, ?), COALESCE(created_at, ?)
+       FROM items
+       WHERE verified = 1 AND fee > 0`
+    )
+    .bind(nowSec, nowSec)
+    .run();
+
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('income_records_v1_migrated', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run();
+}
+
 async function ensureSchema(env) {
   if (schemaReady) return true;
   if (!env || !env.DB || typeof env.DB.batch !== "function") {
@@ -2129,6 +2169,7 @@ async function ensureSchema(env) {
         { name: "banned_by", def: "banned_by TEXT" }
       ]);
       await migrateTaxonomyV2(env.DB);
+      await migrateIncomeRecords(env.DB);
       schemaReady = true;
       return true;
     })().catch(() => {
@@ -4455,6 +4496,25 @@ export async function onRequest(context) {
       });
     }
 
+    // GET /api/announcements (published announcements only for normal users & home view)
+    if (method === "GET" && route.length === 1 && route[0] === "announcements") {
+      const { results } = await env.DB.prepare(
+        `SELECT id, title, message, published_at, created_at
+         FROM announcements
+         WHERE is_published = 1
+         ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+         LIMIT 10`
+      ).all();
+      return json({
+        announcements: (results || []).map((a) => ({
+          id: a.id,
+          title: a.title,
+          message: a.message,
+          published_at: a.published_at || a.created_at
+        }))
+      });
+    }
+
     // GET /api/me
     if (method === "GET" && route.length === 1 && route[0] === "me") {
       const headerLang = parseHeaderLang(request);
@@ -4729,7 +4789,7 @@ export async function onRequest(context) {
           .bind(sellerId)
           .first(),
         env.DB.prepare(
-          `SELECT r.id, r.deal_id, r.item_id, r.rating, r.comment, r.created_at,
+          `SELECT r.id, r.deal_id, r.item_id, r.reviewer_id, r.rating, r.comment, r.created_at,
                   u.first_name AS rev_first_name, u.last_name AS rev_last_name, u.username AS rev_username,
                   i.title AS item_title
            FROM seller_reviews r
@@ -4798,6 +4858,7 @@ export async function onRequest(context) {
           item_id: r.item_id,
           item_title: r.item_title || "",
           reviewer_name: fullName || (r.rev_username ? "@" + r.rev_username : "Verified buyer"),
+          is_mine: String(r.reviewer_id || "") === user.id,
           rating: Number(r.rating),
           comment: r.comment,
           created_at: r.created_at
@@ -4992,22 +5053,170 @@ export async function onRequest(context) {
         .bind(dealId, deal.item_id, String(deal.seller_id), user.id, rating, comment, nowSec)
         .run();
 
-      const agg = await env.DB.prepare(
-        "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE seller_id = ? AND status = 'valid'"
-      )
-        .bind(String(deal.seller_id))
-        .first();
+      const [agg, itemAgg, itemRow] = await Promise.all([
+        env.DB.prepare(
+          "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE seller_id = ? AND status = 'valid'"
+        )
+          .bind(String(deal.seller_id))
+          .first(),
+        env.DB.prepare(
+          "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE item_id = ? AND status = 'valid'"
+        )
+          .bind(deal.item_id)
+          .first(),
+        env.DB.prepare("SELECT title FROM items WHERE id = ?")
+          .bind(deal.item_id)
+          .first()
+      ]);
 
       const revCount = Number(agg?.review_count || 0);
+      const itemRevCount = Number(itemAgg?.review_count || 0);
+      const reviewerName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+        (user.username ? "@" + user.username : "Verified buyer");
+
       return json(
         {
           ok: true,
           review_id: ins.meta?.last_row_id || null,
           avg_rating: revCount > 0 && agg?.avg_rating !== null ? Number(Number(agg.avg_rating).toFixed(1)) : null,
-          review_count: revCount
+          review_count: revCount,
+          item_avg_rating:
+            itemRevCount > 0 && itemAgg?.avg_rating !== null ? Number(Number(itemAgg.avg_rating).toFixed(1)) : null,
+          item_review_count: itemRevCount,
+          review: {
+            id: ins.meta?.last_row_id || null,
+            deal_id: dealId,
+            item_id: deal.item_id,
+            item_title: itemRow?.title || "",
+            reviewer_name: reviewerName,
+            is_mine: true,
+            rating,
+            comment,
+            created_at: nowSec
+          }
         },
         201
       );
+    }
+
+    // GET /api/items/:id/reviews (listing-level reviews, ratings, and viewer eligibility)
+    if (method === "GET" && route.length === 3 && route[0] === "items" && route[2] === "reviews") {
+      const itemId = Number(route[1]);
+      if (!Number.isInteger(itemId) || itemId <= 0) {
+        return err("Invalid item ID.");
+      }
+
+      const item = await env.DB.prepare(
+        "SELECT id, owner_id, title, status FROM items WHERE id = ?"
+      )
+        .bind(itemId)
+        .first();
+      if (!item) {
+        return err("Listing not found.", 404);
+      }
+      if (
+        item.status !== "approved" &&
+        item.status !== "sold" &&
+        String(item.owner_id) !== user.id &&
+        !user.isAdmin
+      ) {
+        return err("Listing not available.", 404);
+      }
+
+      const sellerId = String(item.owner_id);
+      const isSelf = sellerId === user.id;
+
+      const [reviewsRes, itemAggRow, sellerAggRow, viewerDealRow] = await Promise.all([
+        env.DB.prepare(
+          `SELECT r.id, r.deal_id, r.item_id, r.reviewer_id, r.rating, r.comment, r.created_at,
+                  u.first_name AS rev_first_name, u.last_name AS rev_last_name, u.username AS rev_username
+           FROM seller_reviews r
+           LEFT JOIN users u ON u.user_id = r.reviewer_id
+           WHERE r.item_id = ? AND r.status = 'valid'
+           ORDER BY r.created_at DESC, r.id DESC
+           LIMIT 50`
+        )
+          .bind(itemId)
+          .all(),
+        env.DB.prepare(
+          "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE item_id = ? AND status = 'valid'"
+        )
+          .bind(itemId)
+          .first(),
+        env.DB.prepare(
+          "SELECT AVG(rating) AS avg_rating, COUNT(*) AS review_count FROM seller_reviews WHERE seller_id = ? AND status = 'valid'"
+        )
+          .bind(sellerId)
+          .first(),
+        !isSelf
+          ? env.DB.prepare(
+              `SELECT d.id, d.item_id, d.status, d.created_at, d.completed_at,
+                      r.id AS review_id, r.rating AS review_rating, r.comment AS review_comment, r.created_at AS review_created_at
+               FROM deals d
+               LEFT JOIN seller_reviews r ON r.deal_id = d.id AND r.status = 'valid'
+               WHERE d.item_id = ? AND d.buyer_id = ?`
+            )
+              .bind(itemId, user.id)
+              .first()
+          : Promise.resolve(null)
+      ]);
+
+      const reviews = (reviewsRes.results || []).map((r) => {
+        const fullName = [r.rev_first_name, r.rev_last_name].filter(Boolean).join(" ").trim();
+        return {
+          id: r.id,
+          deal_id: r.deal_id,
+          item_id: r.item_id,
+          reviewer_name: fullName || (r.rev_username ? "@" + r.rev_username : "Verified buyer"),
+          is_mine: String(r.reviewer_id || "") === user.id,
+          rating: Number(r.rating),
+          comment: r.comment,
+          created_at: r.created_at
+        };
+      });
+
+      const itemCount = Number(itemAggRow?.review_count || 0);
+      const sellerCount = Number(sellerAggRow?.review_count || 0);
+      const viewerDeal = viewerDealRow
+        ? {
+            id: viewerDealRow.id,
+            item_id: viewerDealRow.item_id,
+            status: viewerDealRow.status,
+            created_at: viewerDealRow.created_at,
+            completed_at: viewerDealRow.completed_at || null,
+            reviewed: Boolean(viewerDealRow.review_id),
+            review: viewerDealRow.review_id
+              ? {
+                  id: viewerDealRow.review_id,
+                  rating: Number(viewerDealRow.review_rating),
+                  comment: viewerDealRow.review_comment,
+                  created_at: viewerDealRow.review_created_at
+                }
+              : null
+          }
+        : null;
+
+      const eligibleDeals =
+        viewerDeal && viewerDeal.status === "completed" && !viewerDeal.reviewed
+          ? [{ id: viewerDeal.id, item_id: item.id, item_title: item.title || `Listing #${item.id}`, completed_at: viewerDeal.completed_at }]
+          : [];
+
+      return json({
+        item_id: item.id,
+        seller_id: sellerId,
+        is_self: isSelf,
+        item_rating: {
+          avg_rating: itemCount > 0 && itemAggRow?.avg_rating !== null ? Number(Number(itemAggRow.avg_rating).toFixed(1)) : null,
+          review_count: itemCount
+        },
+        seller_rating: {
+          avg_rating: sellerCount > 0 && sellerAggRow?.avg_rating !== null ? Number(Number(sellerAggRow.avg_rating).toFixed(1)) : null,
+          review_count: sellerCount
+        },
+        reviews,
+        viewer_deal: viewerDeal,
+        eligible_deals: eligibleDeals
+      });
     }
 
     // POST /api/items/:id/(view|report|sold|delete)
@@ -5170,16 +5379,20 @@ export async function onRequest(context) {
            ${limitClause}`
         ).all();
 
-        const statsRow = await env.DB.prepare(
-          `SELECT
-             COUNT(*) AS total,
-             COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
-             COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
-             COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-             COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported,
-             COALESCE(SUM(CASE WHEN verified = 1 THEN fee ELSE 0 END), 0) AS income
-           FROM items`
-        ).first();
+        const [statsRow, incomeRow] = await Promise.all([
+          env.DB.prepare(
+            `SELECT
+               COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+               COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
+               COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
+               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported
+             FROM items`
+          ).first(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
+          ).first()
+        ]);
 
         return json({
           items: (results || []).map(serializeAdminItem),
@@ -5189,7 +5402,7 @@ export async function onRequest(context) {
             approved: Number(statsRow?.approved || 0),
             sold: Number(statsRow?.sold || 0),
             reported: Number(statsRow?.reported || 0),
-            income: Number(statsRow?.income || 0)
+            income: Number(incomeRow?.income || 0)
           }
         });
       }
@@ -5229,7 +5442,9 @@ export async function onRequest(context) {
         }
 
         const item = await env.DB.prepare(
-          "SELECT id, owner_id, tg, title, fee FROM items WHERE id = ?"
+          `SELECT id, owner_id, tg, title, cat, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
+           FROM items
+           WHERE id = ?`
         )
           .bind(itemId)
           .first();
@@ -5239,7 +5454,9 @@ export async function onRequest(context) {
 
         if (action === "approve") {
           const nowSec = Math.floor(Date.now() / 1000);
-          await env.DB.batch([
+          const paidAmount = Number(item.fee || 0);
+          const wasVerified = Boolean(Number(item.verified || 0));
+          const stmts = [
             env.DB.prepare(
               `UPDATE items
                SET status = 'approved',
@@ -5251,7 +5468,35 @@ export async function onRequest(context) {
             ).bind(nowSec, itemId),
             env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
             prepareAuditStmt(env.DB, user, "item_approve", "item", itemId, item.title || null)
-          ]);
+          ];
+
+          if (paidAmount > 0 && !wasVerified) {
+            const paidAt = Number(item.approved_at || nowSec);
+            stmts.push(
+              env.DB.prepare(
+                `INSERT OR IGNORE INTO income_records (
+                   item_id, seller_id, seller_username, item_title, item_cat, plan,
+                   amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+                 )
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`
+              ).bind(
+                item.id,
+                String(item.owner_id),
+                item.tg || null,
+                item.title || `Listing #${item.id}`,
+                item.cat || null,
+                item.plan || "standard",
+                paidAmount,
+                item.pay_method || null,
+                item.pay_ref || null,
+                user.id,
+                paidAt,
+                Number(item.created_at || nowSec)
+              )
+            );
+          }
+
+          await env.DB.batch(stmts);
           safeWaitUntil(context, notifySeller(env, item.owner_id, "approved", [item.title]));
           return json({ ok: true });
         }
@@ -5391,12 +5636,16 @@ export async function onRequest(context) {
         const [
           userTotalsRow,
           itemTotalsRow,
+          incomeTotalRow,
           dailyNewRes,
           dailyApprovedRes,
+          dailyIncomeRes,
           catRes,
           regionRes,
           cityRes,
-          planRes
+          planRes,
+          planIncomeRes,
+          incomeRecordsRes
         ] = await Promise.all([
           env.DB.prepare(
             `SELECT
@@ -5413,9 +5662,11 @@ export async function onRequest(context) {
                COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-               COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
-               COALESCE(SUM(CASE WHEN verified = 1 THEN fee ELSE 0 END), 0) AS income
+               COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected
              FROM items`
+          ).first(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
           ).first(),
           env.DB.prepare(
             `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS newItems
@@ -5427,10 +5678,18 @@ export async function onRequest(context) {
             .all(),
           env.DB.prepare(
             `SELECT date(approved_at, 'unixepoch') AS day,
-                    COUNT(*) AS approved,
-                    COALESCE(SUM(CASE WHEN verified = 1 THEN fee ELSE 0 END), 0) AS income
+                    COUNT(*) AS approved
              FROM items
              WHERE approved_at >= ?
+             GROUP BY day`
+          )
+            .bind(startSec)
+            .all(),
+          env.DB.prepare(
+            `SELECT date(paid_at, 'unixepoch') AS day,
+                    COALESCE(SUM(amount), 0) AS income
+             FROM income_records
+             WHERE status = 'completed' AND paid_at >= ?
              GROUP BY day`
           )
             .bind(startSec)
@@ -5460,11 +5719,28 @@ export async function onRequest(context) {
           ).all(),
           env.DB.prepare(
             `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
-                    COUNT(*) AS count,
-                    COALESCE(SUM(CASE WHEN verified = 1 THEN fee ELSE 0 END), 0) AS income
+                    COUNT(*) AS count
              FROM items
              GROUP BY COALESCE(NULLIF(plan, ''), 'free')
              ORDER BY count DESC`
+          ).all(),
+          env.DB.prepare(
+            `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
+                    COUNT(*) AS paidCount,
+                    COALESCE(SUM(amount), 0) AS income
+             FROM income_records
+             WHERE status = 'completed'
+             GROUP BY COALESCE(NULLIF(plan, ''), 'standard')`
+          ).all(),
+          env.DB.prepare(
+            `SELECT ir.id, ir.item_id, ir.seller_id, ir.seller_username, ir.item_title, ir.item_cat,
+                    ir.plan, ir.amount, ir.pay_method, ir.pay_ref, ir.status, ir.paid_at, ir.created_at,
+                    CASE WHEN i.id IS NULL THEN 1 ELSE 0 END AS item_deleted
+             FROM income_records ir
+             LEFT JOIN items i ON i.id = ir.item_id
+             WHERE ir.status = 'completed'
+             ORDER BY ir.paid_at DESC, ir.id DESC
+             LIMIT 100`
           ).all()
         ]);
 
@@ -5475,23 +5751,51 @@ export async function onRequest(context) {
         const appByDay = new Map();
         for (const r of dailyApprovedRes.results || []) {
           if (r.day) {
-            appByDay.set(r.day, {
-              approved: Number(r.approved || 0),
-              income: Number(r.income || 0)
-            });
+            appByDay.set(r.day, Number(r.approved || 0));
+          }
+        }
+        const incByDay = new Map();
+        for (const r of dailyIncomeRes.results || []) {
+          if (r.day) {
+            incByDay.set(r.day, Number(r.income || 0));
           }
         }
 
         const daily = [];
         for (let i = 0; i < days; i++) {
           const dStr = new Date(startMs + i * 86400000).toISOString().slice(0, 10);
-          const appInfo = appByDay.get(dStr) || { approved: 0, income: 0 };
           daily.push({
             day: dStr,
             newItems: newByDay.get(dStr) || 0,
-            approved: appInfo.approved,
-            income: appInfo.income
+            approved: appByDay.get(dStr) || 0,
+            income: incByDay.get(dStr) || 0
           });
+        }
+
+        const planIncomeMap = new Map();
+        for (const r of planIncomeRes.results || []) {
+          planIncomeMap.set(r.plan, {
+            paidCount: Number(r.paidCount || 0),
+            income: Number(r.income || 0)
+          });
+        }
+        const mergedPlansMap = new Map();
+        for (const r of planRes.results || []) {
+          const inc = planIncomeMap.get(r.plan) || { paidCount: 0, income: 0 };
+          mergedPlansMap.set(r.plan, {
+            plan: r.plan,
+            count: Number(r.count || 0),
+            income: inc.income
+          });
+        }
+        for (const [planName, inc] of planIncomeMap.entries()) {
+          if (!mergedPlansMap.has(planName)) {
+            mergedPlansMap.set(planName, {
+              plan: planName,
+              count: inc.paidCount,
+              income: inc.income
+            });
+          }
         }
 
         const approvedTotal = Number(itemTotalsRow?.approved || 0);
@@ -5511,7 +5815,7 @@ export async function onRequest(context) {
             approved: approvedTotal,
             pending: Number(itemTotalsRow?.pending || 0),
             sold: Number(itemTotalsRow?.sold || 0),
-            income: Number(itemTotalsRow?.income || 0)
+            income: Number(incomeTotalRow?.income || 0)
           },
           daily,
           byCategory: (catRes.results || []).map((r) => ({
@@ -5527,13 +5831,187 @@ export async function onRequest(context) {
             city: r.city,
             count: Number(r.count || 0)
           })),
-          plans: (planRes.results || []).map((r) => ({
-            plan: r.plan,
-            count: Number(r.count || 0),
-            income: Number(r.income || 0)
+          plans: Array.from(mergedPlansMap.values()).sort((a, b) => b.count - a.count),
+          incomeRecords: (incomeRecordsRes.results || []).map((r) => ({
+            id: r.id,
+            item_id: r.item_id,
+            item_title: r.item_title || "",
+            item_cat: r.item_cat || "",
+            item_deleted: Boolean(r.item_deleted),
+            seller_id: r.seller_id,
+            seller_username: r.seller_username || "",
+            plan: r.plan || "standard",
+            amount: Number(r.amount || 0),
+            pay_method: r.pay_method || "",
+            pay_ref: r.pay_ref || "",
+            status: r.status || "completed",
+            paid_at: r.paid_at,
+            created_at: r.created_at
           })),
           approvalRate
         });
+      }
+
+      // DELETE /api/admin/income/:id (delete individual financial record)
+      if (method === "DELETE" && route.length === 3 && route[1] === "income") {
+        const recordId = Number(route[2]);
+        if (!Number.isInteger(recordId) || recordId <= 0) {
+          return err("Invalid income record ID.");
+        }
+        const rec = await env.DB.prepare(
+          "SELECT id, item_id, item_title, amount FROM income_records WHERE id = ?"
+        )
+          .bind(recordId)
+          .first();
+        if (!rec) {
+          return err("Income record not found.", 404);
+        }
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM income_records WHERE id = ?").bind(recordId),
+          prepareAuditStmt(env.DB, user, "income_delete", "income", recordId, {
+            item_id: rec.item_id,
+            item_title: rec.item_title,
+            amount: Number(rec.amount || 0)
+          })
+        ]);
+        return json({ ok: true, deleted_id: recordId });
+      }
+
+      // GET /api/admin/announcements (all announcements, published + unpublished)
+      if (method === "GET" && route.length === 2 && route[1] === "announcements") {
+        const { results } = await env.DB.prepare(
+          `SELECT id, title, message, is_published, created_by, updated_by, published_at, created_at, updated_at
+           FROM announcements
+           ORDER BY updated_at DESC, id DESC
+           LIMIT 100`
+        ).all();
+        return json({
+          announcements: (results || []).map((a) => ({
+            id: a.id,
+            title: a.title,
+            message: a.message,
+            is_published: Boolean(a.is_published),
+            created_by: a.created_by || "",
+            updated_by: a.updated_by || "",
+            published_at: a.published_at || null,
+            created_at: a.created_at,
+            updated_at: a.updated_at
+          }))
+        });
+      }
+
+      // POST /api/admin/announcements (create announcement)
+      if (method === "POST" && route.length === 2 && route[1] === "announcements") {
+        const body = await readJsonBody(request);
+        const title = typeof body?.title === "string" ? body.title.trim() : "";
+        const message = typeof body?.message === "string" ? body.message.trim() : "";
+        const isPublished = body?.is_published === undefined ? true : Boolean(body.is_published);
+        if (title.length < 2 || title.length > 100) {
+          return err("Announcement title must be between 2 and 100 characters.");
+        }
+        if (message.length < 3 || message.length > 1000) {
+          return err("Announcement message must be between 3 and 1000 characters.");
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        const pubAt = isPublished ? nowSec : null;
+        const ins = await env.DB.prepare(
+          `INSERT INTO announcements (title, message, is_published, created_by, updated_by, published_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+          .bind(title, message, isPublished ? 1 : 0, user.id, user.id, pubAt, nowSec, nowSec)
+          .run();
+        const newId = ins.meta?.last_row_id || null;
+        await audit(env.DB, user, "announcement_create", "announcement", newId, title);
+        return json(
+          {
+            ok: true,
+            announcement: {
+              id: newId,
+              title,
+              message,
+              is_published: isPublished,
+              published_at: pubAt,
+              created_at: nowSec,
+              updated_at: nowSec
+            }
+          },
+          201
+        );
+      }
+
+      // PUT /api/admin/announcements/:id (edit or toggle publish status)
+      if (method === "PUT" && route.length === 3 && route[1] === "announcements") {
+        const annId = Number(route[2]);
+        if (!Number.isInteger(annId) || annId <= 0) {
+          return err("Invalid announcement ID.");
+        }
+        const existing = await env.DB.prepare(
+          "SELECT id, title, message, is_published, published_at, created_at FROM announcements WHERE id = ?"
+        )
+          .bind(annId)
+          .first();
+        if (!existing) {
+          return err("Announcement not found.", 404);
+        }
+        const body = await readJsonBody(request);
+        const title =
+          body && typeof body.title === "string" ? body.title.trim() : existing.title;
+        const message =
+          body && typeof body.message === "string" ? body.message.trim() : existing.message;
+        const isPublished =
+          body && body.is_published !== undefined
+            ? Boolean(body.is_published)
+            : Boolean(existing.is_published);
+        if (title.length < 2 || title.length > 100) {
+          return err("Announcement title must be between 2 and 100 characters.");
+        }
+        if (message.length < 3 || message.length > 1000) {
+          return err("Announcement message must be between 3 and 1000 characters.");
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        let pubAt = existing.published_at || null;
+        if (isPublished && (!existing.is_published || !pubAt)) {
+          pubAt = nowSec;
+        }
+        await env.DB.batch([
+          env.DB.prepare(
+            `UPDATE announcements
+             SET title = ?, message = ?, is_published = ?, updated_by = ?, published_at = ?, updated_at = ?
+             WHERE id = ?`
+          ).bind(title, message, isPublished ? 1 : 0, user.id, pubAt, nowSec, annId),
+          prepareAuditStmt(env.DB, user, "announcement_update", "announcement", annId, title)
+        ]);
+        return json({
+          ok: true,
+          announcement: {
+            id: annId,
+            title,
+            message,
+            is_published: isPublished,
+            published_at: pubAt,
+            created_at: existing.created_at,
+            updated_at: nowSec
+          }
+        });
+      }
+
+      // DELETE /api/admin/announcements/:id
+      if (method === "DELETE" && route.length === 3 && route[1] === "announcements") {
+        const annId = Number(route[2]);
+        if (!Number.isInteger(annId) || annId <= 0) {
+          return err("Invalid announcement ID.");
+        }
+        const existing = await env.DB.prepare("SELECT id, title FROM announcements WHERE id = ?")
+          .bind(annId)
+          .first();
+        if (!existing) {
+          return err("Announcement not found.", 404);
+        }
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM announcements WHERE id = ?").bind(annId),
+          prepareAuditStmt(env.DB, user, "announcement_delete", "announcement", annId, existing.title || null)
+        ]);
+        return json({ ok: true, deleted_id: annId });
       }
 
       // GET /api/admin/audit?limit=50&before=ID (owners only)
@@ -5589,6 +6067,24 @@ export async function onRequest(context) {
         const next = hasMore && rows.length ? rows[rows.length - 1].id : null;
 
         return json({ rows, next });
+      }
+
+      // DELETE /api/admin/audit/:id (authorized owner/admin deletes single audit log entry)
+      if (method === "DELETE" && route.length === 3 && route[1] === "audit") {
+        if (!user.isOwner) {
+          return err("Owner access required.", 403);
+        }
+        const auditId = Number(route[2]);
+        if (!Number.isInteger(auditId) || auditId <= 0) {
+          return err("Invalid audit record ID.");
+        }
+        const res = await env.DB.prepare("DELETE FROM audit_log WHERE id = ?")
+          .bind(auditId)
+          .run();
+        if (!res.meta || res.meta.changes === 0) {
+          return err("Audit record not found.", 404);
+        }
+        return json({ ok: true, deleted_id: auditId });
       }
 
       // GET /api/admin/settings (any admin)

@@ -1878,6 +1878,86 @@
       border: 1px solid var(--border);
       margin-top: 8px;
     }
+
+    .ann-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ann-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .ann-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .ann-title {
+      font-weight: 800;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .ann-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .ann-msg {
+      font-size: 13px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .rev-mine-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .audit-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .deleted-tag {
+      display: inline-block;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .income-rec-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
   </style>
 </head>
 <body>
@@ -2233,7 +2313,51 @@
         secActionDone: "Security status updated.",
         actSecurityBlock: "Blocked suspicious account",
         actSecurityUnblock: "Unblocked account",
-        actSecurityClear: "Cleared security flag"
+        actSecurityClear: "Cleared security flag",
+        writeReviewBtn: "Write a Review",
+        hideReviewForm: "Cancel",
+        listingReviewsHeading: "Listing reviews",
+        yourReviewBadge: "Your review",
+        reviewAlreadySubmitted: "You have already submitted a review for this transaction.",
+        reviewRequestDealBtn: "Request transaction confirmation",
+        reviewDealRequestedMsg: "Deal request sent. Ask the seller to confirm it completed in My Items.",
+        reviewDealRequestedOk: "Transaction verification requested.",
+        reviewCommentShortErr: "Please write a comment (at least 3 characters).",
+        adminTabAnnouncements: "Announcements",
+        annBannerHeading: "Announcements",
+        annCreateHeading: "Create announcement",
+        annEditHeading: "Edit announcement",
+        annTitleLabel: "Title",
+        annTitlePlaceholder: "Enter announcement title...",
+        annMessageLabel: "Message",
+        annMessagePlaceholder: "Write your announcement for users...",
+        annPublishBtn: "Create & Publish",
+        annSaveDraftBtn: "Save as Unpublished",
+        annSaveChangesBtn: "Save changes",
+        annCancelEditBtn: "Cancel edit",
+        annStatusPublished: "Published",
+        annStatusDraft: "Unpublished",
+        annActionPublish: "Publish",
+        annActionUnpublish: "Unpublish",
+        annActionEdit: "Edit",
+        annEmpty: "No announcements created yet.",
+        annSavedOk: "Announcement saved.",
+        annDeletedOk: "Announcement deleted.",
+        annConfirmDelete: "Delete this announcement?",
+        annErrTitle: "Title must be 2 to 100 characters.",
+        annErrMessage: "Message must be 3 to 1000 characters.",
+        confirmDeleteAudit: "Delete this audit log record? This cannot be undone.",
+        auditDeletedOk: "Audit record deleted.",
+        incomeRecordsHeading: "Completed Payment & Income Records",
+        incomeRecordsDesc: "Preserved permanently even when listings are deleted.",
+        incomeRecordsEmpty: "No completed payment records yet.",
+        incomeListingDeletedTag: "Deleted listing",
+        confirmDeleteIncome: "Permanently delete this financial income record? This will update total and daily analytics.",
+        incomeDeletedOk: "Income record deleted.",
+        actAnnouncementCreate: "Created announcement",
+        actAnnouncementUpdate: "Updated announcement",
+        actAnnouncementDelete: "Deleted announcement",
+        actIncomeDelete: "Deleted income record"
       },
       om: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -2573,7 +2697,51 @@
         secActionDone: "Haalli nageenyaa haaromfameera.",
         actSecurityBlock: "Herrega shakkamaa uggure",
         actSecurityUnblock: "Uggura nageenyaa kaase",
-        actSecurityClear: "Mallattoo shakkii haqe"
+        actSecurityClear: "Mallattoo shakkii haqe",
+        writeReviewBtn: "Yaada barreessi",
+        hideReviewForm: "Dhiisi",
+        listingReviewsHeading: "Yaada Meeshaa",
+        yourReviewBadge: "Yaada keessan",
+        reviewAlreadySubmitted: "Waliigaltee kanaaf yaada kennitaniittu.",
+        reviewRequestDealBtn: "Mirkaneessa waliigaltee gaafadhu",
+        reviewDealRequestedMsg: "Gaaffiin ergameera. Gurguraan akka xumurame haa mirkaneessu.",
+        reviewDealRequestedOk: "Gaaffiin mirkaneessaa ergameera.",
+        reviewCommentShortErr: "Maaloo yaada barreessaa (yoo xiqqaate arfii 3).",
+        adminTabAnnouncements: "Beeksisoota",
+        annBannerHeading: "Beeksisa",
+        annCreateHeading: "Beeksisa haaraa uumi",
+        annEditHeading: "Beeksisa gulaali",
+        annTitleLabel: "Mata duree",
+        annTitlePlaceholder: "Mata duree beeksisaa galchaa...",
+        annMessageLabel: "Ergaa",
+        annMessagePlaceholder: "Ergaa fayyadamtootaaf barreessaa...",
+        annPublishBtn: "Uumi & Maxxansi",
+        annSaveDraftBtn: "Akka hin maxxanfamneetti ol-kaayi",
+        annSaveChangesBtn: "Jijjiirama ol-kaayi",
+        annCancelEditBtn: "Gulaaluu dhiisi",
+        annStatusPublished: "Maxxanfameera",
+        annStatusDraft: "Hin maxxanfamne",
+        annActionPublish: "Maxxansi",
+        annActionUnpublish: "Dhoksi",
+        annActionEdit: "Gulaali",
+        annEmpty: "Beeksisni uumame amma hin jiru.",
+        annSavedOk: "Beeksisni ol-kaa'ameera.",
+        annDeletedOk: "Beeksisni haqameera.",
+        annConfirmDelete: "Beeksisa kana haquu?",
+        annErrTitle: "Mata dureen arfii 2 hanga 100 ta'uu qaba.",
+        annErrMessage: "Ergaan arfii 3 hanga 1000 ta'uu qaba.",
+        confirmDeleteAudit: "Galmee kana haquu? Deebi'uu hin danda'u.",
+        auditDeletedOk: "Galmeen haqameera.",
+        incomeRecordsHeading: "Galmee Kaffaltii fi Galii Xumurame",
+        incomeRecordsDesc: "Meeshaan yoo haqameyyuu galmeen galii hin badu.",
+        incomeRecordsEmpty: "Galmeen kaffaltii xumurame amma hin jiru.",
+        incomeListingDeletedTag: "Meeshaan haqameera",
+        confirmDeleteIncome: "Galmee galii kana haquu? Waliigalaafi xiinxala guyyaa ni jijjiira.",
+        incomeDeletedOk: "Galmeen galii haqameera.",
+        actAnnouncementCreate: "Beeksisa uume",
+        actAnnouncementUpdate: "Beeksisa fooyyesse",
+        actAnnouncementDelete: "Beeksisa haqe",
+        actIncomeDelete: "Galmee galii haqe"
       },
       am: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -2913,7 +3081,51 @@
         secActionDone: "የደህንነት ሁኔታ ተዘምኗል።",
         actSecurityBlock: "አጠራጣሪ መለያ አገደ",
         actSecurityUnblock: "የደህንነት እገዳ አነሳ",
-        actSecurityClear: "የጥርጣሬ ምልክት አነሳ"
+        actSecurityClear: "የጥርጣሬ ምልክት አነሳ",
+        writeReviewBtn: "ግምገማ ይጻፉ",
+        hideReviewForm: "ተው",
+        listingReviewsHeading: "የማስታወቂያ ግምገማዎች",
+        yourReviewBadge: "የእርስዎ ግምገማ",
+        reviewAlreadySubmitted: "ለዚህ ግብይት ግምገማ አስቀድመው አስገብተዋል።",
+        reviewRequestDealBtn: "የግብይት ማረጋገጫ ጠይቅ",
+        reviewDealRequestedMsg: "ጥያቄው ተልኳል። ሻጩ በእኔ እቃዎች ውስጥ እንዲያረጋግጥ ይጠይቁ።",
+        reviewDealRequestedOk: "የግብይት ማረጋገጫ ተጠይቋል።",
+        reviewCommentShortErr: "እባክዎ አስተያየት ይጻፉ (ቢያንስ 3 ፊደላት)።",
+        adminTabAnnouncements: "ማስታወቂያዎች",
+        annBannerHeading: "ማስታወቂያዎች",
+        annCreateHeading: "አዲስ ማስታወቂያ ፍጠር",
+        annEditHeading: "ማስታወቂያ አርትዕ",
+        annTitleLabel: "ርዕስ",
+        annTitlePlaceholder: "የማስታወቂያ ርዕስ ያስገቡ...",
+        annMessageLabel: "መልዕክት",
+        annMessagePlaceholder: "ለተጠቃሚዎች መልዕክትዎን ይጻፉ...",
+        annPublishBtn: "ፍጠር እና አትም",
+        annSaveDraftBtn: "ሳይታተም አስቀምጥ",
+        annSaveChangesBtn: "ለውጦችን አስቀምጥ",
+        annCancelEditBtn: "አርትዖት ተው",
+        annStatusPublished: "ታትሟል",
+        annStatusDraft: "ያልታተመ",
+        annActionPublish: "አትም",
+        annActionUnpublish: "አውርድ",
+        annActionEdit: "አርትዕ",
+        annEmpty: "እስካሁን የተፈጠረ ማስታወቂያ የለም።",
+        annSavedOk: "ማስታወቂያው ተቀምጧል።",
+        annDeletedOk: "ማስታወቂያው ተሰርዟል።",
+        annConfirmDelete: "ይህ ማስታወቂያ ይሰረዝ?",
+        annErrTitle: "ርዕሱ ከ2 እስከ 100 ፊደላት መሆን አለበት።",
+        annErrMessage: "መልዕክቱ ከ3 እስከ 1000 ፊደላት መሆን አለበት።",
+        confirmDeleteAudit: "ይህ የኦዲት መዝገብ ይሰረዝ? መመለስ አይቻልም።",
+        auditDeletedOk: "የኦዲት መዝገቡ ተሰርዟል።",
+        incomeRecordsHeading: "የተጠናቀቁ ክፍያዎች እና የገቢ መዝገቦች",
+        incomeRecordsDesc: "ማስታወቂያዎች ቢሰረዙም የገቢ መዝገቦች በቋሚነት ይቀመጣሉ።",
+        incomeRecordsEmpty: "እስካሁን የተጠናቀቀ የክፍያ መዝገብ የለም።",
+        incomeListingDeletedTag: "ማስታወቂያው ተሰርዟል",
+        confirmDeleteIncome: "ይህ የገቢ መዝገብ ይሰረዝ? ጠቅላላ እና የቀን ትንታኔን ይለውጣል።",
+        incomeDeletedOk: "የገቢ መዝገቡ ተሰርዟል።",
+        actAnnouncementCreate: "ማስታወቂያ ፈጠረ",
+        actAnnouncementUpdate: "ማስታወቂያ አሻሻለ",
+        actAnnouncementDelete: "ማስታወቂያ ሰረዘ",
+        actIncomeDelete: "የገቢ መዝገብ ሰረዘ"
       }
     };
 
@@ -2999,6 +3211,22 @@
         securityData: null,
         securityStatusFilter: "all",
         securityLoading: false,
+        announcements: [],
+        adminAnnouncements: [],
+        adminAnnouncementsLoading: false,
+        annFormTitle: "",
+        annFormMessage: "",
+        annEditId: null,
+        annSaving: false,
+        annError: "",
+        sellerReviewFormOpen: false,
+        itemSheetReviewData: null,
+        itemSheetReviewLoading: false,
+        itemReviewFormOpen: false,
+        itemReviewRating: 5,
+        itemReviewComment: "",
+        itemReviewSubmitting: false,
+        itemReviewError: "",
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -3545,6 +3773,25 @@
               : ""
           }
           <main class="content">
+            ${
+              Array.isArray(state.announcements) && state.announcements.length > 0
+                ? `<section class="ann-stack" aria-label="${esc(t("annBannerHeading"))}">
+                     ${state.announcements
+                       .map(
+                         (a) => `
+                           <div class="ann-card">
+                             <div class="ann-card-head">
+                               <span class="ann-title">📢 ${esc(a.title)}</span>
+                               <span class="ann-date">${esc(formatDateOnly(a.published_at))}</span>
+                             </div>
+                             <div class="ann-msg">${esc(a.message)}</div>
+                           </div>
+                         `
+                       )
+                       .join("")}
+                   </section>`
+                : ""
+            }
             ${
               state.itemsLoading
                 ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
@@ -4340,6 +4587,40 @@
             (r) => `${r.count} · ${Number(r.income || 0).toLocaleString("en-US")} ${t("birr")}`,
             (r) => r.count
           )}
+          <div class="section-card" style="margin-top:12px;">
+            <h4 class="section-title">${esc(t("incomeRecordsHeading"))}</h4>
+            <p class="row-sub" style="margin:0 0 10px;">${esc(t("incomeRecordsDesc"))}</p>
+            ${
+              !Array.isArray(d.incomeRecords) || d.incomeRecords.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("incomeRecordsEmpty"))}</div>`
+                : `<div class="list-stack">
+                     ${d.incomeRecords
+                       .map((rec) => {
+                         const sellerTxt = rec.seller_username
+                           ? "@" + rec.seller_username
+                           : "#" + rec.seller_id;
+                         const payTxt = [rec.pay_method, rec.pay_ref].filter(Boolean).join(" · ");
+                         return `
+                           <div class="income-rec-row">
+                             <div class="audit-row-head">
+                               <div style="min-width:0;flex:1;">
+                                 <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                   <span>${esc(Number(rec.amount || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</span>
+                                   <span class="status-badge st-approved" style="margin-top:0;">${esc(rec.plan)}</span>
+                                   ${rec.item_deleted ? `<span class="deleted-tag">${esc(t("incomeListingDeletedTag"))}</span>` : ""}
+                                 </div>
+                                 <div class="row-sub">${esc(rec.item_title || ("#" + rec.item_id))} (#${esc(rec.item_id)})</div>
+                                 <div class="row-sub">${esc(sellerTxt)}${payTxt ? " · " + esc(payTxt) : ""} · ${esc(formatDateTime(rec.paid_at))}</div>
+                               </div>
+                               <button type="button" class="btn btn-sm btn-danger" data-income-delete="${esc(rec.id)}">${esc(t("deleteBtn"))}</button>
+                             </div>
+                           </div>
+                         `;
+                       })
+                       .join("")}
+                   </div>`
+            }
+          </div>
         `;
       }
 
@@ -4355,7 +4636,11 @@
           ai_test: t("actAiTest"),
           security_block: t("actSecurityBlock"),
           security_unblock: t("actSecurityUnblock"),
-          security_clear: t("actSecurityClear")
+          security_clear: t("actSecurityClear"),
+          announcement_create: t("actAnnouncementCreate"),
+          announcement_update: t("actAnnouncementUpdate"),
+          announcement_delete: t("actAnnouncementDelete"),
+          income_delete: t("actIncomeDelete")
         };
         return map[action] || action;
       }
@@ -4386,9 +4671,14 @@
                 }
                 return `
                   <div class="row-card">
-                    <div class="row-title">${esc(auditActionLabel(r.action))}</div>
-                    <div class="row-sub">
-                      ${esc(formatDateTime(r.created_at))} · ${esc(adminName)}
+                    <div class="audit-row-head">
+                      <div style="min-width:0;flex:1;">
+                        <div class="row-title">${esc(auditActionLabel(r.action))}</div>
+                        <div class="row-sub">
+                          ${esc(formatDateTime(r.created_at))} · ${esc(adminName)}
+                        </div>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-danger" data-audit-delete="${esc(r.id)}">${esc(t("deleteBtn"))}</button>
                     </div>
                     ${targetText ? `<div class="row-sub">${esc(targetText)}</div>` : ""}
                     ${r.details ? `<div class="detail-desc" style="margin:6px 0 0;padding:8px 10px;font-size:12px;">${esc(r.details)}</div>` : ""}
@@ -4687,10 +4977,73 @@
         `;
       }
 
+      function renderAdminAnnouncementsSection() {
+        const isEditing = Boolean(state.annEditId);
+        return `
+          <div class="section-card">
+            <h3 class="section-title">${esc(isEditing ? t("annEditHeading") : t("annCreateHeading"))}</h3>
+            <div class="field-group">
+              <label class="field-label"><span>${esc(t("annTitleLabel"))}</span></label>
+              <input id="annTitleInput" class="input" type="text" maxlength="100" placeholder="${esc(t("annTitlePlaceholder"))}" value="${esc(state.annFormTitle)}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label"><span>${esc(t("annMessageLabel"))}</span></label>
+              <textarea id="annMessageInput" class="textarea" maxlength="1000" placeholder="${esc(t("annMessagePlaceholder"))}">${esc(state.annFormMessage)}</textarea>
+            </div>
+            ${state.annError ? `<div class="field-error" style="margin-bottom:8px;">${esc(state.annError)}</div>` : ""}
+            ${
+              isEditing
+                ? `<div class="action-row">
+                     <button type="button" id="annSaveEditBtn" class="btn btn-primary" ${state.annSaving ? "disabled" : ""}>${esc(t("annSaveChangesBtn"))}</button>
+                     <button type="button" id="annCancelEditBtn" class="btn" ${state.annSaving ? "disabled" : ""}>${esc(t("annCancelEditBtn"))}</button>
+                   </div>`
+                : `<div class="action-row">
+                     <button type="button" id="annPublishCreateBtn" class="btn btn-primary" ${state.annSaving ? "disabled" : ""}>${esc(t("annPublishBtn"))}</button>
+                     <button type="button" id="annDraftCreateBtn" class="btn" ${state.annSaving ? "disabled" : ""}>${esc(t("annSaveDraftBtn"))}</button>
+                   </div>`
+            }
+          </div>
+          ${
+            state.adminAnnouncementsLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : state.adminAnnouncements.length === 0
+              ? `<div class="state-box"><span class="emoji">📢</span>${esc(t("annEmpty"))}</div>`
+              : `<div class="list-stack">
+                   ${state.adminAnnouncements
+                     .map(
+                       (a) => `
+                         <div class="row-card">
+                           <div class="audit-row-head">
+                             <div style="min-width:0;flex:1;">
+                               <div class="row-title">${esc(a.title)}</div>
+                               <div class="row-sub">
+                                 ${esc(formatDateTime(a.published_at || a.created_at))}
+                               </div>
+                             </div>
+                             <span class="status-badge ${a.is_published ? "st-approved" : "st-pending"}" style="margin-top:0;">
+                               ${esc(a.is_published ? t("annStatusPublished") : t("annStatusDraft"))}
+                             </span>
+                           </div>
+                           <div class="detail-desc" style="margin:8px 0;padding:8px 10px;font-size:13px;">${esc(a.message)}</div>
+                           <div class="row-actions">
+                             <button type="button" class="btn btn-sm" data-ann-toggle="${esc(a.id)}">${esc(a.is_published ? t("annActionUnpublish") : t("annActionPublish"))}</button>
+                             <button type="button" class="btn btn-sm" data-ann-edit="${esc(a.id)}">${esc(t("annActionEdit"))}</button>
+                             <button type="button" class="btn btn-sm btn-danger" data-ann-delete="${esc(a.id)}">${esc(t("deleteBtn"))}</button>
+                           </div>
+                         </div>
+                       `
+                     )
+                     .join("")}
+                 </div>`
+          }
+        `;
+      }
+
       function renderAdminView() {
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [
           { id: "items", label: t("adminTabItems") },
+          { id: "announcements", label: t("adminTabAnnouncements") },
           { id: "users", label: t("adminTabUsers") },
           { id: "security", label: t("adminTabSecurity") },
           { id: "analytics", label: t("adminTabAnalytics") }
@@ -4703,6 +5056,7 @@
         const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : "items";
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
+        else if (current === "announcements") body = renderAdminAnnouncementsSection();
         else if (current === "users") body = renderAdminUsersSection();
         else if (current === "security") body = renderAdminSecuritySection();
         else if (current === "analytics") body = renderAdminAnalyticsSection();
@@ -5297,6 +5651,7 @@
         const sheet = document.getElementById("sheetContent");
         state.sellerReturnItem = returnItem || null;
         state.sellerProfileLoading = true;
+        state.sellerReviewFormOpen = false;
         state.reviewRating = 5;
         state.reviewComment = "";
         state.reviewDealId = "";
@@ -5381,48 +5736,53 @@
             ${s.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
           </div>
 
-          ${
-            !isSelf
-              ? `<div class="section-card">
-                   <h4 class="section-title">${esc(t("leaveReviewHeading"))}</h4>
-                   ${
-                     deals.length > 0
-                       ? `<div class="field-group">
-                            <label class="field-label"><span>${esc(t("reviewSelectDeal"))}</span></label>
-                            <select id="reviewDealSelect" class="select">
-                              ${deals
-                                .map(
-                                  (d) =>
-                                    `<option value="${esc(d.id)}"${String(state.reviewDealId) === String(d.id) ? " selected" : ""}>${esc(d.item_title)}</option>`
-                                )
-                                .join("")}
-                            </select>
-                          </div>
-                          <div class="field-group">
-                            <label class="field-label"><span>${esc(t("reviewRatingLabel"))}</span></label>
-                            <div class="star-picker">
-                              ${[1, 2, 3, 4, 5]
-                                .map(
-                                  (n) =>
-                                    `<button type="button" class="star-btn${Number(state.reviewRating) === n ? " active" : ""}" data-rev-star="${n}">★ ${n}</button>`
-                                )
-                                .join("")}
-                            </div>
-                          </div>
-                          <div class="field-group">
-                            <label class="field-label"><span>${esc(t("reviewCommentLabel"))}</span></label>
-                            <textarea id="reviewCommentInput" class="textarea" maxlength="400" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(state.reviewComment)}</textarea>
-                          </div>
-                          <div id="reviewFormErr" class="field-error" style="margin-bottom:8px;">${esc(state.reviewError)}</div>
-                          <button type="button" id="submitReviewBtn" class="btn btn-primary" style="width:100%;" ${state.reviewSubmitting ? "disabled" : ""}>${esc(state.reviewSubmitting ? t("reviewSubmitting") : t("reviewSubmitBtn"))}</button>`
-                       : `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewNeedCompletedDeal"))}</div>`
-                   }
-                 </div>`
-              : ""
-          }
-
           <div class="section-card">
-            <h4 class="section-title">${esc(t("sellerReviewsHeading"))}</h4>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h4 class="section-title" style="margin:0;">${esc(t("sellerReviewsHeading"))}</h4>
+              ${
+                !isSelf
+                  ? `<button type="button" id="toggleSellerReviewBtn" class="btn btn-sm ${state.sellerReviewFormOpen ? "" : "btn-primary"}">${esc(state.sellerReviewFormOpen ? t("hideReviewForm") : t("writeReviewBtn"))}</button>`
+                  : ""
+              }
+            </div>
+            ${
+              !isSelf && state.sellerReviewFormOpen
+                ? `<div style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);">
+                     ${
+                       deals.length > 0
+                         ? `<div class="field-group">
+                              <label class="field-label"><span>${esc(t("reviewSelectDeal"))}</span></label>
+                              <select id="reviewDealSelect" class="select">
+                                ${deals
+                                  .map(
+                                    (d) =>
+                                      `<option value="${esc(d.id)}"${String(state.reviewDealId) === String(d.id) ? " selected" : ""}>${esc(d.item_title)}</option>`
+                                  )
+                                  .join("")}
+                              </select>
+                            </div>
+                            <div class="field-group">
+                              <label class="field-label"><span>${esc(t("reviewRatingLabel"))}</span></label>
+                              <div class="star-picker">
+                                ${[1, 2, 3, 4, 5]
+                                  .map(
+                                    (n) =>
+                                      `<button type="button" class="star-btn${Number(state.reviewRating) === n ? " active" : ""}" data-rev-star="${n}">★ ${n}</button>`
+                                  )
+                                  .join("")}
+                              </div>
+                            </div>
+                            <div class="field-group">
+                              <label class="field-label"><span>${esc(t("reviewCommentLabel"))}</span></label>
+                              <textarea id="reviewCommentInput" class="textarea" maxlength="400" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(state.reviewComment)}</textarea>
+                            </div>
+                            <div id="reviewFormErr" class="field-error" style="margin-bottom:8px;">${esc(state.reviewError)}</div>
+                            <button type="button" id="submitReviewBtn" class="btn btn-primary" style="width:100%;" ${state.reviewSubmitting ? "disabled" : ""}>${esc(state.reviewSubmitting ? t("reviewSubmitting") : t("reviewSubmitBtn"))}</button>`
+                         : `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewNeedCompletedDeal"))}</div>`
+                     }
+                   </div>`
+                : ""
+            }
             ${
               reviews.length === 0
                 ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("noReviewsYet"))}</div>`
@@ -5432,7 +5792,7 @@
                         (r) => `
                           <div class="review-card">
                             <div class="review-head">
-                              <strong style="font-size:13px;">${esc(r.reviewer_name)}</strong>
+                              <strong style="font-size:13px;">${esc(r.reviewer_name)}${r.is_mine ? `<span class="rev-mine-badge">${esc(t("yourReviewBadge"))}</span>` : ""}</strong>
                               <span style="font-size:12px;font-weight:800;color:var(--primary);">★ ${esc(r.rating)}/5</span>
                             </div>
                             ${r.item_title ? `<div class="row-sub" style="margin-bottom:4px;">${esc(r.item_title)}</div>` : ""}
@@ -5484,6 +5844,15 @@
           });
         }
 
+        const toggleSellerRevBtn = document.getElementById("toggleSellerReviewBtn");
+        if (toggleSellerRevBtn) {
+          toggleSellerRevBtn.addEventListener("click", () => {
+            state.sellerReviewFormOpen = !state.sellerReviewFormOpen;
+            state.reviewError = "";
+            renderSellerProfileSheet();
+          });
+        }
+
         const dealSel = document.getElementById("reviewDealSelect");
         if (dealSel) {
           dealSel.addEventListener("change", () => {
@@ -5513,7 +5882,7 @@
             if (state.reviewSubmitting) return;
             const commentVal = String(state.reviewComment || "").trim();
             if (commentVal.length < 3) {
-              state.reviewError = t("descErr");
+              state.reviewError = t("reviewCommentShortErr");
               const errEl = document.getElementById("reviewFormErr");
               if (errEl) errEl.textContent = state.reviewError;
               return;
@@ -5523,7 +5892,7 @@
             submitRevBtn.disabled = true;
             submitRevBtn.textContent = t("reviewSubmitting");
             try {
-              await api("/api/reviews", {
+              const revRes = await api("/api/reviews", {
                 method: "POST",
                 body: JSON.stringify({
                   deal_id: Number(state.reviewDealId),
@@ -5531,6 +5900,7 @@
                   comment: commentVal
                 })
               });
+              syncUpdatedSellerRating(s.id, revRes.avg_rating, revRes.review_count);
               showToast(t("reviewSubmittedOk"));
               loadBrowseItems();
               await openSellerProfile(s.id, state.sellerReturnItem);
@@ -5646,7 +6016,7 @@
               <div class="listing-stat-lbl">${esc(t("statListedFor"))}</div>
             </div>
             <div class="listing-stat-cell">
-              <div class="listing-stat-val">${esc(ratingShort)}</div>
+              <div class="listing-stat-val" id="sheetStatRatingVal">${esc(ratingShort)}</div>
               <div class="listing-stat-lbl">${esc(t("statSellerRating"))}</div>
             </div>
           </div>
@@ -5660,7 +6030,7 @@
                          <strong style="font-size:14px;">${esc(sellerName || (sellerHandle ? "@" + sellerHandle : "#" + sellerId))}</strong>
                          ${renderVerifiedBadge(Boolean(seller.tg_verified))}
                        </div>
-                       <div class="row-sub">
+                       <div class="row-sub" id="sheetSellerRatingText">
                          ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)}
                        </div>
                      </div>
@@ -5691,6 +6061,13 @@
               </div>
             `;
           })()}
+          ${
+            !isAdminPreview
+              ? `<div id="itemReviewsSection" class="section-card" style="margin-bottom:12px;">
+                   <div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>
+                 </div>`
+              : ""
+          }
           <div class="action-stack">
             ${
               cleanTg
@@ -5707,6 +6084,16 @@
             </div>
           </div>
         `;
+
+        state.itemReviewFormOpen = false;
+        state.itemReviewRating = 5;
+        state.itemReviewComment = "";
+        state.itemReviewSubmitting = false;
+        state.itemReviewError = "";
+        state.itemSheetReviewData = null;
+        if (!isAdminPreview) {
+          loadItemReviewsSection(item);
+        }
 
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
@@ -5805,6 +6192,210 @@
             }
           });
         });
+      }
+
+      function syncUpdatedSellerRating(sellerId, avgRating, reviewCount) {
+        const sid = String(sellerId || "");
+        if (!sid) return;
+        for (const list of [state.items, state.saved, state.mine]) {
+          if (!Array.isArray(list)) continue;
+          for (const it of list) {
+            if (it && String(it.owner_id || it.seller?.id || "") === sid) {
+              if (!it.seller) it.seller = { id: sid };
+              it.seller.avg_rating = avgRating;
+              it.seller.review_count = reviewCount;
+            }
+          }
+        }
+        const statVal = document.getElementById("sheetStatRatingVal");
+        if (statVal) statVal.textContent = formatShortRating(avgRating, reviewCount);
+        const sellerTxt = document.getElementById("sheetSellerRatingText");
+        if (sellerTxt) {
+          const existing = sellerTxt.textContent || "";
+          const handleMatch = existing.match(/^(@[A-Za-z0-9_]+\s*·\s*)/);
+          sellerTxt.textContent = (handleMatch ? handleMatch[1] : "") + formatRatingText(avgRating, reviewCount);
+        }
+      }
+
+      async function loadItemReviewsSection(item) {
+        const container = document.getElementById("itemReviewsSection");
+        if (!container || !item || !item.id) return;
+        state.itemSheetReviewLoading = true;
+        try {
+          const data = await api(`/api/items/${encodeURIComponent(item.id)}/reviews`);
+          state.itemSheetReviewData = data;
+          if (data.seller_rating) {
+            syncUpdatedSellerRating(data.seller_id, data.seller_rating.avg_rating, data.seller_rating.review_count);
+          }
+          renderItemReviewsSection(item);
+        } catch (e) {
+          const el = document.getElementById("itemReviewsSection");
+          if (el) el.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">${esc(e.message)}</div>`;
+        } finally {
+          state.itemSheetReviewLoading = false;
+        }
+      }
+
+      function renderItemReviewsSection(item) {
+        const container = document.getElementById("itemReviewsSection");
+        const data = state.itemSheetReviewData;
+        if (!container || !data || Number(data.item_id) !== Number(item.id)) return;
+        const isSelf = Boolean(data.is_self);
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+        const eligibleDeals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
+        const viewerDeal = data.viewer_deal || null;
+        const itemRating = data.item_rating || { avg_rating: null, review_count: 0 };
+        const ratingSummary = formatRatingText(itemRating.avg_rating, itemRating.review_count);
+
+        container.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <h4 class="section-title" style="margin:0;">${esc(t("listingReviewsHeading"))}</h4>
+              <div class="row-sub" style="margin-top:2px;">${esc(ratingSummary)}</div>
+            </div>
+            ${
+              !isSelf
+                ? `<button type="button" id="itemWriteReviewBtn" class="btn btn-sm ${state.itemReviewFormOpen ? "" : "btn-primary"}">${esc(state.itemReviewFormOpen ? t("hideReviewForm") : t("writeReviewBtn"))}</button>`
+                : ""
+            }
+          </div>
+          ${
+            !isSelf && state.itemReviewFormOpen
+              ? `<div style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);">
+                   ${
+                     viewerDeal && viewerDeal.reviewed
+                       ? `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewAlreadySubmitted"))}</div>`
+                       : eligibleDeals.length > 0
+                       ? `<div class="field-group">
+                            <label class="field-label"><span>${esc(t("reviewRatingLabel"))}</span></label>
+                            <div class="star-picker">
+                              ${[1, 2, 3, 4, 5]
+                                .map(
+                                  (n) =>
+                                    `<button type="button" class="star-btn${Number(state.itemReviewRating) === n ? " active" : ""}" data-item-rev-star="${n}">★ ${n}</button>`
+                                )
+                                .join("")}
+                            </div>
+                          </div>
+                          <div class="field-group">
+                            <label class="field-label"><span>${esc(t("reviewCommentLabel"))}</span></label>
+                            <textarea id="itemReviewCommentInput" class="textarea" maxlength="400" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(state.itemReviewComment)}</textarea>
+                          </div>
+                          <div id="itemReviewFormErr" class="field-error" style="margin-bottom:8px;">${esc(state.itemReviewError)}</div>
+                          <button type="button" id="itemSubmitReviewBtn" class="btn btn-primary" style="width:100%;" ${state.itemReviewSubmitting ? "disabled" : ""}>${esc(state.itemReviewSubmitting ? t("reviewSubmitting") : t("reviewSubmitBtn"))}</button>`
+                       : viewerDeal && viewerDeal.status === "requested"
+                       ? `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewDealRequestedMsg"))}</div>`
+                       : `<div class="info-box" style="margin-bottom:8px;">${esc(t("reviewNeedCompletedDeal"))}</div>
+                          <button type="button" id="itemRequestDealBtn" class="btn btn-sm" style="width:100%;">${esc(t("reviewRequestDealBtn"))}</button>`
+                   }
+                 </div>`
+              : ""
+          }
+          ${
+            reviews.length === 0
+              ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("noReviewsYet"))}</div>`
+              : `<div class="list-stack">
+                   ${reviews
+                     .map(
+                       (r) => `
+                         <div class="review-card">
+                           <div class="review-head">
+                             <strong style="font-size:13px;">${esc(r.reviewer_name)}${r.is_mine ? `<span class="rev-mine-badge">${esc(t("yourReviewBadge"))}</span>` : ""}</strong>
+                             <span style="font-size:12px;font-weight:800;color:var(--primary);">★ ${esc(r.rating)}/5</span>
+                           </div>
+                           <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${esc(r.comment)}</div>
+                           <div class="row-sub" style="margin-top:4px;">${esc(formatDateOnly(r.created_at))}</div>
+                         </div>
+                       `
+                     )
+                     .join("")}
+                 </div>`
+          }
+        `;
+
+        const writeBtn = document.getElementById("itemWriteReviewBtn");
+        if (writeBtn) {
+          writeBtn.addEventListener("click", () => {
+            state.itemReviewFormOpen = !state.itemReviewFormOpen;
+            state.itemReviewError = "";
+            renderItemReviewsSection(item);
+          });
+        }
+
+        container.querySelectorAll("[data-item-rev-star]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.itemReviewRating = Number(btn.getAttribute("data-item-rev-star")) || 5;
+            container.querySelectorAll("[data-item-rev-star]").forEach((b) => {
+              b.classList.toggle("active", Number(b.getAttribute("data-item-rev-star")) === state.itemReviewRating);
+            });
+          });
+        });
+
+        const commentInput = document.getElementById("itemReviewCommentInput");
+        if (commentInput) {
+          commentInput.addEventListener("input", () => {
+            state.itemReviewComment = commentInput.value;
+          });
+        }
+
+        const reqDealBtn = document.getElementById("itemRequestDealBtn");
+        if (reqDealBtn) {
+          reqDealBtn.addEventListener("click", async () => {
+            reqDealBtn.disabled = true;
+            try {
+              await api("/api/deals", {
+                method: "POST",
+                body: JSON.stringify({ item_id: item.id })
+              });
+              showToast(t("reviewDealRequestedOk"));
+              await loadItemReviewsSection(item);
+            } catch (e) {
+              reqDealBtn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        }
+
+        const submitBtn = document.getElementById("itemSubmitReviewBtn");
+        if (submitBtn && eligibleDeals.length > 0) {
+          submitBtn.addEventListener("click", async () => {
+            if (state.itemReviewSubmitting) return;
+            const commentVal = String(state.itemReviewComment || "").trim();
+            if (commentVal.length < 3) {
+              state.itemReviewError = t("reviewCommentShortErr");
+              const errEl = document.getElementById("itemReviewFormErr");
+              if (errEl) errEl.textContent = state.itemReviewError;
+              return;
+            }
+            state.itemReviewSubmitting = true;
+            state.itemReviewError = "";
+            submitBtn.disabled = true;
+            submitBtn.textContent = t("reviewSubmitting");
+            try {
+              const revRes = await api("/api/reviews", {
+                method: "POST",
+                body: JSON.stringify({
+                  deal_id: Number(eligibleDeals[0].id),
+                  rating: Number(state.itemReviewRating),
+                  comment: commentVal
+                })
+              });
+              state.itemReviewComment = "";
+              state.itemReviewFormOpen = false;
+              syncUpdatedSellerRating(data.seller_id, revRes.avg_rating, revRes.review_count);
+              showToast(t("reviewSubmittedOk"));
+              await loadItemReviewsSection(item);
+              loadBrowseItems();
+            } catch (e) {
+              state.itemReviewSubmitting = false;
+              state.itemReviewError = e.message;
+              submitBtn.disabled = false;
+              submitBtn.textContent = t("reviewSubmitBtn");
+              const errEl = document.getElementById("itemReviewFormErr");
+              if (errEl) errEl.textContent = e.message;
+            }
+          });
+        }
       }
 
       function closeSheet() {
@@ -6629,6 +7220,13 @@
         }
       }
 
+      async function loadPublicAnnouncements() {
+        try {
+          const data = await api("/api/announcements");
+          state.announcements = Array.isArray(data.announcements) ? data.announcements : [];
+        } catch {}
+      }
+
       async function loadBrowseItems() {
         state.itemsLoading = true;
         renderApp();
@@ -6637,8 +7235,14 @@
           if (state.regionFilter) qs.set("region", state.regionFilter);
           if (state.cityFilter.trim()) qs.set("city", state.cityFilter.trim());
           const qStr = qs.toString();
-          const data = await api(qStr ? `/api/items?${qStr}` : "/api/items");
+          const [data, annRes] = await Promise.all([
+            api(qStr ? `/api/items?${qStr}` : "/api/items"),
+            api("/api/announcements").catch(() => null)
+          ]);
           state.items = Array.isArray(data.items) ? data.items : [];
+          if (annRes && Array.isArray(annRes.announcements)) {
+            state.announcements = annRes.announcements;
+          }
           syncSavedWithLive();
         } catch (e) {
           showToast(e.message);
@@ -6764,8 +7368,23 @@
         }
       }
 
+      async function loadAdminAnnouncements() {
+        state.adminAnnouncementsLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/admin/announcements");
+          state.adminAnnouncements = Array.isArray(data.announcements) ? data.announcements : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminAnnouncementsLoading = false;
+          renderApp();
+        }
+      }
+
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
+        if (state.adminSection === "announcements") return loadAdminAnnouncements();
         if (state.adminSection === "users") return loadAdminUsers(false);
         if (state.adminSection === "security") return loadAdminSecurity();
         if (state.adminSection === "analytics") return loadAdminAnalytics();
@@ -7296,6 +7915,179 @@
           });
         });
 
+        document.querySelectorAll("[data-income-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const recId = Number(btn.getAttribute("data-income-delete"));
+            if (!recId) return;
+            openConfirmDialog(t("confirmDeleteIncome"), async () => {
+              try {
+                await api(`/api/admin/income/${recId}`, { method: "DELETE" });
+                showToast(t("incomeDeletedOk"));
+                loadAdminAnalytics();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        const annTitleInput = document.getElementById("annTitleInput");
+        if (annTitleInput) {
+          annTitleInput.addEventListener("input", () => {
+            state.annFormTitle = annTitleInput.value;
+          });
+        }
+
+        const annMessageInput = document.getElementById("annMessageInput");
+        if (annMessageInput) {
+          annMessageInput.addEventListener("input", () => {
+            state.annFormMessage = annMessageInput.value;
+          });
+        }
+
+        const submitAnnouncementCreate = async (isPublished) => {
+          const title = String(state.annFormTitle || "").trim();
+          const message = String(state.annFormMessage || "").trim();
+          if (title.length < 2 || title.length > 100) {
+            state.annError = t("annErrTitle");
+            renderApp();
+            return;
+          }
+          if (message.length < 3 || message.length > 1000) {
+            state.annError = t("annErrMessage");
+            renderApp();
+            return;
+          }
+          state.annSaving = true;
+          state.annError = "";
+          renderApp();
+          try {
+            await api("/api/admin/announcements", {
+              method: "POST",
+              body: JSON.stringify({ title, message, is_published: Boolean(isPublished) })
+            });
+            state.annFormTitle = "";
+            state.annFormMessage = "";
+            showToast(t("annSavedOk"));
+            await Promise.all([loadAdminAnnouncements(), loadPublicAnnouncements()]);
+          } catch (e) {
+            state.annError = e.message;
+          } finally {
+            state.annSaving = false;
+            renderApp();
+          }
+        };
+
+        const annPublishCreateBtn = document.getElementById("annPublishCreateBtn");
+        if (annPublishCreateBtn) {
+          annPublishCreateBtn.addEventListener("click", () => submitAnnouncementCreate(true));
+        }
+        const annDraftCreateBtn = document.getElementById("annDraftCreateBtn");
+        if (annDraftCreateBtn) {
+          annDraftCreateBtn.addEventListener("click", () => submitAnnouncementCreate(false));
+        }
+
+        const annSaveEditBtn = document.getElementById("annSaveEditBtn");
+        if (annSaveEditBtn) {
+          annSaveEditBtn.addEventListener("click", async () => {
+            if (!state.annEditId) return;
+            const title = String(state.annFormTitle || "").trim();
+            const message = String(state.annFormMessage || "").trim();
+            if (title.length < 2 || title.length > 100) {
+              state.annError = t("annErrTitle");
+              renderApp();
+              return;
+            }
+            if (message.length < 3 || message.length > 1000) {
+              state.annError = t("annErrMessage");
+              renderApp();
+              return;
+            }
+            state.annSaving = true;
+            state.annError = "";
+            renderApp();
+            try {
+              await api(`/api/admin/announcements/${state.annEditId}`, {
+                method: "PUT",
+                body: JSON.stringify({ title, message })
+              });
+              state.annEditId = null;
+              state.annFormTitle = "";
+              state.annFormMessage = "";
+              showToast(t("annSavedOk"));
+              await Promise.all([loadAdminAnnouncements(), loadPublicAnnouncements()]);
+            } catch (e) {
+              state.annError = e.message;
+            } finally {
+              state.annSaving = false;
+              renderApp();
+            }
+          });
+        }
+
+        const annCancelEditBtn = document.getElementById("annCancelEditBtn");
+        if (annCancelEditBtn) {
+          annCancelEditBtn.addEventListener("click", () => {
+            state.annEditId = null;
+            state.annFormTitle = "";
+            state.annFormMessage = "";
+            state.annError = "";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-ann-toggle]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const annId = Number(btn.getAttribute("data-ann-toggle"));
+            const existing = state.adminAnnouncements.find((x) => Number(x.id) === annId);
+            if (!existing) return;
+            try {
+              await api(`/api/admin/announcements/${annId}`, {
+                method: "PUT",
+                body: JSON.stringify({ is_published: !existing.is_published })
+              });
+              showToast(t("annSavedOk"));
+              await Promise.all([loadAdminAnnouncements(), loadPublicAnnouncements()]);
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ann-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const annId = Number(btn.getAttribute("data-ann-edit"));
+            const existing = state.adminAnnouncements.find((x) => Number(x.id) === annId);
+            if (!existing) return;
+            state.annEditId = existing.id;
+            state.annFormTitle = existing.title;
+            state.annFormMessage = existing.message;
+            state.annError = "";
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-ann-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const annId = Number(btn.getAttribute("data-ann-delete"));
+            if (!annId) return;
+            openConfirmDialog(t("annConfirmDelete"), async () => {
+              try {
+                await api(`/api/admin/announcements/${annId}`, { method: "DELETE" });
+                if (Number(state.annEditId) === annId) {
+                  state.annEditId = null;
+                  state.annFormTitle = "";
+                  state.annFormMessage = "";
+                }
+                showToast(t("annDeletedOk"));
+                await Promise.all([loadAdminAnnouncements(), loadPublicAnnouncements()]);
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
         document.querySelectorAll("[data-sec-filter]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.securityStatusFilter = btn.getAttribute("data-sec-filter") || "all";
@@ -7322,6 +8114,22 @@
                 });
                 showToast(t("secActionDone"));
                 loadAdminSecurity();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-audit-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const auditId = Number(btn.getAttribute("data-audit-delete"));
+            if (!auditId) return;
+            openConfirmDialog(t("confirmDeleteAudit"), async () => {
+              try {
+                await api(`/api/admin/audit/${auditId}`, { method: "DELETE" });
+                showToast(t("auditDeletedOk"));
+                await loadAdminAudit(false);
               } catch (e) {
                 showToast(e.message);
               }
