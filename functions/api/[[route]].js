@@ -2362,6 +2362,175 @@ async function getBotUsername(env) {
   }
 }
 
+function escTelegramHtml(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function sanitizeShareMediaId(id) {
+  if (typeof id !== "string") return "";
+  const trimmed = id.trim();
+  if (!trimmed || trimmed.includes("..") || !/^[a-zA-Z0-9/_-]+$/.test(trimmed)) {
+    return "";
+  }
+  return trimmed;
+}
+
+function formatShareAttrValue(catKey, field, rawVal, lang) {
+  if (rawVal === undefined || rawVal === null || rawVal === "") return "";
+  if (field.type === "select" && Array.isArray(field.options)) {
+    const opt = field.options.find((o) => o.v === rawVal);
+    return opt ? String(opt[lang] || opt.en || rawVal) : String(rawVal);
+  }
+  if (field.type === "multiselect" && Array.isArray(rawVal) && Array.isArray(field.options)) {
+    return rawVal
+      .map((v) => {
+        const opt = field.options.find((o) => o.v === v);
+        return opt ? String(opt[lang] || opt.en || v) : String(v);
+      })
+      .filter(Boolean)
+      .join(", ");
+  }
+  return String(rawVal);
+}
+
+function buildTelegramShareMessage(row, botUsername, cloudName, lang = "en") {
+  const safeLang = lang === "om" || lang === "am" ? lang : "en";
+  const deepLink = `https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(row.id))}`;
+  const title = String(row.title || "MILKII APP Listing").trim();
+  const priceNum = Number(row.price || 0);
+  const birrWord = safeLang === "am" ? "ብር" : "Birr";
+  const priceText = `${(Number.isFinite(priceNum) ? priceNum : 0).toLocaleString("en-US")} ${birrWord}`;
+  const negText = row.negotiable
+    ? safeLang === "om"
+      ? " (Ni mari'atama)"
+      : safeLang === "am"
+      ? " (ይደራደራል)"
+      : " (Negotiable)"
+    : "";
+
+  const locParts = [];
+  const seenLoc = new Set();
+  for (const part of [row.city, row.place, row.region]) {
+    const clean = String(part || "").trim();
+    if (!clean) continue;
+    const low = clean.toLowerCase();
+    if (!seenLoc.has(low)) {
+      seenLoc.add(low);
+      locParts.push(clean);
+    }
+  }
+  const locationText = locParts.join(", ");
+
+  const catObj = CATEGORIES[row.cat] || null;
+  const attrs = safeJsonParse(row.attrs, {});
+  const specLines = [];
+  if (catObj && Array.isArray(catObj.fields)) {
+    for (const f of catObj.fields) {
+      const val = formatShareAttrValue(row.cat, f, attrs[f.key], safeLang);
+      if (!val) continue;
+      const lbl = f.label ? String(f.label[safeLang] || f.label.en || f.key) : f.key;
+      specLines.push(`• ${escTelegramHtml(lbl)}: ${escTelegramHtml(val)}`);
+      if (specLines.length >= 3) break;
+    }
+  }
+
+  const priceLbl = safeLang === "om" ? "Gatii" : safeLang === "am" ? "ዋጋ" : "Price";
+  const locLbl = safeLang === "om" ? "Bakka" : safeLang === "am" ? "ቦታ" : "Location";
+  const footerLbl =
+    safeLang === "om"
+      ? "MILKII APP irratti banii"
+      : safeLang === "am"
+      ? "በ MILKII APP ውስጥ ይክፈቱ"
+      : "Open listing in MILKII APP";
+  const btnLbl =
+    safeLang === "om"
+      ? "🛍️ MILKII APP irratti ilaali"
+      : safeLang === "am"
+      ? "🛍️ በ MILKII APP ይመልከቱ"
+      : "🛍️ Open in MILKII APP";
+
+  const headerLines = [
+    `✨ <b>${escTelegramHtml(title)}</b>`,
+    `💰 ${escTelegramHtml(priceLbl)}: <b>${escTelegramHtml(priceText)}</b>${escTelegramHtml(negText)}`
+  ];
+  if (locationText) {
+    headerLines.push(`📍 ${escTelegramHtml(locLbl)}: ${escTelegramHtml(locationText)}`);
+  }
+  if (specLines.length) {
+    headerLines.push(...specLines);
+  }
+  const footerBlock = `\n\n🛍️ <b>MILKII APP</b>\n<a href="${escTelegramHtml(deepLink)}">${escTelegramHtml(footerLbl)}</a>\n${escTelegramHtml(deepLink)}`;
+  const headerBlock = headerLines.join("\n");
+
+  const rawDesc = String(row.descr || "").replace(/\s+/g, " ").trim();
+  let descBlock = "";
+  const maxTotal = 980;
+  const remainingForDesc = maxTotal - headerBlock.length - footerBlock.length - 6;
+  if (rawDesc && remainingForDesc > 24) {
+    let clipped = rawDesc.length > 180 ? rawDesc.slice(0, 179).trimEnd() + "…" : rawDesc;
+    let escapedDesc = escTelegramHtml(clipped);
+    if (escapedDesc.length > remainingForDesc) {
+      clipped = clipped.slice(0, Math.max(12, remainingForDesc - 12)).trimEnd() + "…";
+      escapedDesc = escTelegramHtml(clipped);
+    }
+    descBlock = `\n\n📝 ${escapedDesc}`;
+  }
+
+  const caption = `${headerBlock}${descBlock}${footerBlock}`.slice(0, 1020);
+
+  const media = safeJsonParse(row.media, []);
+  let photoUrl = "";
+  let thumbUrl = "";
+  if (cloudName && Array.isArray(media)) {
+    const firstImg = media.find((m) => m && m.type === "image" && sanitizeShareMediaId(m.id));
+    if (firstImg) {
+      const cleanPath = encodePublicIdPath(sanitizeShareMediaId(firstImg.id));
+      photoUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/w_1200,q_auto,f_jpg/${cleanPath}`;
+      thumbUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/c_fill,w_400,h_400,q_auto,f_jpg/${cleanPath}`;
+    } else {
+      const firstVid = media.find((m) => m && m.type === "video" && sanitizeShareMediaId(m.id));
+      if (firstVid) {
+        const cleanPath = encodePublicIdPath(sanitizeShareMediaId(firstVid.id));
+        photoUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/so_0,w_1200,h_630,c_fill/${cleanPath}.jpg`;
+        thumbUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/so_0,w_400,h_400,c_fill/${cleanPath}.jpg`;
+      }
+    }
+  }
+
+  const uniqueId = `milkii_${row.id}_${Date.now()}`;
+  const replyMarkup = {
+    inline_keyboard: [[{ text: btnLbl, url: deepLink }]]
+  };
+
+  const result = photoUrl
+    ? {
+        type: "photo",
+        id: uniqueId,
+        photo_url: photoUrl,
+        thumbnail_url: thumbUrl || photoUrl,
+        caption,
+        parse_mode: "HTML",
+        reply_markup: replyMarkup
+      }
+    : {
+        type: "article",
+        id: uniqueId,
+        title: `${title} — ${priceText}`.slice(0, 140),
+        description: (locationText || rawDesc || "MILKII APP").slice(0, 160),
+        input_message_content: {
+          message_text: caption,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        },
+        reply_markup: replyMarkup
+      };
+
+  return { deepLink, result };
+}
+
 function getWebhookSecret(env) {
   return String((env && env.TELEGRAM_WEBHOOK_SECRET) || "").trim();
 }
@@ -6241,12 +6410,91 @@ export async function onRequest(context) {
       });
     }
 
-    // POST /api/items/:id/(view|report|sold|delete)
+    // POST /api/items/:id/(view|report|sold|delete|share-prepare)
     if (method === "POST" && route.length === 3 && route[0] === "items") {
       const itemId = Number(route[1]);
       const action = route[2];
       if (!Number.isInteger(itemId) || itemId <= 0) {
         return err("Invalid item ID.");
+      }
+
+      if (action === "share-prepare") {
+        const shareLim = await checkRateLimit(env.DB, `share_prep:${user.id}`, 30, 600);
+        if (!shareLim.allowed) {
+          return err("Too many share requests. Please wait a moment.", 429);
+        }
+        const row = await env.DB.prepare(
+          `SELECT i.id, i.cat, i.subcat, i.title, i.price, i.negotiable,
+                  i.region, i.city, i.place, i.descr, i.attrs, i.media, i.status,
+                  CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
+                  COALESCE(u.security_status, 'normal') AS security_status
+           FROM items i
+           LEFT JOIN users u ON u.user_id = i.owner_id
+           LEFT JOIN banned b ON b.user_id = i.owner_id
+           WHERE i.id = ?
+           LIMIT 1`
+        )
+          .bind(itemId)
+          .first();
+
+        if (!row || row.status !== "approved" || Number(row.is_banned) === 1 || row.security_status === "blocked") {
+          return err("Listing is not available for sharing.", 404);
+        }
+
+        const botUsername = await getBotUsername(env);
+        if (!botUsername) {
+          return err("Bot username is not available.", 503);
+        }
+
+        const cloudCfg = getCloudinaryConfig(env);
+        const headerLang = parseHeaderLang(request) || "en";
+        const { deepLink, result } = buildTelegramShareMessage(
+          row,
+          botUsername,
+          cloudCfg.cloudName,
+          headerLang
+        );
+
+        const token = getBotToken(env);
+        const tgUserId = Number(user.id);
+        if (!token || !Number.isSafeInteger(tgUserId) || tgUserId <= 0) {
+          return json({ ok: false, fallback: true, deep_link: deepLink, bot_username: botUsername });
+        }
+
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4000);
+          const tgRes = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              user_id: tgUserId,
+              result,
+              allow_user_chats: true,
+              allow_bot_chats: true,
+              allow_group_chats: true,
+              allow_channel_chats: true
+            })
+          });
+          clearTimeout(timer);
+          const tgJson = await tgRes.json().catch(() => null);
+          if (tgRes.ok && tgJson && tgJson.ok && tgJson.result && tgJson.result.id) {
+            return json({
+              ok: true,
+              prepared_id: String(tgJson.result.id),
+              deep_link: deepLink,
+              bot_username: botUsername
+            });
+          }
+        } catch {}
+
+        return json({
+          ok: false,
+          fallback: true,
+          deep_link: deepLink,
+          bot_username: botUsername
+        });
       }
 
       const item = await env.DB.prepare(

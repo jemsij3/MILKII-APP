@@ -206,7 +206,7 @@ async function resolveBotUsername(env) {
 
 function buildAppDeepLink(origin, botUsername, itemId) {
   if (botUsername && itemId) {
-    return `https://t.me/${encodeURIComponent(botUsername)}?startapp=item_${encodeURIComponent(String(itemId))}`;
+    return `https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(itemId))}`;
   }
   if (botUsername) {
     return `https://t.me/${encodeURIComponent(botUsername)}`;
