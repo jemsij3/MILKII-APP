@@ -335,6 +335,20 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     }
 
+    .badge-plan {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
     .badge-play {
       position: absolute;
       top: 8px;
@@ -2550,12 +2564,12 @@
         errNeedPhoto: "Please upload at least 1 photo.",
         step3Title: "Item details",
         step4Title: "Choose plan",
-        planFree: "Free",
-        planFreeDesc: "Shown after admin checks",
-        planStandard: "Standard",
-        planStandardDesc: "Priority review by admin",
-        planFeatured: "Featured",
-        planFeaturedDesc: "Top of list with a star ★",
+        planFree: "FREE — 0 Birr",
+        planFreeDesc: "Up to 3 free listings per month. Each listing stays published for 30 days. Appear in normal marketplace listings. Receive inquiries from interested users.",
+        planStandard: "STANDARD — 100 Birr",
+        planStandardDesc: "1 listing included. 30 days publication. Priority admin review. Appear in normal marketplace listings. Display badge STANDARD without star.",
+        planFeatured: "FEATURED — 500 Birr",
+        planFeaturedDesc: "5 featured listings included. 30 days publication per listing. Featured placement at top. Special FEATURED ✨ badge with star. Increased visibility.",
         freeAllowanceText: "{allowed} free listings per {period}, with {remaining} remaining",
         freeAllowanceZero: "0 free listings remaining for this {period}. Resets next period.",
         freeAllowanceExhaustedBadge: "Limit reached",
@@ -4870,7 +4884,7 @@
                   ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(item.title)}" loading="lazy" />`
                   : `<span class="card-emoji">${esc(cat ? cat.emoji : "📦")}</span>`
               }
-              ${item.featured ? `<span class="badge-star">★</span>` : ""}
+              ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") ? "badge-star" : "badge-plan"}">${esc(item.badge)}</span>` : ""}
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
             </div>
             <div class="card-body">
@@ -8102,6 +8116,7 @@
           <div class="detail-price-row">
             <span class="detail-price">${esc(formatPrice(item.price))}</span>
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
+            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") ? "badge-star" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(item.badge)}</span>` : ""}
           </div>
           <h2 class="detail-title">${esc(item.title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>

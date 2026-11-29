@@ -10,8 +10,8 @@ const DEFAULT_AI_MODELS = [
 
 const DEFAULT_PLANS = {
   free: 0,
-  standard: 30,
-  featured: 100
+  standard: 100,
+  featured: 500
 };
 
 const PAYMENT_METHOD_CATALOG = [
@@ -2375,7 +2375,7 @@ async function getBotUsername(env) {
     }
     return uname;
   } catch {
-    return "";
+    return "MILKIIAPP_BOT";
   }
 }
 
@@ -2911,7 +2911,7 @@ async function getSettings(db) {
       allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(rawPlans?.free?.allowance_period) ? rawPlans.free.allowance_period : "monthly",
       publication_days: Number.isInteger(Number(rawPlans?.free?.publication_days)) ? Number(rawPlans.free.publication_days) : 30,
       restore_on_delete: Boolean(rawPlans?.free?.restore_on_delete),
-      badge: normalizeBadge(rawPlans?.free?.badge, "FREE"),
+      badge: normalizeBadge(rawPlans?.free?.badge, ""),
       valueOf() { return 0; }
     },
     standard: {
@@ -2926,9 +2926,9 @@ async function getSettings(db) {
     featured: {
       enabled: rawPlans?.featured?.enabled !== undefined ? Boolean(rawPlans.featured.enabled) : true,
       price: Number.isInteger(Number(rawPlans?.featured?.price)) ? Number(rawPlans.featured.price) : (Number.isInteger(Number(rawPlans?.featured)) ? Number(rawPlans.featured) : DEFAULT_PLANS.featured),
-      listings_covered: Number.isInteger(Number(rawPlans?.featured?.listings_covered)) ? Number(rawPlans.featured.listings_covered) : 1,
+      listings_covered: Number.isInteger(Number(rawPlans?.featured?.listings_covered)) ? Number(rawPlans.featured.listings_covered) : 5,
       publication_days: Number.isInteger(Number(rawPlans?.featured?.publication_days)) ? Number(rawPlans.featured.publication_days) : 30,
-      badge: normalizeBadge(rawPlans?.featured?.badge, "FEATURED"),
+      badge: normalizeBadge(rawPlans?.featured?.badge, "FEATURED ✨"),
       valueOf() { return this.price; },
       toString() { return String(this.price); }
     }
@@ -4045,6 +4045,20 @@ function serializePublicItem(row) {
       ? Number(Number(row.seller_avg_rating).toFixed(1))
       : null;
   const publishedAt = Number(row.approved_at || row.created_at || 0);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const ageDays = publishedAt > 0 ? Math.floor((nowSec - publishedAt) / 86400) : 0;
+  const isExpired = ageDays > 30;
+  const planName = row.plan || "free";
+  const isFeaturedActive = Boolean(row.featured) && planName === "featured" && !isExpired;
+  const isStandardActive = planName === "standard" && !isExpired;
+
+  let badge = "";
+  if (isFeaturedActive) {
+    badge = "FEATURED ✨";
+  } else if (isStandardActive) {
+    badge = "STANDARD";
+  }
+
   return {
     id: row.id,
     owner_id: row.owner_id ? String(row.owner_id) : "",
@@ -4062,7 +4076,9 @@ function serializePublicItem(row) {
     attrs: safeJsonParse(row.attrs, {}),
     media: safeJsonParse(row.media, []),
     tg: row.tg,
-    featured: Boolean(row.featured),
+    featured: isFeaturedActive,
+    plan: planName,
+    badge,
     status: row.status,
     created_at: row.created_at,
     published_at: publishedAt,
