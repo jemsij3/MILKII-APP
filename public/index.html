@@ -2173,6 +2173,198 @@
       background: var(--primary-soft);
       color: var(--primary);
     }
+
+    .bnav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bnav-badge {
+      position: absolute;
+      top: -5px;
+      right: -8px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 17px;
+      text-align: center;
+      border: 2px solid var(--surface);
+      pointer-events: none;
+    }
+
+    .event-popup-stack {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .event-popup {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      animation: popupSlideIn 0.2s ease-out;
+    }
+
+    .event-popup.kind-warn { border-left-color: var(--warn); }
+    .event-popup.kind-danger { border-left-color: var(--danger); }
+
+    @keyframes popupSlideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .event-popup-icon {
+      font-size: 18px;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .event-popup-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .event-popup-title {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .event-popup-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+
+    .event-popup-close {
+      background: transparent;
+      border: 0;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 2px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .notif-item-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .notif-item-card.notif-unread {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .notif-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .notif-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--primary);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .inbox-thread-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+
+    .inbox-msg-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .inbox-msg-row.mine {
+      align-items: flex-end;
+    }
+
+    .inbox-msg-bubble {
+      max-width: 86%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.35;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .inbox-msg-row.mine .inbox-msg-bubble {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .inbox-msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .inbox-msg-del {
+      background: transparent;
+      border: 0;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -2185,6 +2377,8 @@
   <div id="dialogBackdrop" class="backdrop" aria-hidden="true">
     <div id="dialogContent" class="dialog-card" role="dialog" aria-modal="true"></div>
   </div>
+
+  <div id="eventPopupStack" class="event-popup-stack" aria-live="polite"></div>
 
   <div id="toast" class="toast"></div>
 
@@ -2225,16 +2419,36 @@
         notifAdminQueue: "Admin review queue",
         notifRecentUpdates: "Your listing updates",
         notifNoUpdates: "No listing updates yet.",
+        notifInboxTitle: "Notification inbox",
+        notifInboxEmpty: "No notifications yet.",
+        notifMarkAllRead: "Mark all read",
+        notifMarkedRead: "Notifications marked as read.",
+        notifDeleted: "Notification deleted.",
+        confirmDeleteNotif: "Remove this notification from your view?",
+        notifScopeUser: "Personal",
+        notifScopeAdmin: "Admin alerts",
         acctLangLabel: "App language",
         acctSavedCount: "Saved items on this device",
         acctClearSavedBtn: "Clear saved items",
         acctClearedSaved: "Saved items cleared.",
         msgTitle: "Messages",
-        msgDesc: "Chat directly with sellers on Telegram.",
+        msgDesc: "Chat in-app or directly on Telegram.",
         msgSearchPlaceholder: "Search sellers, items, or @username...",
         msgRecentChats: "Recent seller chats",
         msgSellerDirectory: "Message sellers from listings",
-        msgOpenTelegram: "Message",
+        msgOpenTelegram: "Telegram",
+        msgInAppChatBtn: "In-App Chat",
+        msgInAppInbox: "In-app conversations",
+        msgAdminSupportInbox: "Support Inbox (Admin)",
+        msgContactSupport: "Message Support",
+        msgOpenChat: "Open chat",
+        msgBackToList: "All chats",
+        msgThreadEmpty: "No messages yet. Say hello!",
+        msgInputPlaceholder: "Write a message...",
+        msgSendBtn: "Send",
+        msgSentOk: "Message sent.",
+        msgDeleted: "Message deleted from your inbox.",
+        confirmDeleteMsg: "Delete this message from your inbox? The other user will keep their copy.",
         msgEmpty: "No seller contacts found yet. Browse items to message sellers.",
         searchPlaceholder: "Search items, cities, regions, brands...",
         allEthiopia: "All Ethiopia",
@@ -2299,6 +2513,7 @@
         rejectTitle: "Reject listing",
         rejectReasonLabel: "Reason (optional, shown to seller)",
         rejectReasonPlaceholder: "e.g. Unclear photo, wrong price, missing receipt",
+        rejectRequiresChangesLabel: "Requires changes (ask seller to update listing)",
         cancel: "Cancel",
         confirm: "Confirm",
         allowDmPrompt: "Allow MILKII APP to send you updates about your items?",
@@ -2743,16 +2958,36 @@
         notifAdminQueue: "Tarree eegumsaa bulchaa",
         notifRecentUpdates: "Odeeffannoo meeshaa keessanii",
         notifNoUpdates: "Oduun haaraan amma hin jiru.",
+        notifInboxTitle: "Saanduqni beeksisaa",
+        notifInboxEmpty: "Beeksisni haaraan amma hin jiru.",
+        notifMarkAllRead: "Hunda dubbifame godhi",
+        notifMarkedRead: "Beeksisoonni dubbifamaniiru.",
+        notifDeleted: "Beeksisni haqameera.",
+        confirmDeleteNotif: "Beeksisa kana fuula keessan irraa haquu?",
+        notifScopeUser: "Dhuunfaa",
+        notifScopeAdmin: "Beeksisa bulchaa",
         acctLangLabel: "Afaan appii",
         acctSavedCount: "Meeshaalee kuufaman",
         acctClearSavedBtn: "Kan kuufaman haqi",
         acctClearedSaved: "Meeshaaleen kuufaman haqamaniiru.",
         msgTitle: "Ergaawwan",
-        msgDesc: "Telegram irratti kallattiin gurgurtoota waliin haasa'aa.",
+        msgDesc: "Appii keessatti ykn Telegram irratti gurgurtoota dubbisaa.",
         msgSearchPlaceholder: "Gurgurtaa, meeshaa ykn @username barbaadi...",
         msgRecentChats: "Haasaa dhihoo",
         msgSellerDirectory: "Gurgurtoota meeshaa irraa dubbisi",
-        msgOpenTelegram: "Ergaa",
+        msgOpenTelegram: "Telegram",
+        msgInAppChatBtn: "Ergaa Appii",
+        msgInAppInbox: "Haasaa appii keessaa",
+        msgAdminSupportInbox: "Ergaa Gargaarsaa (Bulchaa)",
+        msgContactSupport: "Deeggarsa Dubbisi",
+        msgOpenChat: "Bani",
+        msgBackToList: "Haasaa hunda",
+        msgThreadEmpty: "Ergaan amma hin jiru. Jalqabaa ergaa!",
+        msgInputPlaceholder: "Ergaa barreessi...",
+        msgSendBtn: "Ergi",
+        msgSentOk: "Ergaan ergameera.",
+        msgDeleted: "Ergaan keessan irraa haqameera.",
+        confirmDeleteMsg: "Ergaa kana keessan qofa irraa haquu? Namni biraan kooppii isaa ni qabaata.",
         msgEmpty: "Teessoon gurgurtaa amma hin jiru. Meeshaalee sakatta'aa.",
         searchPlaceholder: "Meeshaa, magaalaa, naannoo, biraandii barbaadi...",
         allEthiopia: "Itoophiyaa Hunda",
@@ -2817,6 +3052,7 @@
         rejectTitle: "Meeshaa kufisuu",
         rejectReasonLabel: "Sababa (dirqama miti, gurgurtootatti mul'ata)",
         rejectReasonPlaceholder: "fkn. Suuraan hin mul'atu, gatiin dogoggora",
+        rejectRequiresChangesLabel: "Jijjiirama barbaada (gurgurtaan akka sirreessu gaafadhu)",
         cancel: "Dhiisi",
         confirm: "Mirkaneessi",
         allowDmPrompt: "MILKII APP waa'ee meeshaa keessanii ergaa akka isiniif ergu ni hayyamtuu?",
@@ -3261,16 +3497,36 @@
         notifAdminQueue: "የአስተዳዳሪ ማረጋገጫ ወረፋ",
         notifRecentUpdates: "የእቃዎችዎ ሁኔታ",
         notifNoUpdates: "እስካሁን አዲስ ማሳወቂያ የለም።",
+        notifInboxTitle: "የማሳወቂያ ሳጥን",
+        notifInboxEmpty: "እስካሁን ምንም ማሳወቂያ የለም።",
+        notifMarkAllRead: "ሁሉንም የተነበበ አድርግ",
+        notifMarkedRead: "ማሳወቂያዎች እንደተነበቡ ተመዝግበዋል።",
+        notifDeleted: "ማሳወቂያው ተሰርዟል።",
+        confirmDeleteNotif: "ይህን ማሳወቂያ ከዝርዝርዎ ይሰርዙ?",
+        notifScopeUser: "የግል",
+        notifScopeAdmin: "የአስተዳዳሪ ማንቂያዎች",
         acctLangLabel: "የመተግበሪያ ቋንቋ",
         acctSavedCount: "በዚህ ስልክ የተቀመጡ እቃዎች",
         acctClearSavedBtn: "የተቀመጡትን አጽዳ",
         acctClearedSaved: "የተቀመጡ እቃዎች ተሰርዘዋል።",
         msgTitle: "መልዕክቶች",
-        msgDesc: "በ Telegram ከሻጮች ጋር በቀጥታ ይነጋገሩ።",
+        msgDesc: "በመተግበሪያው ውስጥ ወይም በ Telegram ከሻጮች ጋር ይነጋገሩ።",
         msgSearchPlaceholder: "ሻጭ፣ እቃ ወይም @username ይፈልጉ...",
         msgRecentChats: "የቅርብ ጊዜ ውይይቶች",
         msgSellerDirectory: "ከማስታወቂያዎች ሻጮችን ያናግሩ",
-        msgOpenTelegram: "መልዕክት",
+        msgOpenTelegram: "Telegram",
+        msgInAppChatBtn: "በመተግበሪያው ያውሩ",
+        msgInAppInbox: "የመተግበሪያ መልዕክቶች",
+        msgAdminSupportInbox: "የድጋፍ መልዕክቶች (አስተዳዳሪ)",
+        msgContactSupport: "ድጋፍን ያናግሩ",
+        msgOpenChat: "ክፈት",
+        msgBackToList: "ሁሉም ውይይቶች",
+        msgThreadEmpty: "እስካሁን ምንም መልዕክት የለም።",
+        msgInputPlaceholder: "መልዕክት ይጻፉ...",
+        msgSendBtn: "ላክ",
+        msgSentOk: "መልዕክቱ ተልኳል።",
+        msgDeleted: "መልዕክቱ ከሳጥንዎ ተሰርዟል።",
+        confirmDeleteMsg: "ይህን መልዕክት ከእርስዎ ሳጥን ብቻ ይሰርዙ? ሌላው ተጠቃሚ የራሱን ቅጂ ይይዛል።",
         msgEmpty: "እስካሁን ሻጭ አልተገኘም። መነሻ ላይ እቃዎችን ይመልከቱ።",
         searchPlaceholder: "እቃ፣ ከተማ፣ ክልል፣ ብራንድ ይፈልጉ...",
         allEthiopia: "መላው ኢትዮጵያ",
@@ -3335,6 +3591,7 @@
         rejectTitle: "ማስታወቂያውን ውድቅ አድርግ",
         rejectReasonLabel: "ምክንያት (አማራጭ፣ ለሻጩ ይታያል)",
         rejectReasonPlaceholder: "ምሳሌ፡ ግልጽ ያልሆነ ፎቶ፣ የተሳሳተ ዋጋ",
+        rejectRequiresChangesLabel: "ለውጦች ያስፈልጋሉ (ሻጩ ማስታወቂያውን እንዲያስተካክል ይጠየቅ)",
         cancel: "ተው",
         confirm: "አረጋግጥ",
         allowDmPrompt: "MILKII APP ስለ እቃዎችዎ መልዕክት እንዲልክልዎ ይፈቅዳሉ?",
@@ -3886,6 +4143,33 @@
         svcFormStatus: "active",
         svcSaving: false,
         svcError: "",
+        unreadCounts: {
+          messages_unread: 0,
+          notifications_unread: 0,
+          admin_messages_unread: 0,
+          admin_notifications_unread: 0
+        },
+        notifications: [],
+        adminNotifications: [],
+        notificationsLoading: false,
+        notifScopeTab: "user",
+        conversations: [],
+        adminConversations: [],
+        conversationsLoading: false,
+        msgScopeTab: "user",
+        activeConvId: null,
+        activeConv: null,
+        activeConvMessages: [],
+        activeConvLoading: false,
+        pendingRecipientKey: "",
+        pendingItemId: null,
+        pendingPeerLabel: "",
+        msgDraftText: "",
+        msgSending: false,
+        popupQueue: [],
+        popupBaselineReady: false,
+        popupMaxNotifId: 0,
+        seenPopupKeys: new Set(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -4496,37 +4780,56 @@
         `;
       }
 
+      function getTotalMsgUnread() {
+        const u = state.unreadCounts || {};
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        return Number(u.messages_unread || 0) + (isAdmin ? Number(u.admin_messages_unread || 0) : 0);
+      }
+
+      function getTotalNotifUnread() {
+        const u = state.unreadCounts || {};
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        return Number(u.notifications_unread || 0) + (isAdmin ? Number(u.admin_notifications_unread || 0) : 0);
+      }
+
       function renderBottomNav() {
+        const msgUnread = getTotalMsgUnread();
+        const notifUnread = getTotalNotifUnread();
         const items = [
           {
             id: "browse",
             label: t("navHome"),
             cls: "",
+            badge: 0,
             icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>`
           },
           {
             id: "post",
             label: t("navPost"),
             cls: "bnav-btn-post",
+            badge: 0,
             icon: `<span class="bnav-post-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>`
           },
           {
             id: "messages",
             label: t("navMessage"),
             cls: "",
-            icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>`
+            badge: msgUnread,
+            icon: `<span class="bnav-icon-wrap"><span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>${msgUnread > 0 ? `<span class="bnav-badge" data-nav-badge="messages">${esc(msgUnread > 99 ? "99+" : msgUnread)}</span>` : ""}</span>`
           },
           {
             id: "ai",
             label: t("navAskAi"),
             cls: "bnav-btn-ai",
+            badge: 0,
             icon: `<span class="bnav-ai-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.2L20.3 10.3l-6.2 2.1L12 18.6l-2.1-6.2L3.7 10.3l6.2-2.1L12 2zm7.2 13.5l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9z"/></svg></span>`
           },
           {
             id: "profile",
             label: t("navProfile"),
             cls: "",
-            icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>`
+            badge: notifUnread,
+            icon: `<span class="bnav-icon-wrap"><span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>${notifUnread > 0 ? `<span class="bnav-badge" data-nav-badge="profile">${esc(notifUnread > 99 ? "99+" : notifUnread)}</span>` : ""}</span>`
           }
         ];
 
@@ -4788,13 +5091,15 @@
       function renderMessagesView() {
         const needle = state.msgSearch.trim().toLowerCase();
         const cats = state.config ? state.config.categories : {};
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
         const poolMap = new Map();
 
         for (const s of state.saved) {
-          if (s && s.tg) poolMap.set(s.id, s);
+          if (s && (s.tg || s.owner_id)) poolMap.set(s.id, s);
         }
         for (const it of state.items) {
-          if (it && it.tg && !poolMap.has(it.id)) poolMap.set(it.id, it);
+          if (it && (it.tg || it.owner_id) && !poolMap.has(it.id)) poolMap.set(it.id, it);
         }
 
         const listingRows = Array.from(poolMap.values()).filter((it) => {
@@ -4807,15 +5112,120 @@
           return [c.tg, c.title].join(" ").toLowerCase().includes(needle);
         });
 
+        const convSource = isAdmin && state.msgScopeTab === "admin"
+          ? (state.adminConversations || [])
+          : (state.conversations || []);
+        const filteredConvs = convSource.filter((c) => {
+          if (!needle) return true;
+          return [c.peer?.name, c.peer?.username, c.item_title, c.last_message?.body].join(" ").toLowerCase().includes(needle);
+        });
+
+        const activeConvHtml = (() => {
+          if (!state.activeConvId && !state.pendingRecipientKey) return "";
+          const convPeer = state.activeConv?.peer;
+          const headerTitle = convPeer
+            ? (convPeer.name || (convPeer.username ? "@" + convPeer.username : "Chat"))
+            : (state.pendingPeerLabel || "Chat");
+          const msgs = Array.isArray(state.activeConvMessages) ? state.activeConvMessages : [];
+          return `
+            <div class="section-card" id="activeConvCard" style="margin-bottom:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                <button type="button" id="closeActiveConvBtn" class="btn btn-sm">← ${esc(t("msgBackToList"))}</button>
+                <strong style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(headerTitle)}</strong>
+              </div>
+              ${
+                state.activeConvLoading
+                  ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                  : `<div class="inbox-thread-box" id="inboxThreadBox">
+                       ${
+                         msgs.length === 0
+                           ? `<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:16px 6px;">${esc(t("msgThreadEmpty"))}</div>`
+                           : msgs
+                               .map(
+                                 (m) => `
+                                   <div class="inbox-msg-row${m.is_mine ? " mine" : ""}">
+                                     <div class="inbox-msg-bubble">${esc(m.body)}</div>
+                                     <div class="inbox-msg-meta">
+                                       <span>${esc(formatDateTime(m.created_at))}</span>
+                                       <button type="button" class="inbox-msg-del" data-del-msg="${esc(m.id)}">🗑 ${esc(t("deleteBtn"))}</button>
+                                     </div>
+                                   </div>
+                                 `
+                               )
+                               .join("")
+                       }
+                     </div>`
+              }
+              <div style="display:flex;gap:8px;align-items:flex-end;">
+                <textarea id="inAppMsgInput" class="textarea" rows="2" maxlength="1000" style="min-height:44px;flex:1;" placeholder="${esc(t("msgInputPlaceholder"))}">${esc(state.msgDraftText || "")}</textarea>
+                <button type="button" id="inAppMsgSendBtn" class="btn btn-primary" ${state.msgSending ? "disabled" : ""}>${esc(t("msgSendBtn"))}</button>
+              </div>
+            </div>
+          `;
+        })();
+
         return `
           <main class="content">
             <div class="section-card" style="margin-bottom:10px;">
-              <h3 class="section-title" style="margin-bottom:4px;">${esc(t("msgTitle"))}</h3>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <h3 class="section-title" style="margin:0;">${esc(t("msgTitle"))}</h3>
+                ${
+                  !isAdmin
+                    ? `<button type="button" id="contactSupportInAppBtn" class="btn btn-sm">🎧 ${esc(t("msgContactSupport"))}</button>`
+                    : ""
+                }
+              </div>
               <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">${esc(t("msgDesc"))}</div>
               <div class="search-box">
                 <input id="msgSearchInput" class="search-input" type="search" value="${esc(state.msgSearch)}" placeholder="${esc(t("msgSearchPlaceholder"))}" />
                 ${state.msgSearch ? `<button type="button" id="clearMsgSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
               </div>
+            </div>
+
+            ${activeConvHtml}
+
+            <div class="section-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <h4 class="section-title" style="margin:0;">${esc(t("msgInAppInbox"))}</h4>
+                ${
+                  isAdmin
+                    ? `<div style="display:flex;gap:6px;">
+                         <button type="button" class="btn btn-sm${state.msgScopeTab !== "admin" ? " btn-primary" : ""}" data-msg-scope="user">${esc(t("notifScopeUser"))}</button>
+                         <button type="button" class="btn btn-sm${state.msgScopeTab === "admin" ? " btn-primary" : ""}" data-msg-scope="admin">${esc(t("msgAdminSupportInbox"))}${Number(state.unreadCounts?.admin_messages_unread || 0) > 0 ? ` (${esc(state.unreadCounts.admin_messages_unread)})` : ""}</button>
+                       </div>`
+                    : ""
+                }
+              </div>
+              ${
+                state.conversationsLoading
+                  ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
+                  : filteredConvs.length === 0
+                  ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("msgThreadEmpty"))}</div>`
+                  : `<div class="list-stack">
+                      ${filteredConvs
+                        .map((c) => {
+                          const peer = c.peer || {};
+                          const peerDisp = peer.name || (peer.username ? "@" + peer.username : "Chat");
+                          const unread = Number(c.unread_count || 0);
+                          return `
+                            <div class="row-card" style="box-shadow:none;background:var(--surface-2);${Number(state.activeConvId) === Number(c.id) ? "border-color:var(--primary);" : ""}">
+                              <div class="row-main" style="align-items:center;justify-content:space-between;">
+                                <div class="row-info">
+                                  <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                    <span>${esc(peerDisp)}</span>
+                                    ${unread > 0 ? `<span class="status-badge st-pending" style="margin-top:0;">${esc(unread)}</span>` : ""}
+                                  </div>
+                                  ${c.item_title ? `<div class="row-sub">📦 ${esc(c.item_title)}</div>` : ""}
+                                  <div class="row-sub">${c.last_message ? esc(c.last_message.body) : esc(t("msgThreadEmpty"))}</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary" data-open-conv="${esc(c.id)}">💬 ${esc(t("msgOpenChat"))}</button>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join("")}
+                    </div>`
+              }
             </div>
 
             ${
@@ -4857,7 +5267,9 @@
                           const cover = getCoverImage(it.media);
                           const cat = cats[it.cat];
                           const cleanTg = String(it.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
-                          if (!cleanTg) return "";
+                          const sellerId = it.owner_id || it.seller?.id || "";
+                          const canInApp = Boolean(sellerId && (!myId || String(sellerId) !== myId));
+                          if (!cleanTg && !canInApp) return "";
                           return `
                             <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
                               <div class="row-main">
@@ -4870,13 +5282,22 @@
                                 </div>
                                 <div class="row-info">
                                   <div class="row-title">${esc(it.title)}</div>
-                                  <div class="row-sub">${esc(formatPrice(it.price))} · @${esc(cleanTg)}</div>
+                                  <div class="row-sub">${esc(formatPrice(it.price))}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
                                   <div class="row-sub">📍 ${esc(formatItemLocation(it) || "-")}</div>
                                 </div>
                               </div>
                               <div class="row-actions">
                                 <button type="button" class="btn btn-sm" data-msg-open-item="${esc(it.id)}">${esc(t("btnView"))}</button>
-                                <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(cleanTg)}" data-msg-item-id="${esc(it.id)}">💬 ${esc(t("msgOpenTelegram"))} (@${esc(cleanTg)})</button>
+                                ${
+                                  canInApp
+                                    ? `<button type="button" class="btn btn-sm btn-primary" data-inapp-seller="${esc(sellerId)}" data-inapp-item-id="${esc(it.id)}" data-inapp-label="${esc(cleanTg ? "@" + cleanTg : it.title)}">💬 ${esc(t("msgInAppChatBtn"))}</button>`
+                                    : ""
+                                }
+                                ${
+                                  cleanTg
+                                    ? `<button type="button" class="btn btn-sm" data-msg-seller="${esc(cleanTg)}" data-msg-item-id="${esc(it.id)}">${esc(t("msgOpenTelegram"))} (@${esc(cleanTg)})</button>`
+                                    : ""
+                                }
                               </div>
                             </div>
                           `;
@@ -4925,6 +5346,9 @@
         const me = state.me || {};
         const isAdmin = Boolean(me.isAdmin);
         const canDm = Boolean(me.canDm);
+        const activeScope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+        const inboxList = activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || []);
+        const hasUnread = inboxList.some((n) => !n.is_read);
         const stMap = {
           approved: t("statusApproved"),
           rejected: t("statusRejected"),
@@ -4932,6 +5356,50 @@
           pending: t("statusPending")
         };
         return `
+          <div class="section-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h3 class="section-title" style="margin:0;">${esc(t("notifInboxTitle"))}</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${
+                  isAdmin
+                    ? `<button type="button" class="btn btn-sm${activeScope === "user" ? " btn-primary" : ""}" data-notif-scope="user">${esc(t("notifScopeUser"))}${Number(state.unreadCounts?.notifications_unread || 0) > 0 ? ` (${esc(state.unreadCounts.notifications_unread)})` : ""}</button>
+                       <button type="button" class="btn btn-sm${activeScope === "admin" ? " btn-primary" : ""}" data-notif-scope="admin">${esc(t("notifScopeAdmin"))}${Number(state.unreadCounts?.admin_notifications_unread || 0) > 0 ? ` (${esc(state.unreadCounts.admin_notifications_unread)})` : ""}</button>`
+                    : ""
+                }
+                ${
+                  hasUnread
+                    ? `<button type="button" id="markNotifsReadBtn" class="btn btn-sm">${esc(t("notifMarkAllRead"))}</button>`
+                    : ""
+                }
+              </div>
+            </div>
+            ${
+              state.notificationsLoading
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
+                : inboxList.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("notifInboxEmpty"))}</div>`
+                : `<div class="list-stack">
+                    ${inboxList
+                      .map((n) => {
+                        const icon = getNotifKindMeta(n.kind).icon;
+                        return `
+                          <div class="notif-item-card${n.is_read ? "" : " notif-unread"}">
+                            <div class="notif-head">
+                              <div style="min-width:0;flex:1;">
+                                <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(n.title)}</div>
+                                <div style="font-size:13px;margin-top:3px;word-break:break-word;">${esc(n.body)}</div>
+                                <div class="row-sub" style="margin-top:4px;">${esc(formatDateTime(n.created_at))}</div>
+                              </div>
+                              <button type="button" class="btn btn-sm btn-danger" data-del-notif="${esc(n.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </div>
+
           <div class="section-card">
             <h3 class="section-title">${esc(t("notifTgStatus"))}</h3>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -5229,10 +5697,12 @@
           state.profileSection = "menu";
         }
 
+        const totalNotifUnread = getTotalNotifUnread();
+        const notifMeta = totalNotifUnread > 0 ? String(totalNotifUnread) : (me.canDm ? "" : "!");
         const menuItems = isAdmin
           ? [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
-              { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: me.canDm ? "" : "!" },
+              { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
               { id: "admin", label: t("profMenuAdminDashboard"), icon: "🛡️", meta: "" },
               { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
               { id: "help_support", label: t("profMenuHelpSupport"), icon: "🎧", meta: "" },
@@ -5241,7 +5711,7 @@
             ]
           : [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
-              { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: me.canDm ? "" : "!" },
+              { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
               { id: "mine", label: t("profMenuMyItems"), icon: "📦", meta: state.mineLoadedOnce ? String(state.mine.length) : "" },
               { id: "saved", label: t("profMenuSavedItems"), icon: "💛", meta: String(state.saved.length) },
               { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
@@ -7700,8 +8170,13 @@
           }
           <div class="action-stack">
             ${
+              sellerId && (!state.me || String(state.me.id) !== String(sellerId))
+                ? `<button type="button" id="sheetInAppMsgBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("msgInAppChatBtn"))}</button>`
+                : ""
+            }
+            ${
               cleanTg
-                ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
+                ? `<button type="button" id="msgSellerBtn" class="btn${sellerId && (!state.me || String(state.me.id) !== String(sellerId)) ? "" : " btn-primary"}" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
                 : ""
             }
             <div class="action-row">
@@ -7749,6 +8224,14 @@
         if (sellerBtn && sellerId) {
           sellerBtn.addEventListener("click", () => {
             openSellerProfile(sellerId, item);
+          });
+        }
+
+        const sheetInAppBtn = document.getElementById("sheetInAppMsgBtn");
+        if (sheetInAppBtn && sellerId) {
+          sheetInAppBtn.addEventListener("click", () => {
+            closeSheet();
+            openInAppChatWith(String(sellerId), item.id, sellerName || (sellerHandle ? "@" + sellerHandle : item.title));
           });
         }
 
@@ -8119,6 +8602,10 @@
             <label class="field-label"><span>${esc(t("rejectReasonLabel"))}</span></label>
             <textarea id="rejectReasonInput" class="textarea" maxlength="200" placeholder="${esc(t("rejectReasonPlaceholder"))}"></textarea>
           </div>
+          <label class="check-pill" style="width:100%;margin-bottom:12px;">
+            <input id="rejectRequiresChanges" type="checkbox" />
+            <span>${esc(t("rejectRequiresChangesLabel"))}</span>
+          </label>
           <div class="action-row">
             <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
             <button type="button" id="dlgConfirm" class="btn btn-warn">${esc(t("btnReject"))}</button>
@@ -8129,8 +8616,9 @@
         document.getElementById("dlgCancel").onclick = closeDialog;
         document.getElementById("dlgConfirm").onclick = async () => {
           const reason = document.getElementById("rejectReasonInput").value.trim();
+          const requiresChanges = Boolean(document.getElementById("rejectRequiresChanges")?.checked);
           closeDialog();
-          await onReject(reason);
+          await onReject(reason, requiresChanges);
         };
       }
 
@@ -9307,6 +9795,11 @@
               renderApp();
               return;
             }
+            if (target === "messages") {
+              state.view = "messages";
+              loadConversations();
+              return;
+            }
             state.view = target;
             if (target === "browse") loadBrowseItems();
             else renderApp();
@@ -9334,7 +9827,7 @@
             } else if (sec === "notifications") {
               if (!state.mineLoadedOnce) loadMineItems();
               if (isAdmin && !state.adminStats) loadAdminItems();
-              renderApp();
+              loadNotificationsInbox();
             } else {
               renderApp();
             }
@@ -9481,6 +9974,106 @@
             renderApp();
           });
         }
+
+        document.querySelectorAll("[data-notif-scope]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sc = btn.getAttribute("data-notif-scope") === "admin" ? "admin" : "user";
+            if (sc === "admin" && !(state.me && state.me.isAdmin)) return;
+            state.notifScopeTab = sc;
+            loadNotificationsInbox();
+          });
+        });
+
+        const markNotifsReadBtn = document.getElementById("markNotifsReadBtn");
+        if (markNotifsReadBtn) {
+          markNotifsReadBtn.addEventListener("click", () => {
+            markNotificationsRead();
+          });
+        }
+
+        document.querySelectorAll("[data-del-notif]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const notifId = Number(btn.getAttribute("data-del-notif"));
+            if (!notifId) return;
+            openConfirmDialog(t("confirmDeleteNotif"), async () => {
+              await deleteNotificationItem(notifId);
+            });
+          });
+        });
+
+        const contactSupportInAppBtn = document.getElementById("contactSupportInAppBtn");
+        if (contactSupportInAppBtn) {
+          contactSupportInAppBtn.addEventListener("click", () => {
+            openInAppChatWith("support", null, "MILKII Support");
+          });
+        }
+
+        document.querySelectorAll("[data-msg-scope]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sc = btn.getAttribute("data-msg-scope") === "admin" ? "admin" : "user";
+            if (sc === "admin" && !(state.me && state.me.isAdmin)) return;
+            state.msgScopeTab = sc;
+            state.activeConvId = null;
+            state.activeConv = null;
+            state.activeConvMessages = [];
+            loadConversations();
+          });
+        });
+
+        document.querySelectorAll("[data-open-conv]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cid = Number(btn.getAttribute("data-open-conv"));
+            if (cid) openConversation(cid);
+          });
+        });
+
+        document.querySelectorAll("[data-inapp-seller]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const recipientKey = btn.getAttribute("data-inapp-seller") || "";
+            const itemIdRaw = btn.getAttribute("data-inapp-item-id");
+            const itemId = itemIdRaw ? Number(itemIdRaw) : null;
+            const label = btn.getAttribute("data-inapp-label") || "";
+            if (recipientKey) openInAppChatWith(recipientKey, itemId, label);
+          });
+        });
+
+        const closeActiveConvBtn = document.getElementById("closeActiveConvBtn");
+        if (closeActiveConvBtn) {
+          closeActiveConvBtn.addEventListener("click", () => {
+            state.activeConvId = null;
+            state.activeConv = null;
+            state.activeConvMessages = [];
+            state.pendingRecipientKey = "";
+            state.pendingItemId = null;
+            state.pendingPeerLabel = "";
+            state.msgDraftText = "";
+            renderApp();
+          });
+        }
+
+        const inAppMsgInput = document.getElementById("inAppMsgInput");
+        if (inAppMsgInput) {
+          inAppMsgInput.addEventListener("input", () => {
+            state.msgDraftText = inAppMsgInput.value;
+          });
+        }
+
+        const inAppMsgSendBtn = document.getElementById("inAppMsgSendBtn");
+        if (inAppMsgSendBtn) {
+          inAppMsgSendBtn.addEventListener("click", () => {
+            sendInAppMessage();
+          });
+        }
+
+        document.querySelectorAll("[data-del-msg]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const msgId = Number(btn.getAttribute("data-del-msg"));
+            if (!msgId) return;
+            openConfirmDialog(t("confirmDeleteMsg"), async () => {
+              await deleteInAppMessage(msgId);
+            });
+          });
+        });
 
         document.querySelectorAll("[data-msg-seller]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -9678,11 +10271,14 @@
         document.querySelectorAll("[data-admin-reject]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = Number(btn.getAttribute("data-admin-reject"));
-            openRejectDialog(async (reason) => {
+            openRejectDialog(async (reason, requiresChanges) => {
               try {
                 await api(`/api/admin/items/${id}/reject`, {
                   method: "POST",
-                  body: JSON.stringify({ reason })
+                  body: JSON.stringify({
+                    reason,
+                    requires_changes: Boolean(requiresChanges)
+                  })
                 });
                 loadAdminItems();
               } catch (e) {
@@ -11086,6 +11682,473 @@
         }
       }
 
+      function getPopupStorageKey() {
+        const uid = state.me && state.me.id ? String(state.me.id) : "";
+        return uid ? `milkii_popup_seen_${uid}` : "";
+      }
+
+      function loadPopupSeenState() {
+        const key = getPopupStorageKey();
+        if (!key) return { maxId: 0, seenIds: [] };
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || "{}");
+          return {
+            maxId: Number.isInteger(Number(parsed.maxId)) ? Number(parsed.maxId) : 0,
+            seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds.map((x) => String(x)).slice(-200) : []
+          };
+        } catch {
+          return { maxId: 0, seenIds: [] };
+        }
+      }
+
+      function savePopupSeenState() {
+        const key = getPopupStorageKey();
+        if (!key) return;
+        try {
+          const seenArr = Array.from(state.seenPopupKeys).slice(-200);
+          localStorage.setItem(key, JSON.stringify({
+            maxId: Number(state.popupMaxNotifId || 0),
+            seenIds: seenArr
+          }));
+        } catch {}
+      }
+
+      function getNotifKindMeta(kind) {
+        switch (kind) {
+          case "listing_approved": return { icon: "✅", tone: "ok" };
+          case "listing_changes_required": return { icon: "⚠️", tone: "warn" };
+          case "listing_rejected": return { icon: "❌", tone: "danger" };
+          case "new_message":
+          case "new_support_message": return { icon: "💬", tone: "ok" };
+          case "payment_approved": return { icon: "💳", tone: "ok" };
+          case "payment_rejected": return { icon: "💳", tone: "danger" };
+          case "plan_activated": return { icon: "⚡", tone: "ok" };
+          case "plan_expired":
+          case "listing_expired": return { icon: "⏰", tone: "danger" };
+          case "listing_expiring_soon": return { icon: "⏳", tone: "warn" };
+          case "new_listing":
+          case "new_payment":
+          case "new_feedback":
+          case "new_report": return { icon: "🛡️", tone: "warn" };
+          default: return { icon: "🔔", tone: "ok" };
+        }
+      }
+
+      function renderEventPopups() {
+        const stack = document.getElementById("eventPopupStack");
+        if (!stack) return;
+        const list = Array.isArray(state.popupQueue) ? state.popupQueue : [];
+        stack.innerHTML = list
+          .map((p) => {
+            const meta = getNotifKindMeta(p.kind);
+            const toneCls = meta.tone === "warn" ? " kind-warn" : meta.tone === "danger" ? " kind-danger" : "";
+            return `
+              <div class="event-popup${toneCls}" data-popup-id="${esc(p.id)}" role="status">
+                <span class="event-popup-icon">${meta.icon}</span>
+                <div class="event-popup-body">
+                  <div class="event-popup-title">${esc(p.title)}</div>
+                  <div class="event-popup-text">${esc(p.body)}</div>
+                </div>
+                <button type="button" class="event-popup-close" data-popup-dismiss="${esc(p.id)}" aria-label="${esc(t("close"))}">✕</button>
+              </div>
+            `;
+          })
+          .join("");
+
+        stack.querySelectorAll("[data-popup-dismiss]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const pid = Number(btn.getAttribute("data-popup-dismiss"));
+            dismissEventPopup(pid);
+          });
+        });
+
+        stack.querySelectorAll("[data-popup-id]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const pid = Number(card.getAttribute("data-popup-id"));
+            const item = (state.popupQueue || []).find((x) => Number(x.id) === pid);
+            dismissEventPopup(pid);
+            if (item) openNotificationTarget(item);
+          });
+        });
+      }
+
+      function dismissEventPopup(notifId) {
+        state.popupQueue = (state.popupQueue || []).filter((p) => Number(p.id) !== Number(notifId));
+        renderEventPopups();
+      }
+
+      function enqueueEventPopup(notif) {
+        if (!notif || !notif.id) return;
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        if (notif.scope === "admin" && !isAdmin) return;
+        const key = `${notif.scope || "user"}:${notif.id}`;
+        if (state.seenPopupKeys.has(key)) return;
+        state.seenPopupKeys.add(key);
+        if (Number(notif.id) > Number(state.popupMaxNotifId || 0)) {
+          state.popupMaxNotifId = Number(notif.id);
+        }
+        savePopupSeenState();
+
+        state.popupQueue = (state.popupQueue || []).filter((p) => Number(p.id) !== Number(notif.id));
+        state.popupQueue.unshift(notif);
+        if (state.popupQueue.length > 3) {
+          state.popupQueue = state.popupQueue.slice(0, 3);
+        }
+        renderEventPopups();
+        setTimeout(() => dismissEventPopup(notif.id), 6500);
+      }
+
+      function openNotificationTarget(notif) {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        if (notif.scope === "admin" && !isAdmin) return;
+        if (notif.ref_type === "conversation" && notif.ref_id) {
+          state.view = "messages";
+          if (notif.scope === "admin" && isAdmin) state.msgScopeTab = "admin";
+          openConversation(Number(notif.ref_id));
+          return;
+        }
+        if (notif.scope === "admin" && isAdmin) {
+          state.view = "profile";
+          state.profileSection = "notifications";
+          state.notifScopeTab = "admin";
+          loadNotificationsInbox();
+          return;
+        }
+        state.view = "profile";
+        state.profileSection = "notifications";
+        state.notifScopeTab = "user";
+        loadNotificationsInbox();
+      }
+
+      function updateNavBadgesInDom() {
+        const msgUnread = getTotalMsgUnread();
+        const notifUnread = getTotalNotifUnread();
+        const applyBadge = (navId, count) => {
+          const btn = document.querySelector(`.bnav-btn[data-nav="${navId}"] .bnav-icon-wrap`);
+          if (!btn) return;
+          let badgeEl = btn.querySelector(`[data-nav-badge="${navId}"]`);
+          if (count > 0) {
+            if (!badgeEl) {
+              badgeEl = document.createElement("span");
+              badgeEl.className = "bnav-badge";
+              badgeEl.setAttribute("data-nav-badge", navId);
+              btn.appendChild(badgeEl);
+            }
+            badgeEl.textContent = count > 99 ? "99+" : String(count);
+          } else if (badgeEl) {
+            badgeEl.remove();
+          }
+        };
+        applyBadge("messages", msgUnread);
+        applyBadge("profile", notifUnread);
+      }
+
+      async function pollUnreadAndNotifications(isInitial = false) {
+        if (!state.me || !state.me.id) return;
+        const isAdmin = Boolean(state.me.isAdmin);
+        try {
+          const prevUnread = state.unreadCounts || {};
+          const counts = await api("/api/unread-counts");
+          const nextCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          const unreadChanged =
+            nextCounts.messages_unread !== Number(prevUnread.messages_unread || 0) ||
+            nextCounts.notifications_unread !== Number(prevUnread.notifications_unread || 0) ||
+            nextCounts.admin_messages_unread !== Number(prevUnread.admin_messages_unread || 0) ||
+            nextCounts.admin_notifications_unread !== Number(prevUnread.admin_notifications_unread || 0);
+
+          state.unreadCounts = nextCounts;
+          updateNavBadgesInDom();
+
+          const shouldFetchNotifs =
+            isInitial ||
+            !state.popupBaselineReady ||
+            unreadChanged ||
+            nextCounts.notifications_unread > 0 ||
+            (isAdmin && nextCounts.admin_notifications_unread > 0);
+
+          if (!shouldFetchNotifs) return;
+
+          const reqs = [api("/api/notifications?scope=user")];
+          if (isAdmin) reqs.push(api("/api/notifications?scope=admin"));
+          const [userRes, adminRes] = await Promise.all(reqs);
+
+          const userList = Array.isArray(userRes?.notifications) ? userRes.notifications : [];
+          const adminList = isAdmin && Array.isArray(adminRes?.notifications) ? adminRes.notifications : [];
+          state.notifications = userList;
+          if (isAdmin) state.adminNotifications = adminList;
+
+          const combined = isAdmin ? userList.concat(adminList) : userList;
+          let maxFetchedId = 0;
+          for (const n of combined) {
+            if (Number(n.id) > maxFetchedId) maxFetchedId = Number(n.id);
+          }
+
+          if (!state.popupBaselineReady) {
+            const saved = loadPopupSeenState();
+            for (const sid of saved.seenIds) state.seenPopupKeys.add(sid);
+            if (saved.maxId === 0) {
+              // First visit on this device: seed all existing notifications silently so old notifications never pop up
+              state.popupMaxNotifId = maxFetchedId;
+              for (const n of combined) {
+                state.seenPopupKeys.add(`${n.scope || "user"}:${n.id}`);
+              }
+              savePopupSeenState();
+              state.popupBaselineReady = true;
+            } else {
+              state.popupMaxNotifId = Math.max(saved.maxId, state.popupMaxNotifId || 0);
+              state.popupBaselineReady = true;
+              const fresh = combined
+                .filter((n) => !n.is_read && Number(n.id) > saved.maxId && !state.seenPopupKeys.has(`${n.scope || "user"}:${n.id}`))
+                .sort((a, b) => Number(a.id) - Number(b.id));
+              for (const n of fresh.slice(-3)) {
+                enqueueEventPopup(n);
+              }
+              if (maxFetchedId > state.popupMaxNotifId) {
+                state.popupMaxNotifId = maxFetchedId;
+                for (const n of combined) state.seenPopupKeys.add(`${n.scope || "user"}:${n.id}`);
+                savePopupSeenState();
+              }
+            }
+          } else {
+            const fresh = combined
+              .filter((n) => !n.is_read && Number(n.id) > Number(state.popupMaxNotifId || 0) && !state.seenPopupKeys.has(`${n.scope || "user"}:${n.id}`))
+              .sort((a, b) => Number(a.id) - Number(b.id));
+            for (const n of fresh.slice(-3)) {
+              enqueueEventPopup(n);
+            }
+            if (maxFetchedId > Number(state.popupMaxNotifId || 0)) {
+              state.popupMaxNotifId = maxFetchedId;
+              for (const n of combined) state.seenPopupKeys.add(`${n.scope || "user"}:${n.id}`);
+              savePopupSeenState();
+            }
+          }
+
+          if (unreadChanged) {
+            if (state.view === "profile" && state.profileSection === "notifications") {
+              renderApp();
+            } else if (state.view === "messages") {
+              await loadConversations(true);
+              if (state.activeConvId) {
+                await openConversation(state.activeConvId, true);
+              }
+            }
+          }
+        } catch {}
+      }
+
+      let eventPollTimer = null;
+      function startEventPolling() {
+        if (eventPollTimer) clearInterval(eventPollTimer);
+        pollUnreadAndNotifications(true);
+        eventPollTimer = setInterval(() => {
+          if (document.visibilityState === "visible") {
+            pollUnreadAndNotifications(false);
+          }
+        }, 12000);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") pollUnreadAndNotifications(false);
+        });
+        window.addEventListener("focus", () => pollUnreadAndNotifications(false));
+      }
+
+      async function loadNotificationsInbox() {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        state.notificationsLoading = true;
+        renderApp();
+        try {
+          const reqs = [api("/api/notifications?scope=user")];
+          if (isAdmin) reqs.push(api("/api/notifications?scope=admin"));
+          const [uRes, aRes] = await Promise.all(reqs);
+          state.notifications = Array.isArray(uRes?.notifications) ? uRes.notifications : [];
+          if (isAdmin) state.adminNotifications = Array.isArray(aRes?.notifications) ? aRes.notifications : [];
+          const counts = await api("/api/unread-counts");
+          state.unreadCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.notificationsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function markNotificationsRead() {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const scope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+        try {
+          await api("/api/notifications/read", {
+            method: "POST",
+            body: JSON.stringify({ scope })
+          });
+          showToast(t("notifMarkedRead"));
+          await loadNotificationsInbox();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function deleteNotificationItem(notifId) {
+        try {
+          await api(`/api/notifications/${notifId}`, { method: "DELETE" });
+          state.notifications = (state.notifications || []).filter((n) => Number(n.id) !== Number(notifId));
+          state.adminNotifications = (state.adminNotifications || []).filter((n) => Number(n.id) !== Number(notifId));
+          showToast(t("notifDeleted"));
+          const counts = await api("/api/unread-counts");
+          const isAdmin = Boolean(state.me && state.me.isAdmin);
+          state.unreadCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          renderApp();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function loadConversations(quiet = false) {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        if (!quiet) {
+          state.conversationsLoading = true;
+          renderApp();
+        }
+        try {
+          const reqs = [api("/api/messages/conversations")];
+          if (isAdmin) reqs.push(api("/api/messages/conversations?scope=admin"));
+          const [uRes, aRes] = await Promise.all(reqs);
+          state.conversations = Array.isArray(uRes?.conversations) ? uRes.conversations : [];
+          if (isAdmin) state.adminConversations = Array.isArray(aRes?.conversations) ? aRes.conversations : [];
+        } catch (e) {
+          if (!quiet) showToast(e.message);
+        } finally {
+          state.conversationsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function openConversation(convId, quiet = false) {
+        state.activeConvId = Number(convId);
+        state.pendingRecipientKey = "";
+        state.pendingItemId = null;
+        if (!quiet) {
+          state.activeConvLoading = true;
+          renderApp();
+        }
+        try {
+          const data = await api(`/api/messages/conversations/${convId}`);
+          state.activeConv = data.conversation || null;
+          state.activeConvMessages = Array.isArray(data.messages) ? data.messages : [];
+          const counts = await api("/api/unread-counts");
+          const isAdmin = Boolean(state.me && state.me.isAdmin);
+          state.unreadCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          for (const c of state.conversations || []) {
+            if (Number(c.id) === Number(convId)) c.unread_count = 0;
+          }
+          for (const c of state.adminConversations || []) {
+            if (Number(c.id) === Number(convId)) c.unread_count = 0;
+          }
+        } catch (e) {
+          if (!quiet) showToast(e.message);
+        } finally {
+          state.activeConvLoading = false;
+          renderApp();
+          const box = document.getElementById("inboxThreadBox");
+          if (box) box.scrollTop = box.scrollHeight;
+        }
+      }
+
+      function openInAppChatWith(recipientKey, itemId = null, peerLabel = "") {
+        state.view = "messages";
+        state.activeConvId = null;
+        state.activeConv = null;
+        state.activeConvMessages = [];
+        state.pendingRecipientKey = String(recipientKey || "");
+        state.pendingItemId = itemId ? Number(itemId) : null;
+        state.pendingPeerLabel = String(peerLabel || recipientKey || "Chat");
+        state.msgDraftText = "";
+        loadConversations().then(() => {
+          const existing = (state.conversations || []).find((c) => {
+            if (recipientKey === "support") return c.kind === "admin_support";
+            return c.kind === "direct" &&
+              String(c.peer?.id || "") === String(recipientKey) &&
+              (!itemId || Number(c.item_id || 0) === Number(itemId));
+          });
+          if (existing) {
+            openConversation(existing.id);
+          }
+        });
+      }
+
+      async function sendInAppMessage() {
+        if (state.msgSending) return;
+        const body = String(state.msgDraftText || "").trim();
+        if (!body) return;
+        state.msgSending = true;
+        renderApp();
+        try {
+          const payload = { body };
+          if (state.activeConvId) {
+            payload.conversation_id = state.activeConvId;
+          } else if (state.pendingRecipientKey) {
+            payload.recipient_key = state.pendingRecipientKey;
+            if (state.pendingItemId) payload.item_id = state.pendingItemId;
+          } else {
+            return;
+          }
+          const res = await api("/api/messages", {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          state.msgDraftText = "";
+          showToast(t("msgSentOk"));
+          const convId = res?.message?.conversation_id || state.activeConvId;
+          if (convId) {
+            await loadConversations(true);
+            await openConversation(convId);
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.msgSending = false;
+          renderApp();
+        }
+      }
+
+      async function deleteInAppMessage(msgId) {
+        try {
+          await api(`/api/messages/${msgId}`, { method: "DELETE" });
+          state.activeConvMessages = (state.activeConvMessages || []).filter((m) => Number(m.id) !== Number(msgId));
+          showToast(t("msgDeleted"));
+          const counts = await api("/api/unread-counts");
+          const isAdmin = Boolean(state.me && state.me.isAdmin);
+          state.unreadCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          await loadConversations(true);
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
       function extractRequestedItemId() {
         const parsePositiveId = (val, allowBare) => {
           const re = allowBare ? /^(?:listing_|item_)?(\d{1,12})$/ : /^(?:listing|item)_(\d{1,12})$/;
@@ -11190,6 +12253,7 @@
             localStorage.removeItem("milkii_region");
           }
           await loadBrowseItems();
+          startEventPolling();
 
           if (requestedItemId) {
             await openDeepLinkedItem(requestedItemId);
