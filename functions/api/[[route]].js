@@ -1953,7 +1953,12 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS message_states (message_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0, read_at INTEGER, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (message_id, user_id))`,
   `CREATE INDEX IF NOT EXISTS idx_msg_states_user ON message_states(user_id, is_read, is_deleted)`,
   `CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'user', kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, ref_type TEXT, ref_id TEXT, is_read INTEGER NOT NULL DEFAULT 0, read_at INTEGER, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS idx_notifs_user_scope ON notifications(user_id, scope, is_read, is_deleted, created_at)`
+  `CREATE INDEX IF NOT EXISTS idx_notifs_user_scope ON notifications(user_id, scope, is_read, is_deleted, created_at)`,
+  `CREATE TABLE IF NOT EXISTS payment_references (id INTEGER PRIMARY KEY AUTOINCREMENT, pay_method TEXT NOT NULL, norm_ref TEXT NOT NULL, item_id INTEGER, user_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'reserved', created_at INTEGER NOT NULL, UNIQUE(pay_method, norm_ref))`,
+  `CREATE INDEX IF NOT EXISTS idx_pay_refs_method_ref ON payment_references(pay_method, norm_ref)`,
+  `CREATE INDEX IF NOT EXISTS idx_pay_refs_item ON payment_references(item_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_items_pay_ref ON items(pay_method, pay_ref)`,
+  `CREATE INDEX IF NOT EXISTS idx_income_pay_ref ON income_records(pay_method, pay_ref)`
 ];
 
 let schemaReady = false;
@@ -2253,6 +2258,21 @@ async function ensureSchema(env) {
       ]);
       await migrateTaxonomyV2(env.DB);
       await migrateIncomeRecords(env.DB);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+         SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), item_id, seller_id, 'completed', paid_at
+         FROM income_records
+         WHERE pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL`
+      ).run().catch(() => {});
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+         SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), id, owner_id,
+                CASE WHEN status = 'approved' THEN 'completed' ELSE 'reserved' END,
+                created_at
+         FROM items
+         WHERE fee > 0 AND pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL
+           AND status IN ('pending', 'approved')`
+      ).run().catch(() => {});
       await seedSupportAndKnowledgeDefaults(env.DB);
       schemaReady = true;
       return true;
@@ -4038,7 +4058,75 @@ function computeListedDays(approvedAt, createdAt) {
   return Math.max(0, Math.floor((nowSec - pubTs) / 86400));
 }
 
-function serializePublicItem(row) {
+function getPlanPublicationDays(plansCfg, planName) {
+  const cfg = plansCfg && typeof plansCfg === "object" ? plansCfg[planName] : null;
+  const days = Number(cfg?.publication_days);
+  if (Number.isInteger(days) && days > 0 && days <= 365) {
+    return days;
+  }
+  return 30;
+}
+
+function normalizePayRef(raw) {
+  if (typeof raw !== "string") return "";
+  return raw.trim().toUpperCase().replace(/\s+/g, "");
+}
+
+async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = null) {
+  if (!payMethod || !normRef) return { duplicate: false };
+
+  // 1. Check completed payments in income_records
+  let incomeSql = `SELECT id, item_id, item_title FROM income_records WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ?`;
+  const incomeParams = [payMethod, normRef];
+  if (excludeItemId) {
+    incomeSql += ` AND (item_id IS NULL OR item_id != ?)`;
+    incomeParams.push(excludeItemId);
+  }
+  incomeSql += ` LIMIT 1`;
+  const existingIncome = await db.prepare(incomeSql).bind(...incomeParams).first();
+  if (existingIncome) {
+    return {
+      duplicate: true,
+      message: `This payment transaction reference (${normRef}) has already been verified for another listing (#${existingIncome.item_id || existingIncome.id}).`
+    };
+  }
+
+  // 2. Check items table (pending or approved)
+  let itemSql = `SELECT id, status, title FROM items WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved')`;
+  const itemParams = [payMethod, normRef];
+  if (excludeItemId) {
+    itemSql += ` AND id != ?`;
+    itemParams.push(excludeItemId);
+  }
+  itemSql += ` LIMIT 1`;
+  const existingItem = await db.prepare(itemSql).bind(...itemParams).first();
+  if (existingItem) {
+    return {
+      duplicate: true,
+      message: `This payment transaction reference (${normRef}) is already associated with listing #${existingItem.id} (${existingItem.status}).`
+    };
+  }
+
+  // 3. Check reserved in payment_references table
+  let refSql = `SELECT id, item_id, status FROM payment_references WHERE pay_method = ? AND norm_ref = ? AND status != 'released'`;
+  const refParams = [payMethod, normRef];
+  if (excludeItemId) {
+    refSql += ` AND (item_id IS NULL OR item_id != ?)`;
+    refParams.push(excludeItemId);
+  }
+  refSql += ` LIMIT 1`;
+  const existingRef = await db.prepare(refSql).bind(...refParams).first();
+  if (existingRef) {
+    return {
+      duplicate: true,
+      message: `This payment transaction reference (${normRef}) has already been submitted for another listing.`
+    };
+  }
+
+  return { duplicate: false };
+}
+
+function serializePublicItem(row, plansCfg = null) {
   const reviewCount = Number(row.seller_review_count || 0);
   const avgRating =
     reviewCount > 0 && Number.isFinite(Number(row.seller_avg_rating))
@@ -4047,16 +4135,38 @@ function serializePublicItem(row) {
   const publishedAt = Number(row.approved_at || row.created_at || 0);
   const nowSec = Math.floor(Date.now() / 1000);
   const ageDays = publishedAt > 0 ? Math.floor((nowSec - publishedAt) / 86400) : 0;
-  const isExpired = ageDays > 30;
-  const planName = row.plan || "free";
-  const isFeaturedActive = Boolean(row.featured) && planName === "featured" && !isExpired;
-  const isStandardActive = planName === "standard" && !isExpired;
+  const planName = row.plan === "featured" || row.plan === "standard" ? row.plan : "free";
 
+  const freeDuration = getPlanPublicationDays(plansCfg, "free");
+  const standardDuration = getPlanPublicationDays(plansCfg, "standard");
+  const featuredDuration = getPlanPublicationDays(plansCfg, "featured");
+
+  let isExpired = false;
+  let isFeaturedActive = false;
+  let isStandardActive = false;
   let badge = "";
-  if (isFeaturedActive) {
-    badge = "FEATURED ✨";
-  } else if (isStandardActive) {
-    badge = "STANDARD";
+
+  if (planName === "featured") {
+    // Normal marketplace publication period remains active up to max of featured or standard duration
+    const normalPublicationDays = Math.max(featuredDuration, standardDuration);
+    isFeaturedActive = Boolean(row.featured) && ageDays <= featuredDuration;
+    isExpired = ageDays > normalPublicationDays;
+    if (isFeaturedActive) {
+      badge = (plansCfg && plansCfg.featured && typeof plansCfg.featured.badge === "string" && plansCfg.featured.badge.trim())
+        ? plansCfg.featured.badge.trim()
+        : "FEATURED ✨";
+    }
+  } else if (planName === "standard") {
+    isExpired = ageDays > standardDuration;
+    isStandardActive = !isExpired;
+    if (isStandardActive) {
+      badge = (plansCfg && plansCfg.standard && typeof plansCfg.standard.badge === "string" && plansCfg.standard.badge.trim())
+        ? plansCfg.standard.badge.trim()
+        : "STANDARD";
+    }
+  } else {
+    isExpired = ageDays > freeDuration;
+    badge = "";
   }
 
   return {
@@ -4079,6 +4189,7 @@ function serializePublicItem(row) {
     featured: isFeaturedActive,
     plan: planName,
     badge,
+    is_expired: isExpired,
     status: row.status,
     created_at: row.created_at,
     published_at: publishedAt,
@@ -4096,9 +4207,9 @@ function serializePublicItem(row) {
   };
 }
 
-function serializeOwnerItem(row) {
+function serializeOwnerItem(row, plansCfg = null) {
   return {
-    ...serializePublicItem(row),
+    ...serializePublicItem(row, plansCfg),
     reports: row.reports || 0,
     reject_reason: row.reject_reason || null,
     pay: {
@@ -4112,9 +4223,9 @@ function serializeOwnerItem(row) {
   };
 }
 
-function serializeAdminItem(row) {
+function serializeAdminItem(row, plansCfg = null) {
   return {
-    ...serializeOwnerItem(row),
+    ...serializeOwnerItem(row, plansCfg),
     owner_id: row.owner_id
   };
 }
@@ -4457,8 +4568,9 @@ async function handleCreateItem(context, request, env, user) {
     if (!pmCfg || pmCfg.enabled !== true || !pmCfg.number || !pmCfg.holder) {
       return err(`${pmCfg?.label || payMethod} payment is currently unavailable or not configured. Please choose an enabled payment method.`, 400);
     }
-    payRef = typeof pay.ref === "string" ? pay.ref.trim() : "";
-    if (payRef.length < 3 || payRef.length > 60) {
+    const rawRef = typeof pay.ref === "string" ? pay.ref : "";
+    payRef = normalizePayRef(rawRef);
+    if (!payRef || payRef.length < 3 || payRef.length > 60) {
       return err("Please enter a valid payment transaction reference.");
     }
     const receipt = typeof pay.receipt === "string" ? pay.receipt.trim() : "";
@@ -4469,6 +4581,11 @@ async function handleCreateItem(context, request, env, user) {
       return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
     }
     receiptData = receipt;
+
+    const dupCheck = await checkDuplicatePaymentRef(env.DB, payMethod, payRef);
+    if (dupCheck.duplicate) {
+      return err(dupCheck.message, 409);
+    }
   }
 
   const rawMedia = Array.isArray(body.media) ? body.media : [];
@@ -4508,36 +4625,70 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const createdAt = Math.floor(Date.now() / 1000);
-  const result = await env.DB.prepare(
-    `INSERT INTO items (
-      owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
-      attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, verified, created_at, text_lang, views_count
-    ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?, 0)`
-  )
-    .bind(
-      user.id,
-      user.username,
-      cat,
-      subcat,
-      title,
-      priceNum,
-      negotiable,
-      region,
-      city,
-      place || null,
-      descr,
-      JSON.stringify(attrCheck.attrs),
-      JSON.stringify(verifiedMedia),
-      featured,
-      plan,
-      fee,
-      payMethod,
-      payRef,
-      receiptData,
-      createdAt,
-      textLang
+
+  if (fee > 0 && payRef) {
+    try {
+      await env.DB.prepare(
+        `INSERT INTO payment_references (pay_method, norm_ref, user_id, status, created_at)
+         VALUES (?, ?, ?, 'reserved', ?)`
+      ).bind(payMethod, payRef, user.id, createdAt).run();
+    } catch (e) {
+      const msg = String(e && e.message ? e.message : e).toLowerCase();
+      if (msg.includes("unique") || msg.includes("constraint")) {
+        await destroyMediaList(env, rawMedia);
+        return err(`This payment transaction reference (${payRef}) has already been used or is currently in process. Please check your transaction details.`, 409);
+      }
+      throw e;
+    }
+  }
+
+  let result;
+  try {
+    result = await env.DB.prepare(
+      `INSERT INTO items (
+        owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
+        attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, verified, created_at, text_lang, views_count
+      ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, 0, ?, ?, 0)`
     )
-    .run();
+      .bind(
+        user.id,
+        user.username,
+        cat,
+        subcat,
+        title,
+        priceNum,
+        negotiable,
+        region,
+        city,
+        place || null,
+        descr,
+        JSON.stringify(attrCheck.attrs),
+        JSON.stringify(verifiedMedia),
+        featured,
+        plan,
+        fee,
+        payMethod,
+        payRef,
+        receiptData,
+        createdAt,
+        textLang
+      )
+      .run();
+  } catch (e) {
+    if (fee > 0 && payRef) {
+      await env.DB.prepare(
+        "DELETE FROM payment_references WHERE pay_method = ? AND norm_ref = ? AND item_id IS NULL"
+      ).bind(payMethod, payRef).run().catch(() => {});
+    }
+    throw e;
+  }
+
+  const newId = result?.meta?.last_row_id;
+  if (fee > 0 && payRef && newId) {
+    await env.DB.prepare(
+      "UPDATE payment_references SET item_id = ? WHERE pay_method = ? AND norm_ref = ?"
+    ).bind(newId, payMethod, payRef).run().catch(() => {});
+  }
 
   try {
     const dupRow = await env.DB.prepare(
@@ -6024,8 +6175,14 @@ export async function onRequest(context) {
                    LIMIT 200`;
 
       const stmt = env.DB.prepare(sql);
-      const { results } = bindings.length ? await stmt.bind(...bindings).all() : await stmt.all();
-      return json({ items: (results || []).map(serializePublicItem) });
+      const [settings, { results }] = await Promise.all([
+        getSettings(env.DB),
+        bindings.length ? stmt.bind(...bindings).all() : stmt.all()
+      ]);
+      const items = (results || [])
+        .map((row) => serializePublicItem(row, settings?.plans))
+        .filter((item) => !item.is_expired);
+      return json({ items });
     }
 
     // GET /api/items/:id (fetch a single approved listing for deep linking)
@@ -6035,42 +6192,51 @@ export async function onRequest(context) {
         return err("Invalid item ID.");
       }
 
-      const row = await env.DB.prepare(
-        `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
-                i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                u.tg_verified AS u_tg_verified,
-                sr.avg_rating AS seller_avg_rating,
-                COALESCE(sr.review_count, 0) AS seller_review_count
-         FROM items i
-         LEFT JOIN users u ON u.user_id = i.owner_id
-         LEFT JOIN banned b ON b.user_id = i.owner_id
-         LEFT JOIN (
-           SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
-           FROM seller_reviews
-           WHERE status = 'valid'
-           GROUP BY seller_id
-         ) sr ON sr.seller_id = i.owner_id
-         WHERE i.id = ?
-           AND i.status = 'approved'
-           AND b.user_id IS NULL
-           AND COALESCE(u.security_status, 'normal') != 'blocked'
-         LIMIT 1`
-      )
-        .bind(itemId)
-        .first();
+      const [row, settings] = await Promise.all([
+        env.DB.prepare(
+          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                  i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                  u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                  u.tg_verified AS u_tg_verified,
+                  sr.avg_rating AS seller_avg_rating,
+                  COALESCE(sr.review_count, 0) AS seller_review_count
+           FROM items i
+           LEFT JOIN users u ON u.user_id = i.owner_id
+           LEFT JOIN banned b ON b.user_id = i.owner_id
+           LEFT JOIN (
+             SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+             FROM seller_reviews
+             WHERE status = 'valid'
+             GROUP BY seller_id
+           ) sr ON sr.seller_id = i.owner_id
+           WHERE i.id = ?
+             AND i.status = 'approved'
+             AND b.user_id IS NULL
+             AND COALESCE(u.security_status, 'normal') != 'blocked'
+           LIMIT 1`
+        )
+          .bind(itemId)
+          .first(),
+        getSettings(env.DB)
+      ]);
 
       if (!row) {
         return err("Listing is not available.", 404);
       }
 
-      return json({ item: serializePublicItem(row) });
+      const item = serializePublicItem(row, settings?.plans);
+      if (item.is_expired) {
+        return err("This listing has expired.", 404);
+      }
+
+      return json({ item });
     }
 
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
-      const [{ results }, { results: dealRows }] = await Promise.all([
+      const [settings, { results }, { results: dealRows }] = await Promise.all([
+        getSettings(env.DB),
         env.DB.prepare(
           `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                   i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured, i.status,
@@ -6123,7 +6289,7 @@ export async function onRequest(context) {
       }
 
       const items = (results || []).map((row) => ({
-        ...serializeOwnerItem(row),
+        ...serializeOwnerItem(row, settings?.plans),
         deals: dealsByItem.get(row.id) || []
       }));
       return json({ items });
@@ -6141,7 +6307,8 @@ export async function onRequest(context) {
         return err("Invalid seller ID.");
       }
 
-      const [sellerRow, countRow, revAggRow, reviewsRes, itemsRes, eligibleDealsRes] = await Promise.all([
+      const [settings, sellerRow, countRow, revAggRow, reviewsRes, itemsRes, eligibleDealsRes] = await Promise.all([
+        getSettings(env.DB),
         env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
                   CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
@@ -6238,17 +6405,19 @@ export async function onRequest(context) {
         };
       });
 
-      const activeItems = (itemsRes.results || []).map((row) =>
-        serializePublicItem({
-          ...row,
-          u_username: sellerSummary.username,
-          u_first_name: sellerSummary.first_name,
-          u_last_name: sellerSummary.last_name,
-          u_tg_verified: sellerSummary.tg_verified ? 1 : 0,
-          seller_avg_rating: avgRating,
-          seller_review_count: reviewCount
-        })
-      );
+      const activeItems = (itemsRes.results || [])
+        .map((row) =>
+          serializePublicItem({
+            ...row,
+            u_username: sellerSummary.username,
+            u_first_name: sellerSummary.first_name,
+            u_last_name: sellerSummary.last_name,
+            u_tg_verified: sellerSummary.tg_verified ? 1 : 0,
+            seller_avg_rating: avgRating,
+            seller_review_count: reviewCount
+          }, settings?.plans)
+        )
+        .filter((item) => !item.is_expired);
 
       const eligibleDeals = (eligibleDealsRes.results || []).map((d) => ({
         id: d.id,
@@ -6779,7 +6948,8 @@ export async function onRequest(context) {
         const stmts = [
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
-          env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId)
+          env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId),
+          env.DB.prepare("DELETE FROM payment_references WHERE item_id = ? AND status = 'reserved'").bind(itemId)
         ];
         if (user.isAdmin) {
           stmts.push(
@@ -7230,7 +7400,8 @@ export async function onRequest(context) {
            ${limitClause}`
         ).all();
 
-        const [statsRow, incomeRow] = await Promise.all([
+        const [settings, statsRow, incomeRow] = await Promise.all([
+          getSettings(env.DB),
           env.DB.prepare(
             `SELECT
                COUNT(*) AS total,
@@ -7246,7 +7417,7 @@ export async function onRequest(context) {
         ]);
 
         return json({
-          items: (results || []).map(serializeAdminItem),
+          items: (results || []).map((row) => serializeAdminItem(row, settings?.plans)),
           stats: {
             total: Number(statsRow?.total || 0),
             pending: Number(statsRow?.pending || 0),
@@ -7307,6 +7478,15 @@ export async function onRequest(context) {
           const nowSec = Math.floor(Date.now() / 1000);
           const paidAmount = Number(item.fee || 0);
           const wasVerified = Boolean(Number(item.verified || 0));
+          const normRef = normalizePayRef(item.pay_ref);
+
+          if (paidAmount > 0 && !wasVerified && item.pay_method && normRef) {
+            const dupCheck = await checkDuplicatePaymentRef(env.DB, item.pay_method, normRef, item.id);
+            if (dupCheck.duplicate) {
+              return err(`Cannot approve listing: ${dupCheck.message}`, 409);
+            }
+          }
+
           const stmts = [
             env.DB.prepare(
               `UPDATE items
@@ -7339,15 +7519,45 @@ export async function onRequest(context) {
                 item.plan || "standard",
                 paidAmount,
                 item.pay_method || null,
-                item.pay_ref || null,
+                normRef || item.pay_ref || null,
                 user.id,
                 paidAt,
                 Number(item.created_at || nowSec)
               )
             );
+
+            if (item.pay_method && normRef) {
+              stmts.push(
+                env.DB.prepare(
+                  `INSERT INTO payment_references (pay_method, norm_ref, user_id, item_id, status, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 'completed', ?, ?)
+                   ON CONFLICT(pay_method, norm_ref) DO UPDATE SET
+                     status = 'completed',
+                     item_id = excluded.item_id,
+                     user_id = excluded.user_id,
+                     updated_at = excluded.updated_at`
+                ).bind(
+                  item.pay_method,
+                  normRef,
+                  String(item.owner_id),
+                  item.id,
+                  nowSec,
+                  nowSec
+                )
+              );
+            }
           }
 
-          await env.DB.batch(stmts);
+          try {
+            await env.DB.batch(stmts);
+          } catch (e) {
+            const msg = String(e && e.message ? e.message : e).toLowerCase();
+            if (msg.includes("unique") || msg.includes("constraint")) {
+              return err(`Cannot approve listing: The payment transaction reference (${normRef}) has already been used for another listing.`, 409);
+            }
+            throw e;
+          }
+
           safeWaitUntil(context, notifySeller(env, item.owner_id, "approved", [item.title]));
           return json({ ok: true });
         }
@@ -7358,12 +7568,24 @@ export async function onRequest(context) {
             body && typeof body.reason === "string"
               ? body.reason.trim().slice(0, 200)
               : "";
-          await env.DB.batch([
+          const rejectStmts = [
             env.DB.prepare(
               "UPDATE items SET status = 'rejected', reject_reason = ? WHERE id = ?"
             ).bind(reason || null, itemId),
             prepareAuditStmt(env.DB, user, "item_reject", "item", itemId, reason || null)
-          ]);
+          ];
+          if (item.pay_method && item.pay_ref) {
+            const normRef = normalizePayRef(item.pay_ref);
+            if (normRef) {
+              rejectStmts.push(
+                env.DB.prepare(
+                  `UPDATE payment_references SET status = 'released', updated_at = ?
+                   WHERE pay_method = ? AND norm_ref = ? AND item_id = ? AND status = 'reserved'`
+                ).bind(Math.floor(Date.now() / 1000), item.pay_method, normRef, itemId)
+              );
+            }
+          }
+          await env.DB.batch(rejectStmts);
           safeWaitUntil(context, notifySeller(env, item.owner_id, "rejected", [item.title, reason]));
           return json({ ok: true });
         }

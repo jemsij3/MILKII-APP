@@ -10,3 +10,6 @@ CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER);
 CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at);
+CREATE TABLE IF NOT EXISTS payment_references (id INTEGER PRIMARY KEY AUTOINCREMENT, pay_method TEXT NOT NULL, norm_ref TEXT NOT NULL, item_id INTEGER, user_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'reserved', created_at INTEGER NOT NULL, UNIQUE(pay_method, norm_ref));
+CREATE INDEX IF NOT EXISTS idx_pay_refs_method_ref ON payment_references(pay_method, norm_ref);
+CREATE INDEX IF NOT EXISTS idx_pay_refs_item ON payment_references(item_id);

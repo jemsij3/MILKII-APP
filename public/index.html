@@ -1438,6 +1438,7 @@
     .st-approved { background: var(--primary-soft); color: var(--primary); }
     .st-rejected { background: var(--danger-soft); color: var(--danger); }
     .st-sold { background: var(--surface-2); color: var(--text-muted); }
+    .st-expired { background: var(--surface-2); color: var(--text-muted); }
 
     .row-actions {
       display: flex;
@@ -2606,6 +2607,7 @@
         statusApproved: "approved",
         statusRejected: "rejected",
         statusSold: "sold",
+        statusExpired: "expired",
         reasonPrefix: "Reason: ",
         statTotal: "Total",
         statWaiting: "Waiting",
@@ -3145,6 +3147,7 @@
         statusApproved: "mirkanaa'e",
         statusRejected: "kufeera",
         statusSold: "gurgurame",
+        statusExpired: "yeroon darbe",
         reasonPrefix: "Sababa: ",
         statTotal: "Waliigala",
         statWaiting: "Eegaa",
@@ -3684,6 +3687,7 @@
         statusApproved: "ጸድቋል",
         statusRejected: "ውድቅ ተደርጓል",
         statusSold: "ተሽጧል",
+        statusExpired: "ጊዜው አልፏል",
         reasonPrefix: "ምክንያት: ",
         statTotal: "ጠቅላላ",
         statWaiting: "በመጠባበቅ",
@@ -5014,8 +5018,11 @@
                       const cover = getCoverImage(it.media);
                       const cat = cats[it.cat];
                       const loc = formatItemLocation(it);
+                      const isExpired = Boolean(it.is_expired);
                       const stClass =
-                        it.status === "approved"
+                        it.status === "approved" && isExpired
+                          ? "st-expired"
+                          : it.status === "approved"
                           ? "st-approved"
                           : it.status === "rejected"
                           ? "st-rejected"
@@ -5023,7 +5030,9 @@
                           ? "st-sold"
                           : "st-pending";
                       const stText =
-                        it.status === "approved"
+                        it.status === "approved" && isExpired
+                          ? t("statusExpired")
+                          : it.status === "approved"
                           ? t("statusApproved")
                           : it.status === "rejected"
                           ? t("statusRejected")
@@ -5367,7 +5376,8 @@
           approved: t("statusApproved"),
           rejected: t("statusRejected"),
           sold: t("statusSold"),
-          pending: t("statusPending")
+          pending: t("statusPending"),
+          expired: t("statusExpired")
         };
         return `
           <div class="section-card">
@@ -5934,14 +5944,21 @@
                       const cat = cats[it.cat];
                       const pay = it.pay || {};
                       const loc = formatItemLocation(it);
+                      const isExpired = Boolean(it.is_expired);
                       const stClass =
-                        it.status === "approved"
+                        it.status === "approved" && isExpired
+                          ? "st-expired"
+                          : it.status === "approved"
                           ? "st-approved"
                           : it.status === "rejected"
                           ? "st-rejected"
                           : it.status === "sold"
                           ? "st-sold"
                           : "st-pending";
+                      const stText =
+                        it.status === "approved" && isExpired
+                          ? "expired"
+                          : it.status;
                       return `
                         <div class="row-card">
                           <div class="row-main">
@@ -5963,7 +5980,7 @@
                                 ${pay.method ? ` · ${esc(pay.method)}: ${esc(pay.ref || "-")}` : ""}
                               </div>
                               <div class="row-sub">
-                                Reports: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(it.status)}</span>
+                                Reports: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(stText)}</span>
                                 ${it.cat_needs_review ? ` · <span class="status-badge st-pending">${esc(t("catNeedsReviewBadge"))}</span>` : ""}
                               </div>
                             </div>
@@ -6414,7 +6431,7 @@
               </div>
               <div class="field-group" style="margin-bottom:8px;">
                 <label class="field-label"><span>Badge / Tag text</span></label>
-                <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge ?? "FEATURED")}" ${dis} />
+                <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge ?? "FEATURED ✨")}" ${dis} />
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
@@ -7483,7 +7500,7 @@
             planCards.push({
               id: "free",
               title: t("planFree"),
-              badge: freeCfg.badge || "FREE",
+              badge: "",
               desc: t("planFreeDesc"),
               allowanceNote,
               durationNote: t("freeAllowanceDuration", { days: freeCfg.publication_days }),
@@ -7511,7 +7528,7 @@
             planCards.push({
               id: "featured",
               title: t("planFeatured"),
-              badge: featCfg.badge || "FEATURED",
+              badge: featCfg.badge || "FEATURED ✨",
               desc: t("planFeaturedDesc"),
               allowanceNote: "",
               durationNote: t("featPlanDuration", { days: featCfg.publication_days }),
@@ -9653,7 +9670,7 @@
           const featPrice = Number(document.getElementById("setPlanFeatured")?.value ?? featObj.price ?? featObj ?? 100);
           const featPublicationDays = Number(document.getElementById("setFeaturedPublicationDays")?.value ?? featObj.publication_days ?? 30);
           const featListingsCovered = Number(document.getElementById("setFeaturedListingsCovered")?.value ?? featObj.listings_covered ?? 1);
-          const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED").trim().slice(0, 30);
+          const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED ✨").trim().slice(0, 30);
 
           if (
             !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
@@ -11033,7 +11050,7 @@
           }
           if (!state.settingsDraft.plans.featured || typeof state.settingsDraft.plans.featured !== "object") {
             const oldVal = Number(state.settingsDraft.plans.featured) || 100;
-            state.settingsDraft.plans.featured = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "FEATURED" };
+            state.settingsDraft.plans.featured = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "FEATURED ✨" };
           }
           state.settingsDraft.payment = normalizeSettingsPaymentClient(state.settingsDraft.payment);
 
