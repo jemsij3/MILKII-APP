@@ -14,18 +14,35 @@ const DEFAULT_PLANS = {
   featured: 100
 };
 
-const DEFAULT_PAYMENT = {
-  CBE: {
-    label: "Commercial Bank of Ethiopia",
-    number: "",
-    holder: ""
-  },
-  Telebirr: {
-    label: "Telebirr",
-    number: "",
-    holder: ""
-  }
-};
+const PAYMENT_METHOD_CATALOG = [
+  { key: "CBE", kind: "bank", defaultEnabled: true, label: "Commercial Bank of Ethiopia" },
+  { key: "Telebirr", kind: "wallet", defaultEnabled: true, label: "Telebirr" },
+  { key: "AwashBank", kind: "bank", defaultEnabled: false, label: "Awash Bank" },
+  { key: "DashenBank", kind: "bank", defaultEnabled: false, label: "Dashen Bank" },
+  { key: "MPesa", kind: "wallet", defaultEnabled: false, label: "M-Pesa" },
+  { key: "Ebirr", kind: "wallet", defaultEnabled: false, label: "Ebirr Wallet" },
+  { key: "CooperativeBank", kind: "bank", defaultEnabled: false, label: "Cooperative Bank" },
+  { key: "CBEBirr", kind: "wallet", defaultEnabled: false, label: "CBE Birr" },
+  { key: "AbyssiniaBank", kind: "bank", defaultEnabled: false, label: "Bank of Abyssinia" }
+];
+
+const PAYMENT_METHOD_META = Object.fromEntries(
+  PAYMENT_METHOD_CATALOG.map((m) => [m.key, m])
+);
+
+const DEFAULT_PAYMENT = Object.fromEntries(
+  PAYMENT_METHOD_CATALOG.map((m) => [
+    m.key,
+    {
+      enabled: m.defaultEnabled,
+      kind: m.kind,
+      label: m.label,
+      number: "",
+      holder: "",
+      instructions: ""
+    }
+  ])
+);
 
 const DEFAULT_LIMITS = {
   max_pending: 10,
@@ -2880,6 +2897,11 @@ async function getSettings(db) {
   }
 
   const rawPlans = map.get("plans");
+  const normalizeBadge = (val, fallback) => {
+    if (typeof val === "string") return val.trim().slice(0, 30);
+    if (val === false) return "";
+    return fallback;
+  };
   const plans = {
     free: {
       enabled: rawPlans?.free?.enabled !== undefined ? Boolean(rawPlans.free.enabled) : true,
@@ -2889,6 +2911,7 @@ async function getSettings(db) {
       allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(rawPlans?.free?.allowance_period) ? rawPlans.free.allowance_period : "monthly",
       publication_days: Number.isInteger(Number(rawPlans?.free?.publication_days)) ? Number(rawPlans.free.publication_days) : 30,
       restore_on_delete: Boolean(rawPlans?.free?.restore_on_delete),
+      badge: normalizeBadge(rawPlans?.free?.badge, "FREE"),
       valueOf() { return 0; }
     },
     standard: {
@@ -2896,6 +2919,7 @@ async function getSettings(db) {
       price: Number.isInteger(Number(rawPlans?.standard?.price)) ? Number(rawPlans.standard.price) : (Number.isInteger(Number(rawPlans?.standard)) ? Number(rawPlans.standard) : DEFAULT_PLANS.standard),
       listings_covered: Number.isInteger(Number(rawPlans?.standard?.listings_covered)) ? Number(rawPlans.standard.listings_covered) : 1,
       publication_days: Number.isInteger(Number(rawPlans?.standard?.publication_days)) ? Number(rawPlans.standard.publication_days) : 30,
+      badge: normalizeBadge(rawPlans?.standard?.badge, "STANDARD"),
       valueOf() { return this.price; },
       toString() { return String(this.price); }
     },
@@ -2904,25 +2928,25 @@ async function getSettings(db) {
       price: Number.isInteger(Number(rawPlans?.featured?.price)) ? Number(rawPlans.featured.price) : (Number.isInteger(Number(rawPlans?.featured)) ? Number(rawPlans.featured) : DEFAULT_PLANS.featured),
       listings_covered: Number.isInteger(Number(rawPlans?.featured?.listings_covered)) ? Number(rawPlans.featured.listings_covered) : 1,
       publication_days: Number.isInteger(Number(rawPlans?.featured?.publication_days)) ? Number(rawPlans.featured.publication_days) : 30,
-      badge: rawPlans?.featured?.badge !== undefined ? Boolean(rawPlans.featured.badge) : true,
+      badge: normalizeBadge(rawPlans?.featured?.badge, "FEATURED"),
       valueOf() { return this.price; },
       toString() { return String(this.price); }
     }
   };
 
   const rawPay = map.get("payment");
-  const payment = {
-    CBE: {
-      label: typeof rawPay?.CBE?.label === "string" && rawPay.CBE.label.trim() ? rawPay.CBE.label.trim() : DEFAULT_PAYMENT.CBE.label,
-      number: typeof rawPay?.CBE?.number === "string" ? rawPay.CBE.number.trim() : "",
-      holder: typeof rawPay?.CBE?.holder === "string" ? rawPay.CBE.holder.trim() : ""
-    },
-    Telebirr: {
-      label: typeof rawPay?.Telebirr?.label === "string" && rawPay.Telebirr.label.trim() ? rawPay.Telebirr.label.trim() : DEFAULT_PAYMENT.Telebirr.label,
-      number: typeof rawPay?.Telebirr?.number === "string" ? rawPay.Telebirr.number.trim() : "",
-      holder: typeof rawPay?.Telebirr?.holder === "string" ? rawPay.Telebirr.holder.trim() : ""
-    }
-  };
+  const payment = {};
+  for (const m of PAYMENT_METHOD_CATALOG) {
+    const raw = rawPay && typeof rawPay === "object" ? rawPay[m.key] : null;
+    payment[m.key] = {
+      enabled: raw?.enabled !== undefined ? Boolean(raw.enabled) : m.defaultEnabled,
+      kind: m.kind,
+      label: typeof raw?.label === "string" && raw.label.trim() ? raw.label.trim() : m.label,
+      number: typeof raw?.number === "string" ? raw.number.trim() : "",
+      holder: typeof raw?.holder === "string" ? raw.holder.trim() : "",
+      instructions: typeof raw?.instructions === "string" ? raw.instructions.trim() : ""
+    };
+  }
 
   const rawLimits = map.get("limits");
   const limits = {
@@ -3350,70 +3374,133 @@ function normalizeSupportUsername(raw) {
   return { ok: true, value: "@" + clean };
 }
 
-function validateSettingsPayload(body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return { error: "Invalid settings payload." };
-  }
-
-  const p = body.plans;
+function validatePlansSection(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) {
     return { error: "Plans configuration is required." };
   }
-  const freeObj = p.free || {};
-  const stdObj = p.standard || {};
-  const featObj = p.featured || {};
+  const freeObj = p.free && typeof p.free === "object" ? p.free : {};
+  const stdObj = typeof p.standard === "object" && p.standard !== null ? p.standard : { price: p.standard };
+  const featObj = typeof p.featured === "object" && p.featured !== null ? p.featured : { price: p.featured };
 
-  const cleanPlans = {
-    free: {
-      enabled: freeObj.enabled !== undefined ? Boolean(freeObj.enabled) : true,
-      price: 0,
-      allowance_type: freeObj.allowance_type === "unlimited" ? "unlimited" : "count",
-      allowance_count: Number.isInteger(Number(freeObj.allowance_count)) ? Math.max(1, Math.min(1000, Number(freeObj.allowance_count))) : 3,
-      allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(freeObj.allowance_period) ? freeObj.allowance_period : "monthly",
-      publication_days: Number.isInteger(Number(freeObj.publication_days)) ? Math.max(1, Math.min(365, Number(freeObj.publication_days))) : 30,
-      restore_on_delete: Boolean(freeObj.restore_on_delete)
-    },
-    standard: {
-      enabled: stdObj.enabled !== undefined ? Boolean(stdObj.enabled) : true,
-      price: Number.isInteger(Number(stdObj.price)) ? Math.max(0, Math.min(100000, Number(stdObj.price))) : (Number.isInteger(Number(stdObj)) ? stdObj : 30),
-      listings_covered: Number.isInteger(Number(stdObj.listings_covered)) ? Math.max(1, Math.min(100, Number(stdObj.listings_covered))) : 1,
-      publication_days: Number.isInteger(Number(stdObj.publication_days)) ? Math.max(1, Math.min(365, Number(stdObj.publication_days))) : 30
-    },
-    featured: {
-      enabled: featObj.enabled !== undefined ? Boolean(featObj.enabled) : true,
-      price: Number.isInteger(Number(featObj.price)) ? Math.max(0, Math.min(100000, Number(featObj.price))) : (Number.isInteger(Number(featObj)) ? featObj : 100),
-      listings_covered: Number.isInteger(Number(featObj.listings_covered)) ? Math.max(1, Math.min(100, Number(featObj.listings_covered))) : 1,
-      publication_days: Number.isInteger(Number(featObj.publication_days)) ? Math.max(1, Math.min(365, Number(featObj.publication_days))) : 30,
-      badge: featObj.badge !== undefined ? Boolean(featObj.badge) : true
-    }
+  const freeAllowanceCount = freeObj.allowance_count !== undefined ? Number(freeObj.allowance_count) : 3;
+  const freePublicationDays = freeObj.publication_days !== undefined ? Number(freeObj.publication_days) : 30;
+  const freePeriod = ["daily", "weekly", "monthly", "unlimited"].includes(freeObj.allowance_period)
+    ? freeObj.allowance_period
+    : "monthly";
+  const stdPrice = stdObj.price !== undefined ? Number(stdObj.price) : 30;
+  const stdCovered = stdObj.listings_covered !== undefined ? Number(stdObj.listings_covered) : 1;
+  const stdPubDays = stdObj.publication_days !== undefined ? Number(stdObj.publication_days) : 30;
+  const featPrice = featObj.price !== undefined ? Number(featObj.price) : 100;
+  const featCovered = featObj.listings_covered !== undefined ? Number(featObj.listings_covered) : 1;
+  const featPubDays = featObj.publication_days !== undefined ? Number(featObj.publication_days) : 30;
+
+  if (
+    !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
+    !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000
+  ) {
+    return { error: "Standard and Featured plan prices must be integers from 0 to 100000 Birr (Free stays 0)." };
+  }
+  if (!Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000) {
+    return { error: "Free plan allowance count must be an integer between 1 and 1000." };
+  }
+  if (
+    !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
+    !Number.isInteger(stdPubDays) || stdPubDays < 1 || stdPubDays > 365 ||
+    !Number.isInteger(featPubDays) || featPubDays < 1 || featPubDays > 365
+  ) {
+    return { error: "Listing publication duration must be an integer between 1 and 365 days." };
+  }
+  if (
+    !Number.isInteger(stdCovered) || stdCovered < 1 || stdCovered > 100 ||
+    !Number.isInteger(featCovered) || featCovered < 1 || featCovered > 100
+  ) {
+    return { error: "Listings covered must be an integer between 1 and 100." };
+  }
+
+  const cleanBadge = (val, fallback) => {
+    if (typeof val === "string") return val.trim().slice(0, 30);
+    if (val === false) return "";
+    return fallback;
   };
 
-  const pay = body.payment;
+  return {
+    data: {
+      free: {
+        enabled: freeObj.enabled !== undefined ? Boolean(freeObj.enabled) : true,
+        price: 0,
+        allowance_type: freePeriod === "unlimited" || freeObj.allowance_type === "unlimited" ? "unlimited" : "count",
+        allowance_count: freeAllowanceCount,
+        allowance_period: freePeriod,
+        publication_days: freePublicationDays,
+        restore_on_delete: Boolean(freeObj.restore_on_delete),
+        badge: cleanBadge(freeObj.badge, "FREE")
+      },
+      standard: {
+        enabled: stdObj.enabled !== undefined ? Boolean(stdObj.enabled) : true,
+        price: stdPrice,
+        listings_covered: stdCovered,
+        publication_days: stdPubDays,
+        badge: cleanBadge(stdObj.badge, "STANDARD")
+      },
+      featured: {
+        enabled: featObj.enabled !== undefined ? Boolean(featObj.enabled) : true,
+        price: featPrice,
+        listings_covered: featCovered,
+        publication_days: featPubDays,
+        badge: cleanBadge(featObj.badge, "FEATURED")
+      }
+    }
+  };
+}
+
+function validatePaymentSection(pay) {
   if (!pay || typeof pay !== "object" || Array.isArray(pay)) {
     return { error: "Payment details object is required." };
   }
   const cleanPay = {};
-  for (const method of ["CBE", "Telebirr"]) {
-    const m = pay[method];
-    if (!m || typeof m !== "object" || Array.isArray(m)) {
-      return { error: `Payment details for ${method} are required.` };
+  for (const meta of PAYMENT_METHOD_CATALOG) {
+    const raw = pay[meta.key];
+    if (raw !== undefined && (raw === null || typeof raw !== "object" || Array.isArray(raw))) {
+      return { error: `Payment details for ${meta.label} are invalid.` };
     }
-    const label = typeof m.label === "string" ? m.label.trim() : "";
+    const m = raw || {};
+    const enabled = m.enabled !== undefined ? Boolean(m.enabled) : false;
+    const rawLabel = typeof m.label === "string" ? m.label.trim() : "";
+    const label = rawLabel || meta.label;
     const number = typeof m.number === "string" ? m.number.trim() : "";
     const holder = typeof m.holder === "string" ? m.holder.trim() : "";
-    if (!label || label.length > 60) {
-      return { error: `${method} label must be 1 to 60 characters.` };
-    }
-    if (!number || number.length > 40) {
-      return { error: `${method} account/phone number must be 1 to 40 characters.` };
-    }
-    if (!holder || holder.length > 60) {
-      return { error: `${method} account holder must be 1 to 60 characters.` };
-    }
-    cleanPay[method] = { label, number, holder };
-  }
+    const instructions = typeof m.instructions === "string" ? m.instructions.trim() : "";
 
-  const lim = body.limits;
+    if (label.length > 60) {
+      return { error: `${meta.label} display name must be at most 60 characters.` };
+    }
+    if (number.length > 40) {
+      return { error: `${meta.label} account/wallet number must be at most 40 characters.` };
+    }
+    if (holder.length > 60) {
+      return { error: `${meta.label} holder name must be at most 60 characters.` };
+    }
+    if (instructions.length > 200) {
+      return { error: `${meta.label} instructions must be at most 200 characters.` };
+    }
+    if (enabled) {
+      if (!rawLabel || !number || !holder) {
+        return { error: `${meta.label} is enabled: please fill display name, number, and holder name.` };
+      }
+    }
+    cleanPay[meta.key] = {
+      enabled,
+      kind: meta.kind,
+      label,
+      number,
+      holder,
+      instructions
+    };
+  }
+  return { data: cleanPay };
+}
+
+function validateLimitsSection(lim) {
   if (!lim || typeof lim !== "object" || Array.isArray(lim)) {
     return { error: "Limits object is required." };
   }
@@ -3425,54 +3512,113 @@ function validateSettingsPayload(body) {
     }
     cleanLimits[k] = v;
   }
+  return { data: cleanLimits };
+}
 
-  let cleanAi = {
-    models: [...DEFAULT_AI_MODELS],
-    translate_engine: DEFAULT_AI_SETTINGS.translate_engine,
-    support_username: DEFAULT_AI_SETTINGS.support_username
-  };
-  if (body.ai !== undefined) {
-    const aiObj = body.ai;
-    if (!aiObj || typeof aiObj !== "object" || Array.isArray(aiObj)) {
-      return { error: "AI settings object is invalid." };
+function validateAiSection(aiObj, existingAi) {
+  if (!aiObj || typeof aiObj !== "object" || Array.isArray(aiObj)) {
+    return { error: "AI settings object is invalid." };
+  }
+  if (!Array.isArray(aiObj.models) || aiObj.models.length < 1 || aiObj.models.length > 6) {
+    return { error: "AI models must have 1 to 6 entries." };
+  }
+  const cleanModels = [];
+  const seenModels = new Set();
+  for (const rawM of aiObj.models) {
+    if (!isValidAiModelName(rawM)) {
+      return { error: "Each AI model must be up to 80 chars starting with @cf/ or @hf/." };
     }
-    if (!Array.isArray(aiObj.models) || aiObj.models.length < 1 || aiObj.models.length > 6) {
-      return { error: "AI models must have 1 to 6 entries." };
+    const m = rawM.trim();
+    if (!seenModels.has(m)) {
+      seenModels.add(m);
+      cleanModels.push(m);
     }
-    const cleanModels = [];
-    const seenModels = new Set();
-    for (const rawM of aiObj.models) {
-      if (!isValidAiModelName(rawM)) {
-        return { error: "Each AI model must be up to 80 chars starting with @cf/ or @hf/." };
-      }
-      const m = rawM.trim();
-      if (!seenModels.has(m)) {
-        seenModels.add(m);
-        cleanModels.push(m);
-      }
-    }
-    if (cleanModels.length < 1 || cleanModels.length > 6) {
-      return { error: "AI models must have 1 to 6 unique entries." };
-    }
-    if (aiObj.translate_engine !== "m2m100" && aiObj.translate_engine !== "llm") {
-      return { error: "Translation engine must be m2m100 or llm." };
-    }
+  }
+  if (cleanModels.length < 1 || cleanModels.length > 6) {
+    return { error: "AI models must have 1 to 6 unique entries." };
+  }
+  if (aiObj.translate_engine !== "m2m100" && aiObj.translate_engine !== "llm") {
+    return { error: "Translation engine must be m2m100 or llm." };
+  }
+
+  // Preserve existing support_username stored in DB when excluded from AI Settings folder
+  let cleanSupport = normalizeSupportUsername(existingAi?.support_username).value;
+  if (aiObj.support_username !== undefined) {
     const supCheck = normalizeSupportUsername(aiObj.support_username);
     if (!supCheck.ok) {
       return { error: "Support contact must be empty or a valid Telegram @username (5-32 letters, numbers, underscores)." };
     }
-    cleanAi = {
-      models: cleanModels,
-      translate_engine: aiObj.translate_engine,
-      support_username: supCheck.value
-    };
+    cleanSupport = supCheck.value;
   }
 
   return {
+    data: {
+      models: cleanModels,
+      translate_engine: aiObj.translate_engine,
+      support_username: cleanSupport
+    }
+  };
+}
+
+function validateSettingsPayload(body, existingSettings) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "Invalid settings payload." };
+  }
+
+  if (typeof body.section === "string") {
+    const section = body.section.trim();
+    if (!["plans", "payment", "limits", "ai"].includes(section)) {
+      return { error: "Invalid settings section." };
+    }
+    const payload = body.data !== undefined ? body.data : body[section];
+    if (section === "plans") {
+      const res = validatePlansSection(payload);
+      return res.error ? res : { section, data: res.data };
+    }
+    if (section === "payment") {
+      const res = validatePaymentSection(payload);
+      return res.error ? res : { section, data: res.data };
+    }
+    if (section === "limits") {
+      const res = validateLimitsSection(payload);
+      return res.error ? res : { section, data: res.data };
+    }
+    const res = validateAiSection(payload, existingSettings?.ai);
+    return res.error ? res : { section, data: res.data };
+  }
+
+  const plansRes = validatePlansSection(body.plans);
+  if (plansRes.error) return { error: plansRes.error };
+
+  const payRes = validatePaymentSection(body.payment);
+  if (payRes.error) return { error: payRes.error };
+
+  const limRes = validateLimitsSection(body.limits);
+  if (limRes.error) return { error: limRes.error };
+
+  let cleanAi = existingSettings?.ai
+    ? {
+        models: Array.isArray(existingSettings.ai.models) ? [...existingSettings.ai.models] : [...DEFAULT_AI_MODELS],
+        translate_engine: existingSettings.ai.translate_engine === "llm" ? "llm" : "m2m100",
+        support_username: normalizeSupportUsername(existingSettings.ai.support_username).value
+      }
+    : {
+        models: [...DEFAULT_AI_MODELS],
+        translate_engine: DEFAULT_AI_SETTINGS.translate_engine,
+        support_username: DEFAULT_AI_SETTINGS.support_username
+      };
+  if (body.ai !== undefined) {
+    const aiRes = validateAiSection(body.ai, existingSettings?.ai);
+    if (aiRes.error) return { error: aiRes.error };
+    cleanAi = aiRes.data;
+  }
+
+  return {
+    section: "all",
     settings: {
-      plans: cleanPlans,
-      payment: cleanPay,
-      limits: cleanLimits,
+      plans: plansRes.data,
+      payment: payRes.data,
+      limits: limRes.data,
       ai: cleanAi
     }
   };
@@ -4288,12 +4434,12 @@ async function handleCreateItem(context, request, env, user) {
   if (fee > 0) {
     const pay = body.pay && typeof body.pay === "object" ? body.pay : {};
     payMethod = typeof pay.method === "string" ? pay.method.trim() : "";
-    if (payMethod !== "CBE" && payMethod !== "Telebirr") {
-      return err("Please choose CBE or Telebirr for paid plans.");
+    if (!PAYMENT_METHOD_META[payMethod]) {
+      return err("Please select a valid payment method for paid plans.");
     }
     const pmCfg = settings.payment && settings.payment[payMethod];
-    if (!pmCfg || !pmCfg.number || !pmCfg.holder) {
-      return err(`${payMethod} payment is not configured yet. Please select the Free plan or try another method.`, 400);
+    if (!pmCfg || pmCfg.enabled !== true || !pmCfg.number || !pmCfg.holder) {
+      return err(`${pmCfg?.label || payMethod} payment is currently unavailable or not configured. Please choose an enabled payment method.`, 400);
     }
     payRef = typeof pay.ref === "string" ? pay.ref.trim() : "";
     if (payRef.length < 3 || payRef.length > 60) {
@@ -4406,7 +4552,8 @@ async function handleCreateItem(context, request, env, user) {
   const subcatLabel = subcatObj?.label?.en || subcat;
   let adminMsg = `New item waiting: ${title} (${catLabel} › ${subcatLabel}) - plan ${plan}, ${fee} Birr`;
   if (fee > 0) {
-    adminMsg += `\nPayment: ${payMethod}, ref ${payRef}. Check your CBE/Telebirr balance, then approve.`;
+    const payLabel = settings.payment?.[payMethod]?.label || payMethod;
+    adminMsg += `\nPayment: ${payLabel} (${payMethod}), ref ${payRef}. Check your ${payLabel} balance, then approve.`;
   }
   safeWaitUntil(context, notifyAdmins(env, adminMsg));
 
@@ -4436,7 +4583,7 @@ const APP_KNOWLEDGE = `MILKII APP Facts:
   Step 2: Upload 1 to 6 photos (JPG, PNG, WEBP, max 10 MB each) and optionally 1 video (MP4, MOV, WEBM, max 10 seconds, max 30 MB). First photo is Cover (tap another photo to make it Cover).
   Step 3: Fill category fields, Region, City/Town (2-40 chars), optional Neighborhood/Area (max 40 chars), language of title/description, Title (3-60 chars), Price in Birr (or Starting price for services) with optional Negotiable checkbox, and Description (10-300 chars).
   Step 4: Choose plan: Free (shown after admin checks), Standard (priority review by admin), or Featured (top of list with a star ★). Free skips Step 5 and goes to Step 6.
-  Step 5 (paid plans only): Choose CBE or Telebirr, send the exact Birr amount to the account details shown inside the app at the payment step, enter the transaction reference (3-60 chars), and upload a compressed receipt screenshot (under 700 KB).
+  Step 5 (paid plans only): Choose an enabled payment method shown in Step 5, send the exact Birr amount to the account details displayed, enter the transaction reference (3-60 chars), and upload a compressed receipt screenshot (under 700 KB).
   Step 6: Confirm the item is legal and as described, then Submit listing.
 - Approval and statuses: Every new item starts as pending. An admin checks it as soon as possible (never promise a specific approval time). Once approved, it appears in the marketplace. If rejected, the seller sees "rejected" and any admin reason under My Items in My Profile. Banned users cannot upload or post, and all their listings and media are deleted.
 - Messaging, saving, translating, reporting, managing items: Open an item and tap Message seller (or use the Message tab) to chat on Telegram. Tap Save to store items in Saved Items on your device. Tap Report this item to alert admins. Tap Translate with AI to translate an item's title and description. Under My Profile > My Items, sellers can tap Mark sold or Delete on their own items.
@@ -4946,8 +5093,13 @@ function buildAssistantSystemPrompt(settings, liveItemsInfo, headerLang, liveKno
     am: "Amharic"
   };
   const fallbackLangName = langNameMap[headerLang] || "English";
-  const cbeLabel = settings?.payment?.CBE?.label || "Commercial Bank of Ethiopia";
-  const tbLabel = settings?.payment?.Telebirr?.label || "Telebirr";
+  const enabledPayMethods = PAYMENT_METHOD_CATALOG
+    .map((m) => settings?.payment?.[m.key])
+    .filter((pm) => pm && pm.enabled && pm.number && pm.holder)
+    .map((pm) => pm.label);
+  const paymentSummary = enabledPayMethods.length
+    ? enabledPayMethods.join(", ")
+    : "Configured bank/wallet methods";
   const supportText = settings?.ai?.support_username
     ? settings.ai.support_username
     : "My Profile -> Privacy & Safety -> Contact Us (or a MILKII APP admin)";
@@ -4996,7 +5148,7 @@ function buildAssistantSystemPrompt(settings, liveItemsInfo, headerLang, liveKno
     syncNote,
     `Plans & fees (Birr): Free = 0 Birr, Standard = ${stdPrice} Birr, Featured = ${featPrice} Birr.`,
     `Limits: max ${Number(settings?.limits?.max_pending ?? 5)} pending items per seller, ${LIMITS.maxImages} photos max (JPG/PNG/WEBP, 10 MB), ${LIMITS.maxVideos} video max (MP4/MOV/WEBM, up to ${LIMITS.maxVideoSeconds}s, 30 MB).`,
-    `Payment methods supported: ${cbeLabel} (CBE) and ${tbLabel} (Telebirr). Exact payment numbers appear in Step 5 during paid listing submission.`,
+    `Active payment methods: ${paymentSummary}. Exact payment numbers appear in Step 5 during paid listing submission.`,
     `Official Contact Us channels:\n${contactsBlock}`
   ].join("\n");
 
@@ -5027,7 +5179,7 @@ function buildAssistantSystemPrompt(settings, liveItemsInfo, headerLang, liveKno
     "- Navigation: Bottom bar has 5 destinations: Home, Post Item (+), Message, Ask AI, and My Profile.",
     "- Regions supported: " + regionsText + ".",
     "- Languages: English, Afaan Oromoo, Amharic (top-right selector or My Profile -> Account Settings).",
-    "- Posting an item (6 steps): Seller needs a Telegram @username set in Telegram Settings. Tap Post Item (+) -> Step 1 choose main category & subcategory -> Step 2 upload 1-6 photos (and optional <=10s video) -> Step 3 fill attributes, region, city, title, price in Birr, description -> Step 4 pick Free/Standard/Featured -> Step 5 (paid plans only) pay via CBE/Telebirr and upload receipt -> Step 6 confirm legal items & submit.",
+    "- Posting an item (6 steps): Seller needs a Telegram @username set in Telegram Settings. Tap Post Item (+) -> Step 1 choose main category & subcategory -> Step 2 upload 1-6 photos (and optional <=10s video) -> Step 3 fill attributes, region, city, title, price in Birr, description -> Step 4 pick Free/Standard/Featured -> Step 5 (paid plans only) pay using an active payment method and upload receipt -> Step 6 confirm legal items & submit.",
     "- Managing listings & Profile folders: My Profile contains My Items (edit, mark sold, delete, confirm buyer deals), Saved Items, Notifications, Privacy & Safety (Privacy Policy & official Contact Us), Help & Support (with Chat with AI Assistant), and Feedback (submit suggestions, problem reports, or general feedback).",
     "- Verified User & Reviews: Verified User badge confirms Telegram authentication only (not a guarantee of trustworthiness). Buyers can submit a review only after the seller confirms a completed deal.",
     "",
@@ -5546,13 +5698,27 @@ export async function onRequest(context) {
     if (method === "GET" && route.length === 1 && route[0] === "config") {
       const [settings, botUsername] = await Promise.all([getSettings(env.DB), getBotUsername(env)]);
       const cloudCfg = getCloudinaryConfig(env);
+      const publicPayment = {};
+      for (const m of PAYMENT_METHOD_CATALOG) {
+        const pm = settings.payment && settings.payment[m.key];
+        if (pm && pm.enabled === true && pm.number && pm.holder) {
+          publicPayment[m.key] = {
+            enabled: true,
+            kind: m.kind,
+            label: pm.label,
+            number: pm.number,
+            holder: pm.holder,
+            instructions: pm.instructions || ""
+          };
+        }
+      }
       return json({
         cloud_name: cloudCfg.cloudName,
         bot_username: botUsername,
         regions: REGIONS,
         categories: CATEGORIES,
         plans: settings.plans,
-        payment: settings.payment,
+        payment: publicPayment,
         limits: {
           maxImages: LIMITS.maxImages,
           maxVideos: LIMITS.maxVideos,
@@ -8193,12 +8359,11 @@ export async function onRequest(context) {
           return err("Owner access required.", 403);
         }
         const body = await readJsonBody(request);
-        const checked = validateSettingsPayload(body);
+        const oldSettings = await getSettings(env.DB);
+        const checked = validateSettingsPayload(body, oldSettings);
         if (checked.error) {
           return err(checked.error, 400);
         }
-        const oldSettings = await getSettings(env.DB);
-        const newSettings = checked.settings;
         const nowSec = Math.floor(Date.now() / 1000);
 
         const upsertSql = `
@@ -8210,19 +8375,33 @@ export async function onRequest(context) {
             updated_at = excluded.updated_at
         `;
 
-        await env.DB.batch([
-          env.DB.prepare(upsertSql).bind("plans", JSON.stringify(newSettings.plans), user.id, nowSec),
-          env.DB.prepare(upsertSql).bind("payment", JSON.stringify(newSettings.payment), user.id, nowSec),
-          env.DB.prepare(upsertSql).bind("limits", JSON.stringify(newSettings.limits), user.id, nowSec),
-          env.DB.prepare(upsertSql).bind("ai", JSON.stringify(newSettings.ai), user.id, nowSec),
-          prepareAuditStmt(env.DB, user, "settings_update", "settings", "all", {
-            old: oldSettings,
-            new: newSettings
-          })
-        ]);
+        if (checked.section && checked.section !== "all") {
+          const sec = checked.section;
+          await env.DB.batch([
+            env.DB.prepare(upsertSql).bind(sec, JSON.stringify(checked.data), user.id, nowSec),
+            prepareAuditStmt(env.DB, user, "settings_update", "settings", sec, {
+              section: sec,
+              old: oldSettings[sec],
+              new: checked.data
+            })
+          ]);
+        } else {
+          const newSettings = checked.settings;
+          await env.DB.batch([
+            env.DB.prepare(upsertSql).bind("plans", JSON.stringify(newSettings.plans), user.id, nowSec),
+            env.DB.prepare(upsertSql).bind("payment", JSON.stringify(newSettings.payment), user.id, nowSec),
+            env.DB.prepare(upsertSql).bind("limits", JSON.stringify(newSettings.limits), user.id, nowSec),
+            env.DB.prepare(upsertSql).bind("ai", JSON.stringify(newSettings.ai), user.id, nowSec),
+            prepareAuditStmt(env.DB, user, "settings_update", "settings", "all", {
+              old: oldSettings,
+              new: newSettings
+            })
+          ]);
+        }
         await markKnowledgeSynced(env.DB, user.id);
 
-        return json(newSettings);
+        const updatedSettings = await getSettings(env.DB);
+        return json(updatedSettings);
       }
 
       // POST /api/admin/ai-test (owners only, daily limit 5)

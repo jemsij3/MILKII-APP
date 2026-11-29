@@ -1559,6 +1559,102 @@
       font-weight: 800;
     }
 
+    .settings-folder {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .settings-folder-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px;
+      background: var(--surface);
+      border: 0;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .settings-folder-head:hover {
+      background: var(--surface-2);
+    }
+
+    .settings-folder-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .settings-folder-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .settings-folder-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .settings-folder-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .settings-folder-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .settings-folder-saved {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+    }
+
+    .settings-folder-body {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pm-method-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pm-method-card.pm-off {
+      opacity: 0.78;
+    }
+
+    .pm-method-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
     .chart-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -2258,13 +2354,16 @@
         step5Title: "Manual payment",
         chooseMethod: "Payment method",
         payToAccount: "Send {amount} Birr to:",
-        accountNumber: "Account / Phone",
+        accountNumber: "Account number",
         accountHolder: "Account holder",
+        walletNumber: "Wallet / phone number",
+        walletHolder: "Account / wallet holder",
+        payInstructionsLabel: "Instructions",
         copyNumber: "Copy number",
         copied: "Copied!",
         payRefLabel: "Transaction reference / ID",
-        payRefPlaceholder: "Enter bank or Telebirr transaction ID",
-        payNotConfigured: "Payment account is not configured yet. Choose another method or select the Free plan.",
+        payRefPlaceholder: "Enter payment transaction reference / ID",
+        payNotConfigured: "No active payment account is configured yet. Please select the Free plan or try again later.",
         receiptLabel: "Upload receipt screenshot",
         chooseReceipt: "Choose screenshot",
         receiptReady: "Receipt attached",
@@ -2305,7 +2404,7 @@
         titleErr: "Title must be 3 to 60 characters.",
         priceErr: "Enter a whole number from 0 to 100,000,000.",
         descErr: "Description must be 10 to 300 characters.",
-        payMethodErr: "Select CBE or Telebirr.",
+        payMethodErr: "Please select an active payment method.",
         payRefErr: "Enter transaction reference (min 3 chars).",
         receiptErr: "Please attach a receipt screenshot.",
         adminTabItems: "Items",
@@ -2346,26 +2445,42 @@
         actUserUnban: "Unbanned user",
         actSettingsUpdate: "Updated settings",
         actReceiptView: "Viewed receipt",
-        settingsPlansTitle: "Plan prices (Birr)",
-        settingsPaymentTitle: "Payment details",
+        settingsPlansTitle: "Plan Pricing",
+        settingsPaymentTitle: "Payment Details",
         settingsLimitsTitle: "Limits",
         settingsFreeNote: "Free (always 0 Birr)",
         settingsStandardFee: "Standard plan fee (Birr)",
         settingsFeaturedFee: "Featured plan fee (Birr)",
         settingsMethodLabel: "Display name / label",
-        settingsAccountNumber: "Account / phone number",
+        settingsAccountNumber: "Account number",
         settingsHolderName: "Account holder name",
+        settingsWalletNumber: "Wallet / phone number",
+        settingsWalletHolder: "Wallet / holder name",
+        settingsPayInstructions: "Payment instructions (optional)",
+        settingsPayInstructionsPlaceholder: "Branch / USSD / merchant code note (optional)",
+        settingsPayEnabled: "Enabled",
+        settingsPayDisabled: "Off",
+        settingsPayToggleLabel: "ON",
         settingsMaxPending: "Max pending items per seller",
         settingsAiDaily: "Daily AI requests per user",
         settingsUploadDaily: "Daily uploads per user",
         settingsSaveBtn: "Save settings",
+        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePaymentBtn: "Save Payment Details",
+        settingsSaveLimitsBtn: "Save Limits",
+        settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "Saving...",
-        settingsSaveConfirm: "Sellers will see the new payment numbers immediately. Save?",
+        settingsSaveConfirm: "Sellers will see the updated payment methods immediately. Save Payment Details?",
         settingsSavedOk: "Settings saved.",
+        settingsSavedPlansOk: "Plan Pricing saved.",
+        settingsSavedPaymentOk: "Payment Details saved.",
+        settingsSavedLimitsOk: "Limits saved.",
+        settingsSavedAiOk: "AI Settings saved.",
+        settingsSavedBadge: "Saved",
         settingsOwnerOnlyNote: "Only the owner can change settings.",
-        settingsErrFee: "Fees must be integers from 0 to 100000 (Free stays 0).",
+        settingsErrFee: "Fees must be integers from 0 to 100000 (Free stays 0), and durations/allowances must be valid integers.",
         settingsErrLimit: "Limits must be integers from 1 to 1000.",
-        settingsErrPay: "Fill all payment labels, numbers (max 40 chars) and holders (max 60 chars).",
+        settingsErrPay: "For every enabled payment method, fill display name (max 60), number (max 40), and holder name (max 60).",
         aiTyping: "Thinking...",
         aiClearChat: "Clear chat",
         aiAssistantTitle: "MILKII APP AI",
@@ -2376,7 +2491,7 @@
         aiCooldownWait: "Please wait 2 seconds before sending another message.",
         aiModelLabel: "Model",
         actAiTest: "Tested AI models",
-        settingsAiTitle: "AI",
+        settingsAiTitle: "AI Settings",
         settingsAiModelsLabel: "AI models (ordered, 1 to 6)",
         settingsAiAddPlaceholder: "e.g. @cf/meta/llama-3.3-70b-instruct-fp8-fast",
         settingsAiAddBtn: "Add",
@@ -2386,8 +2501,6 @@
         settingsAiTranslateEngine: "Translation engine",
         settingsAiEngineM2m: "m2m100 (fast translator)",
         settingsAiEngineLlm: "llm (uses model list above)",
-        settingsAiSupportLabel: "Support contact (Telegram @username, optional)",
-        settingsAiSupportPlaceholder: "@support_username",
         settingsAiTestBtn: "Test models",
         settingsAiTesting: "Testing models...",
         settingsAiTestOk: "OK",
@@ -2395,7 +2508,6 @@
         settingsAiTestNoAnswer: "No reply",
         settingsErrAiModels: "AI models list must have 1 to 6 valid models.",
         settingsErrAiModelFormat: "Model must be at most 80 chars and start with @cf/ or @hf/.",
-        settingsErrAiSupport: "Support contact must be empty or a valid Telegram @username.",
         verifiedUserBadge: "Verified User",
         verifiedTgHint: "Telegram authentication verified. Confirms Telegram login only, not seller trustworthiness.",
         profFullName: "Name",
@@ -2760,13 +2872,16 @@
         step5Title: "Kaffaltii harkaa",
         chooseMethod: "Karaa kaffaltii",
         payToAccount: "Birrii {amount} kanaatti ergaa:",
-        accountNumber: "Lakkoofsa herregaa / bilbilaa",
+        accountNumber: "Lakkoofsa herregaa",
         accountHolder: "Maqaa abbaa herregaa",
+        walletNumber: "Lakkoofsa waletii / bilbilaa",
+        walletHolder: "Maqaa abbaa herregaa / waletii",
+        payInstructionsLabel: "Qajeelfama",
         copyNumber: "Lakkoofsa garagalchi",
         copied: "Garagalfameera!",
         payRefLabel: "Lakkoofsa nagahee (Reference)",
-        payRefPlaceholder: "Lakkoofsa gorsa kaffaltii baankii ykn Telebirr galchaa",
-        payNotConfigured: "Herregni kaffaltii ammaaf hin qindaa'in. Karaa biraa filadhaa ykn karoora Bilisaa fayyadamaa.",
+        payRefPlaceholder: "Lakkoofsa gorsa kaffaltii galchaa",
+        payNotConfigured: "Herregni kaffaltii hojiirra jiru ammaaf hin qindaa'in. Karoora Bilisaa fayyadamaa.",
         receiptLabel: "Suuraa nagahee (Receipt) fe'i",
         chooseReceipt: "Suuraa filadhu",
         receiptReady: "Nagaheen qophaa'eera",
@@ -2807,7 +2922,7 @@
         titleErr: "Mata dureen arfii 3 hanga 60 ta'uu qaba.",
         priceErr: "Gatii sirrii 0 hanga 100,000,000 galchaa.",
         descErr: "Ibsi arfii 10 hanga 300 ta'uu qaba.",
-        payMethodErr: "CBE ykn Telebirr filadhaa.",
+        payMethodErr: "Maaloo karaa kaffaltii hojiirra jiru filadhaa.",
         payRefErr: "Lakkoofsa nagahee sirrii galchaa.",
         receiptErr: "Suuraa nagahee fe'aa.",
         adminTabItems: "Meeshaalee",
@@ -2848,26 +2963,42 @@
         actUserUnban: "Uggura kaase",
         actSettingsUpdate: "Qindaa'ina jijjiire",
         actReceiptView: "Nagahee ilaale",
-        settingsPlansTitle: "Gatii karooraa (Birrii)",
-        settingsPaymentTitle: "Odeeffannoo kaffaltii",
+        settingsPlansTitle: "Gatii Karooraa",
+        settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
         settingsStandardFee: "Gatii karoora Idilee (Birrii)",
         settingsFeaturedFee: "Gatii karoora Addaa (Birrii)",
         settingsMethodLabel: "Maqaa mul'atu",
-        settingsAccountNumber: "Lakkoofsa herregaa / bilbilaa",
+        settingsAccountNumber: "Lakkoofsa herregaa",
         settingsHolderName: "Maqaa abbaa herregaa",
+        settingsWalletNumber: "Lakkoofsa waletii / bilbilaa",
+        settingsWalletHolder: "Maqaa abbaa waletii",
+        settingsPayInstructions: "Qajeelfama kaffaltii (dirqama miti)",
+        settingsPayInstructionsPlaceholder: "Qajeelfama ykn yaadannoo kaffaltii (dirqama miti)",
+        settingsPayEnabled: "Banaadha",
+        settingsPayDisabled: "Cufa",
+        settingsPayToggleLabel: "ON",
         settingsMaxPending: "Max meeshaa eegaa gurguraa tokkotti",
         settingsAiDaily: "Gaaffii AI guyyaatti fayyadamaaf",
         settingsUploadDaily: "Ol-baasii guyyaatti fayyadamaaf",
         settingsSaveBtn: "Qindaa'ina ol-kaayi",
+        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePaymentBtn: "Save Payment Details",
+        settingsSaveLimitsBtn: "Save Limits",
+        settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "Ol-kaa'amaa jira...",
-        settingsSaveConfirm: "Gurgurtoonni lakkoofsa kaffaltii haaraa battalumatti argu. Ol-kaa'uu?",
+        settingsSaveConfirm: "Gurgurtoonni karaalee kaffaltii haaromfaman battalumatti argu. Ol-kaa'uu?",
         settingsSavedOk: "Qindaa'inni ol-kaa'ameera.",
+        settingsSavedPlansOk: "Gatii karooraa ol-kaa'ameera.",
+        settingsSavedPaymentOk: "Odeeffannoon kaffaltii ol-kaa'ameera.",
+        settingsSavedLimitsOk: "Daangaawwan ol-kaa'amaniru.",
+        settingsSavedAiOk: "Qindaa'inni AI ol-kaa'ameera.",
+        settingsSavedBadge: "Ol-kaa'ameera",
         settingsOwnerOnlyNote: "Abbaa qabeenyaa qofatu qindaa'ina jijjiiruu danda'a.",
         settingsErrFee: "Gatiin lakkoofsa guutuu 0 hanga 100000 ta'uu qaba (Bilisaa 0 ta'a).",
         settingsErrLimit: "Daangaan lakkoofsa guutuu 1 hanga 1000 ta'uu qaba.",
-        settingsErrPay: "Odeeffannoo kaffaltii hunda sirriitti guutaa.",
+        settingsErrPay: "Karaalee kaffaltii banaman hundaaf maqaa, lakkoofsaa fi maqaa abbaa guutaa.",
         aiTyping: "Yaadaa jira...",
         aiClearChat: "Haasaa haqi",
         aiAssistantTitle: "MILKII APP AI",
@@ -2878,7 +3009,7 @@
         aiCooldownWait: "Ergaa biraa erguu dura sekondii 2 eegaa.",
         aiModelLabel: "Moodeelii",
         actAiTest: "Moodeelii AI qore",
-        settingsAiTitle: "AI",
+        settingsAiTitle: "Qindaa'ina AI",
         settingsAiModelsLabel: "Moodeelota AI (tartiibaan, 1 hanga 6)",
         settingsAiAddPlaceholder: "fkn. @cf/meta/llama-3.3-70b-instruct-fp8-fast",
         settingsAiAddBtn: "Dabali",
@@ -2888,8 +3019,6 @@
         settingsAiTranslateEngine: "Moottora hiikkaa",
         settingsAiEngineM2m: "m2m100 (hiikkaa saffisaa)",
         settingsAiEngineLlm: "llm (tarree moodeelotaa olii fayyadama)",
-        settingsAiSupportLabel: "Teessoo gargaarsaa (Telegram @username, dirqama miti)",
-        settingsAiSupportPlaceholder: "@support_username",
         settingsAiTestBtn: "Moodeelota qori",
         settingsAiTesting: "Moodeelota qoraa jira...",
         settingsAiTestOk: "Hojetee jira",
@@ -2897,7 +3026,6 @@
         settingsAiTestNoAnswer: "Deebiin hin jiru",
         settingsErrAiModels: "Tarreen moodeelota AI 1 hanga 6 qabaachuu qaba.",
         settingsErrAiModelFormat: "Moodeelli max arfii 80 ta'ee @cf/ ykn @hf/ tiin jalqabuu qaba.",
-        settingsErrAiSupport: "Teessoon gargaarsaa duwwaa ykn Telegram @username sirrii ta'uu qaba.",
         verifiedUserBadge: "Fayyadamaa Mirkanaa'e",
         verifiedTgHint: "Mirkaneessa seenaa Telegram qofa. Amanamummaa gurguraa hin mirkaneessu.",
         profFullName: "Maqaa",
@@ -3262,13 +3390,16 @@
         step5Title: "የእጅ ክፍያ",
         chooseMethod: "የክፍያ ዘዴ",
         payToAccount: "{amount} ብር ወደዚህ ይላኩ:",
-        accountNumber: "አካውንት / ስልክ ቁጥር",
+        accountNumber: "የአካውንት ቁጥር",
         accountHolder: "የአካውንት ባለቤት",
+        walletNumber: "የዋሌት / ስልክ ቁጥር",
+        walletHolder: "የባለቤት ስም",
+        payInstructionsLabel: "መመሪያ",
         copyNumber: "ቁጥሩን ቅዳ",
         copied: "ተቀድቷል!",
         payRefLabel: "የግብይት መለያ (Transaction Reference)",
-        payRefPlaceholder: "የባንክ ወይም የ Telebirr የግብይት መለያ ቁጥር ያስገቡ",
-        payNotConfigured: "የክፍያ አካውንት ገና አልተዘጋጀም። ሌላ ዘዴ ይምረጡ ወይም ነጻውን እቅድ ይጠቀሙ።",
+        payRefPlaceholder: "የክፍያ የግብይት መለያ ቁጥር ያስገቡ",
+        payNotConfigured: "ንቁ የክፍያ አካውንት ገና አልተዘጋጀም። እባክዎ ነጻውን እቅድ ይጠቀሙ።",
         receiptLabel: "የደረሰኝ ፎቶ (Screenshot) ይጫኑ",
         chooseReceipt: "ፎቶ ይምረጡ",
         receiptReady: "ደረሰኝ ተያይዟል",
@@ -3309,7 +3440,7 @@
         titleErr: "ርዕሱ ከ3 እስከ 60 ፊደላት መሆን አለበት።",
         priceErr: "ከ0 እስከ 100,000,000 ሙሉ ቁጥር ያስገቡ።",
         descErr: "መግለጫው ከ10 እስከ 300 ፊደላት መሆን አለበት።",
-        payMethodErr: "CBE ወይም Telebirr ይምረጡ።",
+        payMethodErr: "እባክዎ ንቁ የክፍያ ዘዴ ይምረጡ።",
         payRefErr: "የግብይት መለያ ያስገቡ።",
         receiptErr: "የክፍያ ደረሰኝ ፎቶ ይጫኑ።",
         adminTabItems: "እቃዎች",
@@ -3350,26 +3481,42 @@
         actUserUnban: "እገዳ አነሳ",
         actSettingsUpdate: "ቅንብሮችን አሻሻለ",
         actReceiptView: "ደረሰኝ አየ",
-        settingsPlansTitle: "የእቅድ ዋጋዎች (ብር)",
-        settingsPaymentTitle: "የክፍያ መረጃ",
+        settingsPlansTitle: "የእቅድ ዋጋዎች",
+        settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
         settingsStandardFee: "የመደበኛ እቅድ ዋጋ (ብር)",
         settingsFeaturedFee: "የልዩ እቅድ ዋጋ (ብር)",
         settingsMethodLabel: "የሚታይ ስም",
-        settingsAccountNumber: "አካውንት / ስልክ ቁጥር",
+        settingsAccountNumber: "የአካውንት ቁጥር",
         settingsHolderName: "የአካውንት ባለቤት ስም",
+        settingsWalletNumber: "የዋሌት / ስልክ ቁጥር",
+        settingsWalletHolder: "የዋሌት / ባለቤት ስም",
+        settingsPayInstructions: "የክፍያ መመሪያ (አማራጭ)",
+        settingsPayInstructionsPlaceholder: "ተጨማሪ የክፍያ መመሪያ (አማራጭ)",
+        settingsPayEnabled: "በርቷል",
+        settingsPayDisabled: "ጠፍቷል",
+        settingsPayToggleLabel: "ON",
         settingsMaxPending: "ለአንድ ሻጭ ከፍተኛው በመጠባበቅ ላይ ያሉ እቃዎች",
         settingsAiDaily: "በቀን የ AI ጥያቄ ገደብ",
         settingsUploadDaily: "በቀን የፋይል መጫኛ ገደብ",
         settingsSaveBtn: "ቅንብሮችን አስቀምጥ",
+        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePaymentBtn: "Save Payment Details",
+        settingsSaveLimitsBtn: "Save Limits",
+        settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "በማስቀመጥ ላይ...",
-        settingsSaveConfirm: "ሻጮች አዲሱን የክፍያ ቁጥር ወዲያውኑ ያያሉ። ይቀመጥ?",
+        settingsSaveConfirm: "ሻጮች የዘመነውን የክፍያ ዘዴ ወዲያውኑ ያያሉ። የክፍያ ዝርዝሮች ይቀመጡ?",
         settingsSavedOk: "ቅንብሮች ተቀምጠዋል።",
+        settingsSavedPlansOk: "የእቅድ ዋጋዎች ተቀምጠዋል።",
+        settingsSavedPaymentOk: "የክፍያ ዝርዝሮች ተቀምጠዋል።",
+        settingsSavedLimitsOk: "ገደቦች ተቀምጠዋል።",
+        settingsSavedAiOk: "የ AI ቅንብሮች ተቀምጠዋል።",
+        settingsSavedBadge: "ተቀምጧል",
         settingsOwnerOnlyNote: "ቅንብሮችን መቀየር የሚችለው ባለቤቱ ብቻ ነው።",
         settingsErrFee: "ዋጋዎች ከ0 እስከ 100000 ሙሉ ቁጥር መሆን አለባቸው (ነጻ 0 ነው)።",
         settingsErrLimit: "ገደቦች ከ1 እስከ 1000 ሙሉ ቁጥር መሆን አለባቸው።",
-        settingsErrPay: "ሁሉንም የክፍያ መረጃዎች በትክክል ይሙሉ።",
+        settingsErrPay: "ለበሩ የክፍያ ዘዴዎች ሁሉ ስም፣ ቁጥር እና የባለቤት ስም ይሙሉ።",
         aiTyping: "በማሰብ ላይ...",
         aiClearChat: "ውይይቱን አጽዳ",
         aiAssistantTitle: "MILKII APP AI",
@@ -3380,7 +3527,7 @@
         aiCooldownWait: "ሌላ መልዕክት ከመላክዎ በፊት 2 ሰከንድ ይጠብቁ።",
         aiModelLabel: "ሞዴል",
         actAiTest: "የ AI ሞዴሎችን ሞከረ",
-        settingsAiTitle: "AI",
+        settingsAiTitle: "የ AI ቅንብሮች",
         settingsAiModelsLabel: "የ AI ሞዴሎች (በቅደም ተከተል፣ ከ1 እስከ 6)",
         settingsAiAddPlaceholder: "ምሳሌ፡ @cf/meta/llama-3.3-70b-instruct-fp8-fast",
         settingsAiAddBtn: "ጨምር",
@@ -3390,8 +3537,6 @@
         settingsAiTranslateEngine: "የትርጉም ሞተር",
         settingsAiEngineM2m: "m2m100 (ፈጣን ተርጓሚ)",
         settingsAiEngineLlm: "llm (ከላይ ያለውን የሞዴል ዝርዝር ይጠቀማል)",
-        settingsAiSupportLabel: "የድጋፍ አድራሻ (Telegram @username፣ አማራጭ)",
-        settingsAiSupportPlaceholder: "@support_username",
         settingsAiTestBtn: "ሞዴሎችን ሞክር",
         settingsAiTesting: "ሞዴሎችን በመሞከር ላይ...",
         settingsAiTestOk: "ሰርቷል",
@@ -3399,7 +3544,6 @@
         settingsAiTestNoAnswer: "መልስ የለም",
         settingsErrAiModels: "የ AI ሞዴሎች ዝርዝር ከ1 እስከ 6 ትክክለኛ ሞዴሎች ሊኖሩት ይገባል።",
         settingsErrAiModelFormat: "ሞዴሉ ከ80 ፊደል ያልበለጠ እና በ @cf/ ወይም @hf/ መጀመር አለበት።",
-        settingsErrAiSupport: "የድጋፍ አድራሻ ባዶ ወይም ትክክለኛ Telegram @username መሆን አለበት።",
         verifiedUserBadge: "የተረጋገጠ ተጠቃሚ",
         verifiedTgHint: "የ Telegram መግቢያ ተረጋግጧል። ይህ የመለያ ማረጋገጫ እንጂ የታማኝነት ዋስትና አይደለም።",
         profFullName: "ስም",
@@ -3654,7 +3798,11 @@
         settingsDraft: null,
         settingsLoading: false,
         settingsSaving: false,
+        settingsSavingSection: "",
+        settingsSavedSection: "",
         settingsError: "",
+        settingsErrors: { plans: "", payment: "", limits: "", ai: "" },
+        settingsOpenFolders: { plans: true, payment: false, limits: false, ai: false },
         search: "",
         regionFilter: savedRegion,
         cityFilter: "",
@@ -3760,13 +3908,62 @@
           desc: "",
           errors: {},
           plan: "free",
-          payMethod: "CBE",
+          payMethod: "",
           payRef: "",
           receiptDataUrl: "",
           confirmLegal: false,
           submitting: false,
           submitted: false
         };
+      }
+
+      const PAYMENT_METHOD_CATALOG = [
+        { key: "CBE", kind: "bank", defaultEnabled: true, label: "Commercial Bank of Ethiopia" },
+        { key: "Telebirr", kind: "wallet", defaultEnabled: true, label: "Telebirr" },
+        { key: "AwashBank", kind: "bank", defaultEnabled: false, label: "Awash Bank" },
+        { key: "DashenBank", kind: "bank", defaultEnabled: false, label: "Dashen Bank" },
+        { key: "MPesa", kind: "wallet", defaultEnabled: false, label: "M-Pesa" },
+        { key: "Ebirr", kind: "wallet", defaultEnabled: false, label: "Ebirr Wallet" },
+        { key: "CooperativeBank", kind: "bank", defaultEnabled: false, label: "Cooperative Bank" },
+        { key: "CBEBirr", kind: "wallet", defaultEnabled: false, label: "CBE Birr" },
+        { key: "AbyssiniaBank", kind: "bank", defaultEnabled: false, label: "Bank of Abyssinia" }
+      ];
+
+      function normalizeSettingsPaymentClient(rawPay) {
+        const out = {};
+        for (const meta of PAYMENT_METHOD_CATALOG) {
+          const m = rawPay && typeof rawPay === "object" ? rawPay[meta.key] : null;
+          out[meta.key] = {
+            enabled: m?.enabled !== undefined ? Boolean(m.enabled) : meta.defaultEnabled,
+            kind: meta.kind,
+            label: typeof m?.label === "string" && m.label.trim() ? m.label.trim() : meta.label,
+            number: typeof m?.number === "string" ? m.number : "",
+            holder: typeof m?.holder === "string" ? m.holder : "",
+            instructions: typeof m?.instructions === "string" ? m.instructions : ""
+          };
+        }
+        return out;
+      }
+
+      function getActivePaymentMethods() {
+        const payCfg = (state.config && state.config.payment) || {};
+        return PAYMENT_METHOD_CATALOG
+          .map((meta) => {
+            const pm = payCfg[meta.key];
+            if (!pm || pm.enabled === false) return null;
+            const number = String(pm.number || "").trim();
+            const holder = String(pm.holder || "").trim();
+            if (!number || !holder) return null;
+            return {
+              key: meta.key,
+              kind: pm.kind || meta.kind,
+              label: String(pm.label || meta.label).trim(),
+              number,
+              holder,
+              instructions: String(pm.instructions || "").trim()
+            };
+          })
+          .filter(Boolean);
       }
 
       function getPlanConfig(planId) {
@@ -5588,253 +5785,306 @@
         const isOwner = Boolean(state.me && state.me.isOwner);
         const dis = isOwner ? "" : "disabled";
         const s = state.settingsDraft;
-        const cbe = s.payment.CBE;
-        const tb = s.payment.Telebirr;
-        return `
-          ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
-          <div class="section-card">
-            <h3 class="section-title">📦 ${esc(t("settingsPlansTitle"))}</h3>
+        if (!s.payment || typeof s.payment !== "object") {
+          s.payment = normalizeSettingsPaymentClient({});
+        } else {
+          s.payment = normalizeSettingsPaymentClient(s.payment);
+        }
+        const openFolders = state.settingsOpenFolders || { plans: true, payment: false, limits: false, ai: false };
+        const errs = state.settingsErrors || {};
+        const savingSec = state.settingsSavingSection || "";
+        const savedSec = state.settingsSavedSection || "";
 
-            <!-- Free Plan Subsection -->
-            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                <div style="font-weight:800;font-size:15px;color:var(--primary);">🆓 Free Plan</div>
-                <label class="check-pill" style="margin:0;">
-                  <input id="setFreeEnabled" type="checkbox"${s.plans.free?.enabled !== false ? " checked" : ""} ${dis} />
-                  <span>Enable Free Plan</span>
-                </label>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Price (Birr)</span></label>
-                  <input class="input" type="number" value="0" disabled style="background:var(--surface);color:var(--text-muted);" />
-                </div>
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Badge / Tag text</span></label>
-                  <input id="setFreeBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.free?.badge || "FREE")}" ${dis} />
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Allowance (listings per period)</span></label>
-                  <input id="setFreeAllowanceCount" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.plans.free?.allowance_count ?? 3)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Reset Period</span></label>
-                  <select id="setFreeAllowancePeriod" class="select" ${dis}>
-                    <option value="daily"${s.plans.free?.allowance_period === "daily" ? " selected" : ""}>Daily</option>
-                    <option value="weekly"${s.plans.free?.allowance_period === "weekly" ? " selected" : ""}>Weekly</option>
-                    <option value="monthly"${!s.plans.free?.allowance_period || s.plans.free?.allowance_period === "monthly" ? " selected" : ""}>Monthly</option>
-                    <option value="unlimited"${s.plans.free?.allowance_period === "unlimited" ? " selected" : ""}>Unlimited (Lifetime)</option>
-                  </select>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
-                <div class="field-group" style="margin-bottom:0;">
-                  <label class="field-label"><span>Publication duration (days)</span></label>
-                  <input id="setFreePublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.free?.publication_days ?? 30)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:0;display:flex;align-items:center;padding-top:20px;">
-                  <label class="check-pill" style="margin:0;">
-                    <input id="setFreeRestoreOnDelete" type="checkbox"${s.plans.free?.restore_on_delete ? " checked" : ""} ${dis} />
-                    <span>Delete restoration</span>
-                  </label>
-                </div>
-              </div>
-            </div>
+        const activePlansCount = [s.plans?.free?.enabled !== false, s.plans?.standard?.enabled !== false, s.plans?.featured?.enabled !== false].filter(Boolean).length;
+        const enabledPayCount = PAYMENT_METHOD_CATALOG.filter((m) => s.payment[m.key]?.enabled).length;
+        const modelsCount = Array.isArray(s.ai?.models) ? s.ai.models.length : 0;
 
-            <!-- Standard Plan Subsection -->
-            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                <div style="font-weight:800;font-size:15px;color:var(--primary);">⭐ Standard Plan</div>
-                <label class="check-pill" style="margin:0;">
-                  <input id="setStandardEnabled" type="checkbox"${s.plans.standard?.enabled !== false ? " checked" : ""} ${dis} />
-                  <span>Enable Standard Plan</span>
-                </label>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Price (Birr)</span></label>
-                  <input id="setPlanStandard" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.standard?.price ?? s.plans.standard ?? 30)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Badge / Tag text</span></label>
-                  <input id="setStandardBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.standard?.badge || "STANDARD")}" ${dis} />
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
-                <div class="field-group" style="margin-bottom:0;">
-                  <label class="field-label"><span>Publication duration (days)</span></label>
-                  <input id="setStandardPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.standard?.publication_days ?? 30)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:0;">
-                  <label class="field-label"><span>Listings covered</span></label>
-                  <input id="setStandardListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.standard?.listings_covered ?? 1)}" ${dis} />
-                </div>
-              </div>
-            </div>
-
-            <!-- Featured Plan Subsection -->
-            <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:0;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-                <div style="font-weight:800;font-size:15px;color:var(--primary);">🚀 Featured Plan</div>
-                <label class="check-pill" style="margin:0;">
-                  <input id="setFeaturedEnabled" type="checkbox"${s.plans.featured?.enabled !== false ? " checked" : ""} ${dis} />
-                  <span>Enable Featured Plan</span>
-                </label>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Price (Birr)</span></label>
-                  <input id="setPlanFeatured" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.featured?.price ?? s.plans.featured ?? 100)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:8px;">
-                  <label class="field-label"><span>Badge / Tag text</span></label>
-                  <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge || "FEATURED")}" ${dis} />
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
-                <div class="field-group" style="margin-bottom:0;">
-                  <label class="field-label"><span>Publication duration (days)</span></label>
-                  <input id="setFeaturedPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.featured?.publication_days ?? 30)}" ${dis} />
-                </div>
-                <div class="field-group" style="margin-bottom:0;">
-                  <label class="field-label"><span>Listings covered</span></label>
-                  <input id="setFeaturedListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.featured?.listings_covered ?? 1)}" ${dis} />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section-card">
-            <h3 class="section-title">${esc(t("settingsPaymentTitle"))}</h3>
-            <div style="font-weight:700;font-size:13px;color:var(--primary);margin-bottom:6px;">CBE</div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsMethodLabel"))}</span></label>
-              <input id="setCbeLabel" class="input" type="text" maxlength="60" value="${esc(cbe.label)}" ${dis} />
-            </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsAccountNumber"))}</span></label>
-              <input id="setCbeNumber" class="input" type="text" maxlength="40" value="${esc(cbe.number)}" ${dis} />
-            </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsHolderName"))}</span></label>
-              <input id="setCbeHolder" class="input" type="text" maxlength="60" value="${esc(cbe.holder)}" ${dis} />
-            </div>
-            <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
-            <div style="font-weight:700;font-size:13px;color:var(--primary);margin-bottom:6px;">Telebirr</div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsMethodLabel"))}</span></label>
-              <input id="setTbLabel" class="input" type="text" maxlength="60" value="${esc(tb.label)}" ${dis} />
-            </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsAccountNumber"))}</span></label>
-              <input id="setTbNumber" class="input" type="text" maxlength="40" value="${esc(tb.number)}" ${dis} />
-            </div>
-            <div class="field-group" style="margin-bottom:0;">
-              <label class="field-label"><span>${esc(t("settingsHolderName"))}</span></label>
-              <input id="setTbHolder" class="input" type="text" maxlength="60" value="${esc(tb.holder)}" ${dis} />
-            </div>
-          </div>
-
-          <div class="section-card">
-            <h3 class="section-title">${esc(t("settingsLimitsTitle"))}</h3>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsMaxPending"))}</span></label>
-              <input id="setLimPending" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.max_pending)}" ${dis} />
-            </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsAiDaily"))}</span></label>
-              <input id="setLimAi" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.ai_daily)}" ${dis} />
-            </div>
-            <div class="field-group" style="margin-bottom:0;">
-              <label class="field-label"><span>${esc(t("settingsUploadDaily"))}</span></label>
-              <input id="setLimUpload" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.upload_daily)}" ${dis} />
-            </div>
-          </div>
-
-          <div class="section-card">
-            <h3 class="section-title">${esc(t("settingsAiTitle"))}</h3>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsAiModelsLabel"))}</span></label>
-              <div>
-                ${(Array.isArray(s.ai?.models) ? s.ai.models : [])
-                  .map(
-                    (m, idx, arr) => `
-                      <div class="ai-model-row">
-                        <span class="ai-model-name">${idx + 1}. ${esc(m)}</span>
-                        <div class="ai-model-actions">
-                          <button type="button" class="btn btn-sm" data-ai-up="${idx}" ${!isOwner || idx === 0 ? "disabled" : ""}>${esc(t("settingsAiUp"))}</button>
-                          <button type="button" class="btn btn-sm" data-ai-down="${idx}" ${!isOwner || idx === arr.length - 1 ? "disabled" : ""}>${esc(t("settingsAiDown"))}</button>
-                          <button type="button" class="btn btn-sm btn-danger" data-ai-remove="${idx}" ${!isOwner || arr.length <= 1 ? "disabled" : ""}>${esc(t("settingsAiRemove"))}</button>
-                        </div>
-                      </div>
-                    `
-                  )
-                  .join("")}
-              </div>
+        const renderFolderWrap = (key, title, badgeText, bodyHtml, saveBtnId, saveBtnLabel) => {
+          const isOpen = Boolean(openFolders[key]);
+          const isSaving = savingSec === key;
+          const errMsg = errs[key] || "";
+          const isSaved = savedSec === key && !errMsg && !isSaving;
+          return `
+            <div class="settings-folder" data-settings-folder="${esc(key)}">
+              <button type="button" class="settings-folder-head" data-settings-folder-toggle="${esc(key)}" aria-expanded="${isOpen ? "true" : "false"}">
+                <span class="settings-folder-head-left">
+                  <span style="font-size:18px;flex-shrink:0;">${isOpen ? "📂" : "📁"}</span>
+                  <span class="settings-folder-title">${esc(title)}</span>
+                </span>
+                <span class="settings-folder-right">
+                  ${isSaved ? `<span class="settings-folder-saved">✓ ${esc(t("settingsSavedBadge"))}</span>` : ""}
+                  <span class="settings-folder-badge">${esc(badgeText)}</span>
+                  <span style="font-size:13px;color:var(--text-muted);font-weight:800;">${isOpen ? "▾" : "▸"}</span>
+                </span>
+              </button>
               ${
-                isOwner
-                  ? `<div class="ai-add-row">
-                       <input id="setAiNewModel" class="input" type="text" maxlength="80" placeholder="${esc(t("settingsAiAddPlaceholder"))}" value="${esc(state.aiNewModelInput)}" ${Array.isArray(s.ai?.models) && s.ai.models.length >= 6 ? "disabled" : ""} />
-                       <button type="button" id="addAiModelBtn" class="btn btn-sm btn-primary" ${Array.isArray(s.ai?.models) && s.ai.models.length >= 6 ? "disabled" : ""}>${esc(t("settingsAiAddBtn"))}</button>
+                isOpen
+                  ? `<div class="settings-folder-body">
+                       ${bodyHtml}
+                       ${errMsg ? `<div class="field-error" style="margin:10px 0 6px;">${esc(errMsg)}</div>` : ""}
+                       ${
+                         isOwner
+                           ? `<button type="button" id="${esc(saveBtnId)}" data-save-settings="${esc(key)}" class="btn btn-primary" style="width:100%;margin-top:12px;" ${Boolean(savingSec) ? "disabled" : ""}>${esc(isSaving ? t("settingsSaving") : saveBtnLabel)}</button>`
+                           : ""
+                       }
                      </div>`
                   : ""
               }
             </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("settingsAiTranslateEngine"))}</span></label>
-              <select id="setAiEngine" class="select" ${dis}>
-                <option value="m2m100"${s.ai?.translate_engine !== "llm" ? " selected" : ""}>${esc(t("settingsAiEngineM2m"))}</option>
-                <option value="llm"${s.ai?.translate_engine === "llm" ? " selected" : ""}>${esc(t("settingsAiEngineLlm"))}</option>
-              </select>
+          `;
+        };
+
+        const plansBodyHtml = `
+          <!-- Free Plan Subsection -->
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="font-weight:800;font-size:15px;color:var(--primary);">🆓 Free Plan</div>
+              <label class="check-pill" style="margin:0;">
+                <input id="setFreeEnabled" type="checkbox"${s.plans.free?.enabled !== false ? " checked" : ""} ${dis} />
+                <span>Enable Free Plan</span>
+              </label>
             </div>
-            <div class="field-group" style="margin-bottom:${isOwner ? "12px" : "0"};">
-              <label class="field-label"><span>${esc(t("settingsAiSupportLabel"))}</span></label>
-              <input id="setAiSupport" class="input" type="text" maxlength="40" placeholder="${esc(t("settingsAiSupportPlaceholder"))}" value="${esc(s.ai?.support_username || "")}" ${dis} />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Price (Birr)</span></label>
+                <input class="input" type="number" value="0" disabled style="background:var(--surface);color:var(--text-muted);" />
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Badge / Tag text</span></label>
+                <input id="setFreeBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.free?.badge ?? "FREE")}" ${dis} />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Allowance (listings per period)</span></label>
+                <input id="setFreeAllowanceCount" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.plans.free?.allowance_count ?? 3)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Reset Period</span></label>
+                <select id="setFreeAllowancePeriod" class="select" ${dis}>
+                  <option value="daily"${s.plans.free?.allowance_period === "daily" ? " selected" : ""}>Daily</option>
+                  <option value="weekly"${s.plans.free?.allowance_period === "weekly" ? " selected" : ""}>Weekly</option>
+                  <option value="monthly"${!s.plans.free?.allowance_period || s.plans.free?.allowance_period === "monthly" ? " selected" : ""}>Monthly</option>
+                  <option value="unlimited"${s.plans.free?.allowance_period === "unlimited" ? " selected" : ""}>Unlimited (Lifetime)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>Publication duration (days)</span></label>
+                <input id="setFreePublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.free?.publication_days ?? 30)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:0;display:flex;align-items:center;padding-top:20px;">
+                <label class="check-pill" style="margin:0;">
+                  <input id="setFreeRestoreOnDelete" type="checkbox"${s.plans.free?.restore_on_delete ? " checked" : ""} ${dis} />
+                  <span>Delete restoration</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Standard Plan Subsection -->
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="font-weight:800;font-size:15px;color:var(--primary);">⭐ Standard Plan</div>
+              <label class="check-pill" style="margin:0;">
+                <input id="setStandardEnabled" type="checkbox"${s.plans.standard?.enabled !== false ? " checked" : ""} ${dis} />
+                <span>Enable Standard Plan</span>
+              </label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Price (Birr)</span></label>
+                <input id="setPlanStandard" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.standard?.price ?? s.plans.standard ?? 30)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Badge / Tag text</span></label>
+                <input id="setStandardBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.standard?.badge ?? "STANDARD")}" ${dis} />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>Publication duration (days)</span></label>
+                <input id="setStandardPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.standard?.publication_days ?? 30)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>Listings covered</span></label>
+                <input id="setStandardListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.standard?.listings_covered ?? 1)}" ${dis} />
+              </div>
+            </div>
+          </div>
+
+          <!-- Featured Plan Subsection -->
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="font-weight:800;font-size:15px;color:var(--primary);">🚀 Featured Plan</div>
+              <label class="check-pill" style="margin:0;">
+                <input id="setFeaturedEnabled" type="checkbox"${s.plans.featured?.enabled !== false ? " checked" : ""} ${dis} />
+                <span>Enable Featured Plan</span>
+              </label>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Price (Birr)</span></label>
+                <input id="setPlanFeatured" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.featured?.price ?? s.plans.featured ?? 100)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>Badge / Tag text</span></label>
+                <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge ?? "FEATURED")}" ${dis} />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>Publication duration (days)</span></label>
+                <input id="setFeaturedPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.featured?.publication_days ?? 30)}" ${dis} />
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>Listings covered</span></label>
+                <input id="setFeaturedListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.featured?.listings_covered ?? 1)}" ${dis} />
+              </div>
+            </div>
+          </div>
+        `;
+
+        const paymentBodyHtml = PAYMENT_METHOD_CATALOG.map((meta, idx) => {
+          const pm = s.payment[meta.key] || {
+            enabled: meta.defaultEnabled,
+            kind: meta.kind,
+            label: meta.label,
+            number: "",
+            holder: "",
+            instructions: ""
+          };
+          const isBank = meta.kind === "bank";
+          const numberLbl = isBank ? t("settingsAccountNumber") : t("settingsWalletNumber");
+          const holderLbl = isBank ? t("settingsHolderName") : t("settingsWalletHolder");
+          const isLast = idx === PAYMENT_METHOD_CATALOG.length - 1;
+          return `
+            <div class="pm-method-card${pm.enabled ? "" : " pm-off"}" style="${isLast ? "margin-bottom:0;" : ""}" data-pm-card="${esc(meta.key)}">
+              <div class="pm-method-head">
+                <div style="min-width:0;">
+                  <div style="font-weight:800;font-size:14px;color:var(--primary);">${isBank ? "🏦" : "📱"} ${esc(meta.label)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${pm.enabled ? esc(t("settingsPayEnabled")) : esc(t("settingsPayDisabled"))}</div>
+                </div>
+                <label class="check-pill" style="margin:0;">
+                  <input type="checkbox" data-pm-toggle="${esc(meta.key)}"${pm.enabled ? " checked" : ""} ${dis} />
+                  <span>${esc(pm.enabled ? t("settingsPayEnabled") : t("settingsPayDisabled"))}</span>
+                </label>
+              </div>
+              <div class="field-group" style="margin-bottom:8px;">
+                <label class="field-label"><span>${esc(t("settingsMethodLabel"))}</span></label>
+                <input class="input" type="text" maxlength="60" data-pm-key="${esc(meta.key)}" data-pm-field="label" value="${esc(pm.label)}" ${dis} />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>${esc(numberLbl)}</span></label>
+                  <input class="input" type="text" maxlength="40" data-pm-key="${esc(meta.key)}" data-pm-field="number" value="${esc(pm.number)}" ${dis} />
+                </div>
+                <div class="field-group" style="margin-bottom:8px;">
+                  <label class="field-label"><span>${esc(holderLbl)}</span></label>
+                  <input class="input" type="text" maxlength="60" data-pm-key="${esc(meta.key)}" data-pm-field="holder" value="${esc(pm.holder)}" ${dis} />
+                </div>
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label"><span>${esc(t("settingsPayInstructions"))}</span></label>
+                <input class="input" type="text" maxlength="200" placeholder="${esc(t("settingsPayInstructionsPlaceholder"))}" data-pm-key="${esc(meta.key)}" data-pm-field="instructions" value="${esc(pm.instructions || "")}" ${dis} />
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const limitsBodyHtml = `
+          <div class="field-group">
+            <label class="field-label"><span>${esc(t("settingsMaxPending"))}</span></label>
+            <input id="setLimPending" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.max_pending)}" ${dis} />
+          </div>
+          <div class="field-group">
+            <label class="field-label"><span>${esc(t("settingsAiDaily"))}</span></label>
+            <input id="setLimAi" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.ai_daily)}" ${dis} />
+          </div>
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label"><span>${esc(t("settingsUploadDaily"))}</span></label>
+            <input id="setLimUpload" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.upload_daily)}" ${dis} />
+          </div>
+        `;
+
+        const aiBodyHtml = `
+          <div class="field-group">
+            <label class="field-label"><span>${esc(t("settingsAiModelsLabel"))}</span></label>
+            <div>
+              ${(Array.isArray(s.ai?.models) ? s.ai.models : [])
+                .map(
+                  (m, idx, arr) => `
+                    <div class="ai-model-row">
+                      <span class="ai-model-name">${idx + 1}. ${esc(m)}</span>
+                      <div class="ai-model-actions">
+                        <button type="button" class="btn btn-sm" data-ai-up="${idx}" ${!isOwner || idx === 0 ? "disabled" : ""}>${esc(t("settingsAiUp"))}</button>
+                        <button type="button" class="btn btn-sm" data-ai-down="${idx}" ${!isOwner || idx === arr.length - 1 ? "disabled" : ""}>${esc(t("settingsAiDown"))}</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-ai-remove="${idx}" ${!isOwner || arr.length <= 1 ? "disabled" : ""}>${esc(t("settingsAiRemove"))}</button>
+                      </div>
+                    </div>
+                  `
+                )
+                .join("")}
             </div>
             ${
               isOwner
-                ? `<button type="button" id="testAiModelsBtn" class="btn" style="width:100%;" ${state.aiTesting || state.settingsSaving ? "disabled" : ""}>${esc(state.aiTesting ? t("settingsAiTesting") : t("settingsAiTestBtn"))}</button>`
-                : ""
-            }
-            ${state.aiTestError ? `<div class="field-error" style="margin-top:8px;">${esc(state.aiTestError)}</div>` : ""}
-            ${
-              Array.isArray(state.aiTestResults) && state.aiTestResults.length
-                ? `<div class="ai-test-list">
-                     ${state.aiTestResults
-                       .map(
-                         (r) => `
-                           <div class="ai-test-card">
-                             <div class="ai-test-head">
-                               <strong style="font-size:12px;font-family:monospace;word-break:break-all;">${esc(r.model)}</strong>
-                               <div style="display:flex;gap:6px;align-items:center;">
-                                 <span class="${r.ok ? "ai-test-badge-ok" : "ai-test-badge-fail"}">${esc(r.ok ? t("settingsAiTestOk") : t("settingsAiTestFail"))}</span>
-                                 <span style="font-size:11px;color:var(--text-muted);font-weight:700;">${esc(r.ms)} ms</span>
-                               </div>
-                             </div>
-                             ${(Array.isArray(r.answers) ? r.answers : [])
-                               .map(
-                                 (a) => `
-                                   <div class="ai-test-ans"><strong>${esc(String(a.lang || "").toUpperCase())}:</strong> ${esc(a.text || t("settingsAiTestNoAnswer"))}</div>
-                                 `
-                               )
-                               .join("")}
-                           </div>
-                         `
-                       )
-                       .join("")}
+                ? `<div class="ai-add-row">
+                     <input id="setAiNewModel" class="input" type="text" maxlength="80" placeholder="${esc(t("settingsAiAddPlaceholder"))}" value="${esc(state.aiNewModelInput)}" ${Array.isArray(s.ai?.models) && s.ai.models.length >= 6 ? "disabled" : ""} />
+                     <button type="button" id="addAiModelBtn" class="btn btn-sm btn-primary" ${Array.isArray(s.ai?.models) && s.ai.models.length >= 6 ? "disabled" : ""}>${esc(t("settingsAiAddBtn"))}</button>
                    </div>`
                 : ""
             }
           </div>
-
-          ${state.settingsError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.settingsError)}</div>` : ""}
+          <div class="field-group" style="margin-bottom:${isOwner ? "12px" : "0"};">
+            <label class="field-label"><span>${esc(t("settingsAiTranslateEngine"))}</span></label>
+            <select id="setAiEngine" class="select" ${dis}>
+              <option value="m2m100"${s.ai?.translate_engine !== "llm" ? " selected" : ""}>${esc(t("settingsAiEngineM2m"))}</option>
+              <option value="llm"${s.ai?.translate_engine === "llm" ? " selected" : ""}>${esc(t("settingsAiEngineLlm"))}</option>
+            </select>
+          </div>
           ${
             isOwner
-              ? `<button type="button" id="saveSettingsBtn" class="btn btn-primary" style="width:100%;" ${state.settingsSaving ? "disabled" : ""}>${esc(state.settingsSaving ? t("settingsSaving") : t("settingsSaveBtn"))}</button>`
+              ? `<button type="button" id="testAiModelsBtn" class="btn" style="width:100%;" ${state.aiTesting || Boolean(savingSec) ? "disabled" : ""}>${esc(state.aiTesting ? t("settingsAiTesting") : t("settingsAiTestBtn"))}</button>`
               : ""
           }
+          ${state.aiTestError ? `<div class="field-error" style="margin-top:8px;">${esc(state.aiTestError)}</div>` : ""}
+          ${
+            Array.isArray(state.aiTestResults) && state.aiTestResults.length
+              ? `<div class="ai-test-list">
+                   ${state.aiTestResults
+                     .map(
+                       (r) => `
+                         <div class="ai-test-card">
+                           <div class="ai-test-head">
+                             <strong style="font-size:12px;font-family:monospace;word-break:break-all;">${esc(r.model)}</strong>
+                             <div style="display:flex;gap:6px;align-items:center;">
+                               <span class="${r.ok ? "ai-test-badge-ok" : "ai-test-badge-fail"}">${esc(r.ok ? t("settingsAiTestOk") : t("settingsAiTestFail"))}</span>
+                               <span style="font-size:11px;color:var(--text-muted);font-weight:700;">${esc(r.ms)} ms</span>
+                             </div>
+                           </div>
+                           ${(Array.isArray(r.answers) ? r.answers : [])
+                             .map(
+                               (a) => `
+                                 <div class="ai-test-ans"><strong>${esc(String(a.lang || "").toUpperCase())}:</strong> ${esc(a.text || t("settingsAiTestNoAnswer"))}</div>
+                               `
+                             )
+                             .join("")}
+                         </div>
+                       `
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
+        `;
+
+        return `
+          ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
+          ${renderFolderWrap("plans", t("settingsPlansTitle"), `${activePlansCount}/3`, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"))}
+          ${renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"))}
+          ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${s.limits.max_pending}/${s.limits.ai_daily}/${s.limits.upload_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
+          ${renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"))}
         `;
       }
 
@@ -6828,18 +7078,34 @@
           `;
         } else if (p.step === 5) {
           const fee = getPlanFee(p.plan);
-          const payCfg = (state.config && state.config.payment) || {};
-          const pm = payCfg[p.payMethod] || payCfg.CBE || { label: p.payMethod, number: "", holder: "" };
+          const activePayMethods = getActivePaymentMethods();
+          if (activePayMethods.length > 0 && !activePayMethods.some((m) => m.key === p.payMethod)) {
+            p.payMethod = activePayMethods[0].key;
+          } else if (activePayMethods.length === 0) {
+            p.payMethod = "";
+          }
+          const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
           const hasPayAccount = Boolean(pm && pm.number && pm.holder);
           nextDisabled = !hasPayAccount;
+          const numLbl = pm && pm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
+          const holderLbl = pm && pm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step5Title"))}</h3>
             <div class="field-group">
               <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
-              <div class="action-row">
-                <button type="button" class="btn${p.payMethod === "CBE" ? " btn-primary" : ""}" data-pay-method="CBE">CBE</button>
-                <button type="button" class="btn${p.payMethod === "Telebirr" ? " btn-primary" : ""}" data-pay-method="Telebirr">Telebirr</button>
-              </div>
+              ${
+                activePayMethods.length > 0
+                  ? `<div class="action-row">
+                       ${activePayMethods
+                         .map(
+                           (m) => `
+                             <button type="button" class="btn${p.payMethod === m.key ? " btn-primary" : ""}" data-pay-method="${esc(m.key)}">${esc(m.label)}</button>
+                           `
+                         )
+                         .join("")}
+                     </div>`
+                  : ""
+              }
               ${p.errors.payMethod ? `<div class="field-error">${esc(p.errors.payMethod)}</div>` : ""}
             </div>
             ${
@@ -6849,15 +7115,22 @@
                      <div style="font-size:13px;color:var(--text-muted);">${esc(pm.label)}</div>
                      <div class="pay-account-row">
                        <div>
-                         <div style="font-size:12px;color:var(--text-muted);">${esc(t("accountNumber"))}</div>
+                         <div style="font-size:12px;color:var(--text-muted);">${esc(numLbl)}</div>
                          <div style="font-size:17px;font-weight:800;">${esc(pm.number)}</div>
                        </div>
                        <button type="button" id="copyPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
                      </div>
                      <div style="font-size:13px;">
-                       <span style="color:var(--text-muted);">${esc(t("accountHolder"))}:</span>
+                       <span style="color:var(--text-muted);">${esc(holderLbl)}:</span>
                        <strong>${esc(pm.holder)}</strong>
                      </div>
+                     ${
+                       pm.instructions
+                         ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                              <strong>${esc(t("payInstructionsLabel"))}:</strong> ${esc(pm.instructions)}
+                            </div>`
+                         : ""
+                     }
                    </div>`
                 : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
             }
@@ -6916,7 +7189,7 @@
                 ${p.place.trim() ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(p.place.trim())}</td></tr>` : ""}
                 ${attrRows}
                 <tr><th>Plan</th><td>${esc(p.plan)} (${esc(fee)} ${esc(t("birr"))})</td></tr>
-                ${fee > 0 ? `<tr><th>Payment</th><td>${esc(p.payMethod)} · ${esc(p.payRef)}</td></tr>` : ""}
+                ${fee > 0 ? `<tr><th>Payment</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>` : ""}
               </table>
             </div>
             <label class="check-pill" style="width:100%;margin-bottom:10px;">
@@ -8517,12 +8790,12 @@
       function validateStep5() {
         const p = state.post;
         const errors = {};
-        const payCfg = (state.config && state.config.payment) || {};
-        const pm = payCfg[p.payMethod];
-        if (p.payMethod !== "CBE" && p.payMethod !== "Telebirr") {
-          errors.payMethod = t("payMethodErr");
-        } else if (!pm || !pm.number || !pm.holder) {
+        const activePayMethods = getActivePaymentMethods();
+        const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
+        if (activePayMethods.length === 0) {
           errors.payMethod = t("payNotConfigured");
+        } else if (!pm) {
+          errors.payMethod = t("payMethodErr");
         }
         if (p.payRef.trim().length < 3) {
           errors.payRef = t("payRefErr");
@@ -8711,10 +8984,14 @@
       async function loadAdminSettings() {
         state.settingsLoading = true;
         state.settingsError = "";
+        state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
+        state.settingsSavedSection = "";
         renderApp();
         try {
           const data = await api("/api/admin/settings");
-          state.settingsDraft = JSON.parse(JSON.stringify(data));
+          const copy = JSON.parse(JSON.stringify(data));
+          copy.payment = normalizeSettingsPaymentClient(copy.payment);
+          state.settingsDraft = copy;
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -8843,119 +9120,57 @@
         return loadAdminItems();
       }
 
-      function validateAndCollectSettingsDraft() {
+      function validateSettingsSectionDraft(section) {
         const s = state.settingsDraft;
         if (!s) return null;
-
-        if (!s.plans || typeof s.plans !== "object") s.plans = {};
-        const freeObj = s.plans.free || {};
-        const stdObj = s.plans.standard || {};
-        const featObj = s.plans.featured || {};
-
-        const freeEnabled = Boolean(document.getElementById("setFreeEnabled")?.checked ?? freeObj.enabled ?? true);
-        const freeAllowanceCount = Number(document.getElementById("setFreeAllowanceCount")?.value ?? freeObj.allowance_count ?? 3);
-        const freeAllowancePeriod = String(document.getElementById("setFreeAllowancePeriod")?.value ?? freeObj.allowance_period ?? "monthly");
-        const freePublicationDays = Number(document.getElementById("setFreePublicationDays")?.value ?? freeObj.publication_days ?? 30);
-        const freeRestoreOnDelete = Boolean(document.getElementById("setFreeRestoreOnDelete")?.checked ?? freeObj.restore_on_delete ?? false);
-        const freeBadge = String(document.getElementById("setFreeBadge")?.value ?? freeObj.badge ?? "FREE").trim().slice(0, 30);
-
-        const stdEnabled = Boolean(document.getElementById("setStandardEnabled")?.checked ?? stdObj.enabled ?? true);
-        const stdPrice = Number(document.getElementById("setPlanStandard")?.value ?? stdObj.price ?? stdObj ?? 30);
-        const stdPublicationDays = Number(document.getElementById("setStandardPublicationDays")?.value ?? stdObj.publication_days ?? 30);
-        const stdListingsCovered = Number(document.getElementById("setStandardListingsCovered")?.value ?? stdObj.listings_covered ?? 1);
-        const stdBadge = String(document.getElementById("setStandardBadge")?.value ?? stdObj.badge ?? "STANDARD").trim().slice(0, 30);
-
-        const featEnabled = Boolean(document.getElementById("setFeaturedEnabled")?.checked ?? featObj.enabled ?? true);
-        const featPrice = Number(document.getElementById("setPlanFeatured")?.value ?? featObj.price ?? featObj ?? 100);
-        const featPublicationDays = Number(document.getElementById("setFeaturedPublicationDays")?.value ?? featObj.publication_days ?? 30);
-        const featListingsCovered = Number(document.getElementById("setFeaturedListingsCovered")?.value ?? featObj.listings_covered ?? 1);
-        const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED").trim().slice(0, 30);
-
-        if (
-          !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
-          !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000 ||
-          !Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000 ||
-          !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
-          !Number.isInteger(stdPublicationDays) || stdPublicationDays < 1 || stdPublicationDays > 365 ||
-          !Number.isInteger(featPublicationDays) || featPublicationDays < 1 || featPublicationDays > 365 ||
-          !Number.isInteger(stdListingsCovered) || stdListingsCovered < 1 || stdListingsCovered > 100 ||
-          !Number.isInteger(featListingsCovered) || featListingsCovered < 1 || featListingsCovered > 100
-        ) {
-          state.settingsError = t("settingsErrFee");
-          return null;
+        if (!state.settingsErrors || typeof state.settingsErrors !== "object") {
+          state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
         }
 
-        const cbe = {
-          label: String(s.payment.CBE.label || "").trim(),
-          number: String(s.payment.CBE.number || "").trim(),
-          holder: String(s.payment.CBE.holder || "").trim()
-        };
-        const tb = {
-          label: String(s.payment.Telebirr.label || "").trim(),
-          number: String(s.payment.Telebirr.number || "").trim(),
-          holder: String(s.payment.Telebirr.holder || "").trim()
-        };
-        for (const pm of [cbe, tb]) {
-          if (!pm.label || pm.label.length > 60 || !pm.number || pm.number.length > 40 || !pm.holder || pm.holder.length > 60) {
-            state.settingsError = t("settingsErrPay");
-            return null;
-          }
-        }
-        const mp = Number(s.limits.max_pending);
-        const ai = Number(s.limits.ai_daily);
-        const up = Number(s.limits.upload_daily);
-        if (
-          !Number.isInteger(mp) || mp < 1 || mp > 1000 ||
-          !Number.isInteger(ai) || ai < 1 || ai > 1000 ||
-          !Number.isInteger(up) || up < 1 || up > 1000
-        ) {
-          state.settingsError = t("settingsErrLimit");
-          return null;
-        }
-        const aiCfg = s.ai || {};
-        const rawModels = Array.isArray(aiCfg.models) ? aiCfg.models : [];
-        if (rawModels.length < 1 || rawModels.length > 6) {
-          state.settingsError = t("settingsErrAiModels");
-          return null;
-        }
-        const cleanModels = [];
-        const seenModels = new Set();
-        for (const rawM of rawModels) {
-          const m = String(rawM || "").trim();
+        if (section === "plans") {
+          if (!s.plans || typeof s.plans !== "object") s.plans = {};
+          const freeObj = s.plans.free || {};
+          const stdObj = s.plans.standard || {};
+          const featObj = s.plans.featured || {};
+
+          const freeEnabled = Boolean(document.getElementById("setFreeEnabled")?.checked ?? freeObj.enabled ?? true);
+          const freeAllowanceCount = Number(document.getElementById("setFreeAllowanceCount")?.value ?? freeObj.allowance_count ?? 3);
+          const freeAllowancePeriod = String(document.getElementById("setFreeAllowancePeriod")?.value ?? freeObj.allowance_period ?? "monthly");
+          const freePublicationDays = Number(document.getElementById("setFreePublicationDays")?.value ?? freeObj.publication_days ?? 30);
+          const freeRestoreOnDelete = Boolean(document.getElementById("setFreeRestoreOnDelete")?.checked ?? freeObj.restore_on_delete ?? false);
+          const freeBadge = String(document.getElementById("setFreeBadge")?.value ?? freeObj.badge ?? "FREE").trim().slice(0, 30);
+
+          const stdEnabled = Boolean(document.getElementById("setStandardEnabled")?.checked ?? stdObj.enabled ?? true);
+          const stdPrice = Number(document.getElementById("setPlanStandard")?.value ?? stdObj.price ?? stdObj ?? 30);
+          const stdPublicationDays = Number(document.getElementById("setStandardPublicationDays")?.value ?? stdObj.publication_days ?? 30);
+          const stdListingsCovered = Number(document.getElementById("setStandardListingsCovered")?.value ?? stdObj.listings_covered ?? 1);
+          const stdBadge = String(document.getElementById("setStandardBadge")?.value ?? stdObj.badge ?? "STANDARD").trim().slice(0, 30);
+
+          const featEnabled = Boolean(document.getElementById("setFeaturedEnabled")?.checked ?? featObj.enabled ?? true);
+          const featPrice = Number(document.getElementById("setPlanFeatured")?.value ?? featObj.price ?? featObj ?? 100);
+          const featPublicationDays = Number(document.getElementById("setFeaturedPublicationDays")?.value ?? featObj.publication_days ?? 30);
+          const featListingsCovered = Number(document.getElementById("setFeaturedListingsCovered")?.value ?? featObj.listings_covered ?? 1);
+          const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED").trim().slice(0, 30);
+
           if (
-            !m ||
-            m.length > 80 ||
-            !/^(@cf|@hf)\/[A-Za-z0-9._/-]+$/.test(m)
+            !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
+            !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000 ||
+            !Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000 ||
+            !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
+            !Number.isInteger(stdPublicationDays) || stdPublicationDays < 1 || stdPublicationDays > 365 ||
+            !Number.isInteger(featPublicationDays) || featPublicationDays < 1 || featPublicationDays > 365 ||
+            !Number.isInteger(stdListingsCovered) || stdListingsCovered < 1 || stdListingsCovered > 100 ||
+            !Number.isInteger(featListingsCovered) || featListingsCovered < 1 || featListingsCovered > 100
           ) {
-            state.settingsError = t("settingsErrAiModelFormat");
+            state.settingsErrors.plans = t("settingsErrFee");
             return null;
           }
-          if (!seenModels.has(m)) {
-            seenModels.add(m);
-            cleanModels.push(m);
-          }
-        }
-        if (cleanModels.length < 1 || cleanModels.length > 6) {
-          state.settingsError = t("settingsErrAiModels");
-          return null;
-        }
-        const translateEngine = aiCfg.translate_engine === "llm" ? "llm" : "m2m100";
-        const rawSup = String(aiCfg.support_username || "").trim();
-        let cleanSup = "";
-        if (rawSup) {
-          const stripped = rawSup.replace(/^@/, "");
-          if (!/^[A-Za-z0-9_]{5,32}$/.test(stripped)) {
-            state.settingsError = t("settingsErrAiSupport");
-            return null;
-          }
-          cleanSup = "@" + stripped;
-        }
-        state.settingsError = "";
-        return {
-          plans: {
+          state.settingsErrors.plans = "";
+          return {
             free: {
               enabled: freeEnabled,
               price: 0,
+              allowance_type: freeAllowancePeriod === "unlimited" ? "unlimited" : "count",
               allowance_count: freeAllowanceCount,
               allowance_period: freeAllowancePeriod,
               publication_days: freePublicationDays,
@@ -8976,15 +9191,91 @@
               listings_covered: featListingsCovered,
               badge: featBadge
             }
-          },
-          payment: { CBE: cbe, Telebirr: tb },
-          limits: { max_pending: mp, ai_daily: ai, upload_daily: up },
-          ai: {
-            models: cleanModels,
-            translate_engine: translateEngine,
-            support_username: cleanSup
+          };
+        }
+
+        if (section === "payment") {
+          s.payment = normalizeSettingsPaymentClient(s.payment);
+          const cleanPay = {};
+          for (const meta of PAYMENT_METHOD_CATALOG) {
+            const raw = s.payment[meta.key] || {};
+            const enabled = Boolean(raw.enabled);
+            const label = String(raw.label || "").trim() || meta.label;
+            const number = String(raw.number || "").trim();
+            const holder = String(raw.holder || "").trim();
+            const instructions = String(raw.instructions || "").trim();
+            if (
+              label.length > 60 ||
+              number.length > 40 ||
+              holder.length > 60 ||
+              instructions.length > 200 ||
+              (enabled && (!String(raw.label || "").trim() || !number || !holder))
+            ) {
+              state.settingsErrors.payment = t("settingsErrPay");
+              return null;
+            }
+            cleanPay[meta.key] = {
+              enabled,
+              kind: meta.kind,
+              label,
+              number,
+              holder,
+              instructions
+            };
           }
-        };
+          state.settingsErrors.payment = "";
+          return cleanPay;
+        }
+
+        if (section === "limits") {
+          const mp = Number(s.limits?.max_pending);
+          const ai = Number(s.limits?.ai_daily);
+          const up = Number(s.limits?.upload_daily);
+          if (
+            !Number.isInteger(mp) || mp < 1 || mp > 1000 ||
+            !Number.isInteger(ai) || ai < 1 || ai > 1000 ||
+            !Number.isInteger(up) || up < 1 || up > 1000
+          ) {
+            state.settingsErrors.limits = t("settingsErrLimit");
+            return null;
+          }
+          state.settingsErrors.limits = "";
+          return { max_pending: mp, ai_daily: ai, upload_daily: up };
+        }
+
+        if (section === "ai") {
+          const aiCfg = s.ai || {};
+          const rawModels = Array.isArray(aiCfg.models) ? aiCfg.models : [];
+          if (rawModels.length < 1 || rawModels.length > 6) {
+            state.settingsErrors.ai = t("settingsErrAiModels");
+            return null;
+          }
+          const cleanModels = [];
+          const seenModels = new Set();
+          for (const rawM of rawModels) {
+            const m = String(rawM || "").trim();
+            if (!m || m.length > 80 || !/^(@cf|@hf)\/[A-Za-z0-9._/-]+$/.test(m)) {
+              state.settingsErrors.ai = t("settingsErrAiModelFormat");
+              return null;
+            }
+            if (!seenModels.has(m)) {
+              seenModels.add(m);
+              cleanModels.push(m);
+            }
+          }
+          if (cleanModels.length < 1 || cleanModels.length > 6) {
+            state.settingsErrors.ai = t("settingsErrAiModels");
+            return null;
+          }
+          const translateEngine = aiCfg.translate_engine === "llm" ? "llm" : "m2m100";
+          state.settingsErrors.ai = "";
+          return {
+            models: cleanModels,
+            translate_engine: translateEngine
+          };
+        }
+
+        return null;
       }
 
       function bindEvents() {
@@ -10133,52 +10424,84 @@
             const oldVal = Number(state.settingsDraft.plans.featured) || 100;
             state.settingsDraft.plans.featured = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "FEATURED" };
           }
+          state.settingsDraft.payment = normalizeSettingsPaymentClient(state.settingsDraft.payment);
 
-          const bindSetInput = (id, setter) => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener("input", () => setter(el.value));
-          };
-          const bindSetCheck = (id, setter) => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener("change", () => setter(el.checked));
+          document.querySelectorAll("[data-settings-folder-toggle]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const sec = btn.getAttribute("data-settings-folder-toggle");
+              if (!sec) return;
+              if (!state.settingsOpenFolders || typeof state.settingsOpenFolders !== "object") {
+                state.settingsOpenFolders = { plans: true, payment: false, limits: false, ai: false };
+              }
+              state.settingsOpenFolders[sec] = !state.settingsOpenFolders[sec];
+              renderApp();
+            });
+          });
+
+          const clearSavedTag = (sec) => {
+            if (state.settingsSavedSection === sec) state.settingsSavedSection = "";
           };
 
-          bindSetCheck("setFreeEnabled", (v) => { state.settingsDraft.plans.free.enabled = v; });
-          bindSetInput("setFreeAllowanceCount", (v) => { state.settingsDraft.plans.free.allowance_count = v; });
+          const bindSetInput = (id, sec, setter) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener("input", () => { clearSavedTag(sec); setter(el.value); });
+          };
+          const bindSetCheck = (id, sec, setter) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener("change", () => { clearSavedTag(sec); setter(el.checked); });
+          };
+
+          bindSetCheck("setFreeEnabled", "plans", (v) => { state.settingsDraft.plans.free.enabled = v; });
+          bindSetInput("setFreeAllowanceCount", "plans", (v) => { state.settingsDraft.plans.free.allowance_count = v; });
           const setFreePer = document.getElementById("setFreeAllowancePeriod");
-          if (setFreePer) setFreePer.addEventListener("change", () => { state.settingsDraft.plans.free.allowance_period = setFreePer.value; });
-          bindSetInput("setFreePublicationDays", (v) => { state.settingsDraft.plans.free.publication_days = v; });
-          bindSetCheck("setFreeRestoreOnDelete", (v) => { state.settingsDraft.plans.free.restore_on_delete = v; });
-          bindSetInput("setFreeBadge", (v) => { state.settingsDraft.plans.free.badge = v; });
+          if (setFreePer) setFreePer.addEventListener("change", () => { clearSavedTag("plans"); state.settingsDraft.plans.free.allowance_period = setFreePer.value; });
+          bindSetInput("setFreePublicationDays", "plans", (v) => { state.settingsDraft.plans.free.publication_days = v; });
+          bindSetCheck("setFreeRestoreOnDelete", "plans", (v) => { state.settingsDraft.plans.free.restore_on_delete = v; });
+          bindSetInput("setFreeBadge", "plans", (v) => { state.settingsDraft.plans.free.badge = v; });
 
-          bindSetCheck("setStandardEnabled", (v) => { state.settingsDraft.plans.standard.enabled = v; });
-          bindSetInput("setPlanStandard", (v) => { state.settingsDraft.plans.standard.price = v; });
-          bindSetInput("setStandardPublicationDays", (v) => { state.settingsDraft.plans.standard.publication_days = v; });
-          bindSetInput("setStandardListingsCovered", (v) => { state.settingsDraft.plans.standard.listings_covered = v; });
-          bindSetInput("setStandardBadge", (v) => { state.settingsDraft.plans.standard.badge = v; });
+          bindSetCheck("setStandardEnabled", "plans", (v) => { state.settingsDraft.plans.standard.enabled = v; });
+          bindSetInput("setPlanStandard", "plans", (v) => { state.settingsDraft.plans.standard.price = v; });
+          bindSetInput("setStandardPublicationDays", "plans", (v) => { state.settingsDraft.plans.standard.publication_days = v; });
+          bindSetInput("setStandardListingsCovered", "plans", (v) => { state.settingsDraft.plans.standard.listings_covered = v; });
+          bindSetInput("setStandardBadge", "plans", (v) => { state.settingsDraft.plans.standard.badge = v; });
 
-          bindSetCheck("setFeaturedEnabled", (v) => { state.settingsDraft.plans.featured.enabled = v; });
-          bindSetInput("setPlanFeatured", (v) => { state.settingsDraft.plans.featured.price = v; });
-          bindSetInput("setFeaturedPublicationDays", (v) => { state.settingsDraft.plans.featured.publication_days = v; });
-          bindSetInput("setFeaturedListingsCovered", (v) => { state.settingsDraft.plans.featured.listings_covered = v; });
-          bindSetInput("setFeaturedBadge", (v) => { state.settingsDraft.plans.featured.badge = v; });
-          bindSetInput("setCbeLabel", (v) => { state.settingsDraft.payment.CBE.label = v; });
-          bindSetInput("setCbeNumber", (v) => { state.settingsDraft.payment.CBE.number = v; });
-          bindSetInput("setCbeHolder", (v) => { state.settingsDraft.payment.CBE.holder = v; });
-          bindSetInput("setTbLabel", (v) => { state.settingsDraft.payment.Telebirr.label = v; });
-          bindSetInput("setTbNumber", (v) => { state.settingsDraft.payment.Telebirr.number = v; });
-          bindSetInput("setTbHolder", (v) => { state.settingsDraft.payment.Telebirr.holder = v; });
-          bindSetInput("setLimPending", (v) => { state.settingsDraft.limits.max_pending = v; });
-          bindSetInput("setLimAi", (v) => { state.settingsDraft.limits.ai_daily = v; });
-          bindSetInput("setLimUpload", (v) => { state.settingsDraft.limits.upload_daily = v; });
+          bindSetCheck("setFeaturedEnabled", "plans", (v) => { state.settingsDraft.plans.featured.enabled = v; });
+          bindSetInput("setPlanFeatured", "plans", (v) => { state.settingsDraft.plans.featured.price = v; });
+          bindSetInput("setFeaturedPublicationDays", "plans", (v) => { state.settingsDraft.plans.featured.publication_days = v; });
+          bindSetInput("setFeaturedListingsCovered", "plans", (v) => { state.settingsDraft.plans.featured.listings_covered = v; });
+          bindSetInput("setFeaturedBadge", "plans", (v) => { state.settingsDraft.plans.featured.badge = v; });
+
+          document.querySelectorAll("[data-pm-toggle]").forEach((chk) => {
+            chk.addEventListener("change", () => {
+              const key = chk.getAttribute("data-pm-toggle");
+              if (!key || !state.settingsDraft.payment[key]) return;
+              clearSavedTag("payment");
+              state.settingsDraft.payment[key].enabled = Boolean(chk.checked);
+              renderApp();
+            });
+          });
+          document.querySelectorAll("[data-pm-key][data-pm-field]").forEach((inp) => {
+            inp.addEventListener("input", () => {
+              const key = inp.getAttribute("data-pm-key");
+              const field = inp.getAttribute("data-pm-field");
+              if (!key || !field || !state.settingsDraft.payment[key]) return;
+              clearSavedTag("payment");
+              state.settingsDraft.payment[key][field] = inp.value;
+            });
+          });
+
+          bindSetInput("setLimPending", "limits", (v) => { state.settingsDraft.limits.max_pending = v; });
+          bindSetInput("setLimAi", "limits", (v) => { state.settingsDraft.limits.ai_daily = v; });
+          bindSetInput("setLimUpload", "limits", (v) => { state.settingsDraft.limits.upload_daily = v; });
+
           if (!state.settingsDraft.ai) {
             state.settingsDraft.ai = { models: [], translate_engine: "m2m100", support_username: "" };
           }
-          bindSetInput("setAiSupport", (v) => { state.settingsDraft.ai.support_username = v; });
-          bindSetInput("setAiNewModel", (v) => { state.aiNewModelInput = v; });
+          bindSetInput("setAiNewModel", "ai", (v) => { state.aiNewModelInput = v; });
           const setAiEngine = document.getElementById("setAiEngine");
           if (setAiEngine) {
             setAiEngine.addEventListener("change", () => {
+              clearSavedTag("ai");
               state.settingsDraft.ai.translate_engine = setAiEngine.value === "llm" ? "llm" : "m2m100";
             });
           }
@@ -10187,6 +10510,7 @@
               const idx = Number(btn.getAttribute("data-ai-up"));
               const arr = state.settingsDraft.ai.models;
               if (idx > 0 && idx < arr.length) {
+                clearSavedTag("ai");
                 [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
                 renderApp();
               }
@@ -10197,6 +10521,7 @@
               const idx = Number(btn.getAttribute("data-ai-down"));
               const arr = state.settingsDraft.ai.models;
               if (idx >= 0 && idx < arr.length - 1) {
+                clearSavedTag("ai");
                 [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]];
                 renderApp();
               }
@@ -10207,6 +10532,7 @@
               const idx = Number(btn.getAttribute("data-ai-remove"));
               const arr = state.settingsDraft.ai.models;
               if (arr.length > 1 && idx >= 0 && idx < arr.length) {
+                clearSavedTag("ai");
                 arr.splice(idx, 1);
                 renderApp();
               }
@@ -10218,20 +10544,18 @@
               const arr = state.settingsDraft.ai.models;
               if (arr.length >= 6) return;
               const m = String(state.aiNewModelInput || "").trim();
-              if (
-                !m ||
-                m.length > 80 ||
-                !/^(@cf|@hf)\/[A-Za-z0-9._/-]+$/.test(m)
-              ) {
-                state.settingsError = t("settingsErrAiModelFormat");
+              if (!m || m.length > 80 || !/^(@cf|@hf)\/[A-Za-z0-9._/-]+$/.test(m)) {
+                if (!state.settingsErrors) state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
+                state.settingsErrors.ai = t("settingsErrAiModelFormat");
                 renderApp();
                 return;
               }
               if (!arr.includes(m)) {
                 arr.push(m);
               }
+              clearSavedTag("ai");
               state.aiNewModelInput = "";
-              state.settingsError = "";
+              if (state.settingsErrors) state.settingsErrors.ai = "";
               renderApp();
             });
           }
@@ -10257,36 +10581,58 @@
           }
         }
 
-        const saveSettingsBtn = document.getElementById("saveSettingsBtn");
-        if (saveSettingsBtn) {
-          saveSettingsBtn.addEventListener("click", () => {
-            const payload = validateAndCollectSettingsDraft();
-            if (!payload) {
+        const savedToastKeyMap = {
+          plans: "settingsSavedPlansOk",
+          payment: "settingsSavedPaymentOk",
+          limits: "settingsSavedLimitsOk",
+          ai: "settingsSavedAiOk"
+        };
+
+        const runSectionSave = async (sec, sectionData) => {
+          state.settingsSavingSection = sec;
+          state.settingsSaving = true;
+          renderApp();
+          try {
+            const saved = await api("/api/admin/settings", {
+              method: "PUT",
+              body: JSON.stringify({ section: sec, data: sectionData })
+            });
+            if (saved && saved[sec] !== undefined) {
+              const sectionCopy = JSON.parse(JSON.stringify(saved[sec]));
+              state.settingsDraft[sec] = sec === "payment" ? normalizeSettingsPaymentClient(sectionCopy) : sectionCopy;
+            }
+            state.config = await api("/api/config");
+            if (!state.settingsErrors) state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
+            state.settingsErrors[sec] = "";
+            state.settingsSavedSection = sec;
+            showToast(t(savedToastKeyMap[sec] || "settingsSavedOk"));
+          } catch (e) {
+            if (!state.settingsErrors) state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
+            state.settingsErrors[sec] = e.message;
+            showToast(e.message);
+          } finally {
+            state.settingsSavingSection = "";
+            state.settingsSaving = false;
+            renderApp();
+          }
+        };
+
+        document.querySelectorAll("[data-save-settings]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sec = btn.getAttribute("data-save-settings");
+            if (!sec || state.settingsSavingSection) return;
+            const sectionData = validateSettingsSectionDraft(sec);
+            if (!sectionData) {
               renderApp();
               return;
             }
-            openPromptDialog(t("settingsSaveConfirm"), t("confirm"), async () => {
-              state.settingsSaving = true;
-              renderApp();
-              try {
-                const saved = await api("/api/admin/settings", {
-                  method: "PUT",
-                  body: JSON.stringify(payload)
-                });
-                state.settingsDraft = JSON.parse(JSON.stringify(saved));
-                state.config = await api("/api/config");
-                state.settingsError = "";
-                showToast(t("settingsSavedOk"));
-              } catch (e) {
-                state.settingsError = e.message;
-                showToast(e.message);
-              } finally {
-                state.settingsSaving = false;
-                renderApp();
-              }
-            });
+            if (sec === "payment") {
+              openPromptDialog(t("settingsSaveConfirm"), t("confirm"), () => runSectionSave(sec, sectionData));
+            } else {
+              runSectionSave(sec, sectionData);
+            }
           });
-        }
+        });
 
         async function sendAiMessage(rawText) {
           if (state.aiBusy) return;
@@ -10694,7 +11040,7 @@
         if (copyPayBtn) {
           copyPayBtn.addEventListener("click", async () => {
             const payCfg = (state.config && state.config.payment) || {};
-            const pm = payCfg[state.post.payMethod] || payCfg.CBE || { number: "" };
+            const pm = payCfg[state.post.payMethod] || { number: "" };
             if (!pm.number) return;
             try {
               await navigator.clipboard.writeText(pm.number);
