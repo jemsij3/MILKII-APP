@@ -355,6 +355,14 @@
       flex: 1;
     }
 
+    .card-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
     .price-tag {
       display: inline-block;
       align-self: flex-start;
@@ -365,6 +373,33 @@
       padding: 3px 8px;
       border-radius: 7px;
       margin-bottom: 2px;
+    }
+
+    .card-price-row .price-tag {
+      margin-bottom: 0;
+    }
+
+    .card-share-btn {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card-share-btn:hover,
+    .card-share-btn:active {
+      color: var(--primary);
+      border-color: var(--primary);
+      background: var(--primary-soft);
     }
 
     .card-title {
@@ -2139,6 +2174,15 @@
         machineTranslationNote: "Machine translation. It may contain mistakes.",
         save: "Save",
         unsave: "Saved ✓",
+        shareBtn: "Share",
+        shareBtnAria: "Share listing",
+        shareCopied: "Listing link copied. Ready to share!",
+        shareUnavailable: "Only published listings can be shared.",
+        deepLinkUnavailable: "This listing is unavailable or has been removed.",
+        sharePricePrefix: "Price",
+        shareLocationPrefix: "Location",
+        shareDescPrefix: "Description",
+        shareBrandFooter: "View full listing on MILKII APP",
         report: "Report this item",
         reportedOk: "Report sent. Admin will review it.",
         close: "Close",
@@ -2629,6 +2673,15 @@
         machineTranslationNote: "Hiikkaa maashinii ti. Dogoggora qabaachuu danda'a.",
         save: "Kuusi",
         unsave: "Kuufame ✓",
+        shareBtn: "Qoodi",
+        shareBtnAria: "Beeksisa kana qoodi",
+        shareCopied: "Liinkiin beeksisaa waraabameera. Qooduuf qophaa'aa dha!",
+        shareUnavailable: "Beeksisni maxxanfame qofti qoodama.",
+        deepLinkUnavailable: "Beeksifni kun hin argamu ykn haqameera.",
+        sharePricePrefix: "Gatii",
+        shareLocationPrefix: "Bakka",
+        shareDescPrefix: "Ibsa",
+        shareBrandFooter: "Beeksisa guutuu MILKII APP irratti ilaali",
         report: "Gabaasi",
         reportedOk: "Gabaafameera. Bulchaan ni ilaala.",
         close: "Cufi",
@@ -3119,6 +3172,15 @@
         machineTranslationNote: "የማሽን ትርጉም ነው። ስህተቶች ሊኖሩት ይችላሉ።",
         save: "አስቀምጥ",
         unsave: "ተቀምጧል ✓",
+        shareBtn: "አጋራ",
+        shareBtnAria: "ማስታወቂያውን አጋራ",
+        shareCopied: "የማስታወቂያው ሊንክ ተቀድቷል። ለማጋራት ዝግጁ ነው!",
+        shareUnavailable: "የታተሙ ማስታወቂያዎችን ብቻ ማጋራት ይቻላል።",
+        deepLinkUnavailable: "ይህ ማስታወቂያ አይገኝም ወይም ተሰርዟል።",
+        sharePricePrefix: "ዋጋ",
+        shareLocationPrefix: "ቦታ",
+        shareDescPrefix: "መግለጫ",
+        shareBrandFooter: "ሙሉ ማስታወቂያውን በ MILKII APP ላይ ይመልከቱ",
         report: "ሪፖርት አድርግ",
         reportedOk: "ሪፖርት ተልኳል። አስተዳዳሪው ያየዋል።",
         close: "ዝጋ",
@@ -3798,6 +3860,96 @@
         }
       }
 
+      function getShareUrl(item) {
+        let origin = window.location.origin || "";
+        if (
+          origin.startsWith("http://") &&
+          !origin.includes("localhost") &&
+          !origin.includes("127.0.0.1")
+        ) {
+          origin = "https://" + origin.slice(7);
+        }
+        return `${origin}/listing/${encodeURIComponent(String(item.id))}`;
+      }
+
+      function buildShareText(item) {
+        const lines = [];
+        const title = String(item.title || "").trim();
+        if (title) {
+          lines.push(`✨ ${title}`);
+          lines.push("");
+        }
+
+        const priceLine = formatPrice(item.price) + (item.negotiable ? ` (${t("negotiable")})` : "");
+        lines.push(`💰 ${t("sharePricePrefix")}: ${priceLine}`);
+
+        const loc = formatItemLocation(item);
+        if (loc) {
+          lines.push(`📍 ${t("shareLocationPrefix")}: ${loc}`);
+        }
+
+        const cat = state.config && state.config.categories ? state.config.categories[item.cat] : null;
+        if (cat && Array.isArray(cat.fields)) {
+          const attrs = item.attrs || {};
+          let addedSpecs = 0;
+          for (const f of cat.fields) {
+            const val = formatFieldValue(item.cat, f, attrs[f.key]);
+            if (!val) continue;
+            lines.push(`• ${lval(f.label)}: ${val}`);
+            addedSpecs += 1;
+            if (addedSpecs >= 4) break;
+          }
+        }
+
+        const rawDesc = String(item.desc || "").replace(/\s+/g, " ").trim();
+        if (rawDesc) {
+          const shortDesc = rawDesc.length > 180 ? rawDesc.slice(0, 179).trimEnd() + "…" : rawDesc;
+          lines.push("");
+          lines.push(`📝 ${t("shareDescPrefix")}: ${shortDesc}`);
+        }
+
+        lines.push("");
+        lines.push(`🛍️ ${t("shareBrandFooter")}`);
+        return lines.join("\n");
+      }
+
+      async function shareListing(item) {
+        if (!item || !item.id || item.status !== "approved") {
+          showToast(t("shareUnavailable"));
+          return;
+        }
+        const shareUrl = getShareUrl(item);
+        const shareText = buildShareText(item);
+        const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+
+        if (tg && typeof tg.openTelegramLink === "function") {
+          try {
+            tg.openTelegramLink(tgShareUrl);
+            return;
+          } catch {}
+        }
+
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          try {
+            await navigator.share({
+              title: String(item.title || "MILKII APP"),
+              text: shareText,
+              url: shareUrl
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+
+        try {
+          await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+          showToast(t("shareCopied"));
+        } catch {
+          window.location.href = tgShareUrl;
+        }
+      }
+
       function formatDateOnly(ts) {
         if (!ts) return "-";
         try {
@@ -4174,7 +4326,14 @@
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
             </div>
             <div class="card-body">
-              <span class="price-tag">${esc(formatPrice(item.price))}</span>
+              <div class="card-price-row">
+                <span class="price-tag">${esc(formatPrice(item.price))}</span>
+                ${
+                  item.status === "approved"
+                    ? `<button type="button" class="card-share-btn" data-share-item="${esc(item.id)}" aria-label="${esc(t("shareBtnAria"))}" title="${esc(t("shareBtn"))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>`
+                    : ""
+                }
+              </div>
               <div class="card-title">${esc(item.title)}</div>
               ${cityDisplay ? `<div class="card-meta">📍 ${esc(cityDisplay)}</div>` : ""}
               ${regionLbl ? `<div class="card-region">${esc(regionLbl)}</div>` : ""}
@@ -7226,6 +7385,11 @@
             }
             <div class="action-row">
               ${
+                !isAdminPreview && item.status === "approved"
+                  ? `<button type="button" id="sheetShareBtn" class="btn">📤 ${esc(t("shareBtn"))}</button>`
+                  : ""
+              }
+              ${
                 !isAdminPreview
                   ? `<button type="button" id="sheetSaveBtn" class="btn">${esc(saved ? t("unsave") : t("save"))}</button>
                      <button type="button" id="sheetReportBtn" class="btn btn-danger">${esc(t("report"))}</button>`
@@ -7270,6 +7434,13 @@
         if (cleanTg) {
           document.getElementById("msgSellerBtn").addEventListener("click", () => {
             openSellerTelegram(cleanTg, item);
+          });
+        }
+
+        const shareBtn = document.getElementById("sheetShareBtn");
+        if (shareBtn) {
+          shareBtn.addEventListener("click", () => {
+            shareListing(item);
           });
         }
 
@@ -9059,6 +9230,17 @@
           });
         });
 
+        document.querySelectorAll("[data-share-item]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = Number(btn.getAttribute("data-share-item"));
+            const item =
+              state.items.find((x) => x.id === id) ||
+              state.saved.find((x) => x.id === id);
+            if (item) shareListing(item);
+          });
+        });
+
         document.querySelectorAll("[data-open-item]").forEach((card) => {
           card.addEventListener("click", () => {
             const id = Number(card.getAttribute("data-open-item"));
@@ -10510,8 +10692,57 @@
         }
       }
 
+      function extractRequestedItemId() {
+        const startParam = String(tg?.initDataUnsafe?.start_param || "").trim();
+        let match = startParam.match(/^item_(\d{1,12})$/);
+        if (match) return Number(match[1]);
+
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const sp = String(params.get("tgWebAppStartParam") || "").trim();
+          match = sp.match(/^item_(\d{1,12})$/);
+          if (match) return Number(match[1]);
+
+          const qItem = String(params.get("item") || "").trim();
+          match = qItem.match(/^(?:item_)?(\d{1,12})$/);
+          if (match) return Number(match[1]);
+        } catch {}
+        return null;
+      }
+
+      async function openDeepLinkedItem(itemId) {
+        if (!Number.isInteger(itemId) || itemId <= 0) return;
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("item") || url.searchParams.has("tgWebAppStartParam")) {
+            url.searchParams.delete("item");
+            url.searchParams.delete("tgWebAppStartParam");
+            window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
+          }
+        } catch {}
+
+        let target = state.items.find((x) => x.id === itemId) || null;
+        if (!target) {
+          try {
+            const res = await api(`/api/items/${encodeURIComponent(String(itemId))}`);
+            if (res && res.item) {
+              target = res.item;
+            }
+          } catch {
+            target = null;
+          }
+        }
+
+        if (target && target.status === "approved") {
+          openItemSheet(target, false);
+        } else {
+          showToast(t("deepLinkUnavailable"));
+        }
+      }
+
       async function boot() {
         document.getElementById("root").innerHTML = `<div class="gate-message">${esc(t("loading"))}</div>`;
+        const requestedItemId = extractRequestedItemId();
         try {
           const [cfg, me] = await Promise.all([api("/api/config"), api("/api/me")]);
           state.config = cfg;
@@ -10521,6 +10752,10 @@
             localStorage.removeItem("milkii_region");
           }
           await loadBrowseItems();
+
+          if (requestedItemId) {
+            await openDeepLinkedItem(requestedItemId);
+          }
 
           const canAskWrite =
             me &&

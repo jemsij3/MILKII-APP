@@ -2321,6 +2321,47 @@ function getBotToken(env) {
   return String((env && (env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN)) || "").trim();
 }
 
+async function getBotUsername(env) {
+  const fromEnv = String((env && (env.TELEGRAM_BOT_USERNAME || env.BOT_USERNAME)) || "")
+    .trim()
+    .replace(/^@/, "");
+  if (/^[a-zA-Z0-9_]{3,64}$/.test(fromEnv)) {
+    return fromEnv;
+  }
+  try {
+    if (env && env.DB) {
+      const cached = await env.DB.prepare("SELECT value FROM settings WHERE key = 'bot_username'").first();
+      const cachedName = String(cached?.value || "").trim().replace(/^@/, "");
+      if (/^[a-zA-Z0-9_]{3,64}$/.test(cachedName)) {
+        return cachedName;
+      }
+    }
+  } catch {}
+  const token = getBotToken(env);
+  if (!token) return "";
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+    if (!res.ok) return "";
+    const data = await res.json();
+    const uname = String(data?.result?.username || "").trim().replace(/^@/, "");
+    if (!/^[a-zA-Z0-9_]{3,64}$/.test(uname)) return "";
+    if (env && env.DB) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `INSERT INTO settings (key, value, updated_by, updated_at)
+         VALUES ('bot_username', ?, 'system', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+        .bind(uname, nowSec)
+        .run()
+        .catch(() => {});
+    }
+    return uname;
+  } catch {
+    return "";
+  }
+}
+
 function getWebhookSecret(env) {
   return String((env && env.TELEGRAM_WEBHOOK_SECRET) || "").trim();
 }
@@ -5334,10 +5375,11 @@ export async function onRequest(context) {
 
     // GET /api/config
     if (method === "GET" && route.length === 1 && route[0] === "config") {
-      const settings = await getSettings(env.DB);
+      const [settings, botUsername] = await Promise.all([getSettings(env.DB), getBotUsername(env)]);
       const cloudCfg = getCloudinaryConfig(env);
       return json({
         cloud_name: cloudCfg.cloudName,
+        bot_username: botUsername,
         regions: REGIONS,
         categories: CATEGORIES,
         plans: settings.plans,
@@ -5633,6 +5675,46 @@ export async function onRequest(context) {
       const stmt = env.DB.prepare(sql);
       const { results } = bindings.length ? await stmt.bind(...bindings).all() : await stmt.all();
       return json({ items: (results || []).map(serializePublicItem) });
+    }
+
+    // GET /api/items/:id (fetch a single approved listing for deep linking)
+    if (method === "GET" && route.length === 2 && route[0] === "items") {
+      const itemId = Number(route[1]);
+      if (!Number.isInteger(itemId) || itemId <= 0) {
+        return err("Invalid item ID.");
+      }
+
+      const row = await env.DB.prepare(
+        `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                u.tg_verified AS u_tg_verified,
+                sr.avg_rating AS seller_avg_rating,
+                COALESCE(sr.review_count, 0) AS seller_review_count
+         FROM items i
+         LEFT JOIN users u ON u.user_id = i.owner_id
+         LEFT JOIN banned b ON b.user_id = i.owner_id
+         LEFT JOIN (
+           SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+           FROM seller_reviews
+           WHERE status = 'valid'
+           GROUP BY seller_id
+         ) sr ON sr.seller_id = i.owner_id
+         WHERE i.id = ?
+           AND i.status = 'approved'
+           AND b.user_id IS NULL
+           AND COALESCE(u.security_status, 'normal') != 'blocked'
+         LIMIT 1`
+      )
+        .bind(itemId)
+        .first();
+
+      if (!row) {
+        return err("Listing is not available.", 404);
+      }
+
+      return json({ item: serializePublicItem(row) });
     }
 
     // GET /api/mine
