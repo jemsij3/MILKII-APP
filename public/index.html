@@ -1522,10 +1522,156 @@
 
     .chat-form {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       padding: 10px;
       border-top: 1px solid var(--border);
       background: var(--surface);
+      align-items: center;
+    }
+
+    .ai-attach-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12px;
+    }
+
+    .ai-attach-preview img {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .ai-card-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+      width: 100%;
+    }
+
+    .ai-mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ai-mini-card-img {
+      width: 100%;
+      height: 88px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 24px;
+    }
+
+    .ai-mini-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ai-mini-card-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ai-mini-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ai-mini-card-price {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .ai-mini-card-loc {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ai-draft-card,
+    .ai-helper-box,
+    .ai-receipt-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .ai-receipt-panel {
+      background: var(--surface-2);
+      margin-top: 12px;
+      max-height: 36vh;
+      overflow-y: auto;
+    }
+
+    .risk-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .risk-low {
+      background: rgba(22, 163, 74, 0.14);
+      color: #15803d;
+    }
+
+    .risk-medium {
+      background: rgba(217, 119, 6, 0.16);
+      color: #b45309;
+    }
+
+    .risk-high {
+      background: rgba(220, 38, 38, 0.16);
+      color: #b91c1c;
+    }
+
+    .ai-receipt-kv {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 4px 8px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .ai-receipt-k {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .ai-receipt-v {
+      font-weight: 700;
+      word-break: break-word;
     }
 
     .dialog-card {
@@ -2722,6 +2868,28 @@
         aiQuick4: "Show latest items",
         aiCooldownWait: "Please wait 2 seconds before sending another message.",
         aiModelLabel: "Model",
+        aiAttachPhoto: "Attach photo for AI search or listing help",
+        aiRemovePhoto: "Remove photo",
+        aiAltMatchesLabel: "Closest alternatives in marketplace:",
+        aiBrowseMatchesBtn: "Open in Home Browse",
+        aiDraftTitle: "Suggested Listing Draft",
+        aiReviewInPostBtn: "Review & Complete in Post Form",
+        aiDraftApplied: "Draft loaded! Review category, location, price and photos before submitting.",
+        aiAssistTitle: "AI Listing Assist",
+        aiAnalyzePhotoBtn: "Analyze Photo & Suggest Details",
+        aiSuggestPriceBtn: "Suggest Fair Price",
+        aiApplyDraftBtn: "Apply Suggestions",
+        aiPriceRangeLabel: "Comparable live price range",
+        aiHelperBtn: "AI Helper",
+        aiNegSummarize: "Summarize",
+        aiNegOffer: "Draft Offer/Reply",
+        aiNegTranslate: "Translate Draft",
+        aiUseDraftBtn: "Insert into Message Box",
+        aiBrowseSearchBtn: "AI Search",
+        aiReceiptHeading: "AI Receipt Inspection (Advisory Only)",
+        aiReceiptManualNote: "AI never verifies bank funds. Confirm payment in your bank/wallet before approving.",
+        aiReceiptReinspect: "Re-run AI Inspection",
+        aiSafetyRiskBadge: "AI Risk",
         actAiTest: "Tested AI models",
         settingsAiTitle: "AI Settings",
         settingsAiModelsLabel: "AI models (ordered, 1 to 6)",
@@ -3262,6 +3430,28 @@
         aiQuick4: "Meeshaalee haaraa naaf agarsiisi",
         aiCooldownWait: "Ergaa biraa erguu dura sekondii 2 eegaa.",
         aiModelLabel: "Moodeelii",
+        aiAttachPhoto: "Barbaachaaf ykn gargaarsa maxxansaaf suuraa qabsiisi",
+        aiRemovePhoto: "Suuraa kaasi",
+        aiAltMatchesLabel: "Filannoowwan dhiyoo gabaa keessaa:",
+        aiBrowseMatchesBtn: "Gabaa keessatti bani",
+        aiDraftTitle: "Wixinii Maxxansaa Yaadame",
+        aiReviewInPostBtn: "Unka Maxxansaa keessatti ilaali",
+        aiDraftApplied: "Wixiniin fe'ameera! Erguu dura ramaddii, bakka, gatii fi suuraa mirkaneessi.",
+        aiAssistTitle: "Gargaarsa Maxxansaa AI",
+        aiAnalyzePhotoBtn: "Suuraa xiinxaliitii yaada kenni",
+        aiSuggestPriceBtn: "Gatii madaalawaa tilmaami",
+        aiApplyDraftBtn: "Yaada fudhadhu",
+        aiPriceRangeLabel: "Tilmaama gatii meeshaalee wal-fakkaatoo",
+        aiHelperBtn: "Gargaaraa AI",
+        aiNegSummarize: "Gabaabsi",
+        aiNegOffer: "Deebii qopheessi",
+        aiNegTranslate: "Hiiki",
+        aiUseDraftBtn: "Bakka ergaa keessatti galchi",
+        aiBrowseSearchBtn: "Barbaacha AI",
+        aiReceiptHeading: "Sakatta'iinsa Nagahee AI (Gorsa Qofa)",
+        aiReceiptManualNote: "AI kaffaltii baankii hin mirkaneessu. Hayyamuu dura herrega keessan mirkaneessaa.",
+        aiReceiptReinspect: "AI irra deebi'ii sakatta'i",
+        aiSafetyRiskBadge: "Soda AI",
         actAiTest: "Moodeelii AI qore",
         settingsAiTitle: "Qindaa'ina AI",
         settingsAiModelsLabel: "Moodeelota AI (tartiibaan, 1 hanga 6)",
@@ -3802,6 +3992,28 @@
         aiQuick4: "አዳዲስ እቃዎችን አሳየኝ",
         aiCooldownWait: "ሌላ መልዕክት ከመላክዎ በፊት 2 ሰከንድ ይጠብቁ።",
         aiModelLabel: "ሞዴል",
+        aiAttachPhoto: "ለAI ፍለጋ ወይም ለማስታወቂያ እገዛ ፎቶ ያያይዙ",
+        aiRemovePhoto: "ፎቶ አስወግድ",
+        aiAltMatchesLabel: "በገበያው ውስጥ ያሉ ተቀራራቢ አማራጮች፡",
+        aiBrowseMatchesBtn: "በገበያው ውስጥ ክፈት",
+        aiDraftTitle: "የተዘጋጀ የማስታወቂያ ረቂቅ",
+        aiReviewInPostBtn: "በመለጠፊያ ቅጽ ውስጥ ይገምግሙ",
+        aiDraftApplied: "ረቂቁ ተሞልቷል! ከመላክዎ በፊት ምድብ፣ ቦታ፣ ዋጋ እና ፎቶዎችን ያረጋግጡ።",
+        aiAssistTitle: "የAI ማስታወቂያ እገዛ",
+        aiAnalyzePhotoBtn: "ፎቶ ተንትን እና ዝርዝር ጠቁም",
+        aiSuggestPriceBtn: "ተመጣጣኝ ዋጋ ጠቁም",
+        aiApplyDraftBtn: "ጥቆማውን ተጠቀም",
+        aiPriceRangeLabel: "ተመሳሳይ የገበያ ዋጋ ክልል",
+        aiHelperBtn: "የAI እገዛ",
+        aiNegSummarize: "አጠቃልል",
+        aiNegOffer: "መልዕክት አዘጋጅ",
+        aiNegTranslate: "ተርጉም",
+        aiUseDraftBtn: "ወደ መልዕክት ሳጥን አስገባ",
+        aiBrowseSearchBtn: "AI ፍለጋ",
+        aiReceiptHeading: "የAI ደረሰኝ ምርመራ (ለማማከር ብቻ)",
+        aiReceiptManualNote: "AI የባንክ ክፍያን አያረጋግጥም። ከማጽደቅዎ በፊት በባንክዎ ገንዘቡ መግባቱን ያረጋግጡ።",
+        aiReceiptReinspect: "በAI እንደገና መርምር",
+        aiSafetyRiskBadge: "የAI ስጋት",
         actAiTest: "የ AI ሞዴሎችን ሞከረ",
         settingsAiTitle: "የ AI ቅንብሮች",
         settingsAiModelsLabel: "የ AI ሞዴሎች (በቅደም ተከተል፣ ከ1 እስከ 6)",
@@ -4093,10 +4305,19 @@
         aiMessages: [],
         aiBusy: false,
         aiLastReqAt: 0,
+        aiAttachedImage: "",
         aiNewModelInput: "",
         aiTesting: false,
         aiTestResults: null,
         aiTestError: "",
+        postAiBusy: false,
+        postAiResult: null,
+        postAiError: "",
+        msgAiOpen: false,
+        msgAiBusy: false,
+        msgAiResult: null,
+        msgAiError: "",
+        browseAiQuery: "",
         viewedIds: new Set(),
         sellerProfile: null,
         sellerProfileLoading: false,
@@ -4749,6 +4970,7 @@
         }
         const q = state.search.trim().toLowerCase();
         if (!q) return true;
+        if (state.browseAiQuery && q === state.browseAiQuery.trim().toLowerCase()) return true;
 
         const cat = state.config && state.config.categories[item.cat];
         const subcatLbl = getSubcategoryLabel(item.cat, item.subcat);
@@ -4938,9 +5160,10 @@
 
         return `
           <div class="search-wrap">
-            <div class="search-box">
-              <input id="searchInput" class="search-input" type="search" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
-              ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
+            <div class="search-box" style="display:flex;align-items:center;gap:6px;">
+              <input id="searchInput" class="search-input" type="search" style="flex:1;" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
+              ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+              ${state.search.trim().length >= 3 ? `<button type="button" id="aiBrowseSearchBtn" class="btn btn-sm" title="${esc(t("aiBrowseSearchBtn"))}">✨ ${esc(t("aiBrowseSearchBtn"))}</button>` : ""}
             </div>
           </div>
           <div class="loc-filter-row">
@@ -5202,6 +5425,38 @@
                 <textarea id="inAppMsgInput" class="textarea" rows="2" maxlength="1000" style="min-height:44px;flex:1;" placeholder="${esc(t("msgInputPlaceholder"))}">${esc(state.msgDraftText || "")}</textarea>
                 <button type="button" id="inAppMsgSendBtn" class="btn btn-primary" ${state.msgSending ? "disabled" : ""}>${esc(t("msgSendBtn"))}</button>
               </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                <button type="button" id="toggleMsgAiBtn" class="btn btn-sm">✨ ${esc(t("aiHelperBtn"))}</button>
+              </div>
+              ${
+                state.msgAiOpen
+                  ? `<div class="ai-helper-box">
+                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                         <button type="button" class="btn btn-sm" data-msg-ai-act="summarize_conversation" ${state.msgAiBusy ? "disabled" : ""}>📝 ${esc(t("aiNegSummarize"))}</button>
+                         <button type="button" class="btn btn-sm" data-msg-ai-act="draft_reply" ${state.msgAiBusy ? "disabled" : ""}>💬 ${esc(t("aiNegOffer"))}</button>
+                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="en" ${state.msgAiBusy ? "disabled" : ""}>🌐 EN</button>
+                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="om" ${state.msgAiBusy ? "disabled" : ""}>🌐 OM</button>
+                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="am" ${state.msgAiBusy ? "disabled" : ""}>🌐 AM</button>
+                       </div>
+                       ${state.msgAiBusy ? `<div style="margin-top:8px;color:var(--text-muted);">${esc(t("aiTyping"))}</div>` : ""}
+                       ${state.msgAiError ? `<div class="field-error" style="margin-top:8px;">${esc(state.msgAiError)}</div>` : ""}
+                       ${
+                         state.msgAiResult
+                           ? `<div style="margin-top:8px;">
+                                ${state.msgAiResult.summary ? `<div style="margin-bottom:6px;"><strong>${esc(t("aiNegSummarize"))}:</strong> ${esc(state.msgAiResult.summary)}</div>` : ""}
+                                ${
+                                  state.msgAiResult.suggested_message
+                                    ? `<div style="padding:8px;border-radius:8px;background:var(--surface-2);margin-bottom:6px;white-space:pre-wrap;">${esc(state.msgAiResult.suggested_message)}</div>
+                                       <button type="button" id="useMsgAiDraftBtn" class="btn btn-sm btn-primary">${esc(t("aiUseDraftBtn"))}</button>`
+                                    : ""
+                                }
+                                ${state.msgAiResult.safety_tip ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">🛡️ ${esc(state.msgAiResult.safety_tip)}</div>` : ""}
+                              </div>`
+                           : ""
+                       }
+                     </div>`
+                  : ""
+              }
             </div>
           `;
         })();
@@ -6008,7 +6263,22 @@
                               <div class="row-sub">
                                 Reports: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(stText)}</span>
                                 ${it.cat_needs_review ? ` · <span class="status-badge st-pending">${esc(t("catNeedsReviewBadge"))}</span>` : ""}
+                                ${
+                                  it.ai_safety && (it.ai_safety.risk_level === "medium" || it.ai_safety.risk_level === "high")
+                                    ? ` · <span class="risk-pill risk-${esc(it.ai_safety.risk_level)}">⚠️ ${esc(t("aiSafetyRiskBadge"))}: ${esc(it.ai_safety.risk_level)}</span>`
+                                    : ""
+                                }
+                                ${
+                                  it.receipt_ai_summary && (it.receipt_ai_summary.risk_level === "medium" || it.receipt_ai_summary.risk_level === "high" || it.receipt_ai_summary.duplicate_image || it.receipt_ai_summary.duplicate_ref)
+                                    ? ` · <span class="risk-pill risk-${esc(it.receipt_ai_summary.risk_level || "high")}">🧾 ${esc(it.receipt_ai_summary.risk_level || "high")}</span>`
+                                    : ""
+                                }
                               </div>
+                              ${
+                                it.ai_safety && Array.isArray(it.ai_safety.flags) && it.ai_safety.flags.length
+                                  ? `<div class="row-sub" style="color:#b45309;margin-top:4px;">⚠️ ${esc(it.ai_safety.flags[0])}</div>`
+                                  : ""
+                              }
                             </div>
                           </div>
                           <div class="row-actions">
@@ -7120,6 +7390,7 @@
           : [{ role: "assistant", content: t("aiWelcome") }];
         const isAdmin = Boolean(state.me && state.me.isAdmin);
         const quickQs = [t("aiQuick1"), t("aiQuick2"), t("aiQuick3"), t("aiQuick4")];
+        const cats = state.config ? state.config.categories : {};
         return `
           <main class="content">
             <div class="chat-wrap">
@@ -7129,14 +7400,70 @@
               </div>
               <div id="chatLog" class="chat-log">
                 ${msgs
-                  .map((m) =>
-                    m.role === "user"
-                      ? `<div class="bubble bubble-user">${esc(m.content)}</div>`
-                      : `<div class="bubble-group ai">
-                           <div class="bubble bubble-ai">${esc(m.content)}</div>
-                           ${isAdmin && m.model ? `<div class="bubble-meta">${esc(t("aiModelLabel"))}: ${esc(m.model)}</div>` : ""}
-                         </div>`
-                  )
+                  .map((m, mIdx) => {
+                    if (m.role === "user") {
+                      return `<div class="bubble bubble-user">${m.image ? `<img src="${esc(m.image)}" alt="" style="width:120px;max-height:90px;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;" />` : ""}${esc(m.content)}</div>`;
+                    }
+                    const cards = Array.isArray(m.listings) ? m.listings : [];
+                    const draft = m.draft && typeof m.draft === "object" ? m.draft : null;
+                    const priceEst = m.price_estimate && Number(m.price_estimate.count) > 0 ? m.price_estimate : null;
+                    return `<div class="bubble-group ai">
+                              <div class="bubble bubble-ai">${esc(m.content)}</div>
+                              ${
+                                cards.length > 0
+                                  ? `${m.is_alternative ? `<div class="bubble-meta">${esc(t("aiAltMatchesLabel"))}</div>` : ""}
+                                     <div class="ai-card-strip">
+                                       ${cards
+                                         .map((it) => {
+                                           const cov = getCoverImage(it.media);
+                                           const cat = cats[it.cat];
+                                           return `<button type="button" class="ai-mini-card" data-ai-msg-idx="${esc(mIdx)}" data-ai-open-item="${esc(it.id)}">
+                                                     <div class="ai-mini-card-img">
+                                                       ${cov ? `<img src="${esc(cloudThumbUrl(cov.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                                                     </div>
+                                                     <div class="ai-mini-card-body">
+                                                       <div class="ai-mini-card-title">${esc(it.title)}</div>
+                                                       <div class="ai-mini-card-price">${esc(formatPrice(it.price))}</div>
+                                                       <div class="ai-mini-card-loc">📍 ${esc(formatItemLocation(it) || "-")}</div>
+                                                     </div>
+                                                   </button>`;
+                                         })
+                                         .join("")}
+                                     </div>`
+                                  : ""
+                              }
+                              ${
+                                m.browse_filters
+                                  ? `<div style="margin-top:6px;">
+                                       <button type="button" class="btn btn-sm" data-ai-browse-idx="${esc(mIdx)}">🔍 ${esc(t("aiBrowseMatchesBtn"))}</button>
+                                     </div>`
+                                  : ""
+                              }
+                              ${
+                                priceEst
+                                  ? `<div class="ai-draft-card">
+                                       <div><strong>💰 ${esc(t("aiPriceRangeLabel"))}:</strong> ${esc(formatPrice(priceEst.recommended_low || priceEst.min))} – ${esc(formatPrice(priceEst.recommended_high || priceEst.max))} (median ${esc(formatPrice(priceEst.median))}, n=${esc(priceEst.count)})</div>
+                                     </div>`
+                                  : ""
+                              }
+                              ${
+                                draft && (draft.title || draft.desc)
+                                  ? `<div class="ai-draft-card">
+                                       <div style="font-weight:800;margin-bottom:4px;">✍️ ${esc(t("aiDraftTitle"))}</div>
+                                       ${draft.title ? `<div><strong>${esc(t("titleLabel"))}:</strong> ${esc(draft.title)}</div>` : ""}
+                                       ${draft.desc ? `<div style="margin-top:4px;color:var(--text-muted);">${esc(draft.desc)}</div>` : ""}
+                                       ${
+                                         Array.isArray(draft.missing_details) && draft.missing_details.length
+                                           ? `<div style="margin-top:4px;font-size:12px;color:#b45309;">• ${esc(draft.missing_details.join(" · "))}</div>`
+                                           : ""
+                                       }
+                                       <button type="button" class="btn btn-sm btn-primary" style="margin-top:8px;" data-ai-apply-draft="${esc(mIdx)}">${esc(t("aiReviewInPostBtn"))}</button>
+                                     </div>`
+                                  : ""
+                              }
+                              ${isAdmin && m.model ? `<div class="bubble-meta">${esc(t("aiModelLabel"))}: ${esc(m.model)}</div>` : ""}
+                            </div>`;
+                  })
                   .join("")}
                 ${
                   state.aiBusy
@@ -7152,8 +7479,21 @@
                   )
                   .join("")}
               </div>
+              ${
+                state.aiAttachedImage
+                  ? `<div class="ai-attach-preview">
+                       <img src="${esc(state.aiAttachedImage)}" alt="" />
+                       <span style="flex:1;color:var(--text-muted);">${esc(t("aiAttachPhoto"))}</span>
+                       <button type="button" id="aiRemovePhotoBtn" class="btn btn-sm">${esc(t("aiRemovePhoto"))}</button>
+                     </div>`
+                  : ""
+              }
               <form id="aiForm" class="chat-form">
-                <input id="aiInput" class="input" type="text" maxlength="500" placeholder="${esc(t("aiPlaceholder"))}" ${state.aiBusy ? "disabled" : ""} />
+                <label class="btn btn-sm" style="cursor:pointer;padding:8px 10px;" title="${esc(t("aiAttachPhoto"))}">
+                  📷
+                  <input id="aiPhotoPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" ${state.aiBusy ? "disabled" : ""} />
+                </label>
+                <input id="aiInput" class="input" type="text" maxlength="500" style="flex:1;" placeholder="${esc(t("aiPlaceholder"))}" ${state.aiBusy ? "disabled" : ""} />
                 <button type="submit" class="btn btn-primary" ${state.aiBusy ? "disabled" : ""}>${esc(t("send"))}</button>
               </form>
             </div>
@@ -7400,6 +7740,45 @@
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step3Title"))}</h3>
             ${!username ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
+            <div class="ai-helper-box" style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>✨ ${esc(t("aiAssistTitle"))}</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${p.media.some((m) => m.type === "image" && (m.file || m.id)) ? `<button type="button" id="postAiPhotoBtn" class="btn btn-sm" ${state.postAiBusy ? "disabled" : ""}>📷 ${esc(t("aiAnalyzePhotoBtn"))}</button>` : ""}
+                  <button type="button" id="postAiPriceBtn" class="btn btn-sm" ${state.postAiBusy ? "disabled" : ""}>💰 ${esc(t("aiSuggestPriceBtn"))}</button>
+                </div>
+              </div>
+              ${state.postAiBusy ? `<div style="margin-top:8px;color:var(--text-muted);">${esc(t("aiTyping"))}</div>` : ""}
+              ${state.postAiError ? `<div class="field-error" style="margin-top:8px;">${esc(state.postAiError)}</div>` : ""}
+              ${
+                state.postAiResult
+                  ? `<div style="margin-top:8px;">
+                       ${
+                         state.postAiResult.recognition
+                           ? `<div><strong>${esc(t("titleLabel"))}:</strong> ${esc(state.postAiResult.recognition.suggested_title || "-")}</div>
+                              <div style="margin-top:4px;color:var(--text-muted);">${esc(state.postAiResult.recognition.suggested_desc || "")}</div>
+                              ${
+                                Array.isArray(state.postAiResult.recognition.missing_details) && state.postAiResult.recognition.missing_details.length
+                                  ? `<div style="margin-top:4px;font-size:12px;color:#b45309;">• ${esc(state.postAiResult.recognition.missing_details.join(" · "))}</div>`
+                                  : ""
+                              }
+                              <button type="button" id="postAiApplyBtn" class="btn btn-sm btn-primary" style="margin-top:8px;">${esc(t("aiApplyDraftBtn"))}</button>`
+                           : ""
+                       }
+                       ${
+                         state.postAiResult.price_estimate && Number(state.postAiResult.price_estimate.count) > 0
+                           ? `<div style="margin-top:6px;">
+                                <strong>${esc(t("aiPriceRangeLabel"))}:</strong> ${esc(formatPrice(state.postAiResult.price_estimate.recommended_low || state.postAiResult.price_estimate.min))} – ${esc(formatPrice(state.postAiResult.price_estimate.recommended_high || state.postAiResult.price_estimate.max))}
+                                <span style="color:var(--text-muted);font-size:12px;"> (median ${esc(formatPrice(state.postAiResult.price_estimate.median))}, ${esc(state.postAiResult.price_estimate.count)} live items)</span>
+                              </div>`
+                           : state.postAiResult.price_estimate
+                           ? `<div style="margin-top:6px;font-size:12px;color:var(--text-muted);">${esc(state.postAiResult.price_estimate.disclaimer || "")}</div>`
+                           : ""
+                       }
+                     </div>`
+                  : ""
+              }
+            </div>
             ${catFieldsHtml}
             <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
             <div class="field-group">
@@ -8689,6 +9068,9 @@
             <button type="button" id="dlgClose" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
           <div id="receiptBody" class="state-box">${esc(t("loading"))}</div>
+          <div id="receiptAiBox" class="ai-receipt-panel">
+            <div style="color:var(--text-muted);font-size:12px;">🤖 ${esc(t("aiTyping"))}</div>
+          </div>
         `;
         bd.classList.add("open");
         bd.setAttribute("aria-hidden", "false");
@@ -8698,21 +9080,84 @@
           closeDialog();
         };
         document.getElementById("dlgClose").onclick = closeAndRevoke;
+
+        const renderReceiptInspection = (insp) => {
+          const box = document.getElementById("receiptAiBox");
+          if (!box) return;
+          if (!insp) {
+            box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">AI receipt inspection is unavailable right now. Inspect receipt manually.</div>`;
+            return;
+          }
+          const ext = insp.extracted || {};
+          const risk = insp.risk_level || "low";
+          const flags = Array.isArray(insp.flags) ? insp.flags : [];
+          box.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong>🤖 ${esc(t("aiReceiptHeading"))}</strong>
+              <span class="risk-pill risk-${esc(risk)}">${esc(risk)}</span>
+            </div>
+            <div class="ai-receipt-kv">
+              <div class="ai-receipt-k">Expected Fee</div>
+              <div class="ai-receipt-v">${esc(formatPrice(insp.expected_fee))} (${esc(insp.plan || "")})</div>
+              <div class="ai-receipt-k">Extracted Amount</div>
+              <div class="ai-receipt-v">${ext.amount_birr !== null && ext.amount_birr !== undefined ? esc(formatPrice(ext.amount_birr)) : "-"} · ${esc(insp.amount_match || "unknown")}</div>
+              <div class="ai-receipt-k">Submitted Ref</div>
+              <div class="ai-receipt-v">${esc(insp.submitted_ref || "-")} (${esc(insp.submitted_method || "")})</div>
+              <div class="ai-receipt-k">Extracted Ref</div>
+              <div class="ai-receipt-v">${esc(ext.transaction_id || "-")} · ${esc(insp.ref_match || "unknown")}</div>
+              <div class="ai-receipt-k">Provider / Date</div>
+              <div class="ai-receipt-v">${esc(ext.provider || "-")}${ext.date_time ? " · " + esc(ext.date_time) : ""}</div>
+              <div class="ai-receipt-k">Sender / Receiver</div>
+              <div class="ai-receipt-v">${esc(ext.sender || "-")} → ${esc(ext.receiver || "-")}</div>
+            </div>
+            ${
+              flags.length
+                ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(220,38,38,0.08);color:#b91c1c;font-size:12px;">
+                     ${flags.map((f) => `<div>• ${esc(f)}</div>`).join("")}
+                   </div>`
+                : `<div style="margin-top:8px;font-size:12px;color:#15803d;">✅ No automatic anomalies detected in screenshot.</div>`
+            }
+            <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">${esc(t("aiReceiptManualNote"))}</div>
+            <button type="button" id="receiptReinspectBtn" class="btn btn-sm" style="margin-top:8px;">🔄 ${esc(t("aiReceiptReinspect"))}</button>
+          `;
+          const reBtn = document.getElementById("receiptReinspectBtn");
+          if (reBtn) {
+            reBtn.onclick = async () => {
+              reBtn.disabled = true;
+              reBtn.textContent = t("aiTyping");
+              try {
+                const res2 = await api(`/api/admin/receipt-inspect/${itemId}`, { method: "POST" });
+                renderReceiptInspection(res2.inspection || null);
+                loadAdminItems();
+              } catch (err2) {
+                showToast(err2.message);
+                reBtn.disabled = false;
+                reBtn.textContent = t("aiReceiptReinspect");
+              }
+            };
+          }
+        };
+
         try {
-          const res = await fetch(`/api/admin/receipt/${itemId}`, {
-            headers: { "X-Init-Data": initData, "X-Lang": state.lang }
-          });
-          if (!res.ok) throw new Error("Could not load receipt");
-          const blob = await res.blob();
+          const [imgRes, inspRes] = await Promise.all([
+            fetch(`/api/admin/receipt/${itemId}`, {
+              headers: { "X-Init-Data": initData, "X-Lang": state.lang }
+            }),
+            api(`/api/admin/receipt-inspect/${itemId}`).catch(() => null)
+          ]);
+          if (!imgRes.ok) throw new Error("Could not load receipt");
+          const blob = await imgRes.blob();
           objUrl = URL.createObjectURL(blob);
           const body = document.getElementById("receiptBody");
           if (body) {
             body.className = "";
-            body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px;" alt="Receipt" />`;
+            body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:42vh;object-fit:contain;border-radius:10px;" alt="Receipt" />`;
           }
+          renderReceiptInspection(inspRes?.inspection || null);
         } catch (e) {
           const body = document.getElementById("receiptBody");
           if (body) body.textContent = e.message;
+          renderReceiptInspection(null);
         }
       }
 
@@ -9399,6 +9844,8 @@
 
           p.submitted = true;
           p.submitting = false;
+          state.postAiResult = null;
+          state.postAiError = "";
           api("/api/me").then((me) => { state.me = me; }).catch(() => {});
           renderApp();
         } catch (e) {
@@ -9416,6 +9863,7 @@
       }
 
       async function loadBrowseItems() {
+        state.browseAiQuery = "";
         state.itemsLoading = true;
         renderApp();
         try {
@@ -9841,6 +10289,8 @@
             if (target === "post") {
               if (state.view !== "post" || state.post.submitted) {
                 state.post = createEmptyPost(state.lang);
+                state.postAiResult = null;
+                state.postAiError = "";
               }
               api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
               state.view = "post";
@@ -10074,6 +10524,9 @@
             state.activeConvId = null;
             state.activeConv = null;
             state.activeConvMessages = [];
+            state.msgAiOpen = false;
+            state.msgAiResult = null;
+            state.msgAiError = "";
             loadConversations();
           });
         });
@@ -10105,6 +10558,9 @@
             state.pendingItemId = null;
             state.pendingPeerLabel = "";
             state.msgDraftText = "";
+            state.msgAiOpen = false;
+            state.msgAiResult = null;
+            state.msgAiError = "";
             renderApp();
           });
         }
@@ -10113,6 +10569,52 @@
         if (inAppMsgInput) {
           inAppMsgInput.addEventListener("input", () => {
             state.msgDraftText = inAppMsgInput.value;
+          });
+        }
+
+        const toggleMsgAiBtn = document.getElementById("toggleMsgAiBtn");
+        if (toggleMsgAiBtn) {
+          toggleMsgAiBtn.addEventListener("click", () => {
+            state.msgAiOpen = !state.msgAiOpen;
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-msg-ai-act]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (state.msgAiBusy) return;
+            const action = btn.getAttribute("data-msg-ai-act") || "draft_reply";
+            const targetLang = btn.getAttribute("data-msg-ai-lang") || state.lang;
+            state.msgAiBusy = true;
+            state.msgAiError = "";
+            renderApp();
+            try {
+              const res = await api("/api/ai", {
+                method: "POST",
+                body: JSON.stringify({
+                  task: "negotiate",
+                  action,
+                  conversation_id: state.activeConvId || null,
+                  item_id: state.activeConv?.item_id || state.pendingItemId || null,
+                  target_lang: targetLang,
+                  user_note: state.msgDraftText || ""
+                })
+              });
+              state.msgAiResult = res.negotiation || null;
+            } catch (err2) {
+              state.msgAiError = err2.message;
+            } finally {
+              state.msgAiBusy = false;
+              renderApp();
+            }
+          });
+        });
+
+        const useMsgAiDraftBtn = document.getElementById("useMsgAiDraftBtn");
+        if (useMsgAiDraftBtn && state.msgAiResult?.suggested_message) {
+          useMsgAiDraftBtn.addEventListener("click", () => {
+            state.msgDraftText = state.msgAiResult.suggested_message;
+            renderApp();
           });
         }
 
@@ -10161,7 +10663,15 @@
         if (searchInput) {
           searchInput.addEventListener("input", (e) => {
             const pos = e.target.selectionStart;
+            const prevAi = state.browseAiQuery;
             state.search = e.target.value;
+            if (prevAi && state.search.trim().toLowerCase() !== prevAi.trim().toLowerCase()) {
+              state.browseAiQuery = "";
+              if (!state.search.trim()) {
+                loadBrowseItems();
+                return;
+              }
+            }
             renderApp();
             const again = document.getElementById("searchInput");
             if (again) {
@@ -10169,12 +10679,30 @@
               try { again.setSelectionRange(pos, pos); } catch {}
             }
           });
+          searchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && state.search.trim().length >= 3) {
+              e.preventDefault();
+              runAiBrowseSearch(state.search);
+            }
+          });
+        }
+
+        const aiBrowseSearchBtn = document.getElementById("aiBrowseSearchBtn");
+        if (aiBrowseSearchBtn) {
+          aiBrowseSearchBtn.addEventListener("click", () => {
+            runAiBrowseSearch(state.search);
+          });
         }
 
         const clearSearchBtn = document.getElementById("clearSearchBtn");
         if (clearSearchBtn) {
           clearSearchBtn.addEventListener("click", () => {
             state.search = "";
+            if (state.browseAiQuery) {
+              state.browseAiQuery = "";
+              loadBrowseItems();
+              return;
+            }
             renderApp();
           });
         }
@@ -11288,31 +11816,78 @@
           });
         });
 
+        async function runAiBrowseSearch(rawQuery) {
+          const q = String(rawQuery || "").trim();
+          if (!q) return;
+          state.itemsLoading = true;
+          renderApp();
+          try {
+            const qs = new URLSearchParams({ q });
+            if (state.regionFilter) qs.set("region", state.regionFilter);
+            if (state.cityFilter.trim()) qs.set("city", state.cityFilter.trim());
+            const data = await api(`/api/items?${qs.toString()}`);
+            const matches = Array.isArray(data.items) ? data.items : [];
+            const alts = Array.isArray(data.alternatives) ? data.alternatives : [];
+            state.items = matches.length ? matches : alts;
+            state.browseAiQuery = q;
+            if (data.parsed_filters?.categories?.[0] && state.catFilter === "all") {
+              state.catFilter = data.parsed_filters.categories[0];
+            }
+            if (!matches.length && alts.length) {
+              showToast(t("aiAltMatchesLabel"));
+            }
+          } catch (e) {
+            showToast(e.message);
+          } finally {
+            state.itemsLoading = false;
+            renderApp();
+          }
+        }
+
         async function sendAiMessage(rawText) {
           if (state.aiBusy) return;
           const text = String(rawText || "").trim();
-          if (!text) return;
+          const img = state.aiAttachedImage || "";
+          if (!text && !img) return;
           const nowMs = Date.now();
           if (nowMs - state.aiLastReqAt < 2000) {
             showToast(t("aiCooldownWait"));
             return;
           }
           state.aiLastReqAt = nowMs;
-          state.aiMessages.push({ role: "user", content: text });
+          state.aiMessages.push({
+            role: "user",
+            content: text || "Identify this photo and find similar listings",
+            ...(img ? { image: img } : {})
+          });
+          state.aiAttachedImage = "";
           if (state.aiMessages.length > 10) {
             state.aiMessages = state.aiMessages.slice(-10);
           }
           state.aiBusy = true;
           renderApp();
           try {
+            const payloadMsgs = state.aiMessages.slice(-10).map((m) => ({
+              role: m.role,
+              content: m.content
+            }));
             const res = await api("/api/ai", {
               method: "POST",
-              body: JSON.stringify({ task: "chat", messages: state.aiMessages.slice(-10) })
+              body: JSON.stringify({
+                task: "chat",
+                messages: payloadMsgs,
+                ...(img ? { image: img } : {})
+              })
             });
             state.aiMessages.push({
               role: "assistant",
               content: res.text,
-              model: res.model || ""
+              model: res.model || "",
+              listings: Array.isArray(res.listings) ? res.listings : [],
+              is_alternative: Boolean(res.is_alternative),
+              draft: res.draft || null,
+              price_estimate: res.price_estimate || null,
+              browse_filters: res.browse_filters || null
             });
           } catch (err) {
             state.aiMessages.push({ role: "assistant", content: err.message });
@@ -11327,11 +11902,84 @@
           }
         }
 
+        const aiPhotoPicker = document.getElementById("aiPhotoPicker");
+        if (aiPhotoPicker) {
+          aiPhotoPicker.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = "";
+            if (!f) return;
+            try {
+              const blob = await compressImageFile(f, 880, 0.72);
+              const dataUrl = await blobToDataUrl(blob);
+              state.aiAttachedImage = dataUrl;
+              renderApp();
+            } catch (err2) {
+              showToast(err2.message || t("errPhotoRead"));
+            }
+          });
+        }
+
+        const aiRemovePhotoBtn = document.getElementById("aiRemovePhotoBtn");
+        if (aiRemovePhotoBtn) {
+          aiRemovePhotoBtn.addEventListener("click", () => {
+            state.aiAttachedImage = "";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-ai-open-item]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mIdx = Number(btn.getAttribute("data-ai-msg-idx"));
+            const id = Number(btn.getAttribute("data-ai-open-item"));
+            const msg = state.aiMessages[mIdx];
+            const item = msg && Array.isArray(msg.listings) ? msg.listings.find((x) => Number(x.id) === id) : null;
+            if (item) openItemSheet(item, false);
+          });
+        });
+
+        document.querySelectorAll("[data-ai-browse-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mIdx = Number(btn.getAttribute("data-ai-browse-idx"));
+            const msg = state.aiMessages[mIdx];
+            const f = msg?.browse_filters;
+            if (!f) return;
+            state.catFilter = f.cat || "all";
+            state.subcatFilter = f.subcat || "all";
+            state.regionFilter = f.region || "";
+            state.cityFilter = f.city || "";
+            state.search = f.q || "";
+            state.view = "browse";
+            if (f.q && String(f.q).trim().length >= 3) {
+              runAiBrowseSearch(f.q);
+            } else {
+              loadBrowseItems();
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ai-apply-draft]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mIdx = Number(btn.getAttribute("data-ai-apply-draft"));
+            const draft = state.aiMessages[mIdx]?.draft;
+            if (!draft) return;
+            if (draft.cat) state.post.cat = draft.cat;
+            if (draft.subcat) state.post.subcat = draft.subcat;
+            if (draft.title) state.post.title = draft.title;
+            if (draft.desc) state.post.desc = draft.desc;
+            if (draft.text_lang) state.post.textLang = draft.text_lang;
+            state.post.step = draft.cat && draft.subcat ? 2 : 1;
+            state.view = "post";
+            showToast(t("aiDraftApplied"));
+            renderApp();
+          });
+        });
+
         const aiClearBtn = document.getElementById("aiClearBtn");
         if (aiClearBtn) {
           aiClearBtn.addEventListener("click", () => {
             if (state.aiBusy) return;
             state.aiMessages = [];
+            state.aiAttachedImage = "";
             renderApp();
           });
         }
@@ -11347,14 +11995,96 @@
           aiForm.addEventListener("submit", (e) => {
             e.preventDefault();
             const input = document.getElementById("aiInput");
-            if (!input) return;
-            sendAiMessage(input.value);
+            sendAiMessage(input ? input.value : "");
           });
         }
 
         if (state.view === "ai") {
           const log = document.getElementById("chatLog");
           if (log) log.scrollTop = log.scrollHeight;
+        }
+
+        const postAiPhotoBtn = document.getElementById("postAiPhotoBtn");
+        if (postAiPhotoBtn) {
+          postAiPhotoBtn.addEventListener("click", async () => {
+            if (state.postAiBusy) return;
+            const firstImg = state.post.media.find((m) => m.type === "image" && (m.file || m.id));
+            if (!firstImg) return;
+            state.postAiBusy = true;
+            state.postAiError = "";
+            renderApp();
+            try {
+              let dataUrl = "";
+              if (firstImg.file) {
+                dataUrl = await blobToDataUrl(firstImg.file);
+              } else if (firstImg.id) {
+                const resImg = await fetch(cloudFullUrl(firstImg.id));
+                const blob = await resImg.blob();
+                dataUrl = await blobToDataUrl(blob);
+              }
+              const res = await api("/api/ai", {
+                method: "POST",
+                body: JSON.stringify({
+                  task: "analyze_image",
+                  image: dataUrl,
+                  cat: state.post.cat || "",
+                  hint: state.post.title || "",
+                  lang: state.post.textLang || state.lang
+                })
+              });
+              state.postAiResult = res;
+            } catch (err2) {
+              state.postAiError = err2.message;
+            } finally {
+              state.postAiBusy = false;
+              renderApp();
+            }
+          });
+        }
+
+        const postAiPriceBtn = document.getElementById("postAiPriceBtn");
+        if (postAiPriceBtn) {
+          postAiPriceBtn.addEventListener("click", async () => {
+            if (state.postAiBusy) return;
+            state.postAiBusy = true;
+            state.postAiError = "";
+            renderApp();
+            try {
+              const res = await api("/api/ai", {
+                method: "POST",
+                body: JSON.stringify({
+                  task: "price_estimate",
+                  cat: state.post.cat || "",
+                  subcat: state.post.subcat || "",
+                  region: state.post.region || "",
+                  city: state.post.city || "",
+                  title: state.post.title || ""
+                })
+              });
+              state.postAiResult = {
+                ...(state.postAiResult || {}),
+                price_estimate: res.price_estimate
+              };
+            } catch (err2) {
+              state.postAiError = err2.message;
+            } finally {
+              state.postAiBusy = false;
+              renderApp();
+            }
+          });
+        }
+
+        const postAiApplyBtn = document.getElementById("postAiApplyBtn");
+        if (postAiApplyBtn && state.postAiResult?.recognition) {
+          postAiApplyBtn.addEventListener("click", () => {
+            const rec = state.postAiResult.recognition;
+            if (rec.suggested_title) state.post.title = rec.suggested_title.slice(0, 60);
+            if (rec.suggested_desc) state.post.desc = rec.suggested_desc.slice(0, 300);
+            if (rec.category && !state.post.cat) state.post.cat = rec.category;
+            if (rec.subcategory && state.post.cat === rec.category && !state.post.subcat) state.post.subcat = rec.subcategory;
+            showToast(t("aiDraftApplied"));
+            renderApp();
+          });
         }
 
         const postDoneBtn = document.getElementById("postDoneBtn");
@@ -11451,6 +12181,8 @@
               state.post.subcatOpen = true;
               state.post.attrs = {};
               state.post.errors = {};
+              state.postAiResult = null;
+              state.postAiError = "";
             } else {
               state.post.subcatOpen = !state.post.subcatOpen;
             }
@@ -12096,9 +12828,15 @@
       }
 
       async function openConversation(convId, quiet = false) {
+        const switching = Number(state.activeConvId || 0) !== Number(convId);
         state.activeConvId = Number(convId);
         state.pendingRecipientKey = "";
         state.pendingItemId = null;
+        if (switching && !quiet) {
+          state.msgAiOpen = false;
+          state.msgAiResult = null;
+          state.msgAiError = "";
+        }
         if (!quiet) {
           state.activeConvLoading = true;
           renderApp();
@@ -12140,6 +12878,9 @@
         state.pendingItemId = itemId ? Number(itemId) : null;
         state.pendingPeerLabel = String(peerLabel || recipientKey || "Chat");
         state.msgDraftText = "";
+        state.msgAiOpen = false;
+        state.msgAiResult = null;
+        state.msgAiError = "";
         loadConversations().then(() => {
           const existing = (state.conversations || []).find((c) => {
             if (recipientKey === "support") return c.kind === "admin_support";
