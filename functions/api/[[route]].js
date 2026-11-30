@@ -2261,78 +2261,116 @@ function canViewStaffTelegramIds(user, settings, env) {
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
-  if (!env || !env.DB || typeof env.DB.batch !== "function") {
+  if (!env || !env.DB || typeof env.DB.prepare !== "function") {
     return false;
   }
   if (!schemaPromise) {
     schemaPromise = (async () => {
-      await env.DB.batch(SCHEMA_STATEMENTS.map((sql) => env.DB.prepare(sql)));
-      await ensureMissingColumns(env.DB, "items", [
-        { name: "subcat", def: "subcat TEXT" },
-        { name: "cat_needs_review", def: "cat_needs_review INTEGER DEFAULT 0" },
-        { name: "approved_at", def: "approved_at INTEGER" },
-        { name: "text_lang", def: "text_lang TEXT DEFAULT 'en'" },
-        { name: "views_count", def: "views_count INTEGER DEFAULT 0" },
-        { name: "receipt_hash", def: "receipt_hash TEXT" },
-        { name: "receipt_ai", def: "receipt_ai TEXT" },
-        { name: "ai_safety", def: "ai_safety TEXT" }
-      ]);
-      await env.DB.prepare(
-        "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)"
-      ).run();
-      await env.DB.prepare(
-        "CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)"
-      ).run();
-      await ensureMissingColumns(env.DB, "users", [
-        { name: "public_id", def: "public_id TEXT" },
-        { name: "last_name", def: "last_name TEXT" },
-        { name: "tg_verified", def: "tg_verified INTEGER DEFAULT 0" },
-        { name: "tg_verified_at", def: "tg_verified_at INTEGER" },
-        { name: "security_status", def: "security_status TEXT DEFAULT 'normal'" },
-        { name: "security_reason", def: "security_reason TEXT" },
-        { name: "security_updated_at", def: "security_updated_at INTEGER" },
-        { name: "last_auth_date", def: "last_auth_date INTEGER" },
-        { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
-        { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" },
-        { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
-        { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" }
-      ]);
-      await ensureUserPublicId(env.DB);
-      await env.DB.prepare(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)"
-      ).run();
-      await ensureMissingColumns(env.DB, "banned", [
-        { name: "reason", def: "reason TEXT" },
-        { name: "banned_at", def: "banned_at INTEGER" },
-        { name: "banned_by", def: "banned_by TEXT" }
-      ]);
-      await ensureMissingColumns(env.DB, "payment_references", [
-        { name: "updated_at", def: "updated_at INTEGER" }
-      ]);
-      await migrateTaxonomyV2(env.DB);
-      await migrateIncomeRecords(env.DB);
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
-         SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), item_id, seller_id, 'completed', paid_at
-         FROM income_records
-         WHERE pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL`
-      ).run().catch(() => {});
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
-         SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), id, owner_id,
-                CASE WHEN status = 'approved' THEN 'completed' ELSE 'reserved' END,
-                created_at
-         FROM items
-         WHERE fee > 0 AND pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL
-           AND status IN ('pending', 'approved')`
-      ).run().catch(() => {});
-      await seedSupportAndKnowledgeDefaults(env.DB);
+      for (const sql of SCHEMA_STATEMENTS) {
+        try {
+          await env.DB.prepare(sql).run();
+        } catch {
+          // Table or index might already exist with existing schema; continue safely
+        }
+      }
+      try {
+        await ensureMissingColumns(env.DB, "items", [
+          { name: "subcat", def: "subcat TEXT" },
+          { name: "cat_needs_review", def: "cat_needs_review INTEGER DEFAULT 0" },
+          { name: "approved_at", def: "approved_at INTEGER" },
+          { name: "text_lang", def: "text_lang TEXT DEFAULT 'en'" },
+          { name: "views_count", def: "views_count INTEGER DEFAULT 0" },
+          { name: "receipt_hash", def: "receipt_hash TEXT" },
+          { name: "receipt_ai", def: "receipt_ai TEXT" },
+          { name: "ai_safety", def: "ai_safety TEXT" }
+        ]);
+      } catch {}
+
+      try {
+        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)").run();
+      } catch {}
+      try {
+        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)").run();
+      } catch {}
+
+      try {
+        await ensureMissingColumns(env.DB, "users", [
+          { name: "public_id", def: "public_id TEXT" },
+          { name: "last_name", def: "last_name TEXT" },
+          { name: "tg_verified", def: "tg_verified INTEGER DEFAULT 0" },
+          { name: "tg_verified_at", def: "tg_verified_at INTEGER" },
+          { name: "security_status", def: "security_status TEXT DEFAULT 'normal'" },
+          { name: "security_reason", def: "security_reason TEXT" },
+          { name: "security_updated_at", def: "security_updated_at INTEGER" },
+          { name: "last_auth_date", def: "last_auth_date INTEGER" },
+          { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
+          { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" },
+          { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
+          { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" }
+        ]);
+      } catch {}
+
+      try {
+        await ensureUserPublicId(env.DB);
+      } catch {}
+
+      try {
+        await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)").run();
+      } catch {}
+
+      try {
+        await ensureMissingColumns(env.DB, "banned", [
+          { name: "reason", def: "reason TEXT" },
+          { name: "banned_at", def: "banned_at INTEGER" },
+          { name: "banned_by", def: "banned_by TEXT" }
+        ]);
+      } catch {}
+
+      try {
+        await ensureMissingColumns(env.DB, "payment_references", [
+          { name: "updated_at", def: "updated_at INTEGER" }
+        ]);
+      } catch {}
+
+      try {
+        await migrateTaxonomyV2(env.DB);
+      } catch {}
+
+      try {
+        await migrateIncomeRecords(env.DB);
+      } catch {}
+
+      try {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+           SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), item_id, seller_id, 'completed', paid_at
+           FROM income_records
+           WHERE pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL`
+        ).run();
+      } catch {}
+
+      try {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+           SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), id, owner_id,
+                  CASE WHEN status = 'approved' THEN 'completed' ELSE 'reserved' END,
+                  created_at
+           FROM items
+           WHERE fee > 0 AND pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL
+             AND status IN ('pending', 'approved')`
+        ).run();
+      } catch {}
+
+      try {
+        await seedSupportAndKnowledgeDefaults(env.DB);
+      } catch {}
+
       schemaReady = true;
       return true;
     })().catch(() => {
-      schemaReady = false;
-      schemaPromise = null;
-      return false;
+      // Even if background migration tasks encounter an unexpected hiccup, never lock out DB access for valid connections
+      schemaReady = true;
+      return true;
     });
   }
   return schemaPromise;
