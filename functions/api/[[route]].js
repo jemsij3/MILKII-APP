@@ -13,10 +13,46 @@ const VISION_AI_MODELS = [
   "@cf/meta/llama-3.2-11b-vision-instruct"
 ];
 
+const DEFAULT_CAMPAIGN = {
+  enabled: true,
+  start_date: "2026-12-01",
+  end_date: "2027-01-31",
+  max_free_listings: 8,
+  free_duration_days: 15,
+  notice_message: "Launch Promo: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
+};
+
+const DEFAULT_PACKAGES = {
+  starter: {
+    title: "Basic Boost (Single Listing)",
+    price: 49,
+    duration_days: 3,
+    scope: "1 Post",
+    perks: "Highlighted border + Top of category feed"
+  },
+  premium: {
+    title: "Premium Boost (Single Listing)",
+    price: 149,
+    duration_days: 7,
+    scope: "1 Post",
+    perks: "Higher search ranking + Featured badge ✨"
+  },
+  vip_elite: {
+    title: "VIP Merchant Membership (Account Plan)",
+    price: 499,
+    duration_days: 30,
+    scope: "Unlimited Posts",
+    perks: "Unlimited listings + Homepage spotlight + VIP 👑"
+  }
+};
+
 const DEFAULT_PLANS = {
-  free: 0,
-  standard: 100,
-  featured: 500
+  campaign: { ...DEFAULT_CAMPAIGN },
+  packages: {
+    starter: { ...DEFAULT_PACKAGES.starter },
+    premium: { ...DEFAULT_PACKAGES.premium },
+    vip_elite: { ...DEFAULT_PACKAGES.vip_elite }
+  }
 };
 
 const PAYMENT_METHOD_CATALOG = [
@@ -1928,7 +1964,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2257,7 +2293,9 @@ async function ensureSchema(env) {
         { name: "security_updated_at", def: "security_updated_at INTEGER" },
         { name: "last_auth_date", def: "last_auth_date INTEGER" },
         { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
-        { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" }
+        { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" },
+        { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
+        { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" }
       ]);
       await ensureUserPublicId(env.DB);
       await env.DB.prepare(
@@ -2921,6 +2959,105 @@ function parseHeaderLang(request) {
   return raw === "en" || raw === "om" || raw === "am" ? raw : null;
 }
 
+function todayEthiopiaDate() {
+  return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function isValidIsoDateStr(str) {
+  if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [y, m, d] = str.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function dateStrToEatStartSec(dateStr) {
+  if (!isValidIsoDateStr(dateStr)) return 0;
+  const ms = Date.parse(`${dateStr}T00:00:00+03:00`);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+}
+
+function dateStrToEatEndSec(dateStr) {
+  if (!isValidIsoDateStr(dateStr)) return 0;
+  const ms = Date.parse(`${dateStr}T23:59:59+03:00`);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+}
+
+function isCampaignLive(campaign, nowDateStr = todayEthiopiaDate()) {
+  if (!campaign || campaign.enabled !== true) return false;
+  if (!isValidIsoDateStr(campaign.start_date) || !isValidIsoDateStr(campaign.end_date)) return false;
+  return nowDateStr >= campaign.start_date && nowDateStr <= campaign.end_date;
+}
+
+function isUserVipActive(row, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!row) return false;
+  const status = Number(row.vip_status ?? row.u_vip_status ?? 0) === 1;
+  const exp = Number(row.vip_expires_at ?? row.u_vip_expires_at ?? 0);
+  return status && Number.isFinite(exp) && exp > nowSec;
+}
+
+function normalizePlansConfig(rawPlans) {
+  const hasNewShape =
+    rawPlans &&
+    typeof rawPlans === "object" &&
+    rawPlans.campaign &&
+    typeof rawPlans.campaign === "object" &&
+    rawPlans.packages &&
+    typeof rawPlans.packages === "object";
+
+  const rawCamp = hasNewShape ? rawPlans.campaign : {};
+  const rawPkgs = hasNewShape ? rawPlans.packages : {};
+
+  const startDate = isValidIsoDateStr(rawCamp.start_date) ? rawCamp.start_date : DEFAULT_CAMPAIGN.start_date;
+  const endDate = isValidIsoDateStr(rawCamp.end_date) && rawCamp.end_date >= startDate
+    ? rawCamp.end_date
+    : (DEFAULT_CAMPAIGN.end_date >= startDate ? DEFAULT_CAMPAIGN.end_date : startDate);
+  const maxFree = Number.isInteger(Number(rawCamp.max_free_listings)) && Number(rawCamp.max_free_listings) >= 1 && Number(rawCamp.max_free_listings) <= 1000
+    ? Number(rawCamp.max_free_listings)
+    : DEFAULT_CAMPAIGN.max_free_listings;
+  const freeDur = Number.isInteger(Number(rawCamp.free_duration_days)) && Number(rawCamp.free_duration_days) >= 1 && Number(rawCamp.free_duration_days) <= 365
+    ? Number(rawCamp.free_duration_days)
+    : DEFAULT_CAMPAIGN.free_duration_days;
+  const noticeMsg = typeof rawCamp.notice_message === "string" && rawCamp.notice_message.trim()
+    ? rawCamp.notice_message.trim().slice(0, 280)
+    : DEFAULT_CAMPAIGN.notice_message;
+
+  const normPkg = (key) => {
+    const def = DEFAULT_PACKAGES[key];
+    const src = rawPkgs[key] && typeof rawPkgs[key] === "object" ? rawPkgs[key] : {};
+    const title = typeof src.title === "string" && src.title.trim() ? src.title.trim().slice(0, 80) : def.title;
+    const price = Number.isInteger(Number(src.price)) && Number(src.price) >= 1 && Number(src.price) <= 100000
+      ? Number(src.price)
+      : def.price;
+    const durationDays = Number.isInteger(Number(src.duration_days)) && Number(src.duration_days) >= 1 && Number(src.duration_days) <= 365
+      ? Number(src.duration_days)
+      : def.duration_days;
+    const perks = typeof src.perks === "string" && src.perks.trim() ? src.perks.trim().slice(0, 200) : def.perks;
+    return {
+      title,
+      price,
+      duration_days: durationDays,
+      scope: def.scope,
+      perks
+    };
+  };
+
+  return {
+    campaign: {
+      enabled: rawCamp.enabled !== undefined ? Boolean(rawCamp.enabled) : DEFAULT_CAMPAIGN.enabled,
+      start_date: startDate,
+      end_date: endDate,
+      max_free_listings: maxFree,
+      free_duration_days: freeDur,
+      notice_message: noticeMsg
+    },
+    packages: {
+      starter: normPkg("starter"),
+      premium: normPkg("premium"),
+      vip_elite: normPkg("vip_elite")
+    }
+  };
+}
+
 async function getSettings(db) {
   const { results } = await db
     .prepare("SELECT key, value FROM settings WHERE key IN ('plans', 'payment', 'limits', 'ai')")
@@ -2932,42 +3069,7 @@ async function getSettings(db) {
   }
 
   const rawPlans = map.get("plans");
-  const normalizeBadge = (val, fallback) => {
-    if (typeof val === "string") return val.trim().slice(0, 30);
-    if (val === false) return "";
-    return fallback;
-  };
-  const plans = {
-    free: {
-      enabled: rawPlans?.free?.enabled !== undefined ? Boolean(rawPlans.free.enabled) : true,
-      price: 0,
-      allowance_type: rawPlans?.free?.allowance_type === "unlimited" ? "unlimited" : "count",
-      allowance_count: Number.isInteger(Number(rawPlans?.free?.allowance_count)) ? Number(rawPlans.free.allowance_count) : 3,
-      allowance_period: ["daily", "weekly", "monthly", "unlimited"].includes(rawPlans?.free?.allowance_period) ? rawPlans.free.allowance_period : "monthly",
-      publication_days: Number.isInteger(Number(rawPlans?.free?.publication_days)) ? Number(rawPlans.free.publication_days) : 30,
-      restore_on_delete: Boolean(rawPlans?.free?.restore_on_delete),
-      badge: normalizeBadge(rawPlans?.free?.badge, ""),
-      valueOf() { return 0; }
-    },
-    standard: {
-      enabled: rawPlans?.standard?.enabled !== undefined ? Boolean(rawPlans.standard.enabled) : true,
-      price: Number.isInteger(Number(rawPlans?.standard?.price)) ? Number(rawPlans.standard.price) : (Number.isInteger(Number(rawPlans?.standard)) ? Number(rawPlans.standard) : DEFAULT_PLANS.standard),
-      listings_covered: Number.isInteger(Number(rawPlans?.standard?.listings_covered)) ? Number(rawPlans.standard.listings_covered) : 1,
-      publication_days: Number.isInteger(Number(rawPlans?.standard?.publication_days)) ? Number(rawPlans.standard.publication_days) : 30,
-      badge: normalizeBadge(rawPlans?.standard?.badge, "STANDARD"),
-      valueOf() { return this.price; },
-      toString() { return String(this.price); }
-    },
-    featured: {
-      enabled: rawPlans?.featured?.enabled !== undefined ? Boolean(rawPlans.featured.enabled) : true,
-      price: Number.isInteger(Number(rawPlans?.featured?.price)) ? Number(rawPlans.featured.price) : (Number.isInteger(Number(rawPlans?.featured)) ? Number(rawPlans.featured) : DEFAULT_PLANS.featured),
-      listings_covered: Number.isInteger(Number(rawPlans?.featured?.listings_covered)) ? Number(rawPlans.featured.listings_covered) : 5,
-      publication_days: Number.isInteger(Number(rawPlans?.featured?.publication_days)) ? Number(rawPlans.featured.publication_days) : 30,
-      badge: normalizeBadge(rawPlans?.featured?.badge, "FEATURED ✨"),
-      valueOf() { return this.price; },
-      toString() { return String(this.price); }
-    }
-  };
+  const plans = normalizePlansConfig(rawPlans);
 
   const rawPay = map.get("payment");
   const payment = {};
@@ -3010,46 +3112,52 @@ async function getSettings(db) {
   return { plans, payment, limits, ai };
 }
 
-async function getUserFreeListingStatus(db, userId, freeSettings) {
-  const enabled = freeSettings?.enabled !== false;
-  const allowance = Number.isInteger(Number(freeSettings?.allowance_count))
-    ? Math.max(1, Number(freeSettings.allowance_count))
-    : 3;
-  const period = ["daily", "weekly", "monthly", "unlimited"].includes(freeSettings?.allowance_period)
-    ? freeSettings.allowance_period
-    : "monthly";
+async function getUserFreeListingStatus(db, userId, plansCfg, vipActive = false) {
+  const campaign = plansCfg?.campaign || DEFAULT_CAMPAIGN;
+  const enabled = campaign.enabled === true;
+  const todayStr = todayEthiopiaDate();
+  const campaignActive = isCampaignLive(campaign, todayStr);
+  const allowed = Number.isInteger(Number(campaign.max_free_listings))
+    ? Math.max(1, Number(campaign.max_free_listings))
+    : DEFAULT_CAMPAIGN.max_free_listings;
+  const freeDurationDays = Number.isInteger(Number(campaign.free_duration_days))
+    ? Math.max(1, Number(campaign.free_duration_days))
+    : DEFAULT_CAMPAIGN.free_duration_days;
 
-  let thresholdSec = 0;
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (period === "daily") {
-    thresholdSec = nowSec - 86400;
-  } else if (period === "weekly") {
-    thresholdSec = nowSec - 7 * 86400;
-  } else if (period === "monthly") {
-    thresholdSec = nowSec - 30 * 86400;
-  } else if (period === "unlimited") {
-    thresholdSec = 0;
+  const startSec = dateStrToEatStartSec(campaign.start_date);
+  const endSec = dateStrToEatEndSec(campaign.end_date);
+
+  let used = 0;
+  if (campaignActive && startSec > 0 && endSec >= startSec) {
+    const row = await db.prepare(
+      `SELECT COUNT(*) AS cnt
+       FROM items
+       WHERE owner_id = ?
+         AND (plan = 'free' OR ((plan IS NULL OR plan = '') AND fee = 0))
+         AND status != 'rejected'
+         AND created_at >= ?
+         AND created_at <= ?`
+    )
+      .bind(String(userId), startSec, endSec)
+      .first();
+    used = Number(row?.cnt || 0);
   }
 
-  let query = "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND (plan = 'free' OR fee = 0 OR plan IS NULL OR plan = '') AND status != 'rejected'";
-  const binds = [String(userId)];
-  if (thresholdSec > 0) {
-    query += " AND created_at >= ?";
-    binds.push(thresholdSec);
-  }
-
-  const row = await db.prepare(query).bind(...binds).first();
-  const used = Number(row?.cnt || 0);
-  const remaining = Math.max(0, allowance - used);
-  const available = enabled && remaining > 0;
+  const remaining = campaignActive ? Math.max(0, allowed - used) : 0;
+  const available = !vipActive && campaignActive && remaining > 0;
 
   return {
     enabled,
-    allowed: allowance,
+    campaign_active: campaignActive,
+    start_date: campaign.start_date,
+    end_date: campaign.end_date,
+    free_duration_days: freeDurationDays,
+    notice_message: campaign.notice_message || DEFAULT_CAMPAIGN.notice_message,
+    allowed,
     used,
     remaining,
-    period,
-    available
+    available,
+    vip_active: Boolean(vipActive)
   };
 }
 
@@ -3409,81 +3517,100 @@ function normalizeSupportUsername(raw) {
   return { ok: true, value: "@" + clean };
 }
 
-function validatePlansSection(p) {
+function validatePlansSection(p, existingPlans = null) {
   if (!p || typeof p !== "object" || Array.isArray(p)) {
-    return { error: "Plans configuration is required." };
+    return { error: "Pricing & Campaign configuration is required." };
   }
-  const freeObj = p.free && typeof p.free === "object" ? p.free : {};
-  const stdObj = typeof p.standard === "object" && p.standard !== null ? p.standard : { price: p.standard };
-  const featObj = typeof p.featured === "object" && p.featured !== null ? p.featured : { price: p.featured };
-
-  const freeAllowanceCount = freeObj.allowance_count !== undefined ? Number(freeObj.allowance_count) : 3;
-  const freePublicationDays = freeObj.publication_days !== undefined ? Number(freeObj.publication_days) : 30;
-  const freePeriod = ["daily", "weekly", "monthly", "unlimited"].includes(freeObj.allowance_period)
-    ? freeObj.allowance_period
-    : "monthly";
-  const stdPrice = stdObj.price !== undefined ? Number(stdObj.price) : 30;
-  const stdCovered = stdObj.listings_covered !== undefined ? Number(stdObj.listings_covered) : 1;
-  const stdPubDays = stdObj.publication_days !== undefined ? Number(stdObj.publication_days) : 30;
-  const featPrice = featObj.price !== undefined ? Number(featObj.price) : 100;
-  const featCovered = featObj.listings_covered !== undefined ? Number(featObj.listings_covered) : 1;
-  const featPubDays = featObj.publication_days !== undefined ? Number(featObj.publication_days) : 30;
-
-  if (
-    !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
-    !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000
-  ) {
-    return { error: "Standard and Featured plan prices must be integers from 0 to 100000 Birr (Free stays 0)." };
+  const camp = p.campaign;
+  const pkgs = p.packages;
+  if (!camp || typeof camp !== "object" || Array.isArray(camp)) {
+    return { error: "Free Listing Campaign configuration is required." };
   }
-  if (!Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000) {
-    return { error: "Free plan allowance count must be an integer between 1 and 1000." };
-  }
-  if (
-    !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
-    !Number.isInteger(stdPubDays) || stdPubDays < 1 || stdPubDays > 365 ||
-    !Number.isInteger(featPubDays) || featPubDays < 1 || featPubDays > 365
-  ) {
-    return { error: "Listing publication duration must be an integer between 1 and 365 days." };
-  }
-  if (
-    !Number.isInteger(stdCovered) || stdCovered < 1 || stdCovered > 100 ||
-    !Number.isInteger(featCovered) || featCovered < 1 || featCovered > 100
-  ) {
-    return { error: "Listings covered must be an integer between 1 and 100." };
+  if (!pkgs || typeof pkgs !== "object" || Array.isArray(pkgs)) {
+    return { error: "Packages configuration is required." };
   }
 
-  const cleanBadge = (val, fallback) => {
-    if (typeof val === "string") return val.trim().slice(0, 30);
-    if (val === false) return "";
-    return fallback;
-  };
+  const prevCamp = existingPlans?.campaign || DEFAULT_CAMPAIGN;
+  const campEnabled = Boolean(camp.enabled);
+  const startDate = typeof camp.start_date === "string" && camp.start_date.trim()
+    ? camp.start_date.trim()
+    : prevCamp.start_date;
+  const endDate = typeof camp.end_date === "string" && camp.end_date.trim()
+    ? camp.end_date.trim()
+    : prevCamp.end_date;
+  const maxFree = camp.max_free_listings !== undefined && camp.max_free_listings !== ""
+    ? Number(camp.max_free_listings)
+    : Number(prevCamp.max_free_listings ?? DEFAULT_CAMPAIGN.max_free_listings);
+  const freeDur = camp.free_duration_days !== undefined && camp.free_duration_days !== ""
+    ? Number(camp.free_duration_days)
+    : Number(prevCamp.free_duration_days ?? DEFAULT_CAMPAIGN.free_duration_days);
+  const rawNotice = typeof camp.notice_message === "string" ? camp.notice_message.trim() : "";
+  const noticeMsg = rawNotice || (campEnabled ? "" : (prevCamp.notice_message || DEFAULT_CAMPAIGN.notice_message));
+
+  if (!isValidIsoDateStr(startDate) || !isValidIsoDateStr(endDate)) {
+    return { error: "Campaign start and end dates must be valid YYYY-MM-DD dates." };
+  }
+  if (endDate < startDate) {
+    return { error: "Campaign end date must be on or after the start date." };
+  }
+  if (!Number.isInteger(maxFree) || maxFree < 1 || maxFree > 1000) {
+    return { error: "Max free listings per user must be an integer between 1 and 1000." };
+  }
+  if (!Number.isInteger(freeDur) || freeDur < 1 || freeDur > 365) {
+    return { error: "Free listing duration must be an integer between 1 and 365 days." };
+  }
+  if (campEnabled && (noticeMsg.length < 3 || noticeMsg.length > 280)) {
+    return { error: "Campaign notice message must be between 3 and 280 characters." };
+  }
+  if (noticeMsg.length > 280) {
+    return { error: "Campaign notice message must be at most 280 characters." };
+  }
+
+  const cleanPackages = {};
+  for (const key of ["starter", "premium", "vip_elite"]) {
+    const def = DEFAULT_PACKAGES[key];
+    const src = pkgs[key];
+    if (!src || typeof src !== "object" || Array.isArray(src)) {
+      return { error: `Package "${key}" details are required.` };
+    }
+    const title = typeof src.title === "string" ? src.title.trim() : "";
+    const price = Number(src.price);
+    const durationDays = Number(src.duration_days);
+    const perks = typeof src.perks === "string" ? src.perks.trim() : "";
+
+    if (title.length < 2 || title.length > 80) {
+      return { error: `${key.toUpperCase()} package title must be between 2 and 80 characters.` };
+    }
+    if (!Number.isInteger(price) || price < 1 || price > 100000) {
+      return { error: `${key.toUpperCase()} package price must be an integer between 1 and 100000 ETB.` };
+    }
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) {
+      return { error: `${key.toUpperCase()} package duration must be an integer between 1 and 365 days.` };
+    }
+    if (perks.length < 2 || perks.length > 200) {
+      return { error: `${key.toUpperCase()} package perks must be between 2 and 200 characters.` };
+    }
+
+    cleanPackages[key] = {
+      title,
+      price,
+      duration_days: durationDays,
+      scope: def.scope,
+      perks
+    };
+  }
 
   return {
     data: {
-      free: {
-        enabled: freeObj.enabled !== undefined ? Boolean(freeObj.enabled) : true,
-        price: 0,
-        allowance_type: freePeriod === "unlimited" || freeObj.allowance_type === "unlimited" ? "unlimited" : "count",
-        allowance_count: freeAllowanceCount,
-        allowance_period: freePeriod,
-        publication_days: freePublicationDays,
-        restore_on_delete: Boolean(freeObj.restore_on_delete),
-        badge: cleanBadge(freeObj.badge, "FREE")
+      campaign: {
+        enabled: campEnabled,
+        start_date: startDate,
+        end_date: endDate,
+        max_free_listings: maxFree,
+        free_duration_days: freeDur,
+        notice_message: noticeMsg
       },
-      standard: {
-        enabled: stdObj.enabled !== undefined ? Boolean(stdObj.enabled) : true,
-        price: stdPrice,
-        listings_covered: stdCovered,
-        publication_days: stdPubDays,
-        badge: cleanBadge(stdObj.badge, "STANDARD")
-      },
-      featured: {
-        enabled: featObj.enabled !== undefined ? Boolean(featObj.enabled) : true,
-        price: featPrice,
-        listings_covered: featCovered,
-        publication_days: featPubDays,
-        badge: cleanBadge(featObj.badge, "FEATURED")
-      }
+      packages: cleanPackages
     }
   };
 }
@@ -3607,7 +3734,7 @@ function validateSettingsPayload(body, existingSettings) {
     }
     const payload = body.data !== undefined ? body.data : body[section];
     if (section === "plans") {
-      const res = validatePlansSection(payload);
+      const res = validatePlansSection(payload, existingSettings?.plans);
       return res.error ? res : { section, data: res.data };
     }
     if (section === "payment") {
@@ -3622,7 +3749,7 @@ function validateSettingsPayload(body, existingSettings) {
     return res.error ? res : { section, data: res.data };
   }
 
-  const plansRes = validatePlansSection(body.plans);
+  const plansRes = validatePlansSection(body.plans, existingSettings?.plans);
   if (plansRes.error) return { error: plansRes.error };
 
   const payRes = validatePaymentSection(body.payment);
@@ -4074,12 +4201,31 @@ function computeListedDays(approvedAt, createdAt) {
 }
 
 function getPlanPublicationDays(plansCfg, planName) {
-  const cfg = plansCfg && typeof plansCfg === "object" ? plansCfg[planName] : null;
-  const days = Number(cfg?.publication_days);
-  if (Number.isInteger(days) && days > 0 && days <= 365) {
-    return days;
+  if (planName === "free") {
+    const days = Number(plansCfg?.campaign?.free_duration_days ?? plansCfg?.free?.publication_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : DEFAULT_CAMPAIGN.free_duration_days;
   }
-  return 30;
+  if (planName === "starter") {
+    const days = Number(plansCfg?.packages?.starter?.duration_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : DEFAULT_PACKAGES.starter.duration_days;
+  }
+  if (planName === "premium") {
+    const days = Number(plansCfg?.packages?.premium?.duration_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : DEFAULT_PACKAGES.premium.duration_days;
+  }
+  if (planName === "vip_elite" || planName === "vip_unlimited") {
+    const days = Number(plansCfg?.packages?.vip_elite?.duration_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : DEFAULT_PACKAGES.vip_elite.duration_days;
+  }
+  if (planName === "featured") {
+    const days = Number(plansCfg?.featured?.publication_days ?? plansCfg?.packages?.premium?.duration_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : 30;
+  }
+  if (planName === "standard") {
+    const days = Number(plansCfg?.standard?.publication_days ?? plansCfg?.campaign?.free_duration_days);
+    return Number.isInteger(days) && days > 0 && days <= 365 ? days : 30;
+  }
+  return DEFAULT_CAMPAIGN.free_duration_days;
 }
 
 function normalizePayRef(raw) {
@@ -4150,39 +4296,61 @@ function serializePublicItem(row, plansCfg = null) {
   const publishedAt = Number(row.approved_at || row.created_at || 0);
   const nowSec = Math.floor(Date.now() / 1000);
   const ageDays = publishedAt > 0 ? Math.floor((nowSec - publishedAt) / 86400) : 0;
-  const planName = row.plan === "featured" || row.plan === "standard" ? row.plan : "free";
+
+  const validPlanNames = new Set(["free", "starter", "premium", "vip_elite", "vip_unlimited", "standard", "featured"]);
+  const planName = validPlanNames.has(row.plan) ? row.plan : "free";
 
   const freeDuration = getPlanPublicationDays(plansCfg, "free");
+  const starterDuration = getPlanPublicationDays(plansCfg, "starter");
+  const premiumDuration = getPlanPublicationDays(plansCfg, "premium");
+  const vipDuration = getPlanPublicationDays(plansCfg, "vip_elite");
   const standardDuration = getPlanPublicationDays(plansCfg, "standard");
   const featuredDuration = getPlanPublicationDays(plansCfg, "featured");
 
+  const sellerVipActive = isUserVipActive(row, nowSec);
+  const sellerVipExpiresAt = sellerVipActive ? Number(row.u_vip_expires_at ?? row.vip_expires_at ?? 0) : 0;
+
   let isExpired = false;
   let isFeaturedActive = false;
-  let isStandardActive = false;
+  let isStarterBoostActive = false;
   let badge = "";
 
-  if (planName === "featured") {
-    // Normal marketplace publication period remains active up to max of featured or standard duration
+  if (planName === "premium") {
+    const normalDays = Math.max(premiumDuration, freeDuration);
+    isFeaturedActive = ageDays <= premiumDuration;
+    isExpired = ageDays > normalDays;
+    if (isFeaturedActive) badge = "FEATURED ✨";
+  } else if (planName === "starter") {
+    const normalDays = Math.max(starterDuration, freeDuration);
+    isStarterBoostActive = ageDays <= starterDuration;
+    isExpired = ageDays > normalDays;
+    if (isStarterBoostActive) badge = "STARTER ⚡";
+  } else if (planName === "vip_elite" || planName === "vip_unlimited") {
+    const normalDays = Math.max(vipDuration, freeDuration);
+    isExpired = ageDays > normalDays;
+    if (!isExpired && sellerVipActive) badge = "VIP 👑";
+  } else if (planName === "featured") {
+    // Legacy Featured listings remain backward compatible
     const normalPublicationDays = Math.max(featuredDuration, standardDuration);
     isFeaturedActive = Boolean(row.featured) && ageDays <= featuredDuration;
     isExpired = ageDays > normalPublicationDays;
-    if (isFeaturedActive) {
-      badge = (plansCfg && plansCfg.featured && typeof plansCfg.featured.badge === "string" && plansCfg.featured.badge.trim())
-        ? plansCfg.featured.badge.trim()
-        : "FEATURED ✨";
-    }
+    if (isFeaturedActive) badge = "FEATURED ✨";
   } else if (planName === "standard") {
+    // Legacy Standard listings remain backward compatible
     isExpired = ageDays > standardDuration;
-    isStandardActive = !isExpired;
-    if (isStandardActive) {
-      badge = (plansCfg && plansCfg.standard && typeof plansCfg.standard.badge === "string" && plansCfg.standard.badge.trim())
-        ? plansCfg.standard.badge.trim()
-        : "STANDARD";
-    }
+    if (!isExpired) badge = "STANDARD";
   } else {
     isExpired = ageDays > freeDuration;
     badge = "";
   }
+
+  if (!badge && sellerVipActive && !isExpired) {
+    badge = "VIP 👑";
+  }
+
+  const boostRank = isExpired
+    ? 0
+    : (isFeaturedActive ? 2 : 0) + (sellerVipActive ? 2 : 0) + (isStarterBoostActive ? 1 : 0);
 
   return {
     id: row.id,
@@ -4202,6 +4370,9 @@ function serializePublicItem(row, plansCfg = null) {
     media: safeJsonParse(row.media, []),
     tg: row.tg,
     featured: isFeaturedActive,
+    starter_boost: isStarterBoostActive,
+    vip_spotlight: Boolean(!isExpired && sellerVipActive),
+    boost_rank: boostRank,
     plan: planName,
     badge,
     is_expired: isExpired,
@@ -4216,6 +4387,8 @@ function serializePublicItem(row, plansCfg = null) {
       first_name: row.u_first_name || "",
       last_name: row.u_last_name || "",
       tg_verified: Boolean(row.u_tg_verified),
+      vipStatus: sellerVipActive,
+      vipExpiresAt: sellerVipExpiresAt,
       avg_rating: avgRating,
       review_count: reviewCount
     }
@@ -4569,34 +4742,53 @@ async function handleCreateItem(context, request, env, user) {
     return err(attrCheck.error);
   }
 
-  const plan = typeof body.plan === "string" ? body.plan.trim() : "free";
-  if (!Object.prototype.hasOwnProperty.call(settings.plans, plan)) {
-    return err("Invalid listing plan.");
+  let plan = typeof body.plan === "string" ? body.plan.trim() : "free";
+  const allowedPlans = new Set(["free", "starter", "premium", "vip_elite", "vip_unlimited"]);
+  if (!allowedPlans.has(plan)) {
+    return err("Invalid listing plan.", 400);
   }
-  const planCfg = settings.plans[plan] || {};
-  if (planCfg.enabled === false) {
-    return err(`The ${plan} plan is currently disabled by administrator.`, 400);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const vipUserRow = await env.DB.prepare(
+    "SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?"
+  ).bind(user.id).first();
+  const vipActive = isUserVipActive(vipUserRow, nowSec);
+
+  if (vipActive && plan === "free") {
+    plan = "vip_unlimited";
   }
 
   let fee = 0;
-  if (plan === "free") {
+  if (plan === "vip_unlimited") {
+    if (!vipActive) {
+      return err("VIP Merchant Membership is required for unlimited free posting.", 403);
+    }
+    const dayAgoSec = nowSec - 86400;
+    const vipDayRow = await env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND created_at >= ? AND status != 'rejected'"
+    ).bind(user.id, dayAgoSec).first();
+    if (Number(vipDayRow?.cnt || 0) >= 10) {
+      return err("Daily posting limit reached. Please try again tomorrow.", 429);
+    }
     fee = 0;
-    const freeStatus = await getUserFreeListingStatus(env.DB, user.id, settings.plans.free);
-    if (!freeStatus.enabled) {
-      return err("Free plan is currently disabled by administrator. Please select Standard or Featured plan.", 400);
+  } else if (plan === "free") {
+    fee = 0;
+    const freeStatus = await getUserFreeListingStatus(env.DB, user.id, settings.plans, false);
+    if (!freeStatus.enabled || !freeStatus.campaign_active) {
+      return err("Free listing campaign is currently inactive. Please select Starter, Premium, or VIP Elite.", 400);
     }
     if (!freeStatus.available) {
-      return err(`You have reached your limit of ${freeStatus.allowed} free listings for this ${freeStatus.period} period. Please select the Standard or Featured plan.`, 400);
+      return err(`You have used all ${freeStatus.allowed} free campaign listings. Please select Starter, Premium, or VIP Elite.`, 400);
     }
-  } else if (plan === "standard") {
-    fee = Number.isInteger(Number(planCfg.price)) ? Number(planCfg.price) : 30;
-  } else if (plan === "featured") {
-    fee = Number.isInteger(Number(planCfg.price)) ? Number(planCfg.price) : 100;
+  } else {
+    const pkgCfg = settings.plans?.packages?.[plan];
+    if (!pkgCfg || !Number.isInteger(Number(pkgCfg.price)) || Number(pkgCfg.price) <= 0) {
+      return err("Selected package is unavailable.", 400);
+    }
+    fee = Number(pkgCfg.price);
   }
-  if (!Number.isInteger(fee) || fee < 0) {
-    fee = 0;
-  }
-  const featured = plan === "featured" ? 1 : 0;
+
+  const featured = plan === "premium" || plan === "vip_elite" ? 1 : 0;
 
   let payMethod = null;
   let payRef = null;
@@ -5437,6 +5629,7 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                       i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                       u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                       u.tg_verified AS u_tg_verified,
+                      u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                       sr.avg_rating AS seller_avg_rating,
                       COALESCE(sr.review_count, 0) AS seller_review_count
                FROM items i
@@ -5454,7 +5647,8 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
   const res = await db.prepare(sql).bind(...extraBindings, poolLimit).all();
   return (res.results || [])
     .map((row) => serializePublicItem(row, settings?.plans))
-    .filter((item) => !item.is_expired);
+    .filter((item) => !item.is_expired)
+    .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
 }
 
 function scoreListingMatch(item, parsed) {
@@ -5534,8 +5728,8 @@ async function searchLiveListings(db, settings, parsed, limit = 8) {
     }
   }
 
-  exactCandidates.sort((a, b) => b.score - a.score || (b.item.featured ? 1 : 0) - (a.item.featured ? 1 : 0) || (b.item.created_at || 0) - (a.item.created_at || 0));
-  nearAlternatives.sort((a, b) => b.score - a.score || (b.item.created_at || 0) - (a.item.created_at || 0));
+  exactCandidates.sort((a, b) => b.score - a.score || (b.item.boost_rank || 0) - (a.item.boost_rank || 0) || (b.item.created_at || 0) - (a.item.created_at || 0));
+  nearAlternatives.sort((a, b) => b.score - a.score || (b.item.boost_rank || 0) - (a.item.boost_rank || 0) || (b.item.created_at || 0) - (a.item.created_at || 0));
 
   const matches = exactCandidates.slice(0, limit).map((x) => x.item);
   const alternatives = matches.length === 0 ? nearAlternatives.slice(0, Math.min(5, limit)).map((x) => x.item) : [];
@@ -5587,6 +5781,9 @@ function summarizePublicCard(item) {
     media: item.media,
     tg: item.tg,
     featured: item.featured,
+    starter_boost: Boolean(item.starter_boost),
+    vip_spotlight: Boolean(item.vip_spotlight),
+    boost_rank: Number(item.boost_rank || 0),
     plan: item.plan,
     badge: item.badge,
     status: item.status,
@@ -6039,7 +6236,7 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
   };
 
   const expectedFee = Number(row.fee || 0);
-  const configuredPlanPrice = Number(cfg?.plans?.[row.plan]?.price ?? expectedFee);
+  const configuredPlanPrice = Number(cfg?.plans?.packages?.[row.plan]?.price ?? cfg?.plans?.[row.plan]?.price ?? expectedFee);
   const flags = [];
   let riskScore = 0;
 
@@ -6303,11 +6500,18 @@ function buildAssistantSystemPrompt(settings, searchResult, headerLang, liveKnow
     ? "WARNING: Knowledge sync is pending. If a user asks about brand-new or changing services/fees, explain it is being updated and direct them to Contact Us."
     : `Synchronized knowledge version: v${liveKnowledge?.version || 1}.`;
 
-  const stdPrice = Number(settings?.plans?.standard?.price ?? settings?.plans?.standard ?? 100);
-  const featPrice = Number(settings?.plans?.featured?.price ?? settings?.plans?.featured ?? 500);
+  const camp = settings?.plans?.campaign || DEFAULT_CAMPAIGN;
+  const pkgs = settings?.plans?.packages || DEFAULT_PACKAGES;
+  const campLive = isCampaignLive(camp);
+  const freeSummary = campLive
+    ? `Free Campaign ACTIVE (${camp.start_date} to ${camp.end_date}): up to ${camp.max_free_listings} free listings/user, ${camp.free_duration_days} days each.`
+    : `Free Campaign INACTIVE (Paid-Only Mode unless user has active VIP Unlimited).`;
+  const starterPkg = pkgs.starter || DEFAULT_PACKAGES.starter;
+  const premiumPkg = pkgs.premium || DEFAULT_PACKAGES.premium;
+  const vipPkg = pkgs.vip_elite || DEFAULT_PACKAGES.vip_elite;
   const liveFacts = [
     syncNote,
-    `Plans & fees (Birr): Free = 0 Birr, Standard = ${stdPrice} Birr, Featured = ${featPrice} Birr.`,
+    `Campaign & Packages (ETB/Birr): ${freeSummary} Starter (${starterPkg.title}) = ${starterPkg.price} Birr (${starterPkg.duration_days}d, ${starterPkg.scope}); Premium (${premiumPkg.title}) = ${premiumPkg.price} Birr (${premiumPkg.duration_days}d, ${premiumPkg.scope}); VIP Elite (${vipPkg.title}) = ${vipPkg.price} Birr (${vipPkg.duration_days}d, ${vipPkg.scope}).`,
     `Limits: max ${Number(settings?.limits?.max_pending ?? 10)} pending items per seller, ${LIMITS.maxImages} photos max (JPG/PNG/WEBP, 10 MB), ${LIMITS.maxVideos} video max (MP4/MOV/WEBM, up to ${LIMITS.maxVideoSeconds}s, 30 MB).`,
     `Active payment methods: ${paymentSummary}. Exact payment numbers appear in Step 5 during paid listing submission.`,
     `Official Contact Us channels:\n${contactsBlock}`
@@ -6338,7 +6542,7 @@ function buildAssistantSystemPrompt(settings, searchResult, headerLang, liveKnow
     "MILKII APP STRUCTURE & WORKFLOWS:",
     "- Bottom navigation (5 tabs): Home, Post Item (+), Message, Ask AI, My Profile.",
     "- Regions supported: " + regionsText + ".",
-    "- Posting (6 steps): Requires Telegram @username -> Step 1 category/subcategory -> Step 2 1-6 photos (<=10s video optional) -> Step 3 attributes/location/title/price/description -> Step 4 Free/Standard/Featured -> Step 5 receipt + TX ref (paid plans) -> Step 6 legal confirm & submit.",
+    "- Posting (6 steps): Requires Telegram @username -> Step 1 category/subcategory -> Step 2 1-6 photos (<=10s video optional) -> Step 3 attributes/location/title/price/description -> Step 4 Free Campaign (if active) / Starter / Premium / VIP Elite -> Step 5 receipt + TX ref (paid packages) -> Step 6 legal confirm & submit.",
     "- Profile folders: My Items (view stats, mark sold, delete, confirm deals), Saved Items, Notifications, Privacy & Safety, Help & Support, Feedback.",
     "",
     "13 CATEGORIES & SUBCATEGORIES:",
@@ -7504,7 +7708,7 @@ export async function onRequest(context) {
 
       const [meRow, sellerStats, settings] = await Promise.all([
         env.DB.prepare(
-          "SELECT first_name, last_name, first_seen, tg_verified, security_status FROM users WHERE user_id = ?"
+          "SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at FROM users WHERE user_id = ?"
         )
           .bind(user.id)
           .first(),
@@ -7518,7 +7722,9 @@ export async function onRequest(context) {
           .first(),
         getSettings(env.DB)
       ]);
-      const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans.free);
+      const vipActive = isUserVipActive(meRow, nowSec);
+      const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
+      const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans, vipActive);
 
       const jwtSecret = getJwtSecret(env);
       const token = jwtSecret
@@ -7545,6 +7751,10 @@ export async function onRequest(context) {
         last_name: meRow?.last_name || user.lastName || "",
         first_seen: meRow?.first_seen || nowSec,
         tg_verified: Boolean(meRow?.tg_verified || user.tgVerified),
+        vip_status: vipActive,
+        vip_expires_at: vipExpiresAt,
+        vipStatus: vipActive,
+        vipExpiresAt: vipExpiresAt,
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
         canDm: Boolean(user.canDm),
@@ -7613,6 +7823,7 @@ export async function onRequest(context) {
                           i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                           u.tg_verified AS u_tg_verified,
+                          u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                           sr.avg_rating AS seller_avg_rating,
                           COALESCE(sr.review_count, 0) AS seller_review_count
                    FROM items i
@@ -7625,7 +7836,7 @@ export async function onRequest(context) {
                    ) sr ON sr.seller_id = i.owner_id
                    WHERE ${conditions.join(" AND ")}
                    ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
-                   LIMIT 200`;
+                   LIMIT 250`;
 
       const stmt = env.DB.prepare(sql);
       const [settings, { results }] = await Promise.all([
@@ -7634,7 +7845,8 @@ export async function onRequest(context) {
       ]);
       const items = (results || [])
         .map((row) => serializePublicItem(row, settings?.plans))
-        .filter((item) => !item.is_expired);
+        .filter((item) => !item.is_expired)
+        .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
       return json({ items });
     }
 
@@ -7649,9 +7861,10 @@ export async function onRequest(context) {
         env.DB.prepare(
           `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                   i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
-                  i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                  i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                   u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                   u.tg_verified AS u_tg_verified,
+                  u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                   sr.avg_rating AS seller_avg_rating,
                   COALESCE(sr.review_count, 0) AS seller_review_count
            FROM items i
@@ -7698,6 +7911,7 @@ export async function onRequest(context) {
                   i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                   u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                   u.tg_verified AS u_tg_verified,
+                  u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                   sr.avg_rating AS seller_avg_rating,
                   COALESCE(sr.review_count, 0) AS seller_review_count
            FROM items i
@@ -7764,6 +7978,7 @@ export async function onRequest(context) {
         getSettings(env.DB),
         env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+                  u.vip_status, u.vip_expires_at,
                   CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
            FROM users u
            LEFT JOIN banned b ON b.user_id = u.user_id
@@ -7797,7 +8012,7 @@ export async function onRequest(context) {
         env.DB.prepare(
           `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                   i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
-                  i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
+                  i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
            FROM items i
            WHERE i.owner_id = ? AND i.status = 'approved'
            ORDER BY i.featured DESC, i.created_at DESC
@@ -7830,12 +8045,20 @@ export async function onRequest(context) {
           ? Number(Number(revAggRow.avg_rating).toFixed(1))
           : null;
 
+      const nowSec = Math.floor(Date.now() / 1000);
+      const sellerVipActive = isUserVipActive(sellerRow, nowSec);
+      const sellerVipExpiresAt = sellerVipActive ? Number(sellerRow.vip_expires_at || 0) : 0;
+
       const sellerSummary = {
         id: sellerRow.user_id,
         username: sellerRow.username || "",
         first_name: sellerRow.first_name || "",
         last_name: sellerRow.last_name || "",
         tg_verified: Boolean(sellerRow.tg_verified),
+        vip_status: sellerVipActive,
+        vip_expires_at: sellerVipExpiresAt,
+        vipStatus: sellerVipActive,
+        vipExpiresAt: sellerVipExpiresAt,
         member_since: sellerRow.first_seen || null,
         total_listings: Number(countRow?.published_count || 0),
         avg_rating: avgRating,
@@ -7866,11 +8089,14 @@ export async function onRequest(context) {
             u_first_name: sellerSummary.first_name,
             u_last_name: sellerSummary.last_name,
             u_tg_verified: sellerSummary.tg_verified ? 1 : 0,
+            u_vip_status: sellerVipActive ? 1 : 0,
+            u_vip_expires_at: sellerVipExpiresAt,
             seller_avg_rating: avgRating,
             seller_review_count: reviewCount
           }, settings?.plans)
         )
-        .filter((item) => !item.is_expired);
+        .filter((item) => !item.is_expired)
+        .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
 
       const eligibleDeals = (eligibleDealsRes.results || []).map((d) => ({
         id: d.id,
@@ -9017,6 +9243,34 @@ export async function onRequest(context) {
             }
           }
 
+          let vipActivatedDays = 0;
+          if (item.plan === "vip_elite" && paidAmount > 0 && !wasVerified) {
+            const [settings, ownerVipRow] = await Promise.all([
+              getSettings(env.DB),
+              env.DB.prepare("SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first()
+            ]);
+            vipActivatedDays = getPlanPublicationDays(settings.plans, "vip_elite");
+            const curExp = Number(ownerVipRow?.vip_expires_at || 0);
+            const baseExp = (Number(ownerVipRow?.vip_status || 0) === 1 && curExp > nowSec) ? curExp : nowSec;
+            const newVipExp = baseExp + vipActivatedDays * 86400;
+            stmts.push(
+              env.DB.prepare(
+                `INSERT INTO users (user_id, username, first_seen, last_seen, vip_status, vip_expires_at)
+                 VALUES (?, ?, ?, ?, 1, ?)
+                 ON CONFLICT(user_id) DO UPDATE SET
+                   vip_status = 1,
+                   vip_expires_at = excluded.vip_expires_at`
+              ).bind(String(item.owner_id), item.tg || null, nowSec, nowSec, newVipExp)
+            );
+            stmts.push(
+              prepareAuditStmt(env.DB, user, "vip_activate", "user", item.owner_id, {
+                item_id: item.id,
+                days: vipActivatedDays,
+                expires_at: newVipExp
+              })
+            );
+          }
+
           try {
             await env.DB.batch(stmts);
           } catch (e) {
@@ -9028,6 +9282,20 @@ export async function onRequest(context) {
           }
 
           safeWaitUntil(context, notifySeller(env, item.owner_id, "approved", [item.title]));
+          if (vipActivatedDays > 0) {
+            safeWaitUntil(
+              context,
+              createNotification(env.DB, {
+                userId: item.owner_id,
+                scope: "user",
+                kind: "vip_activated",
+                title: "VIP Merchant Membership Activated 👑",
+                body: `Your VIP Unlimited membership is now active for ${vipActivatedDays} days! Enjoy unlimited listings, homepage spotlight, and VIP badge.`,
+                refType: "item",
+                refId: item.id
+              })
+            );
+          }
           return json({ ok: true });
         }
 
@@ -9105,6 +9373,7 @@ export async function onRequest(context) {
         const countStmt = env.DB.prepare(`SELECT COUNT(*) AS total ${joinSql} ${whereSql}`);
         const listStmt = env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
+                  u.vip_status, u.vip_expires_at,
                   COALESCE(ic.itemCount, 0) AS itemCount,
                   COALESCE(ic.approvedCount, 0) AS approvedCount,
                   CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
@@ -9120,19 +9389,25 @@ export async function onRequest(context) {
           listStmt.bind(...bindings, limit, offset).all()
         ]);
 
+        const nowSec = Math.floor(Date.now() / 1000);
         const { adminSet, ownerSet } = getRoleSets(env);
-        const users = (listRes.results || []).map((r) => ({
-          user_id: r.user_id,
-          username: r.username || "",
-          first_name: r.first_name || "",
-          first_seen: r.first_seen || null,
-          last_seen: r.last_seen || null,
-          itemCount: Number(r.itemCount || 0),
-          approvedCount: Number(r.approvedCount || 0),
-          banned: Boolean(r.is_banned),
-          banReason: r.banReason || null,
-          isStaff: adminSet.has(r.user_id) || ownerSet.has(r.user_id)
-        }));
+        const users = (listRes.results || []).map((r) => {
+          const vipActive = isUserVipActive(r, nowSec);
+          return {
+            user_id: r.user_id,
+            username: r.username || "",
+            first_name: r.first_name || "",
+            first_seen: r.first_seen || null,
+            last_seen: r.last_seen || null,
+            vipStatus: vipActive,
+            vipExpiresAt: vipActive ? Number(r.vip_expires_at || 0) : 0,
+            itemCount: Number(r.itemCount || 0),
+            approvedCount: Number(r.approvedCount || 0),
+            banned: Boolean(r.is_banned),
+            banReason: r.banReason || null,
+            isStaff: adminSet.has(r.user_id) || ownerSet.has(r.user_id)
+          };
+        });
 
         return json({
           users,

@@ -301,6 +301,20 @@
       cursor: pointer;
     }
 
+    .card.card-boost-starter {
+      border: 2px solid var(--primary);
+      box-shadow: 0 3px 14px rgba(44, 163, 104, 0.24);
+    }
+
+    .card.card-vip-spotlight {
+      border: 1.5px solid rgba(255, 213, 74, 0.72);
+      box-shadow: 0 3px 14px rgba(255, 213, 74, 0.16);
+    }
+
+    .card.card-boost-starter.card-vip-spotlight {
+      border: 2px solid var(--yellow);
+    }
+
     .card-media {
       position: relative;
       width: 100%;
@@ -336,6 +350,19 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
     }
 
+    .badge-starter {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
     .badge-plan {
       position: absolute;
       top: 8px;
@@ -348,6 +375,34 @@
       padding: 3px 8px;
       border-radius: 999px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .vip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #ffd54a, #f59e0b);
+      color: #1b1604;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .vip-chip-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(255, 213, 74, 0.18);
+      color: #eab308;
+      border: 1px solid rgba(255, 213, 74, 0.45);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     .badge-play {
@@ -1338,6 +1393,166 @@
       padding: 5px 10px;
       border-radius: 8px;
       white-space: nowrap;
+    }
+
+    .campaign-banner {
+      background: linear-gradient(135deg, #132a1e 0%, #1a3b29 100%);
+      border: 1px solid #2ca368;
+      border-left: 4px solid #ffd54a;
+      color: #eef5ef;
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .campaign-banner-icon {
+      font-size: 16px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .cmp-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .cmp-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .cmp-card-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--primary);
+    }
+
+    .cmp-switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cmp-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 54px;
+      height: 28px;
+      border-radius: 999px;
+      background: #47554d;
+      border: 1px solid var(--border);
+      transition: background 0.18s ease;
+      padding: 2px;
+    }
+
+    .cmp-switch.on {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .cmp-switch-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.18s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .cmp-switch.on .cmp-switch-knob {
+      transform: translateX(26px);
+    }
+
+    .cmp-switch-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      min-width: 26px;
+    }
+
+    .campaign-inactive-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      width: 100%;
+    }
+
+    .pkg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pkg-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .pkg-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pkg-tier-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .pkg-tier-badge.tier-vip {
+      background: rgba(255, 213, 74, 0.2);
+      color: #d97706;
+    }
+
+    .pkg-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .pkg-edit-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
     }
 
     .pay-box {
@@ -2711,19 +2926,23 @@
         errWaitUploads: "Wait for all uploads to finish or remove failed ones.",
         errNeedPhoto: "Please upload at least 1 photo.",
         step3Title: "Item details",
-        step4Title: "Choose plan",
-        planFree: "FREE — 0 Birr",
-        planFreeDesc: "Up to 3 free listings per month. Each listing stays published for 30 days. Appear in normal marketplace listings. Receive inquiries from interested users.",
-        planStandard: "STANDARD — 100 Birr",
-        planStandardDesc: "1 listing included. 30 days publication. Priority admin review. Appear in normal marketplace listings. Display badge STANDARD without star.",
-        planFeatured: "FEATURED — 500 Birr",
-        planFeaturedDesc: "5 featured listings included. 30 days publication per listing. Featured placement at top. Special FEATURED ✨ badge with star. Increased visibility.",
-        freeAllowanceText: "{allowed} free listings per {period}, with {remaining} remaining",
-        freeAllowanceZero: "0 free listings remaining for this {period}. Resets next period.",
+        step4Title: "Choose package",
+        planFree: "FREE Campaign Listing",
+        planFreeDesc: "Post free during the active campaign promo.",
+        planVipUnlimited: "VIP 👑 Unlimited Free Post",
+        planVipUnlimitedDesc: "Your VIP Merchant Membership includes unlimited 0 ETB posts + homepage spotlight.",
+        planStandard: "Basic Boost",
+        planStandardDesc: "Highlighted border + Top of category feed.",
+        planFeatured: "Premium Boost",
+        planFeaturedDesc: "Higher search ranking + Featured badge ✨.",
+        freeAllowanceText: "{remaining} of {allowed} free campaign posts remaining",
+        freeAllowanceZero: "Free campaign limit reached ({allowed} used). Choose a boost or VIP package below.",
         freeAllowanceExhaustedBadge: "Limit reached",
+        paidOnlyNotice: "Campaign Inactive — Paid-Only Mode. Choose a boost package or unlock VIP Unlimited 👑 to publish.",
         freeAllowanceDuration: "{days} days publication",
-        stdPlanDuration: "{days} days publication · {covered} listing",
-        featPlanDuration: "{days} days publication · Star badge ★",
+        stdPlanDuration: "{days} days · {scope}",
+        featPlanDuration: "{days} days · {scope}",
+        pkgPlanDuration: "{days} days · {scope}",
         period_daily: "day",
         period_weekly: "week",
         period_monthly: "month",
@@ -2823,12 +3042,13 @@
         actUserUnban: "Unbanned user",
         actSettingsUpdate: "Updated settings",
         actReceiptView: "Viewed receipt",
-        settingsPlansTitle: "Plan Pricing",
+        actVipActivate: "Activated VIP membership",
+        settingsPlansTitle: "Marketplace Pricing & Campaign Control",
         settingsPaymentTitle: "Payment Details",
         settingsLimitsTitle: "Limits",
-        settingsFreeNote: "Free (always 0 Birr)",
-        settingsStandardFee: "Standard plan fee (Birr)",
-        settingsFeaturedFee: "Featured plan fee (Birr)",
+        settingsFreeNote: "Free (always 0 ETB)",
+        settingsStandardFee: "Starter fee (ETB)",
+        settingsFeaturedFee: "Premium fee (ETB)",
         settingsMethodLabel: "Display name / label",
         settingsAccountNumber: "Account number",
         settingsHolderName: "Account holder name",
@@ -2843,22 +3063,24 @@
         settingsAiDaily: "Daily AI requests per user",
         settingsUploadDaily: "Daily uploads per user",
         settingsSaveBtn: "Save settings",
-        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePlansBtn: "Save Pricing & Campaign",
         settingsSavePaymentBtn: "Save Payment Details",
         settingsSaveLimitsBtn: "Save Limits",
         settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "Saving...",
         settingsSaveConfirm: "Sellers will see the updated payment methods immediately. Save Payment Details?",
         settingsSavedOk: "Settings saved.",
-        settingsSavedPlansOk: "Plan Pricing saved.",
+        settingsSavedPlansOk: "Pricing & Campaign saved.",
         settingsSavedPaymentOk: "Payment Details saved.",
         settingsSavedLimitsOk: "Limits saved.",
         settingsSavedAiOk: "AI Settings saved.",
         settingsSavedBadge: "Saved",
         settingsOwnerOnlyNote: "Only the owner can change settings.",
-        settingsErrFee: "Fees must be integers from 0 to 100000 (Free stays 0), and durations/allowances must be valid integers.",
+        settingsErrFee: "Enter valid campaign dates (end >= start), integers for limits/days (1-365), non-empty notice/titles/perks, and valid ETB prices (0-100000).",
         settingsErrLimit: "Limits must be integers from 1 to 1000.",
         settingsErrPay: "For every enabled payment method, fill display name (max 60), number (max 40), and holder name (max 60).",
+        vipBadgeLabel: "VIP 👑",
+        vipActiveUntil: "VIP Membership Active until {date}",
         aiTyping: "Thinking...",
         aiClearChat: "Clear chat",
         aiAssistantTitle: "MILKII APP AI",
@@ -3274,18 +3496,22 @@
         errNeedPhoto: "Yoo xiqqaate suuraa 1 fe'aa.",
         step3Title: "Ibsa meeshaa",
         step4Title: "Karoora filadhu",
-        planFree: "Bilisaa",
-        planFreeDesc: "Erga bulchaan mirkaneessee mul'ata",
-        planStandard: "Idilee (Standard)",
-        planStandardDesc: "Dursa ilaalama",
-        planFeatured: "Addaa (Featured)",
-        planFeaturedDesc: "Gubbaa irratti urjii ★ waliin mul'ata",
-        freeAllowanceText: "Maxxansa bilisaa {period}tti {allowed} keessaa {remaining} hafeera",
-        freeAllowanceZero: "{period} kanaaf maxxansi bilisaa 0 hafeera. Yeroo itti aanu haaroma.",
+        planFree: "Maxxansa Duula Bilisaa",
+        planFreeDesc: "Yeroo duulaatti bilisaan maxxansaa.",
+        planVipUnlimited: "VIP 👑 Maxxansa Daangaa Malee",
+        planVipUnlimitedDesc: "Miseensummaa VIP keessaniin bilisaan daangaa malee maxxansaa.",
+        planStandard: "Basic Boost",
+        planStandardDesc: "Daangaa ifaa + Mataa tarree ramaddii.",
+        planFeatured: "Premium Boost",
+        planFeaturedDesc: "Sadarkaa barbaachaa ol'aanaa + Asxaa Featured ✨.",
+        freeAllowanceText: "Maxxansa duula bilisaa {allowed} keessaa {remaining} hafeera",
+        freeAllowanceZero: "Daangaan bilisaa ({allowed}) xumurameera. Paakeejii kaffaltii ykn VIP filadhaa.",
         freeAllowanceExhaustedBadge: "Dhumateera",
+        paidOnlyNotice: "Campaign Inactive — Paid-Only Mode. Paakeejii boost ykn VIP Unlimited 👑 filadhaa.",
         freeAllowanceDuration: "Guyyoota {days}f mul'ata",
-        stdPlanDuration: "Guyyoota {days}f mul'ata · Maxxansa {covered}",
-        featPlanDuration: "Guyyoota {days}f mul'ata · Asxaa urjii ★",
+        stdPlanDuration: "Guyyoota {days} · {scope}",
+        featPlanDuration: "Guyyoota {days} · {scope}",
+        pkgPlanDuration: "Guyyoota {days} · {scope}",
         period_daily: "guyyaa",
         period_weekly: "torban",
         period_monthly: "ji'a",
@@ -3385,12 +3611,13 @@
         actUserUnban: "Uggura kaase",
         actSettingsUpdate: "Qindaa'ina jijjiire",
         actReceiptView: "Nagahee ilaale",
-        settingsPlansTitle: "Gatii Karooraa",
+        actVipActivate: "Miseensummaa VIP bane",
+        settingsPlansTitle: "Marketplace Pricing & Campaign Control",
         settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
-        settingsStandardFee: "Gatii karoora Idilee (Birrii)",
-        settingsFeaturedFee: "Gatii karoora Addaa (Birrii)",
+        settingsStandardFee: "Gatii Basic Boost (ETB)",
+        settingsFeaturedFee: "Gatii Premium Boost (ETB)",
         settingsMethodLabel: "Maqaa mul'atu",
         settingsAccountNumber: "Lakkoofsa herregaa",
         settingsHolderName: "Maqaa abbaa herregaa",
@@ -3405,22 +3632,24 @@
         settingsAiDaily: "Gaaffii AI guyyaatti fayyadamaaf",
         settingsUploadDaily: "Ol-baasii guyyaatti fayyadamaaf",
         settingsSaveBtn: "Qindaa'ina ol-kaayi",
-        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePlansBtn: "Save Pricing & Campaign",
         settingsSavePaymentBtn: "Save Payment Details",
         settingsSaveLimitsBtn: "Save Limits",
         settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "Ol-kaa'amaa jira...",
         settingsSaveConfirm: "Gurgurtoonni karaalee kaffaltii haaromfaman battalumatti argu. Ol-kaa'uu?",
         settingsSavedOk: "Qindaa'inni ol-kaa'ameera.",
-        settingsSavedPlansOk: "Gatii karooraa ol-kaa'ameera.",
+        settingsSavedPlansOk: "Gatii fi Duulli ol-kaa'ameera.",
         settingsSavedPaymentOk: "Odeeffannoon kaffaltii ol-kaa'ameera.",
         settingsSavedLimitsOk: "Daangaawwan ol-kaa'amaniru.",
         settingsSavedAiOk: "Qindaa'inni AI ol-kaa'ameera.",
         settingsSavedBadge: "Ol-kaa'ameera",
         settingsOwnerOnlyNote: "Abbaa qabeenyaa qofatu qindaa'ina jijjiiruu danda'a.",
-        settingsErrFee: "Gatiin lakkoofsa guutuu 0 hanga 100000 ta'uu qaba (Bilisaa 0 ta'a).",
+        settingsErrFee: "Guyyoota duulaa, baay'ina maxxansaa fi gatii ETB sirrii galchaa.",
         settingsErrLimit: "Daangaan lakkoofsa guutuu 1 hanga 1000 ta'uu qaba.",
         settingsErrPay: "Karaalee kaffaltii banaman hundaaf maqaa, lakkoofsaa fi maqaa abbaa guutaa.",
+        vipBadgeLabel: "VIP 👑",
+        vipActiveUntil: "Miseensummaa VIP hanga {date} hojjeta",
         aiTyping: "Yaadaa jira...",
         aiClearChat: "Haasaa haqi",
         aiAssistantTitle: "MILKII APP AI",
@@ -3836,18 +4065,22 @@
         errNeedPhoto: "ቢያንስ 1 ፎቶ ይጫኑ።",
         step3Title: "የእቃው ዝርዝር",
         step4Title: "እቅድ ይምረጡ",
-        planFree: "ነጻ (Free)",
-        planFreeDesc: "አስተዳዳሪው ካጸደቀው በኋላ ይታያል",
-        planStandard: "መደበኛ (Standard)",
-        planStandardDesc: "ቅድሚያ ይገመገማል",
-        planFeatured: "ልዩ (Featured)",
-        planFeaturedDesc: "ከኮከብ ★ ጋር ከላይ ይታያል",
-        freeAllowanceText: "በ{period} ከ{allowed} ነጻ ማስታወቂያዎች {remaining} ቀርተዋል",
-        freeAllowanceZero: "ለዚህ {period} 0 ነጻ ማስታወቂያዎች ቀርተዋል። በሚቀጥለው ጊዜ ይታደሳል።",
+        planFree: "ነጻ የዘመቻ ማስታወቂያ",
+        planFreeDesc: "በነጻ የዘመቻ ጊዜ ውስጥ በነጻ ይለጥፉ።",
+        planVipUnlimited: "VIP 👑 ያልተገደበ ነጻ ማስታወቂያ",
+        planVipUnlimitedDesc: "በ VIP አባልነትዎ ያልተገደቡ ማስታወቂያዎችን በ 0 ብር ይለጥፉ።",
+        planStandard: "Basic Boost",
+        planStandardDesc: "ጎላ ያለ ጠርዝ + በምድቡ አናት ላይ።",
+        planFeatured: "Premium Boost",
+        planFeaturedDesc: "ከፍተኛ የፍለጋ ደረጃ + Featured ባጅ ✨።",
+        freeAllowanceText: "ከ{allowed} ነጻ ማስታወቂያዎች {remaining} ቀርተዋል",
+        freeAllowanceZero: "ነጻ የማስታወቂያ ገደብ ({allowed}) አልቋል። ከታች ያለውን የክፍያ እቅድ ይምረጡ።",
         freeAllowanceExhaustedBadge: "አልቋል",
+        paidOnlyNotice: "Campaign Inactive — Paid-Only Mode. ለመለጠፍ Boost ወይም VIP Unlimited 👑 ይምረጡ።",
         freeAllowanceDuration: "ለ{days} ቀናት የሚቆይ",
-        stdPlanDuration: "ለ{days} ቀናት የሚቆይ · {covered} ማስታወቂያ",
-        featPlanDuration: "ለ{days} ቀናት የሚቆይ · የኮከብ ምልክት ★",
+        stdPlanDuration: "{days} ቀናት · {scope}",
+        featPlanDuration: "{days} ቀናት · {scope}",
+        pkgPlanDuration: "{days} ቀናት · {scope}",
         period_daily: "ቀን",
         period_weekly: "ሳምንት",
         period_monthly: "ወር",
@@ -3947,12 +4180,13 @@
         actUserUnban: "እገዳ አነሳ",
         actSettingsUpdate: "ቅንብሮችን አሻሻለ",
         actReceiptView: "ደረሰኝ አየ",
-        settingsPlansTitle: "የእቅድ ዋጋዎች",
+        actVipActivate: "የ VIP አባልነትን አነቃ",
+        settingsPlansTitle: "Marketplace Pricing & Campaign Control",
         settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
-        settingsStandardFee: "የመደበኛ እቅድ ዋጋ (ብር)",
-        settingsFeaturedFee: "የልዩ እቅድ ዋጋ (ብር)",
+        settingsStandardFee: "የ Basic Boost ዋጋ (ETB)",
+        settingsFeaturedFee: "የ Premium Boost ዋጋ (ETB)",
         settingsMethodLabel: "የሚታይ ስም",
         settingsAccountNumber: "የአካውንት ቁጥር",
         settingsHolderName: "የአካውንት ባለቤት ስም",
@@ -3967,22 +4201,24 @@
         settingsAiDaily: "በቀን የ AI ጥያቄ ገደብ",
         settingsUploadDaily: "በቀን የፋይል መጫኛ ገደብ",
         settingsSaveBtn: "ቅንብሮችን አስቀምጥ",
-        settingsSavePlansBtn: "Save Plan Pricing",
+        settingsSavePlansBtn: "Save Pricing & Campaign",
         settingsSavePaymentBtn: "Save Payment Details",
         settingsSaveLimitsBtn: "Save Limits",
         settingsSaveAiBtn: "Save AI Settings",
         settingsSaving: "በማስቀመጥ ላይ...",
         settingsSaveConfirm: "ሻጮች የዘመነውን የክፍያ ዘዴ ወዲያውኑ ያያሉ። የክፍያ ዝርዝሮች ይቀመጡ?",
         settingsSavedOk: "ቅንብሮች ተቀምጠዋል።",
-        settingsSavedPlansOk: "የእቅድ ዋጋዎች ተቀምጠዋል።",
+        settingsSavedPlansOk: "ዋጋ እና ዘመቻ ተቀምጧል።",
         settingsSavedPaymentOk: "የክፍያ ዝርዝሮች ተቀምጠዋል።",
         settingsSavedLimitsOk: "ገደቦች ተቀምጠዋል።",
         settingsSavedAiOk: "የ AI ቅንብሮች ተቀምጠዋል።",
         settingsSavedBadge: "ተቀምጧል",
         settingsOwnerOnlyNote: "ቅንብሮችን መቀየር የሚችለው ባለቤቱ ብቻ ነው።",
-        settingsErrFee: "ዋጋዎች ከ0 እስከ 100000 ሙሉ ቁጥር መሆን አለባቸው (ነጻ 0 ነው)።",
+        settingsErrFee: "ትክክለኛ የዘመቻ ቀናት፣ ገደቦች እና የብር ዋጋዎችን ያስገቡ።",
         settingsErrLimit: "ገደቦች ከ1 እስከ 1000 ሙሉ ቁጥር መሆን አለባቸው።",
         settingsErrPay: "ለበሩ የክፍያ ዘዴዎች ሁሉ ስም፣ ቁጥር እና የባለቤት ስም ይሙሉ።",
+        vipBadgeLabel: "VIP 👑",
+        vipActiveUntil: "VIP አባልነት እስከ {date} ንቁ ነው",
         aiTyping: "በማሰብ ላይ...",
         aiClearChat: "ውይይቱን አጽዳ",
         aiAssistantTitle: "MILKII APP AI",
@@ -4292,6 +4528,7 @@
         settingsError: "",
         settingsErrors: { plans: "", payment: "", limits: "", ai: "" },
         settingsOpenFolders: { plans: true, payment: false, limits: false, ai: false },
+        editingPackages: { starter: false, premium: false, vip_elite: false },
         search: "",
         regionFilter: savedRegion,
         cityFilter: "",
@@ -4491,29 +4728,166 @@
           .filter(Boolean);
       }
 
+      const CLIENT_DEFAULT_CAMPAIGN = {
+        enabled: true,
+        start_date: "2026-12-01",
+        end_date: "2027-01-31",
+        max_free_listings: 8,
+        free_duration_days: 15,
+        notice_message: "Launch Promo: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
+      };
+
+      const CLIENT_DEFAULT_PACKAGES = {
+        starter: {
+          tier: "STARTER",
+          title: "Basic Boost (Single Listing)",
+          price: 49,
+          duration_days: 3,
+          scope: "1 Post",
+          perks: "Highlighted border + Top of category feed"
+        },
+        premium: {
+          tier: "PREMIUM",
+          title: "Premium Boost (Single Listing)",
+          price: 149,
+          duration_days: 7,
+          scope: "1 Post",
+          perks: "Higher search ranking + Featured badge ✨"
+        },
+        vip_elite: {
+          tier: "VIP ELITE",
+          title: "VIP Merchant Membership (Account Plan)",
+          price: 499,
+          duration_days: 30,
+          scope: "Unlimited Posts",
+          perks: "Unlimited listings + Homepage spotlight + VIP 👑"
+        }
+      };
+
+      function normalizeClientPlansConfig(rawPlans) {
+        const p = rawPlans && typeof rawPlans === "object" ? rawPlans : {};
+        const rawCamp = p.campaign && typeof p.campaign === "object" ? p.campaign : {};
+        const rawPkgs = p.packages && typeof p.packages === "object" ? p.packages : {};
+
+        const normStr = (v, fallback, maxLen) =>
+          typeof v === "string" && v.trim() ? v.trim().slice(0, maxLen) : fallback;
+        const normInt = (v, fallback, min, max) => {
+          const n = Number(v);
+          return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+        };
+        const isIsoDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.trim());
+
+        const startDate = isIsoDate(rawCamp.start_date) ? rawCamp.start_date.trim() : CLIENT_DEFAULT_CAMPAIGN.start_date;
+        const endDate = isIsoDate(rawCamp.end_date) && rawCamp.end_date.trim() >= startDate
+          ? rawCamp.end_date.trim()
+          : (startDate > CLIENT_DEFAULT_CAMPAIGN.end_date ? startDate : CLIENT_DEFAULT_CAMPAIGN.end_date);
+
+        const campEnabled = rawCamp.enabled !== undefined
+          ? Boolean(rawCamp.enabled)
+          : (p.free && typeof p.free === "object" && p.free.enabled !== undefined ? Boolean(p.free.enabled) : CLIENT_DEFAULT_CAMPAIGN.enabled);
+
+        const normPkg = (key) => {
+          const def = CLIENT_DEFAULT_PACKAGES[key];
+          const src = rawPkgs[key] && typeof rawPkgs[key] === "object" ? rawPkgs[key] : {};
+          return {
+            tier: def.tier,
+            title: normStr(src.title, def.title, 80),
+            price: normInt(src.price, def.price, 0, 100000),
+            duration_days: normInt(src.duration_days, def.duration_days, 1, 365),
+            scope: def.scope,
+            perks: normStr(src.perks, def.perks, 200)
+          };
+        };
+
+        return {
+          campaign: {
+            enabled: campEnabled,
+            start_date: startDate,
+            end_date: endDate,
+            max_free_listings: normInt(rawCamp.max_free_listings, CLIENT_DEFAULT_CAMPAIGN.max_free_listings, 1, 1000),
+            free_duration_days: normInt(rawCamp.free_duration_days, CLIENT_DEFAULT_CAMPAIGN.free_duration_days, 1, 365),
+            notice_message: normStr(rawCamp.notice_message, CLIENT_DEFAULT_CAMPAIGN.notice_message, 320)
+          },
+          packages: {
+            starter: normPkg("starter"),
+            premium: normPkg("premium"),
+            vip_elite: normPkg("vip_elite")
+          }
+        };
+      }
+
+      function todayEthiopiaDateClient() {
+        return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+      }
+
+      function getCampaignConfigClient() {
+        return normalizeClientPlansConfig(state.config?.plans).campaign;
+      }
+
+      function isCampaignActiveClient() {
+        const camp = getCampaignConfigClient();
+        if (!camp.enabled) return false;
+        const today = todayEthiopiaDateClient();
+        return today >= camp.start_date && today <= camp.end_date;
+      }
+
+      function getPackageConfig(pkgKey) {
+        const norm = normalizeClientPlansConfig(state.config?.plans);
+        return norm.packages[pkgKey] || CLIENT_DEFAULT_PACKAGES.starter;
+      }
+
       function getPlanConfig(planId) {
-        const plans = (state.config && state.config.plans) || {};
-        const cfg = plans[planId] || {};
-        const enabled = cfg.enabled !== false;
-        let price = 0;
+        const norm = normalizeClientPlansConfig(state.config?.plans);
+        if (planId === "vip_unlimited") {
+          return {
+            enabled: true,
+            price: 0,
+            badge: "VIP 👑",
+            publication_days: norm.packages.vip_elite.duration_days,
+            scope: "Unlimited Posts"
+          };
+        }
+        if (planId === "starter" || planId === "premium" || planId === "vip_elite") {
+          const pkg = norm.packages[planId];
+          return {
+            enabled: true,
+            price: pkg.price,
+            title: pkg.title,
+            tier: pkg.tier,
+            perks: pkg.perks,
+            scope: pkg.scope,
+            badge: planId === "vip_elite" ? "VIP 👑" : planId === "premium" ? "FEATURED ✨" : "STARTER ⚡",
+            publication_days: pkg.duration_days
+          };
+        }
         if (planId === "standard") {
-          price = Number.isInteger(Number(cfg.price)) ? Number(cfg.price) : (Number.isInteger(Number(cfg)) ? Number(cfg) : 30);
-        } else if (planId === "featured") {
-          price = Number.isInteger(Number(cfg.price)) ? Number(cfg.price) : (Number.isInteger(Number(cfg)) ? Number(cfg) : 100);
+          return {
+            enabled: true,
+            price: norm.packages.starter.price,
+            badge: "STANDARD",
+            publication_days: norm.packages.starter.duration_days
+          };
+        }
+        if (planId === "featured") {
+          return {
+            enabled: true,
+            price: norm.packages.premium.price,
+            badge: "FEATURED ✨",
+            publication_days: norm.packages.premium.duration_days
+          };
         }
         return {
-          enabled,
-          price,
-          badge: typeof cfg.badge === "string" ? cfg.badge : (planId === "featured" ? "FEATURED" : (planId === "standard" ? "STANDARD" : "FREE")),
-          publication_days: Number(cfg.publication_days) || 30,
-          listings_covered: Number(cfg.listings_covered) || 1,
-          allowance_count: Number(cfg.allowance_count) || 3,
-          allowance_period: cfg.allowance_period || "monthly",
-          restore_on_delete: Boolean(cfg.restore_on_delete)
+          enabled: isCampaignActiveClient(),
+          price: 0,
+          badge: "FREE",
+          publication_days: norm.campaign.free_duration_days,
+          allowance_count: norm.campaign.max_free_listings,
+          allowance_period: "campaign"
         };
       }
 
       function getPlanFee(planId) {
+        if (planId === "free" || planId === "vip_unlimited") return 0;
         return getPlanConfig(planId).price;
       }
 
@@ -5121,25 +5495,39 @@
         const listedTxt = formatListedDays(getItemListedDays(item));
         const seller = item.seller || {};
         const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
+        const badgeText = String(item.badge || "");
+        const badgeCls = badgeText.includes("FEATURED") || badgeText.includes("VIP")
+          ? "badge-star"
+          : badgeText.includes("STARTER")
+          ? "badge-starter"
+          : "badge-plan";
+        const cardCls = [
+          "card",
+          item.starter_boost ? "card-boost-starter" : "",
+          item.vip_spotlight ? "card-vip-spotlight" : ""
+        ].filter(Boolean).join(" ");
         return `
-          <article class="card" data-open-item="${esc(item.id)}">
+          <article class="${cardCls}" data-open-item="${esc(item.id)}">
             <div class="card-media">
               ${
                 cover
                   ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(item.title)}" loading="lazy" />`
                   : `<span class="card-emoji">${esc(cat ? cat.emoji : "📦")}</span>`
               }
-              ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") ? "badge-star" : "badge-plan"}">${esc(item.badge)}</span>` : ""}
+              ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
             </div>
             <div class="card-body">
               <div class="card-price-row">
                 <span class="price-tag">${esc(formatPrice(item.price))}</span>
-                ${
-                  item.status === "approved"
-                    ? `<button type="button" class="card-share-btn" data-share-item="${esc(item.id)}" aria-label="${esc(t("shareBtnAria"))}" title="${esc(t("shareBtn"))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>`
-                    : ""
-                }
+                <div style="display:flex;align-items:center;gap:4px;">
+                  ${seller.vipStatus && !badgeText.includes("VIP") ? `<span class="vip-chip-sm">VIP 👑</span>` : ""}
+                  ${
+                    item.status === "approved"
+                      ? `<button type="button" class="card-share-btn" data-share-item="${esc(item.id)}" aria-label="${esc(t("shareBtnAria"))}" title="${esc(t("shareBtn"))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>`
+                      : ""
+                  }
+                </div>
               </div>
               <div class="card-title">${esc(item.title)}</div>
               ${cityDisplay ? `<div class="card-meta">📍 ${esc(cityDisplay)}</div>` : ""}
@@ -5206,6 +5594,17 @@
               : ""
           }
           <main class="content">
+            ${
+              (() => {
+                const camp = getCampaignConfigClient();
+                return isCampaignActiveClient() && camp.notice_message
+                  ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
+                       <span class="campaign-banner-icon">🎉</span>
+                       <div>${esc(camp.notice_message)}</div>
+                     </div>`
+                  : "";
+              })()
+            }
             ${
               Array.isArray(state.announcements) && state.announcements.length > 0
                 ? `<section class="ann-stack" aria-label="${esc(t("annBannerHeading"))}">
@@ -5617,12 +6016,22 @@
         const fullName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim();
         const stats = me.stats || {};
         const ratingText = formatRatingText(stats.avg_rating, stats.review_count);
+        const vipActive = Boolean(me.vipStatus || me.vip_status);
+        const vipExp = Number(me.vipExpiresAt || me.vip_expires_at || 0);
         return `
           <div class="section-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <h3 class="section-title" style="margin:0;">${esc(t("profMenuProfile"))}</h3>
-              ${renderVerifiedBadge(Boolean(me.tg_verified))}
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                ${renderVerifiedBadge(Boolean(me.tg_verified))}
+              </div>
             </div>
+            ${
+              vipActive && vipExp > 0
+                ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
+                : ""
+            }
             <table class="details-table" style="margin-bottom:0;">
               ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
               <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
@@ -6336,6 +6745,7 @@
                             <div class="row-info">
                               <div class="row-title">
                                 ${esc(handle)}
+                                ${u.vipStatus ? `<span class="vip-badge" style="margin-left:6px;">VIP 👑</span>` : ""}
                                 ${u.isStaff ? `<span class="neg-badge" style="margin-left:6px;">${esc(t("staffBadge"))}</span>` : ""}
                                 ${u.banned ? `<span class="user-badge-banned" style="margin-left:6px;">${esc(t("bannedBadge"))}</span>` : ""}
                               </div>
@@ -6518,7 +6928,8 @@
           service_update: t("actServiceUpdate"),
           service_delete: t("actServiceDelete"),
           feedback_status: t("actFeedbackStatus"),
-          feedback_delete: t("actFeedbackDelete")
+          feedback_delete: t("actFeedbackDelete"),
+          vip_activate: t("actVipActivate")
         };
         return map[action] || action;
       }
@@ -6582,6 +6993,7 @@
         const isOwner = Boolean(state.me && state.me.isOwner);
         const dis = isOwner ? "" : "disabled";
         const s = state.settingsDraft;
+        s.plans = normalizeClientPlansConfig(s.plans);
         if (!s.payment || typeof s.payment !== "object") {
           s.payment = normalizeSettingsPaymentClient({});
         } else {
@@ -6592,7 +7004,10 @@
         const savingSec = state.settingsSavingSection || "";
         const savedSec = state.settingsSavedSection || "";
 
-        const activePlansCount = [s.plans?.free?.enabled !== false, s.plans?.standard?.enabled !== false, s.plans?.featured?.enabled !== false].filter(Boolean).length;
+        const camp = s.plans.campaign;
+        const pkgs = s.plans.packages;
+        const editingPkgs = state.editingPackages || { starter: false, premium: false, vip_elite: false };
+        const plansBadgeText = camp.enabled ? "ON · 3 pkgs" : "Paid-Only · 3 pkgs";
         const enabledPayCount = PAYMENT_METHOD_CATALOG.filter((m) => s.payment[m.key]?.enabled).length;
         const modelsCount = Array.isArray(s.ai?.models) ? s.ai.models.length : 0;
 
@@ -6631,115 +7046,114 @@
           `;
         };
 
+        const pkgOrder = [
+          { key: "starter", tier: "STARTER", priceSuffix: "ETB" },
+          { key: "premium", tier: "PREMIUM", priceSuffix: "ETB" },
+          { key: "vip_elite", tier: "VIP ELITE", priceSuffix: "ETB / Mo" }
+        ];
+
         const plansBodyHtml = `
-          <!-- Free Plan Subsection -->
-          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-              <div style="font-weight:800;font-size:15px;color:var(--primary);">🆓 Free Plan</div>
-              <label class="check-pill" style="margin:0;">
-                <input id="setFreeEnabled" type="checkbox"${s.plans.free?.enabled !== false ? " checked" : ""} ${dis} />
-                <span>Enable Free Plan</span>
+          <!-- Section A: Free Listing Availability & Campaign -->
+          <div class="cmp-card">
+            <div class="cmp-card-head">
+              <div class="cmp-card-title">Section A: Free Listing Availability & Campaign</div>
+              <label class="cmp-switch-wrap">
+                <input id="setCampaignEnabled" type="checkbox"${camp.enabled ? " checked" : ""} ${dis} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                <span style="font-size:11px;font-weight:800;letter-spacing:0.3px;color:var(--text-muted);">FREE LISTING STATUS</span>
+                <span class="cmp-switch${camp.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                <span class="cmp-switch-text">${camp.enabled ? "ON" : "OFF"}</span>
               </label>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Price (Birr)</span></label>
-                <input class="input" type="number" value="0" disabled style="background:var(--surface);color:var(--text-muted);" />
-              </div>
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Badge / Tag text</span></label>
-                <input id="setFreeBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.free?.badge ?? "FREE")}" ${dis} />
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Allowance (listings per period)</span></label>
-                <input id="setFreeAllowanceCount" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.plans.free?.allowance_count ?? 3)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Reset Period</span></label>
-                <select id="setFreeAllowancePeriod" class="select" ${dis}>
-                  <option value="daily"${s.plans.free?.allowance_period === "daily" ? " selected" : ""}>Daily</option>
-                  <option value="weekly"${s.plans.free?.allowance_period === "weekly" ? " selected" : ""}>Weekly</option>
-                  <option value="monthly"${!s.plans.free?.allowance_period || s.plans.free?.allowance_period === "monthly" ? " selected" : ""}>Monthly</option>
-                  <option value="unlimited"${s.plans.free?.allowance_period === "unlimited" ? " selected" : ""}>Unlimited (Lifetime)</option>
-                </select>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label"><span>Publication duration (days)</span></label>
-                <input id="setFreePublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.free?.publication_days ?? 30)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:0;display:flex;align-items:center;padding-top:20px;">
-                <label class="check-pill" style="margin:0;">
-                  <input id="setFreeRestoreOnDelete" type="checkbox"${s.plans.free?.restore_on_delete ? " checked" : ""} ${dis} />
-                  <span>Delete restoration</span>
-                </label>
-              </div>
-            </div>
+            ${
+              camp.enabled
+                ? `
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div class="field-group" style="margin-bottom:8px;">
+                      <label class="field-label" style="font-size:12px;"><span>CAMPAIGN START DATE</span></label>
+                      <input id="setCampStartDate" class="input" type="date" value="${esc(camp.start_date)}" ${dis} />
+                    </div>
+                    <div class="field-group" style="margin-bottom:8px;">
+                      <label class="field-label" style="font-size:12px;"><span>CAMPAIGN END DATE</span></label>
+                      <input id="setCampEndDate" class="input" type="date" value="${esc(camp.end_date)}" ${dis} />
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div class="field-group" style="margin-bottom:8px;">
+                      <label class="field-label" style="font-size:12px;"><span>MAX FREE LISTINGS / USER</span></label>
+                      <input id="setCampMaxFree" class="input" type="number" min="1" max="1000" step="1" value="${esc(camp.max_free_listings)}" ${dis} />
+                    </div>
+                    <div class="field-group" style="margin-bottom:8px;">
+                      <label class="field-label" style="font-size:12px;"><span>FREE LISTING DURATION (DAYS)</span></label>
+                      <input id="setCampFreeDays" class="input" type="number" min="1" max="365" step="1" value="${esc(camp.free_duration_days)}" ${dis} />
+                    </div>
+                  </div>
+                  <div class="field-group" style="margin-bottom:0;">
+                    <label class="field-label" style="font-size:12px;"><span>CAMPAIGN NOTICE MESSAGE</span></label>
+                    <textarea id="setCampNotice" class="textarea" rows="3" maxlength="320" style="min-height:74px;" ${dis}>${esc(camp.notice_message)}</textarea>
+                  </div>
+                `
+                : `<div class="campaign-inactive-badge">⏸ Campaign Inactive — Paid-Only Mode</div>`
+            }
           </div>
 
-          <!-- Standard Plan Subsection -->
-          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-              <div style="font-weight:800;font-size:15px;color:var(--primary);">⭐ Standard Plan</div>
-              <label class="check-pill" style="margin:0;">
-                <input id="setStandardEnabled" type="checkbox"${s.plans.standard?.enabled !== false ? " checked" : ""} ${dis} />
-                <span>Enable Standard Plan</span>
-              </label>
+          <!-- Section B: Listing Boost & Membership Packages -->
+          <div class="cmp-card" style="margin-bottom:0;">
+            <div class="cmp-card-head" style="margin-bottom:10px;">
+              <div class="cmp-card-title">Section B: Listing Boost & Membership Packages</div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Price (Birr)</span></label>
-                <input id="setPlanStandard" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.standard?.price ?? s.plans.standard ?? 30)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Badge / Tag text</span></label>
-                <input id="setStandardBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.standard?.badge ?? "STANDARD")}" ${dis} />
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label"><span>Publication duration (days)</span></label>
-                <input id="setStandardPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.standard?.publication_days ?? 30)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label"><span>Listings covered</span></label>
-                <input id="setStandardListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.standard?.listings_covered ?? 1)}" ${dis} />
-              </div>
-            </div>
-          </div>
-
-          <!-- Featured Plan Subsection -->
-          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-              <div style="font-weight:800;font-size:15px;color:var(--primary);">🚀 Featured Plan</div>
-              <label class="check-pill" style="margin:0;">
-                <input id="setFeaturedEnabled" type="checkbox"${s.plans.featured?.enabled !== false ? " checked" : ""} ${dis} />
-                <span>Enable Featured Plan</span>
-              </label>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Price (Birr)</span></label>
-                <input id="setPlanFeatured" class="input" type="number" min="0" max="100000" step="1" value="${esc(s.plans.featured?.price ?? s.plans.featured ?? 100)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:8px;">
-                <label class="field-label"><span>Badge / Tag text</span></label>
-                <input id="setFeaturedBadge" class="input" type="text" maxlength="30" value="${esc(s.plans.featured?.badge ?? "FEATURED ✨")}" ${dis} />
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label"><span>Publication duration (days)</span></label>
-                <input id="setFeaturedPublicationDays" class="input" type="number" min="1" max="365" step="1" value="${esc(s.plans.featured?.publication_days ?? 30)}" ${dis} />
-              </div>
-              <div class="field-group" style="margin-bottom:0;">
-                <label class="field-label"><span>Listings covered</span></label>
-                <input id="setFeaturedListingsCovered" class="input" type="number" min="1" max="100" step="1" value="${esc(s.plans.featured?.listings_covered ?? 1)}" ${dis} />
-              </div>
-            </div>
+            ${pkgOrder
+              .map(({ key, tier, priceSuffix }) => {
+                const pkg = pkgs[key];
+                const isEditing = Boolean(editingPkgs[key]) && isOwner;
+                return `
+                  <div class="pkg-card">
+                    <div class="pkg-card-head">
+                      <div style="min-width:0;flex:1;">
+                        <span class="pkg-tier-badge${key === "vip_elite" ? " tier-vip" : ""}">${esc(tier)}</span>
+                        <div style="font-weight:800;font-size:14.5px;color:var(--text);">${esc(pkg.title)}</div>
+                        <div class="pkg-meta-row">
+                          <span style="color:var(--primary);font-weight:800;">${esc(pkg.price)} ${esc(priceSuffix)}</span>
+                          <span>·</span>
+                          <span>Duration: ${esc(pkg.duration_days)} days</span>
+                          <span>·</span>
+                          <span>Scope: ${esc(pkg.scope)}</span>
+                        </div>
+                        <div style="font-size:12.5px;color:var(--text);margin-top:4px;">${esc(pkg.perks)}</div>
+                      </div>
+                      ${
+                        isOwner
+                          ? `<button type="button" class="btn btn-sm${isEditing ? " btn-primary" : ""}" data-edit-pkg="${esc(key)}">${isEditing ? "Done" : "Edit Package"}</button>`
+                          : ""
+                      }
+                    </div>
+                    ${
+                      isEditing
+                        ? `<div class="pkg-edit-box">
+                             <div class="field-group" style="margin-bottom:8px;">
+                               <label class="field-label" style="font-size:12px;"><span>Title</span></label>
+                               <input class="input" type="text" maxlength="80" data-pkg-key="${esc(key)}" data-pkg-field="title" value="${esc(pkg.title)}" />
+                             </div>
+                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                               <div class="field-group" style="margin-bottom:8px;">
+                                 <label class="field-label" style="font-size:12px;"><span>Price (ETB)</span></label>
+                                 <input class="input" type="number" min="0" max="100000" step="1" data-pkg-key="${esc(key)}" data-pkg-field="price" value="${esc(pkg.price)}" />
+                               </div>
+                               <div class="field-group" style="margin-bottom:8px;">
+                                 <label class="field-label" style="font-size:12px;"><span>Duration (days)</span></label>
+                                 <input class="input" type="number" min="1" max="365" step="1" data-pkg-key="${esc(key)}" data-pkg-field="duration_days" value="${esc(pkg.duration_days)}" />
+                               </div>
+                             </div>
+                             <div class="field-group" style="margin-bottom:0;">
+                               <label class="field-label" style="font-size:12px;"><span>Perks</span></label>
+                               <textarea class="textarea" rows="2" maxlength="200" style="min-height:60px;" data-pkg-key="${esc(key)}" data-pkg-field="perks">${esc(pkg.perks)}</textarea>
+                             </div>
+                           </div>`
+                        : ""
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
           </div>
         `;
 
@@ -6878,7 +7292,7 @@
 
         return `
           ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
-          ${renderFolderWrap("plans", t("settingsPlansTitle"), `${activePlansCount}/3`, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"))}
+          ${renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"))}
           ${renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"))}
           ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${s.limits.max_pending}/${s.limits.ai_daily}/${s.limits.upload_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
           ${renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"))}
@@ -7505,8 +7919,15 @@
         const p = state.post;
         const cats = state.config ? state.config.categories : {};
         const cat = p.cat ? cats[p.cat] : null;
-        const plans = state.config ? state.config.plans : { free: 0, standard: 30, featured: 100 };
         const regions = getRegions();
+        const campCfg = getCampaignConfigClient();
+        const postCampaignBannerHtml =
+          isCampaignActiveClient() && campCfg.notice_message
+            ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
+                 <span class="campaign-banner-icon">🎉</span>
+                 <div>${esc(campCfg.notice_message)}</div>
+               </div>`
+            : "";
 
         if (p.submitted) {
           return `
@@ -7865,83 +8286,95 @@
             </div>
           `;
         } else if (p.step === 4) {
-          const freeCfg = getPlanConfig("free");
-          const stdCfg = getPlanConfig("standard");
-          const featCfg = getPlanConfig("featured");
+          const vipActive = Boolean(state.me?.vipStatus || state.me?.vip_status);
+          const campCfg = getCampaignConfigClient();
+          const campaignActive = isCampaignActiveClient();
+          const starterPkg = getPackageConfig("starter");
+          const premiumPkg = getPackageConfig("premium");
+          const vipPkg = getPackageConfig("vip_elite");
 
-          const freeAllowance = state.me?.free_allowance || {
-            enabled: freeCfg.enabled,
-            allowed: freeCfg.allowance_count,
-            used: 0,
-            remaining: freeCfg.allowance_count,
-            period: freeCfg.allowance_period,
-            available: freeCfg.enabled
-          };
-          const freeRemaining = Number(freeAllowance.remaining ?? freeCfg.allowance_count);
-          const freeAllowed = Number(freeAllowance.allowed ?? freeCfg.allowance_count);
-          const freePeriodKey = freeAllowance.period || freeCfg.allowance_period || "monthly";
-          const periodWord = t("period_" + freePeriodKey) || freePeriodKey;
-          const isFreeAvailable = freeCfg.enabled && freeRemaining > 0;
+          const freeAllowance = state.me?.free_allowance || {};
+          const freeAllowed = Number(freeAllowance.allowed ?? campCfg.max_free_listings ?? 8);
+          const freeRemaining = Number(freeAllowance.remaining ?? (campaignActive ? freeAllowed : 0));
+          const freeDays = Number(freeAllowance.free_duration_days ?? campCfg.free_duration_days ?? 15);
+          const isFreeAvailable = !vipActive && campaignActive && freeRemaining > 0;
 
-          // If currently selected plan is unavailable, adjust selection
-          if (p.plan === "free" && !isFreeAvailable) {
-            if (stdCfg.enabled) p.plan = "standard";
-            else if (featCfg.enabled) p.plan = "featured";
-          } else if (p.plan === "standard" && !stdCfg.enabled) {
-            if (isFreeAvailable) p.plan = "free";
-            else if (featCfg.enabled) p.plan = "featured";
-          } else if (p.plan === "featured" && !featCfg.enabled) {
-            if (isFreeAvailable) p.plan = "free";
-            else if (stdCfg.enabled) p.plan = "standard";
+          if (vipActive) {
+            if (p.plan === "free") p.plan = "vip_unlimited";
+          } else if (isFreeAvailable) {
+            if (p.plan === "vip_unlimited") p.plan = "free";
+          } else {
+            if (p.plan === "free" || p.plan === "vip_unlimited") {
+              p.plan = "starter";
+            }
           }
 
           const planCards = [];
 
-          if (freeCfg.enabled) {
+          if (vipActive) {
+            planCards.push({
+              id: "vip_unlimited",
+              title: t("planVipUnlimited"),
+              badge: "VIP 👑",
+              desc: t("planVipUnlimitedDesc"),
+              allowanceNote: "",
+              durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: "Unlimited Posts" }),
+              fee: 0,
+              available: true,
+              unavailableReason: ""
+            });
+          } else if (campaignActive) {
             const allowanceNote = isFreeAvailable
-              ? t("freeAllowanceText", { allowed: freeAllowed, remaining: freeRemaining, period: periodWord })
-              : t("freeAllowanceZero", { period: periodWord });
-
+              ? t("freeAllowanceText", { allowed: freeAllowed, remaining: freeRemaining })
+              : t("freeAllowanceZero", { allowed: freeAllowed });
             planCards.push({
               id: "free",
               title: t("planFree"),
-              badge: "",
+              badge: "FREE",
               desc: t("planFreeDesc"),
               allowanceNote,
-              durationNote: t("freeAllowanceDuration", { days: freeCfg.publication_days }),
+              durationNote: t("freeAllowanceDuration", { days: freeDays }),
               fee: 0,
               available: isFreeAvailable,
               unavailableReason: !isFreeAvailable ? t("freeAllowanceExhaustedBadge") : ""
             });
           }
 
-          if (stdCfg.enabled) {
-            planCards.push({
-              id: "standard",
-              title: t("planStandard"),
-              badge: stdCfg.badge || "STANDARD",
-              desc: t("planStandardDesc"),
-              allowanceNote: "",
-              durationNote: t("stdPlanDuration", { days: stdCfg.publication_days, covered: stdCfg.listings_covered }),
-              fee: stdCfg.price,
-              available: true,
-              unavailableReason: ""
-            });
-          }
+          planCards.push({
+            id: "starter",
+            title: starterPkg.title,
+            badge: "STARTER ⚡",
+            desc: starterPkg.perks,
+            allowanceNote: "",
+            durationNote: t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterPkg.scope }),
+            fee: starterPkg.price,
+            available: true,
+            unavailableReason: ""
+          });
 
-          if (featCfg.enabled) {
-            planCards.push({
-              id: "featured",
-              title: t("planFeatured"),
-              badge: featCfg.badge || "FEATURED ✨",
-              desc: t("planFeaturedDesc"),
-              allowanceNote: "",
-              durationNote: t("featPlanDuration", { days: featCfg.publication_days }),
-              fee: featCfg.price,
-              available: true,
-              unavailableReason: ""
-            });
-          }
+          planCards.push({
+            id: "premium",
+            title: premiumPkg.title,
+            badge: "FEATURED ✨",
+            desc: premiumPkg.perks,
+            allowanceNote: "",
+            durationNote: t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumPkg.scope }),
+            fee: premiumPkg.price,
+            available: true,
+            unavailableReason: ""
+          });
+
+          planCards.push({
+            id: "vip_elite",
+            title: vipPkg.title,
+            badge: "VIP 👑",
+            desc: vipPkg.perks,
+            allowanceNote: "",
+            durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipPkg.scope }),
+            fee: vipPkg.price,
+            available: true,
+            unavailableReason: ""
+          });
 
           const hasValidSelection = planCards.some((pl) => pl.id === p.plan && pl.available);
           if (!hasValidSelection) {
@@ -7952,35 +8385,32 @@
 
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step4Title"))}</h3>
-            ${
-              planCards.length === 0
-                ? `<div class="notice-box">No listing plans are currently available.</div>`
-                : planCards
-                    .map((pl) => {
-                      const isSelected = p.plan === pl.id && pl.available;
-                      const isDisabled = !pl.available;
-                      return `
-                        <div class="plan-card${isSelected ? " selected" : ""}${isDisabled ? " disabled" : ""}"
-                             data-pick-plan="${esc(pl.id)}"
-                             ${isDisabled ? 'aria-disabled="true"' : ""}>
-                          <div style="flex:1;">
-                            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                              <span style="font-weight:800;font-size:15px;">${esc(pl.title)}</span>
-                              ${pl.badge ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--primary-soft);color:var(--primary);">${esc(pl.badge)}</span>` : ""}
-                              ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
-                            </div>
-                            <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
-                            ${pl.allowanceNote ? `<div style="font-size:12px;font-weight:600;color:${isDisabled ? "#ef4444" : "var(--primary)"};margin-bottom:2px;">📊 ${esc(pl.allowanceNote)}</div>` : ""}
-                            <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
-                          </div>
-                          <div class="plan-price" style="${isDisabled ? "background:var(--border);color:var(--text-muted);" : ""}">
-                            ${esc(pl.fee)} ${esc(t("birr"))}
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join("")
-            }
+            ${!vipActive && !campaignActive ? `<div class="notice-box">${esc(t("paidOnlyNotice"))}</div>` : ""}
+            ${planCards
+              .map((pl) => {
+                const isSelected = p.plan === pl.id && pl.available;
+                const isDisabled = !pl.available;
+                return `
+                  <div class="plan-card${isSelected ? " selected" : ""}${isDisabled ? " disabled" : ""}"
+                       data-pick-plan="${esc(pl.id)}"
+                       ${isDisabled ? 'aria-disabled="true"' : ""}>
+                    <div style="flex:1;">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                        <span style="font-weight:800;font-size:15px;">${esc(pl.title)}</span>
+                        ${pl.badge ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--primary-soft);color:var(--primary);">${esc(pl.badge)}</span>` : ""}
+                        ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
+                      </div>
+                      <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
+                      ${pl.allowanceNote ? `<div style="font-size:12px;font-weight:600;color:${isDisabled ? "#ef4444" : "var(--primary)"};margin-bottom:2px;">📊 ${esc(pl.allowanceNote)}</div>` : ""}
+                      <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
+                    </div>
+                    <div class="plan-price" style="${isDisabled ? "background:var(--border);color:var(--text-muted);" : ""}">
+                      ${esc(pl.fee)} ${esc(t("birr"))}${pl.id === "vip_elite" ? " / Mo" : ""}
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
           `;
         } else if (p.step === 5) {
           const fee = getPlanFee(p.plan);
@@ -8094,7 +8524,16 @@
                 <tr><th>${esc(t("cityLabel"))}</th><td>${esc(p.city)}</td></tr>
                 ${p.place.trim() ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(p.place.trim())}</td></tr>` : ""}
                 ${attrRows}
-                <tr><th>Plan</th><td>${esc(p.plan)} (${esc(fee)} ${esc(t("birr"))})</td></tr>
+                ${
+                  (() => {
+                    const pLabel = p.plan === "vip_unlimited"
+                      ? t("planVipUnlimited")
+                      : p.plan === "free"
+                      ? t("planFree")
+                      : getPlanConfig(p.plan).title || p.plan;
+                    return `<tr><th>Package</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))})</td></tr>`;
+                  })()
+                }
                 ${fee > 0 ? `<tr><th>Payment</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>` : ""}
               </table>
             </div>
@@ -8110,6 +8549,7 @@
         const pct = Math.round((p.step / 6) * 100);
         return `
           <main class="content">
+            ${postCampaignBannerHtml}
             <div class="wizard-card">
               <div class="wizard-top">
                 <button type="button" id="postBackBtn" class="btn btn-sm">← ${esc(t("back"))}</button>
@@ -8260,7 +8700,10 @@
           <div class="section-card">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(displayName)}</h3>
-              ${renderVerifiedBadge(Boolean(s.tg_verified))}
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
+                ${renderVerifiedBadge(Boolean(s.tg_verified))}
+              </div>
             </div>
             <table class="details-table" style="margin-bottom:0;">
               ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
@@ -8538,7 +8981,7 @@
           <div class="detail-price-row">
             <span class="detail-price">${esc(formatPrice(item.price))}</span>
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
-            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") ? "badge-star" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(item.badge)}</span>` : ""}
+            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") || item.badge.includes("VIP") ? "badge-star" : item.badge.includes("STARTER") ? "badge-starter" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(item.badge)}</span>` : ""}
           </div>
           <h2 class="detail-title">${esc(item.title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
@@ -9984,6 +10427,7 @@
         try {
           const data = await api("/api/admin/settings");
           const copy = JSON.parse(JSON.stringify(data));
+          copy.plans = normalizeClientPlansConfig(copy.plans);
           copy.payment = normalizeSettingsPaymentClient(copy.payment);
           state.settingsDraft = copy;
         } catch (e) {
@@ -10122,69 +10566,69 @@
         }
 
         if (section === "plans") {
-          if (!s.plans || typeof s.plans !== "object") s.plans = {};
-          const freeObj = s.plans.free || {};
-          const stdObj = s.plans.standard || {};
-          const featObj = s.plans.featured || {};
+          s.plans = normalizeClientPlansConfig(s.plans);
+          const camp = s.plans.campaign;
+          const pkgs = s.plans.packages;
 
-          const freeEnabled = Boolean(document.getElementById("setFreeEnabled")?.checked ?? freeObj.enabled ?? true);
-          const freeAllowanceCount = Number(document.getElementById("setFreeAllowanceCount")?.value ?? freeObj.allowance_count ?? 3);
-          const freeAllowancePeriod = String(document.getElementById("setFreeAllowancePeriod")?.value ?? freeObj.allowance_period ?? "monthly");
-          const freePublicationDays = Number(document.getElementById("setFreePublicationDays")?.value ?? freeObj.publication_days ?? 30);
-          const freeRestoreOnDelete = Boolean(document.getElementById("setFreeRestoreOnDelete")?.checked ?? freeObj.restore_on_delete ?? false);
-          const freeBadge = String(document.getElementById("setFreeBadge")?.value ?? freeObj.badge ?? "FREE").trim().slice(0, 30);
+          const campEnabled = Boolean(document.getElementById("setCampaignEnabled")?.checked ?? camp.enabled);
+          const startDate = String(document.getElementById("setCampStartDate")?.value ?? camp.start_date ?? "").trim();
+          const endDate = String(document.getElementById("setCampEndDate")?.value ?? camp.end_date ?? "").trim();
+          const maxFree = Number(document.getElementById("setCampMaxFree")?.value ?? camp.max_free_listings);
+          const freeDays = Number(document.getElementById("setCampFreeDays")?.value ?? camp.free_duration_days);
+          const noticeMsg = String(document.getElementById("setCampNotice")?.value ?? camp.notice_message ?? "").trim();
 
-          const stdEnabled = Boolean(document.getElementById("setStandardEnabled")?.checked ?? stdObj.enabled ?? true);
-          const stdPrice = Number(document.getElementById("setPlanStandard")?.value ?? stdObj.price ?? stdObj ?? 30);
-          const stdPublicationDays = Number(document.getElementById("setStandardPublicationDays")?.value ?? stdObj.publication_days ?? 30);
-          const stdListingsCovered = Number(document.getElementById("setStandardListingsCovered")?.value ?? stdObj.listings_covered ?? 1);
-          const stdBadge = String(document.getElementById("setStandardBadge")?.value ?? stdObj.badge ?? "STANDARD").trim().slice(0, 30);
-
-          const featEnabled = Boolean(document.getElementById("setFeaturedEnabled")?.checked ?? featObj.enabled ?? true);
-          const featPrice = Number(document.getElementById("setPlanFeatured")?.value ?? featObj.price ?? featObj ?? 100);
-          const featPublicationDays = Number(document.getElementById("setFeaturedPublicationDays")?.value ?? featObj.publication_days ?? 30);
-          const featListingsCovered = Number(document.getElementById("setFeaturedListingsCovered")?.value ?? featObj.listings_covered ?? 1);
-          const featBadge = String(document.getElementById("setFeaturedBadge")?.value ?? featObj.badge ?? "FEATURED ✨").trim().slice(0, 30);
-
-          if (
-            !Number.isInteger(stdPrice) || stdPrice < 0 || stdPrice > 100000 ||
-            !Number.isInteger(featPrice) || featPrice < 0 || featPrice > 100000 ||
-            !Number.isInteger(freeAllowanceCount) || freeAllowanceCount < 1 || freeAllowanceCount > 1000 ||
-            !Number.isInteger(freePublicationDays) || freePublicationDays < 1 || freePublicationDays > 365 ||
-            !Number.isInteger(stdPublicationDays) || stdPublicationDays < 1 || stdPublicationDays > 365 ||
-            !Number.isInteger(featPublicationDays) || featPublicationDays < 1 || featPublicationDays > 365 ||
-            !Number.isInteger(stdListingsCovered) || stdListingsCovered < 1 || stdListingsCovered > 100 ||
-            !Number.isInteger(featListingsCovered) || featListingsCovered < 1 || featListingsCovered > 100
-          ) {
-            state.settingsErrors.plans = t("settingsErrFee");
-            return null;
+          const isIsoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+          if (campEnabled) {
+            if (
+              !isIsoDate(startDate) ||
+              !isIsoDate(endDate) ||
+              endDate < startDate ||
+              !Number.isInteger(maxFree) || maxFree < 1 || maxFree > 1000 ||
+              !Number.isInteger(freeDays) || freeDays < 1 || freeDays > 365 ||
+              !noticeMsg || noticeMsg.length > 320
+            ) {
+              state.settingsErrors.plans = t("settingsErrFee");
+              return null;
+            }
           }
+
+          const cleanPackages = {};
+          for (const key of ["starter", "premium", "vip_elite"]) {
+            const raw = pkgs[key] || CLIENT_DEFAULT_PACKAGES[key];
+            const title = String(raw.title || "").trim();
+            const price = Number(raw.price);
+            const durationDays = Number(raw.duration_days);
+            const perks = String(raw.perks || "").trim();
+            if (
+              title.length < 2 || title.length > 80 ||
+              !Number.isInteger(price) || price < 0 || price > 100000 ||
+              !Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365 ||
+              perks.length < 2 || perks.length > 200
+            ) {
+              state.settingsErrors.plans = t("settingsErrFee");
+              return null;
+            }
+            cleanPackages[key] = {
+              tier: CLIENT_DEFAULT_PACKAGES[key].tier,
+              title,
+              price,
+              duration_days: durationDays,
+              scope: CLIENT_DEFAULT_PACKAGES[key].scope,
+              perks
+            };
+          }
+
           state.settingsErrors.plans = "";
           return {
-            free: {
-              enabled: freeEnabled,
-              price: 0,
-              allowance_type: freeAllowancePeriod === "unlimited" ? "unlimited" : "count",
-              allowance_count: freeAllowanceCount,
-              allowance_period: freeAllowancePeriod,
-              publication_days: freePublicationDays,
-              restore_on_delete: freeRestoreOnDelete,
-              badge: freeBadge
+            campaign: {
+              enabled: campEnabled,
+              start_date: isIsoDate(startDate) ? startDate : camp.start_date,
+              end_date: isIsoDate(endDate) && endDate >= startDate ? endDate : camp.end_date,
+              max_free_listings: Number.isInteger(maxFree) && maxFree >= 1 && maxFree <= 1000 ? maxFree : camp.max_free_listings,
+              free_duration_days: Number.isInteger(freeDays) && freeDays >= 1 && freeDays <= 365 ? freeDays : camp.free_duration_days,
+              notice_message: noticeMsg ? noticeMsg.slice(0, 320) : camp.notice_message
             },
-            standard: {
-              enabled: stdEnabled,
-              price: stdPrice,
-              publication_days: stdPublicationDays,
-              listings_covered: stdListingsCovered,
-              badge: stdBadge
-            },
-            featured: {
-              enabled: featEnabled,
-              price: featPrice,
-              publication_days: featPublicationDays,
-              listings_covered: featListingsCovered,
-              badge: featBadge
-            }
+            packages: cleanPackages
           };
         }
 
@@ -11592,20 +12036,7 @@
         }
 
         if (state.settingsDraft) {
-          if (!state.settingsDraft.plans || typeof state.settingsDraft.plans !== "object") {
-            state.settingsDraft.plans = {};
-          }
-          if (!state.settingsDraft.plans.free || typeof state.settingsDraft.plans.free !== "object") {
-            state.settingsDraft.plans.free = { enabled: true, price: 0, allowance_count: 3, allowance_period: "monthly", publication_days: 30, restore_on_delete: false, badge: "FREE" };
-          }
-          if (!state.settingsDraft.plans.standard || typeof state.settingsDraft.plans.standard !== "object") {
-            const oldVal = Number(state.settingsDraft.plans.standard) || 30;
-            state.settingsDraft.plans.standard = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "STANDARD" };
-          }
-          if (!state.settingsDraft.plans.featured || typeof state.settingsDraft.plans.featured !== "object") {
-            const oldVal = Number(state.settingsDraft.plans.featured) || 100;
-            state.settingsDraft.plans.featured = { enabled: true, price: oldVal, publication_days: 30, listings_covered: 1, badge: "FEATURED ✨" };
-          }
+          state.settingsDraft.plans = normalizeClientPlansConfig(state.settingsDraft.plans);
           state.settingsDraft.payment = normalizeSettingsPaymentClient(state.settingsDraft.payment);
 
           document.querySelectorAll("[data-settings-folder-toggle]").forEach((btn) => {
@@ -11628,30 +12059,51 @@
             const el = document.getElementById(id);
             if (el) el.addEventListener("input", () => { clearSavedTag(sec); setter(el.value); });
           };
-          const bindSetCheck = (id, sec, setter) => {
+
+          const setCampaignEnabled = document.getElementById("setCampaignEnabled");
+          if (setCampaignEnabled) {
+            setCampaignEnabled.addEventListener("change", () => {
+              clearSavedTag("plans");
+              state.settingsDraft.plans.campaign.enabled = Boolean(setCampaignEnabled.checked);
+              renderApp();
+            });
+          }
+          const bindCampDate = (id, field) => {
             const el = document.getElementById(id);
-            if (el) el.addEventListener("change", () => { clearSavedTag(sec); setter(el.checked); });
+            if (el) {
+              el.addEventListener("change", () => {
+                clearSavedTag("plans");
+                state.settingsDraft.plans.campaign[field] = el.value;
+              });
+            }
           };
+          bindCampDate("setCampStartDate", "start_date");
+          bindCampDate("setCampEndDate", "end_date");
+          bindSetInput("setCampMaxFree", "plans", (v) => { state.settingsDraft.plans.campaign.max_free_listings = v; });
+          bindSetInput("setCampFreeDays", "plans", (v) => { state.settingsDraft.plans.campaign.free_duration_days = v; });
+          bindSetInput("setCampNotice", "plans", (v) => { state.settingsDraft.plans.campaign.notice_message = v; });
 
-          bindSetCheck("setFreeEnabled", "plans", (v) => { state.settingsDraft.plans.free.enabled = v; });
-          bindSetInput("setFreeAllowanceCount", "plans", (v) => { state.settingsDraft.plans.free.allowance_count = v; });
-          const setFreePer = document.getElementById("setFreeAllowancePeriod");
-          if (setFreePer) setFreePer.addEventListener("change", () => { clearSavedTag("plans"); state.settingsDraft.plans.free.allowance_period = setFreePer.value; });
-          bindSetInput("setFreePublicationDays", "plans", (v) => { state.settingsDraft.plans.free.publication_days = v; });
-          bindSetCheck("setFreeRestoreOnDelete", "plans", (v) => { state.settingsDraft.plans.free.restore_on_delete = v; });
-          bindSetInput("setFreeBadge", "plans", (v) => { state.settingsDraft.plans.free.badge = v; });
+          document.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const key = btn.getAttribute("data-edit-pkg");
+              if (!key) return;
+              if (!state.editingPackages || typeof state.editingPackages !== "object") {
+                state.editingPackages = { starter: false, premium: false, vip_elite: false };
+              }
+              state.editingPackages[key] = !state.editingPackages[key];
+              renderApp();
+            });
+          });
 
-          bindSetCheck("setStandardEnabled", "plans", (v) => { state.settingsDraft.plans.standard.enabled = v; });
-          bindSetInput("setPlanStandard", "plans", (v) => { state.settingsDraft.plans.standard.price = v; });
-          bindSetInput("setStandardPublicationDays", "plans", (v) => { state.settingsDraft.plans.standard.publication_days = v; });
-          bindSetInput("setStandardListingsCovered", "plans", (v) => { state.settingsDraft.plans.standard.listings_covered = v; });
-          bindSetInput("setStandardBadge", "plans", (v) => { state.settingsDraft.plans.standard.badge = v; });
-
-          bindSetCheck("setFeaturedEnabled", "plans", (v) => { state.settingsDraft.plans.featured.enabled = v; });
-          bindSetInput("setPlanFeatured", "plans", (v) => { state.settingsDraft.plans.featured.price = v; });
-          bindSetInput("setFeaturedPublicationDays", "plans", (v) => { state.settingsDraft.plans.featured.publication_days = v; });
-          bindSetInput("setFeaturedListingsCovered", "plans", (v) => { state.settingsDraft.plans.featured.listings_covered = v; });
-          bindSetInput("setFeaturedBadge", "plans", (v) => { state.settingsDraft.plans.featured.badge = v; });
+          document.querySelectorAll("[data-pkg-key][data-pkg-field]").forEach((inp) => {
+            inp.addEventListener("input", () => {
+              const key = inp.getAttribute("data-pkg-key");
+              const field = inp.getAttribute("data-pkg-field");
+              if (!key || !field || !state.settingsDraft.plans.packages[key]) return;
+              clearSavedTag("plans");
+              state.settingsDraft.plans.packages[key][field] = inp.value;
+            });
+          });
 
           document.querySelectorAll("[data-pm-toggle]").forEach((chk) => {
             chk.addEventListener("change", () => {
@@ -12145,12 +12597,19 @@
               }
               p.step = 4;
             } else if (p.step === 4) {
+              const vipActive = Boolean(state.me?.vipStatus || state.me?.vip_status);
               const currentFee = getPlanFee(p.plan);
-              if (p.plan === "free") {
-                const freeCfg = getPlanConfig("free");
-                const freeRem = Number(state.me?.free_allowance?.remaining ?? freeCfg.allowance_count);
-                if (freeCfg.enabled && freeRem <= 0) {
-                  showToast(t("freeAllowanceZero", { period: t("period_" + (freeCfg.allowance_period || "monthly")) }));
+              if (p.plan === "free" && !vipActive) {
+                const campCfg = getCampaignConfigClient();
+                const campaignActive = isCampaignActiveClient();
+                const freeAllowed = Number(state.me?.free_allowance?.allowed ?? campCfg.max_free_listings ?? 8);
+                const freeRem = Number(state.me?.free_allowance?.remaining ?? (campaignActive ? freeAllowed : 0));
+                if (!campaignActive) {
+                  showToast(t("paidOnlyNotice"));
+                  return;
+                }
+                if (freeRem <= 0) {
+                  showToast(t("freeAllowanceZero", { allowed: freeAllowed }));
                   return;
                 }
               }
@@ -12513,6 +12972,7 @@
           case "payment_approved": return { icon: "💳", tone: "ok" };
           case "payment_rejected": return { icon: "💳", tone: "danger" };
           case "plan_activated": return { icon: "⚡", tone: "ok" };
+          case "vip_activated": return { icon: "👑", tone: "ok" };
           case "plan_expired":
           case "listing_expired": return { icon: "⏰", tone: "danger" };
           case "listing_expiring_soon": return { icon: "⏳", tone: "warn" };
