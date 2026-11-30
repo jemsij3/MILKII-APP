@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MILKII APP</title>
+  <link rel="icon" type="image/png" href="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -4048,6 +4049,7 @@
       const state = {
         lang: savedLang === "om" || savedLang === "am" ? savedLang : "en",
         view: "browse",
+        showSplash: true,
         config: null,
         me: null,
         items: [],
@@ -4776,6 +4778,23 @@
         return parts.join(" ").toLowerCase().includes(q);
       }
 
+      function dismissSplash() {
+        if (state.showSplash) {
+          state.showSplash = false;
+          renderApp();
+        }
+      }
+
+      function renderSplash() {
+        if (!state.showSplash) return "";
+        return `
+          <div id="milkiiSplash" onclick="dismissSplash()" style="position:fixed;inset:0;z-index:99999;background:#0c261b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;cursor:pointer;">
+            <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="MILKII" style="width:200px;max-width:75vw;height:auto;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,0.5);margin-bottom:20px;" />
+            <div style="font-size:14px;color:#86efac;font-weight:600;letter-spacing:0.5px;">Loading Marketplace...</div>
+          </div>
+        `;
+      }
+
       function renderHeader() {
         const isHome = state.view === "browse";
         return `
@@ -4783,7 +4802,7 @@
             <div class="topbar-row">
               <div class="brand-lockup">
                 <div class="brand">
-                  <span aria-hidden="true">🛒</span>
+                  <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:6px;" />
                   <span>MILKII APP</span>
                 </div>
                 <div class="brand-tagline">${esc(t("brandTagline"))}</div>
@@ -5598,6 +5617,13 @@
           return t("adminServiceCatService");
         };
         return `
+          <div class="section-card" style="text-align:center;padding:22px 14px;">
+            <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="MILKII" style="width:160px;max-width:60vw;height:auto;border-radius:14px;margin:0 auto 12px;box-shadow:0 4px 16px rgba(0,0,0,0.3);" />
+            <h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">MILKII APP</h3>
+            <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:8px;">— Moving Toward Success —</div>
+            <p style="margin:0;font-size:13px;color:var(--text-muted);">${esc(t("brandTagline"))}</p>
+          </div>
+
           <div class="section-card">
             <h3 class="section-title">🤖 ${esc(t("helpSupportHeading"))}</h3>
             <p class="row-sub" style="margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--text);">${esc(t("helpSupportDesc"))}</p>
@@ -7741,7 +7767,7 @@
           mainHtml = renderBrowseView();
         }
 
-        root.innerHTML = `<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
+        root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
         bindEvents();
 
         if (state.view === "ai") {
@@ -12274,7 +12300,15 @@
       }
 
       async function boot() {
-        document.getElementById("root").innerHTML = `<div class="gate-message">${esc(t("loading"))}</div>`;
+        state.showSplash = true;
+        renderApp();
+        setTimeout(() => {
+          if (state.showSplash) {
+            state.showSplash = false;
+            renderApp();
+          }
+        }, 1500);
+
         const requestedItemId = extractRequestedItemId();
         try {
           const [cfg, me] = await Promise.all([api("/api/config"), api("/api/me")]);
@@ -12285,6 +12319,8 @@
             localStorage.removeItem("milkii_region");
           }
           await loadBrowseItems();
+          state.showSplash = false;
+          renderApp();
           startEventPolling();
 
           if (requestedItemId) {
@@ -12307,6 +12343,7 @@
             });
           }
         } catch (e) {
+          state.showSplash = false;
           document.getElementById("root").innerHTML = `<div class="gate-message">${esc(e.message)}</div>`;
         }
       }

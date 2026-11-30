@@ -2256,6 +2256,9 @@ async function ensureSchema(env) {
         { name: "banned_at", def: "banned_at INTEGER" },
         { name: "banned_by", def: "banned_by TEXT" }
       ]);
+      await ensureMissingColumns(env.DB, "payment_references", [
+        { name: "updated_at", def: "updated_at INTEGER" }
+      ]);
       await migrateTaxonomyV2(env.DB);
       await migrateIncomeRecords(env.DB);
       await env.DB.prepare(
