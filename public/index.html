@@ -2351,6 +2351,161 @@
       color: var(--primary);
     }
 
+    .shop-banner-cover {
+      width: 100%;
+      aspect-ratio: 3 / 1;
+      max-height: 150px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 12px;
+      position: relative;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #0b2e1e 0%, #165e3b 55%, #0f4229 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shop-banner-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .shop-banner-fallback-label {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 0 12px;
+      text-align: center;
+    }
+
+    .official-shop-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .shop-tagline-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 4px 0 10px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .shop-social-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .shop-social-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .shop-trust-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .shop-trust-cell {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .shop-trust-val {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .shop-trust-lbl {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .admin-shop-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .admin-shop-banner-thumb {
+      width: 100%;
+      max-height: 104px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin: 6px 0;
+      display: block;
+    }
+
+    .shop-cat-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .shop-cat-pills::-webkit-scrollbar { display: none; }
+
+    .toggle-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .toggle-switch-btn.on {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
     .review-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -3339,7 +3494,55 @@
         actServiceUpdate: "Updated service/rule",
         actServiceDelete: "Deleted service/rule",
         actFeedbackStatus: "Updated feedback status",
-        actFeedbackDelete: "Deleted feedback"
+        actFeedbackDelete: "Deleted feedback",
+        vipShopOfficialBadge: "OFFICIAL SHOP",
+        vipShopAccessLabel: "VIP Shop Access",
+        vipShopFilter: "VIP Shops",
+        vipShopOn: "ON",
+        vipShopOff: "OFF",
+        vipShopNameLabel: "Shop Name",
+        vipShopNamePlaceholder: "e.g. Abebe Electronics",
+        vipShopTaglineLabel: "Shop Tagline (max 100 chars)",
+        vipShopTaglinePlaceholder: "Short 1-line bio about your shop",
+        vipShopBannerLabel: "Shop Cover Banner",
+        vipShopBannerHint: "Auto-resized & compressed (max 1200×400px, < 200KB)",
+        vipShopUploadBannerBtn: "Upload Banner",
+        vipShopRemoveBannerBtn: "Remove Banner",
+        vipShopTiktokLabel: "TikTok Profile URL",
+        vipShopTgChannelLabel: "Telegram Channel URL",
+        vipShopSocialPendingBadge: "Pending Admin Approval",
+        vipShopSocialApprovedBadge: "Approved",
+        vipShopSocialRejectedBadge: "Rejected / Removed",
+        vipShopManageBtn: "Manage My Shop",
+        vipShopViewFullBtn: "View Full Shop",
+        vipShopShareBtn: "Share Shop",
+        vipShopTiktokBtn: "TikTok",
+        vipShopTgChannelBtn: "Telegram Channel",
+        vipShopInvitedFollowers: "Invited Followers",
+        vipShopBuyersServed: "Buyers Served",
+        vipShopResponseTime: "Response Time",
+        vipShopRespFastDefault: "Fast via Chat / TG",
+        vipShopRespUnderHour: "Under 1 hr",
+        vipShopRespMin: "~{m} min",
+        vipShopRespHr: "~{h} hr",
+        vipShopSaveBtn: "Save Shop Settings",
+        vipShopSavedOk: "Shop settings saved.",
+        vipShopBannerUploadedOk: "Shop banner uploaded.",
+        vipShopBannerRemovedOk: "Shop banner removed.",
+        vipShopApproveSocialBtn: "Approve Social Links",
+        vipShopRejectSocialBtn: "Reject / Remove Links",
+        vipShopSocialApprovedOk: "Social links approved.",
+        vipShopSocialRejectedOk: "Social links rejected and removed.",
+        vipShopAccessGrantedOk: "VIP Shop Access enabled.",
+        vipShopAccessRevokedOk: "VIP Shop Access disabled.",
+        vipShopCopiedLink: "Shop invite link copied!",
+        vipShopNoBannerPreview: "No banner uploaded",
+        vipShopNoSocialPreview: "No social links submitted",
+        actVipShopGrant: "Enabled VIP Shop Access",
+        actVipShopRevoke: "Disabled VIP Shop Access",
+        actVipShopBannerRemove: "Removed shop banner",
+        actVipShopSocialApprove: "Approved shop social links",
+        actVipShopSocialReject: "Rejected/removed shop social links"
       },
       om: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -3919,7 +4122,55 @@
         actServiceUpdate: "Tajaajila/seera fooyyesse",
         actServiceDelete: "Tajaajila/seera haqe",
         actFeedbackStatus: "Haala yaadaa fooyyesse",
-        actFeedbackDelete: "Yaada fayyadamaa haqe"
+        actFeedbackDelete: "Yaada fayyadamaa haqe",
+        vipShopOfficialBadge: "SUUQII SIRRAA",
+        vipShopAccessLabel: "Eeyyama Suuqii VIP",
+        vipShopFilter: "Suuqaalee VIP",
+        vipShopOn: "Banaa",
+        vipShopOff: "Cufaa",
+        vipShopNameLabel: "Maqaa Suuqii",
+        vipShopNamePlaceholder: "Fkn. Abebe Electronics",
+        vipShopTaglineLabel: "Ibsa Suuqii (qubee 100)",
+        vipShopTaglinePlaceholder: "Ibsa gabaabaa waa'ee wanta gurgurtuu",
+        vipShopBannerLabel: "Suuraa Mata-duree Suuqii",
+        vipShopBannerHint: "Hamma sirriitti ofumaan xiqqeeffama (< 200KB)",
+        vipShopUploadBannerBtn: "Baanaarii Fe'i",
+        vipShopRemoveBannerBtn: "Baanaarii Haqi",
+        vipShopTiktokLabel: "Liinkii TikTok",
+        vipShopTgChannelLabel: "Liinkii Chaanala Telegram",
+        vipShopSocialPendingBadge: "Eeyyama Admin Eegaa Jira",
+        vipShopSocialApprovedBadge: "Eeyyamameera",
+        vipShopSocialRejectedBadge: "Kufame / Haqameera",
+        vipShopManageBtn: "Suuqii Koo Bulchi",
+        vipShopViewFullBtn: "Suuqii Guutuu Ilaali",
+        vipShopShareBtn: "Suuqii Qoodi",
+        vipShopTiktokBtn: "TikTok",
+        vipShopTgChannelBtn: "Chaanala Telegram",
+        vipShopInvitedFollowers: "Hordoftoota Affeeraman",
+        vipShopBuyersServed: "Bittoota Tajaajilaman",
+        vipShopResponseTime: "Yeroo Deebii",
+        vipShopRespFastDefault: "Ariifataa Chat / TG",
+        vipShopRespUnderHour: "Sa'aatii 1 gadi",
+        vipShopRespMin: "~daq {m}",
+        vipShopRespHr: "~sa' {h}",
+        vipShopSaveBtn: "Qindaa'ina Suuqii Ol-kaa'i",
+        vipShopSavedOk: "Qindaa'inni suuqii ol-kaa'ameera.",
+        vipShopBannerUploadedOk: "Baanaariin suuqii ol-kaa'ameera.",
+        vipShopBannerRemovedOk: "Baanaariin suuqii haqameera.",
+        vipShopApproveSocialBtn: "Liinkiiwwan Eeyyami",
+        vipShopRejectSocialBtn: "Liinkiiwwan Haqi",
+        vipShopSocialApprovedOk: "Liinkiiwwan eeyyamamaniiru.",
+        vipShopSocialRejectedOk: "Liinkiiwwan haqamaniiru.",
+        vipShopAccessGrantedOk: "Eeyyamni Suuqii VIP banameera.",
+        vipShopAccessRevokedOk: "Eeyyamni Suuqii VIP cufameera.",
+        vipShopCopiedLink: "Liinkiin suuqii garagalchameera!",
+        vipShopNoBannerPreview: "Baanaariin hin jiru",
+        vipShopNoSocialPreview: "Liinkiin hin galmoofne",
+        actVipShopGrant: "Eeyyama Suuqii VIP bane",
+        actVipShopRevoke: "Eeyyama Suuqii VIP cufe",
+        actVipShopBannerRemove: "Baanaarii suuqii haqe",
+        actVipShopSocialApprove: "Liinkii suuqii eeyyame",
+        actVipShopSocialReject: "Liinkii suuqii haqe"
       },
       am: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -4499,7 +4750,55 @@
         actServiceUpdate: "አገልግሎት/ደንብ አሻሻለ",
         actServiceDelete: "አገልግሎት/ደንብ ሰረዘ",
         actFeedbackStatus: "የግብረመልስ ሁኔታ አሻሻለ",
-        actFeedbackDelete: "ግብረመልስ ሰረዘ"
+        actFeedbackDelete: "ግብረመልስ ሰረዘ",
+        vipShopOfficialBadge: "ኦፊሴላዊ ሱቅ",
+        vipShopAccessLabel: "የ VIP ሱቅ መዳረሻ",
+        vipShopFilter: "VIP ሱቆች",
+        vipShopOn: "ክፍት",
+        vipShopOff: "ዝግ",
+        vipShopNameLabel: "የሱቅ ስም",
+        vipShopNamePlaceholder: "ምሳሌ፦ አበበ ኤሌክትሮኒክስ",
+        vipShopTaglineLabel: "የሱቅ መፈክር (ከ100 ፊደል ያልበለጠ)",
+        vipShopTaglinePlaceholder: "ስለሚሸጡት ነገር አጭር 1 መስመር መግለጫ",
+        vipShopBannerLabel: "የሱቅ የሽፋን ባነር",
+        vipShopBannerHint: "መጠኑ በራሱ ተስተካክሎ ይታመቃል (< 200KB)",
+        vipShopUploadBannerBtn: "ባነር ስቀል",
+        vipShopRemoveBannerBtn: "ባነር አስወግድ",
+        vipShopTiktokLabel: "የቲክቶክ ሊንክ",
+        vipShopTgChannelLabel: "የቴሌግራም ቻናል ሊንክ",
+        vipShopSocialPendingBadge: "የአድሚን ፍቃድ በመጠባበቅ ላይ",
+        vipShopSocialApprovedBadge: "ጸድቋል",
+        vipShopSocialRejectedBadge: "ተቀባይነት አላገኘም / ተወግዷል",
+        vipShopManageBtn: "ሱቄን አስተዳድር",
+        vipShopViewFullBtn: "ሙሉ ሱቅ ይመልከቱ",
+        vipShopShareBtn: "ሱቅ አጋራ",
+        vipShopTiktokBtn: "TikTok",
+        vipShopTgChannelBtn: "የቴሌግራም ቻናል",
+        vipShopInvitedFollowers: "የተጋበዙ ተከታዮች",
+        vipShopBuyersServed: "የተገለገሉ ገዢዎች",
+        vipShopResponseTime: "የምላሽ ጊዜ",
+        vipShopRespFastDefault: "በቻት / TG ፈጣን",
+        vipShopRespUnderHour: "ከ1 ሰዓት በታች",
+        vipShopRespMin: "~{m} ደቂቃ",
+        vipShopRespHr: "~{h} ሰዓት",
+        vipShopSaveBtn: "የሱቅ ቅንብር አስቀምጥ",
+        vipShopSavedOk: "የሱቅ ቅንብር ተቀምጧል።",
+        vipShopBannerUploadedOk: "የሱቅ ባነር ተሰቅሏል።",
+        vipShopBannerRemovedOk: "የሱቅ ባነር ተወግዷል።",
+        vipShopApproveSocialBtn: "ማህበራዊ ሊንኮችን አጽድቅ",
+        vipShopRejectSocialBtn: "ሊንኮችን ውድቅ አድርግ / አስወግድ",
+        vipShopSocialApprovedOk: "ማህበራዊ ሊንኮች ጸድቀዋል።",
+        vipShopSocialRejectedOk: "ማህበራዊ ሊንኮች ተወግደዋል።",
+        vipShopAccessGrantedOk: "የ VIP ሱቅ መዳረሻ ተከፍቷል።",
+        vipShopAccessRevokedOk: "የ VIP ሱቅ መዳረሻ ተዘግቷል።",
+        vipShopCopiedLink: "የሱቅ ሊንክ ተቀድቷል!",
+        vipShopNoBannerPreview: "ምንም ባነር አልተሰቀለም",
+        vipShopNoSocialPreview: "ምንም ሊንክ አልቀረበም",
+        actVipShopGrant: "የ VIP ሱቅ መዳረሻ ከፈተ",
+        actVipShopRevoke: "የ VIP ሱቅ መዳረሻ ዘጋ",
+        actVipShopBannerRemove: "የሱቅ ባነር አስወገደ",
+        actVipShopSocialApprove: "የሱቅ ሊንኮችን አጸደቀ",
+        actVipShopSocialReject: "የሱቅ ሊንኮችን አስወገደ"
       }
     };
 
@@ -4681,6 +4980,10 @@
         popupBaselineReady: false,
         popupMaxNotifId: 0,
         seenPopupKeys: new Set(),
+        sellerListingCatFilter: "all",
+        shopManageSaving: false,
+        shopBannerUploading: false,
+        shopManageError: "",
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -5183,6 +5486,380 @@
           }
         } finally {
           shareInFlight = false;
+        }
+      }
+
+      function formatResponseTimeLabel(avgMins, samplesCount) {
+        const cnt = Number(samplesCount || 0);
+        if (cnt < 1 || avgMins === null || avgMins === undefined || !Number.isFinite(Number(avgMins))) {
+          return t("vipShopRespFastDefault");
+        }
+        const m = Math.max(1, Math.round(Number(avgMins)));
+        if (m < 60) {
+          return t("vipShopRespMin", { m });
+        }
+        const h = Math.round(m / 60);
+        if (h <= 1) return t("vipShopRespUnderHour");
+        return t("vipShopRespHr", { h });
+      }
+
+      function openSafeShopLink(rawUrl, isTelegram = false) {
+        const s = String(rawUrl || "").trim();
+        if (!/^https:\/\//i.test(s)) return;
+        if (isTelegram && /^https:\/\/(?:t\.me|telegram\.me)\//i.test(s)) {
+          if (tg && typeof tg.openTelegramLink === "function") {
+            try { tg.openTelegramLink(s); return; } catch {}
+          }
+        } else if (tg && typeof tg.openLink === "function") {
+          try { tg.openLink(s); return; } catch {}
+        }
+        window.open(s, "_blank", "noopener,noreferrer");
+      }
+
+      function getShopShareUrl(sellerId) {
+        const botUsername = String(state.config?.bot_username || "")
+          .trim()
+          .replace(/^@/, "");
+        if (!/^[a-zA-Z0-9_]{3,64}$/.test(botUsername) || !sellerId) return "";
+        return `https://t.me/${encodeURIComponent(botUsername)}?startapp=shop_${encodeURIComponent(String(sellerId))}`;
+      }
+
+      async function shareShop(seller) {
+        const sellerId = String(seller?.id || seller?.user_id || "").trim();
+        if (!sellerId || shareInFlight) return;
+        shareInFlight = true;
+        try {
+          let shareUrl = getShopShareUrl(sellerId);
+          if (tg && typeof tg.shareMessage === "function") {
+            try {
+              const prep = await api(`/api/shops/${encodeURIComponent(sellerId)}/share-prepare`, {
+                method: "POST"
+              });
+              if (prep && prep.bot_username && state.config) {
+                state.config.bot_username = prep.bot_username;
+              }
+              if (prep && prep.deep_link) {
+                shareUrl = prep.deep_link;
+              }
+              if (prep && prep.ok && prep.prepared_id) {
+                tg.shareMessage(prep.prepared_id);
+                return;
+              }
+            } catch {}
+          }
+
+          if (!shareUrl) {
+            try {
+              const freshCfg = await api("/api/config");
+              if (freshCfg && typeof freshCfg === "object") {
+                state.config = freshCfg;
+                shareUrl = getShopShareUrl(sellerId);
+              }
+            } catch {}
+          }
+
+          if (!shareUrl) {
+            showToast(t("shareBotMissing"));
+            return;
+          }
+
+          const fallbackName = [seller.first_name, seller.last_name].filter(Boolean).join(" ").trim() ||
+            (seller.username ? "@" + seller.username : "MILKII VIP Shop");
+          const shopName = String(seller.shopName || "").trim() || fallbackName;
+          const tagline = String(seller.shopTagline || "").trim();
+          const shareText = `🏬 ${shopName} — ${t("vipShopOfficialBadge")}${tagline ? "\n✨ " + tagline : ""}\n🛍️ MILKII APP`;
+          const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+
+          if (tg && typeof tg.openTelegramLink === "function") {
+            try {
+              tg.openTelegramLink(tgShareUrl);
+              return;
+            } catch {}
+          }
+
+          if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+            try {
+              await navigator.share({
+                title: shopName,
+                text: shareText,
+                url: shareUrl
+              });
+              return;
+            } catch (e) {
+              if (e && e.name === "AbortError") return;
+            }
+          }
+
+          try {
+            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+            showToast(t("vipShopCopiedLink"));
+          } catch {
+            window.location.href = tgShareUrl;
+          }
+        } finally {
+          shareInFlight = false;
+        }
+      }
+
+      async function compressBannerImage(file) {
+        if (!file) throw new Error("Please select an image file.");
+        const maxW = 1200;
+        const maxH = 400;
+        const maxBytes = 200 * 1024;
+        const objUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("Could not decode the selected image."));
+            el.src = objUrl;
+          });
+          const srcW = Math.max(1, img.naturalWidth || img.width || maxW);
+          const srcH = Math.max(1, img.naturalHeight || img.height || maxH);
+          const scale = Math.min(1, maxW / srcW, maxH / srcH);
+          let targetW = Math.max(1, Math.round(srcW * scale));
+          let targetH = Math.max(1, Math.round(srcH * scale));
+
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Canvas image compression is unavailable.");
+
+          const mimesToTry = ["image/webp", "image/jpeg"];
+          const qualities = [0.84, 0.72, 0.58, 0.45, 0.32];
+
+          for (let shrink = 0; shrink < 3; shrink += 1) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+            ctx.fillStyle = "#0b2e1e";
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            for (const mime of mimesToTry) {
+              for (const q of qualities) {
+                const dataUrl = canvas.toDataURL(mime, q);
+                if (!dataUrl || !dataUrl.startsWith(`data:${mime};base64,`)) continue;
+                const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+                const approxBytes = Math.floor((b64.length * 3) / 4);
+                if (approxBytes > 0 && approxBytes < maxBytes) {
+                  return { dataUrl, byteLength: approxBytes };
+                }
+              }
+            }
+            targetW = Math.max(300, Math.round(targetW * 0.75));
+            targetH = Math.max(100, Math.round(targetH * 0.75));
+          }
+          throw new Error("Banner image is too large even after compression. Please pick a simpler photo.");
+        } finally {
+          URL.revokeObjectURL(objUrl);
+        }
+      }
+
+      function syncShopDataToState(shopData) {
+        if (!shopData || typeof shopData !== "object") return;
+        if (state.me) {
+          Object.assign(state.me, shopData);
+        }
+        if (state.sellerProfile && state.sellerProfile.seller && state.me && String(state.sellerProfile.seller.id) === String(state.me.id)) {
+          Object.assign(state.sellerProfile.seller, shopData);
+        }
+      }
+
+      function openManageShopSheet(draftOverride = null) {
+        const me = state.me || {};
+        if (!me.vipShopAccess) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+
+        const draft = draftOverride || {
+          shopName: String(me.shopName || ""),
+          shopTagline: String(me.shopTagline || ""),
+          shopTiktokUrl: String(me.shopTiktokUrl || ""),
+          shopTelegramChannelUrl: String(me.shopTelegramChannelUrl || "")
+        };
+
+        const bannerUrl = String(me.shopBannerUrl || "");
+        const socialStatus = String(me.socialLinksStatus || "none");
+        const fallbackName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim() ||
+          (me.username ? "@" + me.username : "MILKII Shop");
+
+        const socialBadgeHtml =
+          socialStatus === "pending"
+            ? `<span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span>`
+            : socialStatus === "approved"
+            ? `<span class="status-badge st-approved" style="margin-top:0;">✓ ${esc(t("vipShopSocialApprovedBadge"))}</span>`
+            : socialStatus === "rejected"
+            ? `<span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span>`
+            : "";
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">🏬 ${esc(t("vipShopManageBtn"))}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+
+          <div class="section-card">
+            <label class="field-label"><span>${esc(t("vipShopBannerLabel"))}</span></label>
+            <div class="shop-banner-cover">
+              ${
+                bannerUrl
+                  ? `<img src="${esc(bannerUrl)}" alt="${esc(draft.shopName || fallbackName)}" />`
+                  : `<span class="shop-banner-fallback-label">${esc(draft.shopName || fallbackName)}</span>`
+              }
+            </div>
+            <div class="row-sub" style="margin-bottom:8px;">${esc(t("vipShopBannerHint"))}</div>
+            <div class="action-row">
+              <input id="shopBannerFileInput" type="file" accept="image/*" style="display:none;" />
+              <button type="button" id="shopBannerUploadBtn" class="btn btn-sm btn-primary" ${state.shopBannerUploading ? "disabled" : ""}>
+                🖼️ ${esc(state.shopBannerUploading ? t("loading") : t("vipShopUploadBannerBtn"))}
+              </button>
+              ${
+                bannerUrl
+                  ? `<button type="button" id="shopBannerRemoveBtn" class="btn btn-sm btn-danger" ${state.shopBannerUploading ? "disabled" : ""}>${esc(t("vipShopRemoveBannerBtn"))}</button>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <div class="section-card" style="margin-bottom:0;">
+            <div class="field-group">
+              <label class="field-label" for="shopNameInput"><span>${esc(t("vipShopNameLabel"))}</span></label>
+              <input id="shopNameInput" class="input" type="text" maxlength="80" value="${esc(draft.shopName)}" placeholder="${esc(t("vipShopNamePlaceholder"))}" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="shopTaglineInput">
+                <span>${esc(t("vipShopTaglineLabel"))}</span>
+                <span id="shopTaglineCount" class="char-count">${esc(draft.shopTagline.length)}/100</span>
+              </label>
+              <input id="shopTaglineInput" class="input" type="text" maxlength="100" value="${esc(draft.shopTagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
+              <strong style="font-size:13px;">🔗 ${esc(t("vipShopTiktokBtn"))} &amp; ${esc(t("vipShopTgChannelBtn"))}</strong>
+              ${socialBadgeHtml}
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="shopTiktokInput"><span>${esc(t("vipShopTiktokLabel"))}</span></label>
+              <input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" placeholder="https://www.tiktok.com/@yourshop" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="shopTgChannelInput"><span>${esc(t("vipShopTgChannelLabel"))}</span></label>
+              <input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" placeholder="https://t.me/yourchannel or @yourchannel" />
+            </div>
+
+            ${state.shopManageError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.shopManageError)}</div>` : ""}
+
+            <button type="button" id="saveShopSettingsBtn" class="btn btn-primary" style="width:100%;" ${state.shopManageSaving ? "disabled" : ""}>
+              ${esc(state.shopManageSaving ? t("loading") : t("vipShopSaveBtn"))}
+            </button>
+          </div>
+        `;
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+        document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        const nameEl = document.getElementById("shopNameInput");
+        const taglineEl = document.getElementById("shopTaglineInput");
+        const tiktokEl = document.getElementById("shopTiktokInput");
+        const tgChEl = document.getElementById("shopTgChannelInput");
+        const getCurrentDraft = () => ({
+          shopName: nameEl ? nameEl.value : draft.shopName,
+          shopTagline: taglineEl ? taglineEl.value : draft.shopTagline,
+          shopTiktokUrl: tiktokEl ? tiktokEl.value : draft.shopTiktokUrl,
+          shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl
+        });
+
+        if (taglineEl) {
+          taglineEl.addEventListener("input", () => {
+            const cnt = document.getElementById("shopTaglineCount");
+            if (cnt) cnt.textContent = `${taglineEl.value.length}/100`;
+          });
+        }
+
+        const fileInput = document.getElementById("shopBannerFileInput");
+        const uploadBtn = document.getElementById("shopBannerUploadBtn");
+        if (uploadBtn && fileInput) {
+          uploadBtn.addEventListener("click", () => fileInput.click());
+          fileInput.addEventListener("change", async () => {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const currentDraft = getCurrentDraft();
+            state.shopBannerUploading = true;
+            state.shopManageError = "";
+            openManageShopSheet(currentDraft);
+            try {
+              const { dataUrl } = await compressBannerImage(file);
+              const res = await api("/api/shop/banner", {
+                method: "POST",
+                body: JSON.stringify({ data_url: dataUrl })
+              });
+              syncShopDataToState({ shopBannerUrl: res.shopBannerUrl || "" });
+              showToast(t("vipShopBannerUploadedOk"));
+              renderApp();
+            } catch (e) {
+              state.shopManageError = e.message;
+            } finally {
+              state.shopBannerUploading = false;
+              openManageShopSheet(currentDraft);
+            }
+          });
+        }
+
+        const removeBtn = document.getElementById("shopBannerRemoveBtn");
+        if (removeBtn) {
+          removeBtn.addEventListener("click", async () => {
+            const currentDraft = getCurrentDraft();
+            state.shopBannerUploading = true;
+            state.shopManageError = "";
+            openManageShopSheet(currentDraft);
+            try {
+              await api("/api/shop/banner", { method: "DELETE" });
+              syncShopDataToState({ shopBannerUrl: "" });
+              showToast(t("vipShopBannerRemovedOk"));
+              renderApp();
+            } catch (e) {
+              state.shopManageError = e.message;
+            } finally {
+              state.shopBannerUploading = false;
+              openManageShopSheet(currentDraft);
+            }
+          });
+        }
+
+        const saveBtn = document.getElementById("saveShopSettingsBtn");
+        if (saveBtn) {
+          saveBtn.addEventListener("click", async () => {
+            if (state.shopManageSaving) return;
+            const currentDraft = getCurrentDraft();
+            state.shopManageSaving = true;
+            state.shopManageError = "";
+            openManageShopSheet(currentDraft);
+            try {
+              const res = await api("/api/shop", {
+                method: "PUT",
+                body: JSON.stringify({
+                  shopName: String(currentDraft.shopName || "").trim(),
+                  shopTagline: String(currentDraft.shopTagline || "").trim(),
+                  shopTiktokUrl: String(currentDraft.shopTiktokUrl || "").trim(),
+                  shopTelegramChannelUrl: String(currentDraft.shopTelegramChannelUrl || "").trim()
+                })
+              });
+              syncShopDataToState(res);
+              state.shopManageSaving = false;
+              showToast(t("vipShopSavedOk"));
+              closeSheet();
+              renderApp();
+            } catch (e) {
+              state.shopManageSaving = false;
+              state.shopManageError = e.message;
+              openManageShopSheet(currentDraft);
+            }
+          });
         }
       }
 
@@ -6110,15 +6787,67 @@
         const ratingText = formatRatingText(stats.avg_rating, stats.review_count);
         const vipActive = Boolean(me.vipStatus || me.vip_status);
         const vipExp = Number(me.vipExpiresAt || me.vip_expires_at || 0);
+        const isVipShop = Boolean(me.vipShopAccess);
+        const shopTitle = String(me.shopName || "").trim() || fullName || (me.username ? "@" + me.username : "#" + (me.id || ""));
+        const respLabel = formatResponseTimeLabel(me.avgResponseMinutes, me.responseSamplesCount);
+
         return `
           <div class="section-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <h3 class="section-title" style="margin:0;">${esc(t("profMenuProfile"))}</h3>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                ${renderVerifiedBadge(Boolean(me.tg_verified))}
-              </div>
-            </div>
+            ${
+              isVipShop
+                ? `<div class="shop-banner-cover">
+                     ${
+                       me.shopBannerUrl
+                         ? `<img src="${esc(me.shopBannerUrl)}" alt="${esc(shopTitle)}" />`
+                         : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
+                     }
+                   </div>
+                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                     <h3 class="section-title" style="margin:0;">${esc(shopTitle)}</h3>
+                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                       <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
+                       ${renderVerifiedBadge(Boolean(me.tg_verified))}
+                     </div>
+                   </div>
+                   ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                   ${
+                     me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                       ? `<div class="shop-social-row">
+                            ${me.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
+                            ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
+                          </div>`
+                       : me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                       ? `<div style="margin-bottom:10px;"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
+                       : ""
+                   }
+                   <div class="shop-trust-grid">
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(Number(me.invitedFollowersCount || 0))}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopInvitedFollowers"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(Number(me.buyersServedCount || 0))}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(respLabel)}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
+                     </div>
+                   </div>
+                   <div class="action-row" style="margin-bottom:12px;">
+                     <button type="button" id="openManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
+                     <button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>
+                     <button type="button" id="viewMyFullShopBtn" class="btn btn-sm">🏬 ${esc(t("vipShopViewFullBtn"))}</button>
+                   </div>`
+                : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                     <h3 class="section-title" style="margin:0;">${esc(t("profMenuProfile"))}</h3>
+                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                       ${renderVerifiedBadge(Boolean(me.tg_verified))}
+                     </div>
+                   </div>`
+            }
             ${
               vipActive && vipExp > 0
                 ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
@@ -6807,6 +7536,7 @@
         const filters = [
           { id: "all", label: t("usersFilterAll") },
           { id: "sellers", label: t("usersFilterSellers") },
+          { id: "vip_shops", label: t("vipShopFilter") },
           { id: "banned", label: t("usersFilterBanned") }
         ];
         return `
@@ -6831,6 +7561,9 @@
                   ${state.users
                     .map((u) => {
                       const handle = u.username ? "@" + u.username : u.first_name || "#" + u.user_id;
+                      const isVipShop = Boolean(u.vipShopAccess);
+                      const hasSocial = Boolean(u.shopTiktokUrl || u.shopTelegramChannelUrl);
+                      const respLabel = formatResponseTimeLabel(u.avgResponseMinutes, u.responseSamplesCount);
                       return `
                         <div class="row-card">
                           <div class="row-main">
@@ -6838,6 +7571,7 @@
                               <div class="row-title">
                                 ${esc(handle)}
                                 ${u.vipStatus ? `<span class="vip-badge" style="margin-left:6px;">VIP 👑</span>` : ""}
+                                ${isVipShop ? `<span class="official-shop-badge" style="margin-left:6px;">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
                                 ${u.isStaff ? `<span class="neg-badge" style="margin-left:6px;">${esc(t("staffBadge"))}</span>` : ""}
                                 ${u.banned ? `<span class="user-badge-banned" style="margin-left:6px;">${esc(t("bannedBadge"))}</span>` : ""}
                               </div>
@@ -6854,7 +7588,10 @@
                               }
                             </div>
                           </div>
-                          <div class="row-actions">
+                          <div class="row-actions" style="align-items:center;justify-content:space-between;">
+                            <button type="button" class="toggle-switch-btn${isVipShop ? " on" : ""}" data-user-vip-shop="${esc(u.user_id)}" data-vip-shop-next="${isVipShop ? "0" : "1"}">
+                              🏬 ${esc(t("vipShopAccessLabel"))}: <strong>${esc(isVipShop ? t("vipShopOn") : t("vipShopOff"))}</strong>
+                            </button>
                             ${
                               u.banned
                                 ? `<button type="button" class="btn btn-sm btn-primary" data-user-unban="${esc(u.user_id)}">${esc(t("btnUnban"))}</button>`
@@ -6863,6 +7600,48 @@
                                 : ""
                             }
                           </div>
+                          ${
+                            isVipShop
+                              ? `<div class="admin-shop-box">
+                                   <div class="row-title" style="font-size:13px;">
+                                     🏬 ${esc(u.shopName || u.first_name || handle)}
+                                   </div>
+                                   ${u.shopTagline ? `<div class="row-sub" style="margin-top:2px;">${esc(u.shopTagline)}</div>` : ""}
+                                   ${
+                                     u.shopBannerUrl
+                                       ? `<img class="admin-shop-banner-thumb" src="${esc(u.shopBannerUrl)}" alt="${esc(u.shopName || handle)}" loading="lazy" />
+                                          <div style="margin-bottom:6px;">
+                                            <button type="button" class="btn btn-sm btn-danger" data-admin-remove-banner="${esc(u.user_id)}">🗑 ${esc(t("vipShopRemoveBannerBtn"))}</button>
+                                          </div>`
+                                       : `<div class="row-sub" style="margin:6px 0;">🖼️ ${esc(t("vipShopNoBannerPreview"))}</div>`
+                                   }
+                                   <div class="row-sub" style="margin-bottom:6px;">
+                                     👥 ${esc(t("vipShopInvitedFollowers"))}: <strong>${esc(Number(u.invitedFollowersCount || 0))}</strong> ·
+                                     🤝 ${esc(t("vipShopBuyersServed"))}: <strong>${esc(Number(u.buyersServedCount || 0))}</strong> ·
+                                     ⏱️ ${esc(t("vipShopResponseTime"))}: <strong>${esc(respLabel)}</strong>
+                                   </div>
+                                   ${
+                                     hasSocial
+                                       ? `<div style="border-top:1px solid var(--border);padding-top:8px;margin-top:6px;">
+                                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                                              <span class="status-badge ${u.socialLinksStatus === "approved" ? "st-approved" : u.socialLinksStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
+                                                ${esc(u.socialLinksStatus === "approved" ? t("vipShopSocialApprovedBadge") : u.socialLinksStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
+                                              </span>
+                                            </div>
+                                            <div class="shop-social-row" style="margin-bottom:8px;">
+                                              ${u.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(u.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(u.shopTiktokUrl)}</button>` : ""}
+                                              ${u.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(u.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(u.shopTelegramChannelUrl)}</button>` : ""}
+                                            </div>
+                                            <div class="row-actions">
+                                              <button type="button" class="btn btn-sm btn-primary" data-admin-approve-social="${esc(u.user_id)}">✓ ${esc(t("vipShopApproveSocialBtn"))}</button>
+                                              <button type="button" class="btn btn-sm btn-danger" data-admin-reject-social="${esc(u.user_id)}">✕ ${esc(t("vipShopRejectSocialBtn"))}</button>
+                                            </div>
+                                          </div>`
+                                       : `<div class="row-sub">🔗 ${esc(t("vipShopNoSocialPreview"))}</div>`
+                                   }
+                                 </div>`
+                              : ""
+                          }
                         </div>
                       `;
                     })
@@ -7021,7 +7800,12 @@
           service_delete: t("actServiceDelete"),
           feedback_status: t("actFeedbackStatus"),
           feedback_delete: t("actFeedbackDelete"),
-          vip_activate: t("actVipActivate")
+          vip_activate: t("actVipActivate"),
+          vip_shop_grant: t("actVipShopGrant"),
+          vip_shop_revoke: t("actVipShopRevoke"),
+          vip_shop_banner_remove: t("actVipShopBannerRemove"),
+          vip_shop_social_approve: t("actVipShopSocialApprove"),
+          vip_shop_social_reject: t("actVipShopSocialReject")
         };
         return map[action] || action;
       }
@@ -8752,6 +9536,7 @@
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
         state.sellerReturnItem = returnItem || null;
+        state.sellerListingCatFilter = "all";
         state.sellerProfileLoading = true;
         state.sellerReviewFormOpen = false;
         state.reviewRating = 5;
@@ -8809,6 +9594,28 @@
         const reviews = Array.isArray(data.reviews) ? data.reviews : [];
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
+        const isVipShop = Boolean(s.vipShopAccess);
+        const shopDisplayName = String(s.shopName || "").trim() || displayName;
+        const cleanSellerTg = String(s.username || "").replace(/[^a-zA-Z0-9_]/g, "");
+        const respLabel = formatResponseTimeLabel(s.avgResponseMinutes, s.responseSamplesCount);
+
+        const catCountMap = new Map();
+        for (const it of activeItems) {
+          const cKey = String(it.cat || "").trim();
+          if (cKey) catCountMap.set(cKey, (catCountMap.get(cKey) || 0) + 1);
+        }
+        const shopCategories = Array.from(catCountMap.entries()).map(([k, count]) => ({
+          key: k,
+          count,
+          label: cats[k] ? `${cats[k].emoji || ""} ${lval(cats[k].label)}`.trim() : k
+        }));
+        const showCatPills = isVipShop && shopCategories.length > 1;
+        if (state.sellerListingCatFilter !== "all" && !catCountMap.has(state.sellerListingCatFilter)) {
+          state.sellerListingCatFilter = "all";
+        }
+        const filteredItems = showCatPills && state.sellerListingCatFilter !== "all"
+          ? activeItems.filter((it) => it.cat === state.sellerListingCatFilter)
+          : activeItems;
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -8817,20 +9624,71 @@
               ${
                 state.sellerReturnItem
                   ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
-                  : `<h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>`
+                  : `<h3 style="margin:0;">${esc(isVipShop ? shopDisplayName : t("sellerProfileTitle"))}</h3>`
               }
             </div>
             <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
 
           <div class="section-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(displayName)}</h3>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
-                ${renderVerifiedBadge(Boolean(s.tg_verified))}
-              </div>
-            </div>
+            ${
+              isVipShop
+                ? `<div class="shop-banner-cover">
+                     ${
+                       s.shopBannerUrl
+                         ? `<img src="${esc(s.shopBannerUrl)}" alt="${esc(shopDisplayName)}" />`
+                         : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
+                     }
+                   </div>
+                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                     <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(shopDisplayName)}</h3>
+                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
+                       <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
+                       ${renderVerifiedBadge(Boolean(s.tg_verified))}
+                     </div>
+                   </div>
+                   ${s.shopTagline ? `<div class="shop-tagline-text">${esc(s.shopTagline)}</div>` : ""}
+                   ${
+                     s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
+                       ? `<div class="shop-social-row">
+                            ${s.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
+                            ${s.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
+                          </div>`
+                       : ""
+                   }
+                   <div class="shop-trust-grid">
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(Number(s.invitedFollowersCount || 0))}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopInvitedFollowers"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(Number(s.buyersServedCount || 0))}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(respLabel)}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
+                     </div>
+                   </div>
+                   <div class="action-row" style="margin-bottom:12px;">
+                     ${
+                       isSelf
+                         ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
+                            <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
+                         : `<button type="button" id="sellerInAppChatBtn" class="btn btn-sm btn-primary">💬 ${esc(t("msgInAppChatBtn"))}</button>
+                            ${cleanSellerTg ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm">✈️ ${esc(t("msgOpenTelegram"))}</button>` : ""}
+                            <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
+                     }
+                   </div>`
+                : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                     <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(displayName)}</h3>
+                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
+                       ${renderVerifiedBadge(Boolean(s.tg_verified))}
+                     </div>
+                   </div>`
+            }
             <table class="details-table" style="margin-bottom:0;">
               ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
               <tr><th>${esc(t("profUsername"))}</th><td>${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</td></tr>
@@ -8914,10 +9772,23 @@
           <div class="section-card" style="margin-bottom:0;">
             <h4 class="section-title">${esc(t("sellerListingsHeading"))} (${esc(activeItems.length)})</h4>
             ${
-              activeItems.length === 0
+              showCatPills
+                ? `<div class="shop-cat-pills">
+                     <button type="button" class="chip${state.sellerListingCatFilter === "all" ? " active" : ""}" data-shop-cat-filter="all">${esc(t("tabAll"))} (${esc(activeItems.length)})</button>
+                     ${shopCategories
+                       .map(
+                         (c) =>
+                           `<button type="button" class="chip${state.sellerListingCatFilter === c.key ? " active" : ""}" data-shop-cat-filter="${esc(c.key)}">${esc(c.label)} (${esc(c.count)})</button>`
+                       )
+                       .join("")}
+                   </div>`
+                : ""
+            }
+            ${
+              filteredItems.length === 0
                 ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("sellerNoActiveListings"))}</div>`
                 : `<div class="list-stack">
-                    ${activeItems
+                    ${filteredItems
                       .map((it) => {
                         const cover = getCoverImage(it.media);
                         const cat = cats[it.cat];
@@ -8948,6 +9819,44 @@
             openItemSheet(state.sellerReturnItem, false);
           });
         }
+
+        const sellerManageBtn = document.getElementById("sellerManageShopBtn");
+        if (sellerManageBtn) {
+          sellerManageBtn.addEventListener("click", () => openManageShopSheet());
+        }
+
+        const sellerShareBtn = document.getElementById("sellerShareShopBtn");
+        if (sellerShareBtn) {
+          sellerShareBtn.addEventListener("click", () => shareShop(s));
+        }
+
+        const sellerInAppBtn = document.getElementById("sellerInAppChatBtn");
+        if (sellerInAppBtn) {
+          sellerInAppBtn.addEventListener("click", () => {
+            closeSheet();
+            openInAppChatWith(String(s.id), null, shopDisplayName);
+          });
+        }
+
+        const sellerTgBtn = document.getElementById("sellerTgChatBtn");
+        if (sellerTgBtn && cleanSellerTg) {
+          sellerTgBtn.addEventListener("click", () => openSellerTelegram(cleanSellerTg));
+        }
+
+        sheet.querySelectorAll("[data-shop-open-external]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const url = btn.getAttribute("data-shop-open-external") || "";
+            const isTg = btn.getAttribute("data-shop-is-tg") === "1";
+            openSafeShopLink(url, isTg);
+          });
+        });
+
+        sheet.querySelectorAll("[data-shop-cat-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.sellerListingCatFilter = btn.getAttribute("data-shop-cat-filter") || "all";
+            renderSellerProfileSheet();
+          });
+        });
 
         const toggleSellerRevBtn = document.getElementById("toggleSellerReviewBtn");
         if (toggleSellerRevBtn) {
@@ -11031,6 +11940,29 @@
           });
         }
 
+        const openManageShopBtn = document.getElementById("openManageShopBtn");
+        if (openManageShopBtn) {
+          openManageShopBtn.addEventListener("click", () => openManageShopSheet());
+        }
+
+        const shareMyShopBtn = document.getElementById("shareMyShopBtn");
+        if (shareMyShopBtn && state.me) {
+          shareMyShopBtn.addEventListener("click", () => shareShop(state.me));
+        }
+
+        const viewMyFullShopBtn = document.getElementById("viewMyFullShopBtn");
+        if (viewMyFullShopBtn && state.me && state.me.id) {
+          viewMyFullShopBtn.addEventListener("click", () => openSellerProfile(state.me.id, null));
+        }
+
+        document.querySelectorAll("[data-shop-open-external]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const url = btn.getAttribute("data-shop-open-external") || "";
+            const isTg = btn.getAttribute("data-shop-is-tg") === "1";
+            openSafeShopLink(url, isTg);
+          });
+        });
+
         const enableNotifsBtn = document.getElementById("enableNotifsBtn");
         if (enableNotifsBtn) {
           enableNotifsBtn.addEventListener("click", () => {
@@ -11574,6 +12506,83 @@
               try {
                 await api(`/api/admin/users/${encodeURIComponent(uid)}/unban`, { method: "POST" });
                 showToast(t("unbannedOk"));
+                loadAdminUsers(false);
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-user-vip-shop]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.getAttribute("data-user-vip-shop");
+            const nextOn = btn.getAttribute("data-vip-shop-next") === "1";
+            if (!uid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/users/${encodeURIComponent(uid)}/vip-shop`, {
+                method: "POST",
+                body: JSON.stringify({ enabled: nextOn })
+              });
+              showToast(nextOn ? t("vipShopAccessGrantedOk") : t("vipShopAccessRevokedOk"));
+              if (state.me && String(state.me.id) === String(uid)) {
+                state.me.vipShopAccess = nextOn;
+              }
+              loadAdminUsers(false);
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-remove-banner]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-admin-remove-banner");
+            if (!uid) return;
+            openConfirmDialog(t("vipShopRemoveBannerBtn") + "?", async () => {
+              try {
+                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, { method: "POST" });
+                showToast(t("vipShopBannerRemovedOk"));
+                loadAdminUsers(false);
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-approve-social]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.getAttribute("data-admin-approve-social");
+            if (!uid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
+                method: "POST",
+                body: JSON.stringify({ decision: "approve" })
+              });
+              showToast(t("vipShopSocialApprovedOk"));
+              loadAdminUsers(false);
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-reject-social]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-admin-reject-social");
+            if (!uid) return;
+            openConfirmDialog(t("vipShopRejectSocialBtn") + "?", async () => {
+              try {
+                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
+                  method: "POST",
+                  body: JSON.stringify({ decision: "reject" })
+                });
+                showToast(t("vipShopSocialRejectedOk"));
                 loadAdminUsers(false);
               } catch (e) {
                 showToast(e.message);
@@ -13630,6 +14639,33 @@
         return null;
       }
 
+      function extractRequestedShopId() {
+        const parseShopOwnerId = (val, allowBare) => {
+          const re = allowBare ? /^(?:shop_)?(\d{1,20})$/ : /^shop_(\d{1,20})$/;
+          const m = String(val || "").trim().match(re);
+          return m ? m[1] : null;
+        };
+
+        const fromStart = parseShopOwnerId(tg?.initDataUnsafe?.start_param, false);
+        if (fromStart) return fromStart;
+
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromQueryStart = parseShopOwnerId(params.get("tgWebAppStartParam"), false);
+          if (fromQueryStart) return fromQueryStart;
+
+          const fromQueryShop = parseShopOwnerId(params.get("shop"), true);
+          if (fromQueryShop) return fromQueryShop;
+
+          if (window.location.hash && window.location.hash.length > 1) {
+            const hashParams = new URLSearchParams(window.location.hash.slice(1));
+            const fromHashStart = parseShopOwnerId(hashParams.get("tgWebAppStartParam"), false);
+            if (fromHashStart) return fromHashStart;
+          }
+        } catch {}
+        return null;
+      }
+
       function openUnavailableDeepLinkSheet() {
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
@@ -13703,9 +14739,13 @@
           }
         }, 1500);
 
-        const requestedItemId = extractRequestedItemId();
+        const requestedShopId = extractRequestedShopId();
+        const requestedItemId = requestedShopId ? null : extractRequestedItemId();
+        const mePath = requestedShopId
+          ? `/api/me?invited_by=${encodeURIComponent(requestedShopId)}`
+          : "/api/me";
         try {
-          const [cfg, me] = await Promise.all([api("/api/config"), api("/api/me")]);
+          const [cfg, me] = await Promise.all([api("/api/config"), api(mePath)]);
           state.config = cfg;
           state.me = me;
           if (state.regionFilter && !getRegionObj(state.regionFilter)) {
@@ -13717,12 +14757,23 @@
           renderApp();
           startEventPolling();
 
-          if (requestedItemId) {
+          if (requestedShopId) {
+            try {
+              const url = new URL(window.location.href);
+              if (url.searchParams.has("shop") || url.searchParams.has("tgWebAppStartParam")) {
+                url.searchParams.delete("shop");
+                url.searchParams.delete("tgWebAppStartParam");
+                window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
+              }
+            } catch {}
+            await openSellerProfile(requestedShopId, null);
+          } else if (requestedItemId) {
             await openDeepLinkedItem(requestedItemId);
           }
 
           const canAskWrite =
             !requestedItemId &&
+            !requestedShopId &&
             me &&
             !me.canDm &&
             !localStorage.getItem("milkii_asked_write") &&

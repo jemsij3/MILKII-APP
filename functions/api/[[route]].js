@@ -1970,7 +1970,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_banner_url TEXT, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -1994,7 +1994,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_services_status ON app_services(status, is_published, id)`,
   `CREATE TABLE IF NOT EXISTS user_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, user_name TEXT, feedback_type TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', admin_note TEXT, reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_feedback_status ON user_feedback(status, created_at, id)`,
-  `CREATE TABLE IF NOT EXISTS conversations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'direct', user_a TEXT NOT NULL, user_b TEXT NOT NULL, item_id INTEGER, last_message_at INTEGER NOT NULL, created_at INTEGER NOT NULL, UNIQUE(kind, user_a, user_b, item_id))`,
+  `CREATE TABLE IF NOT EXISTS conversations (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'direct', user_a TEXT NOT NULL, user_b TEXT NOT NULL, item_id INTEGER, last_message_at INTEGER NOT NULL, first_unreplied_at INTEGER, first_unreplied_sender TEXT, created_at INTEGER NOT NULL, UNIQUE(kind, user_a, user_b, item_id))`,
   `CREATE INDEX IF NOT EXISTS idx_conv_updated ON conversations(last_message_at)`,
   `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL, sender_id TEXT NOT NULL, recipient_id TEXT, body TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at)`,
@@ -2006,7 +2006,10 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_pay_refs_method_ref ON payment_references(pay_method, norm_ref)`,
   `CREATE INDEX IF NOT EXISTS idx_pay_refs_item ON payment_references(item_id)`,
   `CREATE INDEX IF NOT EXISTS idx_items_pay_ref ON items(pay_method, pay_ref)`,
-  `CREATE INDEX IF NOT EXISTS idx_income_pay_ref ON income_records(pay_method, pay_ref)`
+  `CREATE INDEX IF NOT EXISTS idx_income_pay_ref ON income_records(pay_method, pay_ref)`,
+  `CREATE TABLE IF NOT EXISTS shop_banners (user_id TEXT PRIMARY KEY, mime_type TEXT NOT NULL, data_base64 TEXT NOT NULL, size_bytes INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS shop_invites (invited_user_id TEXT PRIMARY KEY, shop_owner_id TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS shop_buyers_served (shop_owner_id TEXT NOT NULL, buyer_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'chat', created_at INTEGER NOT NULL, PRIMARY KEY (shop_owner_id, buyer_id))`
 ];
 
 let schemaReady = false;
@@ -2312,7 +2315,26 @@ async function ensureSchema(env) {
           { name: "username_changes_24h", def: "username_changes_24h INTEGER DEFAULT 0" },
           { name: "username_window_start", def: "username_window_start INTEGER DEFAULT 0" },
           { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
-          { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" }
+          { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" },
+          { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
+          { name: "shop_name", def: "shop_name TEXT" },
+          { name: "shop_tagline", def: "shop_tagline TEXT" },
+          { name: "shop_banner_url", def: "shop_banner_url TEXT" },
+          { name: "shop_tiktok_url", def: "shop_tiktok_url TEXT" },
+          { name: "shop_telegram_channel_url", def: "shop_telegram_channel_url TEXT" },
+          { name: "social_links_status", def: "social_links_status TEXT DEFAULT 'none'" },
+          { name: "invited_followers_count", def: "invited_followers_count INTEGER DEFAULT 0" },
+          { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
+          { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
+          { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
+          { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" }
+        ]);
+      } catch {}
+
+      try {
+        await ensureMissingColumns(env.DB, "conversations", [
+          { name: "first_unreplied_at", def: "first_unreplied_at INTEGER" },
+          { name: "first_unreplied_sender", def: "first_unreplied_sender TEXT" }
         ]);
       } catch {}
 
@@ -3037,6 +3059,191 @@ function isUserVipActive(row, nowSec = Math.floor(Date.now() / 1000)) {
   const status = Number(row.vip_status ?? row.u_vip_status ?? 0) === 1;
   const exp = Number(row.vip_expires_at ?? row.u_vip_expires_at ?? 0);
   return status && Number.isFinite(exp) && exp > nowSec;
+}
+
+const VALID_SOCIAL_STATUS_SET = new Set(["none", "pending", "approved", "rejected"]);
+
+function isValidBannerMagicBytes(mime, bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 12) return false;
+  if (mime === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === "image/webp") {
+    return (
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  return false;
+}
+
+function normalizeShopSocialUrl(raw, kind) {
+  const s = typeof raw === "string" ? raw.trim() : "";
+  if (!s) return { ok: true, url: "" };
+  if (s.length > 300 || /[\s<>"'`]/.test(s)) {
+    return { ok: false, error: `Invalid ${kind === "tiktok" ? "TikTok" : "Telegram"} URL format.` };
+  }
+  if (kind === "telegram") {
+    if (s.startsWith("@")) {
+      const handle = s.slice(1).trim();
+      if (!/^[a-zA-Z][a-zA-Z0-9_]{2,63}$/.test(handle)) {
+        return { ok: false, error: "Invalid Telegram channel handle. Use @channelname or https://t.me/channelname." };
+      }
+      return { ok: true, url: `https://t.me/${handle}` };
+    }
+    try {
+      const parsed = new URL(s);
+      if (parsed.protocol !== "https:") {
+        return { ok: false, error: "Telegram channel URL must use https://t.me/..." };
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (host !== "t.me" && host !== "telegram.me") {
+        return { ok: false, error: "Telegram channel URL must use https://t.me/..." };
+      }
+      const pathClean = parsed.pathname.replace(/^\/+/, "");
+      if (!pathClean || pathClean.includes("..")) {
+        return { ok: false, error: "Telegram channel URL must include a channel or invite path." };
+      }
+      return { ok: true, url: parsed.toString() };
+    } catch {
+      return { ok: false, error: "Invalid Telegram channel URL." };
+    }
+  }
+  if (kind === "tiktok") {
+    try {
+      const parsed = new URL(s);
+      if (parsed.protocol !== "https:") {
+        return { ok: false, error: "TikTok URL must start with https://" };
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (host !== "tiktok.com" && !host.endsWith(".tiktok.com")) {
+        return { ok: false, error: "TikTok URL must be a valid tiktok.com link." };
+      }
+      return { ok: true, url: parsed.toString() };
+    } catch {
+      return { ok: false, error: "Invalid TikTok URL." };
+    }
+  }
+  return { ok: false, error: "Invalid URL." };
+}
+
+function serializeShopFields(row, includePrivateSocial = false) {
+  const vipShopAccess = Number(row?.vip_shop_access || 0) === 1;
+  const rawSocialStatus = String(row?.social_links_status || "none").toLowerCase();
+  const socialLinksStatus = VALID_SOCIAL_STATUS_SET.has(rawSocialStatus) ? rawSocialStatus : "none";
+  const showSocial = Boolean(includePrivateSocial || socialLinksStatus === "approved");
+  const avgRaw = row?.avg_response_minutes;
+  const samples = Number(row?.response_samples_count || 0);
+  const avgResponseMinutes =
+    samples > 0 && avgRaw !== null && avgRaw !== undefined && Number.isFinite(Number(avgRaw))
+      ? Number(Number(avgRaw).toFixed(1))
+      : null;
+
+  return {
+    vipShopAccess,
+    shopName: String(row?.shop_name || ""),
+    shopTagline: String(row?.shop_tagline || ""),
+    shopBannerUrl: String(row?.shop_banner_url || ""),
+    shopTiktokUrl: showSocial ? String(row?.shop_tiktok_url || "") : "",
+    shopTelegramChannelUrl: showSocial ? String(row?.shop_telegram_channel_url || "") : "",
+    socialLinksStatus,
+    invitedFollowersCount: Math.max(0, Number(row?.invited_followers_count || 0)),
+    invitedByShopId: String(row?.invited_by_shop_id || ""),
+    buyersServedCount: Math.max(0, Number(row?.buyers_served_count || 0)),
+    avgResponseMinutes,
+    responseSamplesCount: Math.max(0, samples)
+  };
+}
+
+async function recordShopBuyerServed(db, shopOwnerId, buyerId, source = "chat", nowSec = Math.floor(Date.now() / 1000)) {
+  const owner = String(shopOwnerId || "").trim();
+  const buyer = String(buyerId || "").trim();
+  if (!owner || !buyer || owner === buyer) return;
+  try {
+    const shopRow = await db.prepare("SELECT vip_shop_access FROM users WHERE user_id = ?").bind(owner).first();
+    if (!shopRow || Number(shopRow.vip_shop_access || 0) !== 1) return;
+    const ins = await db
+      .prepare("INSERT OR IGNORE INTO shop_buyers_served (shop_owner_id, buyer_id, source, created_at) VALUES (?, ?, ?, ?)")
+      .bind(owner, buyer, String(source || "chat"), nowSec)
+      .run();
+    if (ins.meta && ins.meta.changes > 0) {
+      await db
+        .prepare("UPDATE users SET buyers_served_count = (SELECT COUNT(*) FROM shop_buyers_served WHERE shop_owner_id = ?) WHERE user_id = ?")
+        .bind(owner, owner)
+        .run();
+    }
+  } catch {}
+}
+
+function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang = "en") {
+  const safeLang = lang === "om" || lang === "am" ? lang : "en";
+  const sellerId = String(sellerRow.user_id || "");
+  const deepLink = `https://t.me/${encodeURIComponent(botUsername)}?startapp=shop_${encodeURIComponent(sellerId)}`;
+  const fallbackName = [sellerRow.first_name, sellerRow.last_name].filter(Boolean).join(" ").trim() ||
+    (sellerRow.username ? "@" + sellerRow.username : "MILKII VIP Shop");
+  const shopName = String(sellerRow.shop_name || "").trim() || fallbackName;
+  const tagline = String(sellerRow.shop_tagline || "").trim();
+
+  const btnLbl =
+    safeLang === "om"
+      ? "🏬 Suuqii VIP Bani"
+      : safeLang === "am"
+      ? "🏬 VIP ሱቅ ይክፈቱ"
+      : "🏬 Open Official Shop";
+  const footerLbl =
+    safeLang === "om"
+      ? "MILKII APP irratti suuqii ilaali"
+      : safeLang === "am"
+      ? "በ MILKII APP ውስጥ ሱቁን ይመልከቱ"
+      : "Visit Official Shop in MILKII APP";
+
+  const lines = [`🏬 <b>${escTelegramHtml(shopName)}</b> · <i>OFFICIAL SHOP</i>`];
+  if (tagline) {
+    lines.push(`✨ ${escTelegramHtml(tagline)}`);
+  }
+  lines.push("");
+  lines.push(`🛍️ <b>MILKII APP</b>\n<a href="${escTelegramHtml(deepLink)}">${escTelegramHtml(footerLbl)}</a>\n${escTelegramHtml(deepLink)}`);
+
+  const caption = lines.join("\n").slice(0, 1020);
+  const bannerPath = String(sellerRow.shop_banner_url || "").trim();
+  const hasPublicHttpsOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost");
+  const photoUrl = bannerPath && hasPublicHttpsOrigin ? `${originUrl.replace(/\/+$/, "")}${bannerPath}` : "";
+
+  const uniqueId = `milkii_shop_${sellerId}_${Date.now()}`;
+  const replyMarkup = {
+    inline_keyboard: [[{ text: btnLbl, url: deepLink }]]
+  };
+
+  const result = photoUrl
+    ? {
+        type: "photo",
+        id: uniqueId,
+        photo_url: photoUrl,
+        thumbnail_url: photoUrl,
+        caption,
+        parse_mode: "HTML",
+        reply_markup: replyMarkup
+      }
+    : {
+        type: "article",
+        id: uniqueId,
+        title: `${shopName} — Official Shop`.slice(0, 140),
+        description: (tagline || "Explore verified products on MILKII APP").slice(0, 160),
+        input_message_content: {
+          message_text: caption,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        },
+        reply_markup: replyMarkup
+      };
+
+  return { deepLink, result };
 }
 
 function normalizeLimitsConfig(rawLimits) {
@@ -7561,6 +7768,44 @@ export async function onRequest(context) {
     }
   }
 
+  // GET /api/shops/:id/banner (public image binary stored in D1)
+  if (method === "GET" && route.length === 3 && route[0] === "shops" && route[2] === "banner") {
+    const shopOwnerId = String(route[1] || "").trim();
+    if (!/^\d{1,20}$/.test(shopOwnerId)) {
+      return err("Invalid shop ID.", 400);
+    }
+    try {
+      const row = await env.DB.prepare(
+        `SELECT sb.mime_type, sb.data_base64, u.vip_shop_access, u.shop_banner_url
+         FROM shop_banners sb
+         JOIN users u ON u.user_id = sb.user_id
+         WHERE sb.user_id = ?
+         LIMIT 1`
+      )
+        .bind(shopOwnerId)
+        .first();
+      if (!row || Number(row.vip_shop_access || 0) !== 1 || !row.shop_banner_url || !row.data_base64) {
+        return err("Shop banner not found.", 404);
+      }
+      const binStr = atob(row.data_base64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      const mime = row.mime_type === "image/webp" ? "image/webp" : "image/jpeg";
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "Content-Type": mime,
+          "Cache-Control": "public, max-age=86400",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    } catch {
+      return err("Shop banner not found.", 404);
+    }
+  }
+
   const authRes = await authenticateRequest(request, env);
   if (!authRes.ok || !authRes.user) {
     const f = authRes.authFailure || {};
@@ -7781,11 +8026,22 @@ export async function onRequest(context) {
     if (method === "GET" && route.length === 1 && route[0] === "me") {
       const headerLang = parseHeaderLang(request);
       const nowSec = Math.floor(Date.now() / 1000);
+      const urlObj = new URL(request.url);
+      const rawInvitedBy = (urlObj.searchParams.get("invited_by") || "").trim();
+      const invitedShopMatch = rawInvitedBy.match(/^(?:shop_)?(\d{1,20})$/);
+      const invitedShopId = invitedShopMatch ? invitedShopMatch[1] : "";
+
       const existingUser = await env.DB.prepare(
-        "SELECT username, first_seen, tg_verified, security_status, username_changes_24h, username_window_start FROM users WHERE user_id = ?"
+        "SELECT username, first_seen, tg_verified, security_status, last_auth_date, invited_by_shop_id, username_changes_24h, username_window_start FROM users WHERE user_id = ?"
       )
         .bind(user.id)
         .first();
+
+      const isBrandNewUser =
+        !existingUser ||
+        (Number(existingUser.last_auth_date || 0) === 0 &&
+          Number(existingUser.first_seen || 0) >= nowSec - 600 &&
+          !existingUser.invited_by_shop_id);
 
       let unameChanges = Number(existingUser?.username_changes_24h || 0);
       let unameWinStart = Number(existingUser?.username_window_start || nowSec);
@@ -7838,6 +8094,33 @@ export async function onRequest(context) {
         )
         .run();
 
+      if (isBrandNewUser && invitedShopId && invitedShopId !== user.id) {
+        try {
+          const shopOwner = await env.DB.prepare(
+            "SELECT user_id, vip_shop_access FROM users WHERE user_id = ?"
+          )
+            .bind(invitedShopId)
+            .first();
+          if (shopOwner && Number(shopOwner.vip_shop_access || 0) === 1) {
+            const invIns = await env.DB.prepare(
+              "INSERT OR IGNORE INTO shop_invites (invited_user_id, shop_owner_id, created_at) VALUES (?, ?, ?)"
+            )
+              .bind(user.id, invitedShopId, nowSec)
+              .run();
+            if (invIns.meta && invIns.meta.changes > 0) {
+              await env.DB.batch([
+                env.DB.prepare(
+                  "UPDATE users SET invited_by_shop_id = ? WHERE user_id = ? AND (invited_by_shop_id IS NULL OR invited_by_shop_id = '')"
+                ).bind(invitedShopId, user.id),
+                env.DB.prepare(
+                  "UPDATE users SET invited_followers_count = (SELECT COUNT(*) FROM shop_invites WHERE shop_owner_id = ?) WHERE user_id = ?"
+                ).bind(invitedShopId, invitedShopId)
+              ]);
+            }
+          }
+        } catch {}
+      }
+
       if (usernameChanged && unameChanges >= 3) {
         await recordSecurityEvent(env.DB, env, {
           userId: user.id,
@@ -7856,7 +8139,11 @@ export async function onRequest(context) {
       const today = todayUtc();
       const [meRow, sellerStats, settings, usageRow] = await Promise.all([
         env.DB.prepare(
-          "SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at FROM users WHERE user_id = ?"
+          `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
+                  vip_shop_access, shop_name, shop_tagline, shop_banner_url, shop_tiktok_url, shop_telegram_channel_url,
+                  social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                  avg_response_minutes, response_samples_count
+           FROM users WHERE user_id = ?`
         )
           .bind(user.id)
           .first(),
@@ -7912,6 +8199,7 @@ export async function onRequest(context) {
         vip_expires_at: vipExpiresAt,
         vipStatus: vipActive,
         vipExpiresAt: vipExpiresAt,
+        ...serializeShopFields(meRow, true),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
         canDm: Boolean(user.canDm),
@@ -7928,6 +8216,230 @@ export async function onRequest(context) {
         },
         free_allowance: freeAllowance,
         ...(token ? { token } : {})
+      });
+    }
+
+    // PUT /api/shop (VIP Shop owner updates profile setup; social URL edits require admin re-approval)
+    if (method === "PUT" && route.length === 1 && route[0] === "shop") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const shopOwnerRow = await env.DB.prepare(
+        `SELECT vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                invited_followers_count, invited_by_shop_id, buyers_served_count,
+                avg_response_minutes, response_samples_count
+         FROM users WHERE user_id = ?`
+      )
+        .bind(user.id)
+        .first();
+      if (!shopOwnerRow || Number(shopOwnerRow.vip_shop_access || 0) !== 1) {
+        return err("VIP Shop Access is not enabled for your account.", 403);
+      }
+
+      const body = await readJsonBody(request);
+      const shopName = typeof body?.shopName === "string" ? body.shopName.trim().slice(0, 80) : "";
+      const shopTagline = typeof body?.shopTagline === "string" ? body.shopTagline.replace(/\s+/g, " ").trim() : "";
+      if (shopTagline.length > 100) {
+        return err("Shop tagline must be 100 characters or fewer.");
+      }
+
+      const ttCheck = normalizeShopSocialUrl(body?.shopTiktokUrl, "tiktok");
+      if (!ttCheck.ok) {
+        return err(ttCheck.error);
+      }
+      const tgCheck = normalizeShopSocialUrl(body?.shopTelegramChannelUrl, "telegram");
+      if (!tgCheck.ok) {
+        return err(tgCheck.error);
+      }
+
+      const prevTt = String(shopOwnerRow.shop_tiktok_url || "").trim();
+      const prevTg = String(shopOwnerRow.shop_telegram_channel_url || "").trim();
+      const nextTt = ttCheck.url;
+      const nextTg = tgCheck.url;
+
+      let nextSocialStatus = String(shopOwnerRow.social_links_status || "none").toLowerCase();
+      if (!VALID_SOCIAL_STATUS_SET.has(nextSocialStatus)) nextSocialStatus = "none";
+
+      if (!nextTt && !nextTg) {
+        nextSocialStatus = "none";
+      } else if (nextTt !== prevTt || nextTg !== prevTg) {
+        nextSocialStatus = "pending";
+      }
+
+      await env.DB.prepare(
+        `UPDATE users
+         SET shop_name = ?, shop_tagline = ?, shop_tiktok_url = ?, shop_telegram_channel_url = ?, social_links_status = ?
+         WHERE user_id = ?`
+      )
+        .bind(
+          shopName || null,
+          shopTagline || null,
+          nextTt || null,
+          nextTg || null,
+          nextSocialStatus,
+          user.id
+        )
+        .run();
+
+      const updatedRow = await env.DB.prepare(
+        `SELECT vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                invited_followers_count, invited_by_shop_id, buyers_served_count,
+                avg_response_minutes, response_samples_count
+         FROM users WHERE user_id = ?`
+      )
+        .bind(user.id)
+        .first();
+
+      return json({
+        ok: true,
+        ...serializeShopFields(updatedRow, true)
+      });
+    }
+
+    // POST /api/shop/banner (VIP Shop owner uploads compressed <200KB WebP/JPEG banner to D1)
+    if (method === "POST" && route.length === 2 && route[0] === "shop" && route[1] === "banner") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const shopOwnerRow = await env.DB.prepare(
+        "SELECT vip_shop_access FROM users WHERE user_id = ?"
+      )
+        .bind(user.id)
+        .first();
+      if (!shopOwnerRow || Number(shopOwnerRow.vip_shop_access || 0) !== 1) {
+        return err("VIP Shop Access is not enabled for your account.", 403);
+      }
+
+      const bannerLim = await checkRateLimit(env.DB, `shop_banner:${user.id}`, 15, 3600);
+      if (!bannerLim.allowed) {
+        return err("Banner upload rate limit reached. Please wait a bit.", 429);
+      }
+
+      const body = await readJsonBody(request);
+      const dataUrl = typeof body?.data_url === "string" ? body.data_url.trim() : "";
+      const decoded = decodeBase64DataUrl(dataUrl);
+      if (!decoded || (decoded.mime !== "image/webp" && decoded.mime !== "image/jpeg")) {
+        return err("Shop banner must be a WebP or JPEG image.");
+      }
+      if (decoded.bytes.length === 0 || decoded.bytes.length > 200 * 1024) {
+        return err("Compressed shop banner must be under 200 KB.");
+      }
+      if (!isValidBannerMagicBytes(decoded.mime, decoded.bytes)) {
+        return err("Invalid image file header.");
+      }
+
+      const base64Part = dataUrl.slice(dataUrl.indexOf(",") + 1);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const bannerUrl = `/api/shops/${encodeURIComponent(user.id)}/banner?v=${nowSec}`;
+
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
+           VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(user_id) DO UPDATE SET
+             mime_type = excluded.mime_type,
+             data_base64 = excluded.data_base64,
+             size_bytes = excluded.size_bytes,
+             updated_at = excluded.updated_at`
+        ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
+        env.DB.prepare("UPDATE users SET shop_banner_url = ? WHERE user_id = ?").bind(bannerUrl, user.id)
+      ]);
+
+      return json({
+        ok: true,
+        shopBannerUrl: bannerUrl
+      });
+    }
+
+    // DELETE /api/shop/banner (VIP Shop owner removes their own banner)
+    if (method === "DELETE" && route.length === 2 && route[0] === "shop" && route[1] === "banner") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const shopOwnerRow = await env.DB.prepare(
+        "SELECT vip_shop_access FROM users WHERE user_id = ?"
+      )
+        .bind(user.id)
+        .first();
+      if (!shopOwnerRow || Number(shopOwnerRow.vip_shop_access || 0) !== 1) {
+        return err("VIP Shop Access is not enabled for your account.", 403);
+      }
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
+        env.DB.prepare("UPDATE users SET shop_banner_url = NULL WHERE user_id = ?").bind(user.id)
+      ]);
+      return json({ ok: true, shopBannerUrl: "" });
+    }
+
+    // POST /api/shops/:id/share-prepare
+    if (method === "POST" && route.length === 3 && route[0] === "shops" && route[2] === "share-prepare") {
+      const sellerId = String(route[1] || "").trim();
+      if (!/^\d{1,20}$/.test(sellerId)) {
+        return err("Invalid shop ID.");
+      }
+      const shareLim = await checkRateLimit(env.DB, `share_shop:${user.id}`, 30, 600);
+      if (!shareLim.allowed) {
+        return err("Too many share requests. Please wait a moment.", 429);
+      }
+      const sellerRow = await env.DB.prepare(
+        `SELECT u.user_id, u.username, u.first_name, u.last_name, u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+         FROM users u
+         LEFT JOIN banned b ON b.user_id = u.user_id
+         WHERE u.user_id = ?
+         LIMIT 1`
+      )
+        .bind(sellerId)
+        .first();
+      if (!sellerRow || Number(sellerRow.vip_shop_access || 0) !== 1 || Number(sellerRow.is_banned || 0) === 1) {
+        return err("VIP Shop is not available for sharing.", 404);
+      }
+      const botUsername = await getBotUsername(env);
+      if (!botUsername) {
+        return err("Bot username is not available.", 503);
+      }
+      const reqUrl = new URL(request.url);
+      const headerLang = parseHeaderLang(request) || "en";
+      const { deepLink, result } = buildTelegramShopShareMessage(sellerRow, botUsername, reqUrl.origin, headerLang);
+      const token = getBotToken(env);
+      const tgUserId = Number(user.id);
+      if (!token || !Number.isSafeInteger(tgUserId) || tgUserId <= 0) {
+        return json({ ok: false, fallback: true, deep_link: deepLink, bot_username: botUsername });
+      }
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        const tgRes = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            user_id: tgUserId,
+            result,
+            allow_user_chats: true,
+            allow_bot_chats: true,
+            allow_group_chats: true,
+            allow_channel_chats: true
+          })
+        });
+        clearTimeout(timer);
+        const tgJson = await tgRes.json().catch(() => null);
+        if (tgRes.ok && tgJson && tgJson.ok && tgJson.result && tgJson.result.id) {
+          return json({
+            ok: true,
+            prepared_id: String(tgJson.result.id),
+            deep_link: deepLink,
+            bot_username: botUsername
+          });
+        }
+      } catch {}
+      return json({
+        ok: false,
+        fallback: true,
+        deep_link: deepLink,
+        bot_username: botUsername
       });
     }
 
@@ -8142,6 +8654,10 @@ export async function onRequest(context) {
         env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
                   u.vip_status, u.vip_expires_at,
+                  u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                  u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                  u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                  u.avg_response_minutes, u.response_samples_count,
                   CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
            FROM users u
            LEFT JOIN banned b ON b.user_id = u.user_id
@@ -8179,7 +8695,7 @@ export async function onRequest(context) {
            FROM items i
            WHERE i.owner_id = ? AND i.status = 'approved'
            ORDER BY i.featured DESC, i.created_at DESC
-           LIMIT 30`
+           LIMIT 100`
         )
           .bind(sellerId)
           .all(),
@@ -8222,6 +8738,7 @@ export async function onRequest(context) {
         vip_expires_at: sellerVipExpiresAt,
         vipStatus: sellerVipActive,
         vipExpiresAt: sellerVipExpiresAt,
+        ...serializeShopFields(sellerRow, user.id === sellerId || user.isAdmin),
         member_since: sellerRow.first_seen || null,
         total_listings: Number(countRow?.published_count || 0),
         avg_rating: avgRating,
@@ -8314,6 +8831,7 @@ export async function onRequest(context) {
       )
         .bind(itemId, user.id)
         .first();
+      await recordShopBuyerServed(env.DB, String(item.owner_id), user.id, "deal_inquiry", nowSec);
       return json({ ok: true, deal });
     }
 
@@ -8349,6 +8867,7 @@ export async function onRequest(context) {
       )
         .bind(nowSec, dealId)
         .run();
+      await recordShopBuyerServed(env.DB, String(deal.seller_id), String(deal.buyer_id), "sold", nowSec);
       return json({ ok: true, status: "completed", completed_at: deal.completed_at || nowSec });
     }
 
@@ -8776,9 +9295,26 @@ export async function onRequest(context) {
         if (item.owner_id !== user.id && !user.isAdmin) {
           return err("Forbidden.", 403);
         }
+        const body = await readJsonBody(request);
+        const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
+        const nowSec = Math.floor(Date.now() / 1000);
         await env.DB.prepare("UPDATE items SET status = 'sold' WHERE id = ?")
           .bind(itemId)
           .run();
+        if (buyerId && /^\d{1,20}$/.test(buyerId) && buyerId !== String(item.owner_id)) {
+          await recordShopBuyerServed(env.DB, String(item.owner_id), buyerId, "sold", nowSec);
+        } else {
+          const itemDeals = await env.DB.prepare(
+            "SELECT DISTINCT buyer_id FROM deals WHERE item_id = ? AND status != 'cancelled' LIMIT 5"
+          )
+            .bind(itemId)
+            .all();
+          for (const d of itemDeals.results || []) {
+            if (d.buyer_id && String(d.buyer_id) !== String(item.owner_id)) {
+              await recordShopBuyerServed(env.DB, String(item.owner_id), String(d.buyer_id), "sold", nowSec);
+            }
+          }
+        }
         return json({ ok: true });
       }
 
@@ -9102,6 +9638,19 @@ export async function onRequest(context) {
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
+      let convTiming = null;
+      let senderShopRow = null;
+      let recipientShopRow = null;
+      let firstConvMsg = null;
+      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id) {
+        [convTiming, senderShopRow, recipientShopRow, firstConvMsg] = await Promise.all([
+          env.DB.prepare("SELECT id, first_unreplied_at, first_unreplied_sender FROM conversations WHERE id = ?").bind(convId).first(),
+          env.DB.prepare("SELECT vip_shop_access, avg_response_minutes, response_samples_count FROM users WHERE user_id = ?").bind(user.id).first(),
+          env.DB.prepare("SELECT vip_shop_access FROM users WHERE user_id = ?").bind(recipientUserId).first(),
+          env.DB.prepare("SELECT sender_id FROM messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 1").bind(convId).first()
+        ]);
+      }
+
       const insMsg = await env.DB.prepare(
         "INSERT INTO messages (conversation_id, sender_id, recipient_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
       ).bind(convId, user.id, recipientUserId || null, msgText, nowSec).run();
@@ -9115,6 +9664,34 @@ export async function onRequest(context) {
           env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, is_deleted) VALUES (?, ?, 0, 0)").bind(msgId, recipientUserId)
         ] : [])
       ]);
+
+      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id) {
+        try {
+          if ((!firstConvMsg || String(firstConvMsg.sender_id) === user.id) && Number(recipientShopRow?.vip_shop_access || 0) === 1) {
+            await recordShopBuyerServed(env.DB, recipientUserId, user.id, "chat", nowSec);
+          }
+          if (
+            convTiming &&
+            convTiming.first_unreplied_at &&
+            String(convTiming.first_unreplied_sender || "") !== user.id &&
+            Number(senderShopRow?.vip_shop_access || 0) === 1
+          ) {
+            const elapsedMins = Math.min(720, Math.max(1, Math.round((nowSec - Number(convTiming.first_unreplied_at)) / 60)));
+            const prevSamples = Number(senderShopRow.response_samples_count || 0);
+            const prevAvg = Number(senderShopRow.avg_response_minutes || 0);
+            const nextSamples = prevSamples + 1;
+            const nextAvg = prevSamples > 0 ? Number((((prevAvg * prevSamples) + elapsedMins) / nextSamples).toFixed(1)) : elapsedMins;
+            await env.DB.batch([
+              env.DB.prepare("UPDATE users SET avg_response_minutes = ?, response_samples_count = ? WHERE user_id = ?").bind(nextAvg, nextSamples, user.id),
+              env.DB.prepare("UPDATE conversations SET first_unreplied_at = NULL, first_unreplied_sender = NULL WHERE id = ?").bind(convId)
+            ]);
+          } else if ((!convTiming || !convTiming.first_unreplied_at) && Number(recipientShopRow?.vip_shop_access || 0) === 1) {
+            await env.DB.prepare(
+              "UPDATE conversations SET first_unreplied_at = ?, first_unreplied_sender = ? WHERE id = ? AND first_unreplied_at IS NULL"
+            ).bind(nowSec, user.id, convId).run();
+          }
+        } catch {}
+      }
 
       if (convKind === 'admin_support' && !user.isAdmin) {
         safeWaitUntil(context, createAdminNotifications(env, "new_support_message", "New Support Message", `User sent a message: "${msgText.slice(0, 60)}"`, "conversation", convId));
@@ -9518,6 +10095,8 @@ export async function onRequest(context) {
           conditions.push("b.user_id IS NOT NULL");
         } else if (filter === "sellers") {
           conditions.push("COALESCE(ic.itemCount, 0) > 0");
+        } else if (filter === "vip_shops") {
+          conditions.push("COALESCE(u.vip_shop_access, 0) = 1");
         }
 
         const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -9537,6 +10116,10 @@ export async function onRequest(context) {
         const listStmt = env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
                   u.vip_status, u.vip_expires_at,
+                  u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                  u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                  u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                  u.avg_response_minutes, u.response_samples_count,
                   COALESCE(ic.itemCount, 0) AS itemCount,
                   COALESCE(ic.approvedCount, 0) AS approvedCount,
                   CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
@@ -9564,6 +10147,7 @@ export async function onRequest(context) {
             last_seen: r.last_seen || null,
             vipStatus: vipActive,
             vipExpiresAt: vipActive ? Number(r.vip_expires_at || 0) : 0,
+            ...serializeShopFields(r, true),
             itemCount: Number(r.itemCount || 0),
             approvedCount: Number(r.approvedCount || 0),
             banned: Boolean(r.is_banned),
@@ -9576,6 +10160,122 @@ export async function onRequest(context) {
           users,
           total: Number(countRow?.total || 0)
         });
+      }
+
+      // POST /api/admin/users/:id/vip-shop
+      if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "vip-shop") {
+        const targetId = String(route[2] || "").trim();
+        if (!targetId) {
+          return err("Invalid user ID.");
+        }
+        const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+        if (!targetUser) {
+          return err("User not found.", 404);
+        }
+        const body = await readJsonBody(request);
+        const enabled = Boolean(body?.enabled);
+        await env.DB.batch([
+          env.DB.prepare("UPDATE users SET vip_shop_access = ? WHERE user_id = ?").bind(enabled ? 1 : 0, targetId),
+          prepareAuditStmt(env.DB, user, enabled ? "vip_shop_grant" : "vip_shop_revoke", "user", targetId, targetUser.username || null)
+        ]);
+        if (enabled) {
+          safeWaitUntil(context, createNotification(env.DB, {
+            userId: targetId,
+            scope: "user",
+            kind: "vip_shop",
+            title: "VIP Shop Access Enabled",
+            body: "Admin granted you Official VIP Shop Access. Open Profile to customize your Shop banner, name, tagline, and social links!",
+            refType: "user",
+            refId: targetId
+          }));
+        }
+        return json({ ok: true, vipShopAccess: enabled });
+      }
+
+      // POST /api/admin/users/:id/shop-banner/remove
+      if (method === "POST" && route.length === 5 && route[1] === "users" && route[3] === "shop-banner" && route[4] === "remove") {
+        const targetId = String(route[2] || "").trim();
+        if (!targetId) {
+          return err("Invalid user ID.");
+        }
+        const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+        if (!targetUser) {
+          return err("User not found.", 404);
+        }
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(targetId),
+          env.DB.prepare("UPDATE users SET shop_banner_url = NULL WHERE user_id = ?").bind(targetId),
+          prepareAuditStmt(env.DB, user, "vip_shop_banner_remove", "user", targetId, targetUser.username || null)
+        ]);
+        safeWaitUntil(context, createNotification(env.DB, {
+          userId: targetId,
+          scope: "user",
+          kind: "vip_shop",
+          title: "Shop Banner Removed",
+          body: "Your VIP Shop banner was removed during admin moderation.",
+          refType: "user",
+          refId: targetId
+        }));
+        return json({ ok: true, shopBannerUrl: "" });
+      }
+
+      // POST /api/admin/users/:id/shop-social/moderate
+      if (method === "POST" && route.length === 5 && route[1] === "users" && route[3] === "shop-social" && route[4] === "moderate") {
+        const targetId = String(route[2] || "").trim();
+        if (!targetId) {
+          return err("Invalid user ID.");
+        }
+        const body = await readJsonBody(request);
+        const decision = typeof body?.decision === "string" ? body.decision.trim().toLowerCase() : "";
+        if (decision !== "approve" && decision !== "reject") {
+          return err("Decision must be 'approve' or 'reject'.");
+        }
+        const targetUser = await env.DB.prepare(
+          "SELECT user_id, username, shop_tiktok_url, shop_telegram_channel_url FROM users WHERE user_id = ?"
+        )
+          .bind(targetId)
+          .first();
+        if (!targetUser) {
+          return err("User not found.", 404);
+        }
+
+        if (decision === "approve") {
+          const hasAnyLink = Boolean(String(targetUser.shop_tiktok_url || "").trim() || String(targetUser.shop_telegram_channel_url || "").trim());
+          const nextStatus = hasAnyLink ? "approved" : "none";
+          await env.DB.batch([
+            env.DB.prepare("UPDATE users SET social_links_status = ? WHERE user_id = ?").bind(nextStatus, targetId),
+            prepareAuditStmt(env.DB, user, "vip_shop_social_approve", "user", targetId, targetUser.username || null)
+          ]);
+          if (hasAnyLink) {
+            safeWaitUntil(context, createNotification(env.DB, {
+              userId: targetId,
+              scope: "user",
+              kind: "vip_shop",
+              title: "Shop Social Links Approved",
+              body: "Your TikTok / Telegram Channel links have been approved and are now visible on your Official Shop.",
+              refType: "user",
+              refId: targetId
+            }));
+          }
+          return json({ ok: true, socialLinksStatus: nextStatus });
+        }
+
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE users SET social_links_status = 'rejected', shop_tiktok_url = NULL, shop_telegram_channel_url = NULL WHERE user_id = ?"
+          ).bind(targetId),
+          prepareAuditStmt(env.DB, user, "vip_shop_social_reject", "user", targetId, targetUser.username || null)
+        ]);
+        safeWaitUntil(context, createNotification(env.DB, {
+          userId: targetId,
+          scope: "user",
+          kind: "vip_shop",
+          title: "Shop Social Links Removed",
+          body: "Your submitted shop social links were rejected/removed by admin moderation.",
+          refType: "user",
+          refId: targetId
+        }));
+        return json({ ok: true, socialLinksStatus: "rejected", shopTiktokUrl: "", shopTelegramChannelUrl: "" });
       }
 
       // POST /api/admin/users/:id/ban
