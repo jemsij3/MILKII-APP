@@ -4708,44 +4708,30 @@ function serializePublicItem(row, plansCfg = null) {
   let isExpired = false;
   let isFeaturedActive = false;
   let isStarterBoostActive = false;
+  const isVipTier = Boolean(!isExpired && (sellerVipActive || planName === "vip_elite" || planName === "vip_unlimited" || sellerVipActive));
+  const isFeaturedTier = Boolean(!isExpired && (isFeaturedActive || planName === "premium" || planName === "featured" || planName === "standard"));
+  const isStarterTier = Boolean(!isExpired && (isStarterBoostActive || planName === "starter"));
+
   let badge = "";
-
-  if (planName === "premium") {
-    const normalDays = Math.max(premiumDuration, freeDuration);
-    isFeaturedActive = ageDays <= premiumDuration;
-    isExpired = ageDays > normalDays;
-    if (isFeaturedActive) badge = "FEATURED ✨";
-  } else if (planName === "starter") {
-    const normalDays = Math.max(starterDuration, freeDuration);
-    isStarterBoostActive = ageDays <= starterDuration;
-    isExpired = ageDays > normalDays;
-    if (isStarterBoostActive) badge = "STARTER ⚡";
-  } else if (planName === "vip_elite" || planName === "vip_unlimited") {
-    const normalDays = Math.max(vipDuration, freeDuration);
-    isExpired = ageDays > normalDays;
-    if (!isExpired && sellerVipActive) badge = "VIP 👑";
-  } else if (planName === "featured") {
-    // Legacy Featured listings remain backward compatible
-    const normalPublicationDays = Math.max(featuredDuration, standardDuration);
-    isFeaturedActive = Boolean(row.featured) && ageDays <= featuredDuration;
-    isExpired = ageDays > normalPublicationDays;
-    if (isFeaturedActive) badge = "FEATURED ✨";
-  } else if (planName === "standard") {
-    // Legacy Standard listings remain backward compatible
-    isExpired = ageDays > standardDuration;
-    if (!isExpired) badge = "STANDARD";
-  } else {
-    isExpired = ageDays > freeDuration;
-    badge = "";
-  }
-
-  if (!badge && sellerVipActive && !isExpired) {
+  if (isVipTier || (!isExpired && sellerVipActive)) {
     badge = "VIP 👑";
+  } else if (isFeaturedTier) {
+    badge = "FEATURED ✨";
+  } else if (isStarterTier) {
+    badge = "";
+  } else {
+    badge = "";
   }
 
   const boostRank = isExpired
     ? 0
-    : (isFeaturedActive ? 2 : 0) + (sellerVipActive ? 2 : 0) + (isStarterBoostActive ? 1 : 0);
+    : (isVipTier || sellerVipActive)
+    ? 4
+    : isFeaturedTier
+    ? 3
+    : isStarterTier
+    ? 2
+    : 1;
 
   return {
     id: row.id,
