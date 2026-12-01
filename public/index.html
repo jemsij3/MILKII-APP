@@ -849,6 +849,11 @@
       max-height: 360px;
       min-height: 240px;
       background: #111;
+      position: relative;
+    }
+
+    .gallery-slide.is-clickable {
+      cursor: zoom-in;
     }
 
     .gallery-slide img,
@@ -857,6 +862,29 @@
       max-height: 360px;
       object-fit: contain;
       display: block;
+    }
+
+    .gallery-zoom-hint {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(12, 38, 27, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background 0.15s ease;
+      padding: 0;
+    }
+
+    .gallery-zoom-hint:active {
+      transform: scale(0.94);
     }
 
     .gallery-count {
@@ -869,6 +897,179 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .photo-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 14, 10, 0.96);
+      display: none;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: contain;
+    }
+
+    .photo-lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      z-index: 3;
+      flex-shrink: 0;
+    }
+
+    .lightbox-counter {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .lightbox-close-btn {
+      background: #14532d;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lightbox-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+      padding: 8px 12px;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      transform-origin: center center;
+      transition: transform 0.18s ease-out;
+      will-change: transform;
+      cursor: grab;
+      -webkit-user-drag: none;
+    }
+
+    .lightbox-img.is-dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+
+    .lightbox-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 3;
+      width: 40px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 38, 27, 0.8);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .lightbox-nav-btn.prev { left: 10px; }
+    .lightbox-nav-btn.next { right: 10px; }
+
+    .lightbox-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px calc(14px + var(--safe-bottom));
+      z-index: 3;
+      flex-shrink: 0;
+    }
+
+    .lightbox-ctrl-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 36px;
+    }
+
+    .lightbox-ctrl-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .img-search-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 14px 16px;
+      overflow-y: auto;
+    }
+    .img-search-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .img-search-tile:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .img-search-tile span:first-child {
+      font-size: 26px;
+    }
+    .img-search-tile span:last-child {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .lightbox-ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
     }
 
     .detail-price-row {
@@ -3001,6 +3202,13 @@
     <div id="dialogContent" class="dialog-card" role="dialog" aria-modal="true"></div>
   </div>
 
+  <div id="photoLightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-hidden="true"></div>
+
+  <div id="imageSearchBackdrop" class="backdrop" aria-hidden="true" style="align-items:flex-end;">
+    <div id="imageSearchModal" class="dialog-card" role="dialog" aria-modal="true" style="width:100%;max-width:540px;border-bottom-left-radius:0;border-bottom-right-radius:0;max-height:88vh;display:flex;flex-direction:column;padding:0;overflow:hidden;"></div>
+  </div>
+  <input id="imageSearchFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" />
+
   <div id="eventPopupStack" class="event-popup-stack" aria-live="polite"></div>
 
   <div id="toast" class="toast"></div>
@@ -3128,6 +3336,11 @@
         report: "Report this item",
         reportedOk: "Report sent. Admin will review it.",
         close: "Close",
+        zoomIn: "Zoom In",
+        zoomOut: "Zoom Out",
+        prevPhoto: "Previous photo",
+        nextPhoto: "Next photo",
+        tapToZoom: "View full photo",
         markSold: "Mark sold",
         deleteBtn: "Delete",
         confirmDelete: "Delete this item permanently?",
@@ -3371,6 +3584,12 @@
         aiNegTranslate: "Translate Draft",
         aiUseDraftBtn: "Insert into Message Box",
         aiBrowseSearchBtn: "AI Search",
+        imgSearchTitle: "Image Search",
+        imgSearchSubtitle: "Take a photo or upload an image to find similar items",
+        imgSearchUploadBtn: "Take a photo or upload from library",
+        imgSearchTrySamples: "Don't have an image? Try one of these:",
+        imgSearchActive: "Visual Search",
+        imgSearchAnalyzing: "Analyzing image & finding similar items...",
         aiReceiptHeading: "AI Receipt Inspection (Advisory Only)",
         aiReceiptManualNote: "AI never verifies bank funds. Confirm payment in your bank/wallet before approving.",
         aiReceiptReinspect: "Re-run AI Inspection",
@@ -3762,6 +3981,11 @@
         report: "Gabaasi",
         reportedOk: "Gabaafameera. Bulchaan ni ilaala.",
         close: "Cufi",
+        zoomIn: "Guddisi",
+        zoomOut: "Xiqeessi",
+        prevPhoto: "Suuraa duraanii",
+        nextPhoto: "Suuraa itti aanu",
+        tapToZoom: "Suuraa guutuu ilaali",
         markSold: "Gurgurameera",
         deleteBtn: "Haqi",
         confirmDelete: "Meeshaa kana guutummaatti haquu?",
@@ -4005,6 +4229,12 @@
         aiNegTranslate: "Hiiki",
         aiUseDraftBtn: "Bakka ergaa keessatti galchi",
         aiBrowseSearchBtn: "Barbaacha AI",
+        imgSearchTitle: "Barbaacha Suuraa",
+        imgSearchSubtitle: "Suuraa kaasi ykn fe'iitii meeshaalee wal-fakkaatoo barbaadi",
+        imgSearchUploadBtn: "Suuraa kaasi ykn galmee irraa fe'i",
+        imgSearchTrySamples: "Suuraa hin qabduu? Kanarraa yaali:",
+        imgSearchActive: "Barbaacha Suuraa",
+        imgSearchAnalyzing: "Suuraa xiinxalaa fi meeshaalee barbaadaa jira...",
         aiReceiptHeading: "Sakatta'iinsa Nagahee AI (Gorsa Qofa)",
         aiReceiptManualNote: "AI kaffaltii baankii hin mirkaneessu. Hayyamuu dura herrega keessan mirkaneessaa.",
         aiReceiptReinspect: "AI irra deebi'ii sakatta'i",
@@ -4396,6 +4626,11 @@
         report: "ሪፖርት አድርግ",
         reportedOk: "ሪፖርት ተልኳል። አስተዳዳሪው ያየዋል።",
         close: "ዝጋ",
+        zoomIn: "አጉላ",
+        zoomOut: "አሳንስ",
+        prevPhoto: "የቀደመው ፎቶ",
+        nextPhoto: "ቀጣይ ፎቶ",
+        tapToZoom: "ሙሉ ፎቶ ይመልከቱ",
         markSold: "ተሽጧል",
         deleteBtn: "ሰርዝ",
         confirmDelete: "ይህን እቃ እስከመጨረሻው ይሰረዝ?",
@@ -4639,6 +4874,12 @@
         aiNegTranslate: "ተርጉም",
         aiUseDraftBtn: "ወደ መልዕክት ሳጥን አስገባ",
         aiBrowseSearchBtn: "AI ፍለጋ",
+        imgSearchTitle: "የፎቶ ፍለጋ",
+        imgSearchSubtitle: "ተመሳሳይ እቃዎችን ለማግኘት ፎቶ አንሳ ወይም ስቅል",
+        imgSearchUploadBtn: "ፎቶ አንሳ ወይም ከጋለሪ ስቅል",
+        imgSearchTrySamples: "ፎቶ የለዎትም? ከእነዚህ ውስጥ ይሞክሩ:",
+        imgSearchActive: "የምስል ፍለጋ",
+        imgSearchAnalyzing: "ፎቶውን በመተንተን እና በመፈለግ ላይ...",
         aiReceiptHeading: "የAI ደረሰኝ ምርመራ (ለማማከር ብቻ)",
         aiReceiptManualNote: "AI የባንክ ክፍያን አያረጋግጥም። ከማጽደቅዎ በፊት በባንክዎ ገንዘቡ መግባቱን ያረጋግጡ።",
         aiReceiptReinspect: "በAI እንደገና መርምር",
@@ -4971,6 +5212,7 @@
         settingsOpenFolders: { plans: true, payment: false, limits: false, ai: false },
         editingPackages: { starter: false, premium: false, vip_elite: false },
         search: "",
+        imageSearchPhoto: "",
         regionFilter: savedRegion,
         cityFilter: "",
         catFilter: "all",
@@ -6645,6 +6887,16 @@
         return `
           <div class="search-wrap">
             <div class="search-box" style="display:flex;align-items:center;gap:6px;">
+              ${
+                state.imageSearchPhoto
+                  ? `<div style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;padding:3px 8px;margin-right:2px;flex-shrink:0;">
+                       <img src="${esc(state.imageSearchPhoto)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover;" />
+                       <span style="font-size:11px;font-weight:700;color:var(--primary);">${esc(t("imgSearchActive"))}</span>
+                       <button type="button" id="clearImageSearchBtn" class="clear-search" style="min-width:24px;min-height:24px;font-size:14px;padding:0;" aria-label="Clear image">✕</button>
+                     </div>`
+                  : ""
+              }
+              <button type="button" id="openImageSearchModalBtn" class="btn btn-sm" style="background:transparent;border:0;color:var(--text);font-size:18px;padding:4px 6px;cursor:pointer;flex-shrink:0;" title="${esc(t("imgSearchTitle"))}">📷</button>
               <input id="searchInput" class="search-input" type="search" style="flex:1;" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
               ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
               ${state.search.trim().length >= 3 ? `<button type="button" id="aiBrowseSearchBtn" class="btn btn-sm" title="${esc(t("aiBrowseSearchBtn"))}">✨ ${esc(t("aiBrowseSearchBtn"))}</button>` : ""}
@@ -10303,6 +10555,296 @@
         });
       }
 
+      let activeLightboxCleanup = null;
+
+      function closePhotoLightbox() {
+        const box = document.getElementById("photoLightbox");
+        if (typeof activeLightboxCleanup === "function") {
+          try { activeLightboxCleanup(); } catch {}
+          activeLightboxCleanup = null;
+        }
+        if (box) {
+          box.classList.remove("open");
+          box.setAttribute("aria-hidden", "true");
+          box.innerHTML = "";
+        }
+      }
+
+      function openPhotoLightbox(photoItems, startIndex = 0, title = "") {
+        const box = document.getElementById("photoLightbox");
+        if (!box || !Array.isArray(photoItems) || photoItems.length === 0) return;
+        closePhotoLightbox();
+
+        let idx = Math.max(0, Math.min(photoItems.length - 1, Number(startIndex) || 0));
+        let scale = 1;
+        let tx = 0;
+        let ty = 0;
+
+        box.innerHTML = `
+          <div class="lightbox-topbar">
+            <span id="lightboxCounter" class="lightbox-counter">${photoItems.length > 1 ? `${idx + 1} / ${photoItems.length}` : "1 / 1"}</span>
+            <button type="button" id="lightboxCloseBtn" class="lightbox-close-btn" aria-label="${esc(t("close"))}">${esc(t("close"))} ✕</button>
+          </div>
+          <div id="lightboxStage" class="lightbox-stage">
+            ${
+              photoItems.length > 1
+                ? `<button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn prev" aria-label="${esc(t("prevPhoto"))}">‹</button>`
+                : ""
+            }
+            <img id="lightboxImg" class="lightbox-img" src="${esc(cloudFullUrl(photoItems[idx].id))}" alt="${esc(title)}" draggable="false" />
+            ${
+              photoItems.length > 1
+                ? `<button type="button" id="lightboxNextBtn" class="lightbox-nav-btn next" aria-label="${esc(t("nextPhoto"))}">›</button>`
+                : ""
+            }
+          </div>
+          <div class="lightbox-controls">
+            <button type="button" id="lightboxZoomOutBtn" class="lightbox-ctrl-btn">− ${esc(t("zoomOut"))}</button>
+            <button type="button" id="lightboxScale1Btn" class="lightbox-ctrl-btn active">1x</button>
+            <button type="button" id="lightboxScale2Btn" class="lightbox-ctrl-btn">2x</button>
+            <button type="button" id="lightboxZoomInBtn" class="lightbox-ctrl-btn">+ ${esc(t("zoomIn"))}</button>
+          </div>
+        `;
+
+        box.classList.add("open");
+        box.setAttribute("aria-hidden", "false");
+
+        const stage = document.getElementById("lightboxStage");
+        const img = document.getElementById("lightboxImg");
+        const counterEl = document.getElementById("lightboxCounter");
+        const zoomOutBtn = document.getElementById("lightboxZoomOutBtn");
+        const zoomInBtn = document.getElementById("lightboxZoomInBtn");
+        const scale1Btn = document.getElementById("lightboxScale1Btn");
+        const scale2Btn = document.getElementById("lightboxScale2Btn");
+        const prevBtn = document.getElementById("lightboxPrevBtn");
+        const nextBtn = document.getElementById("lightboxNextBtn");
+        const closeBtn = document.getElementById("lightboxCloseBtn");
+
+        const clampPan = () => {
+          if (scale <= 1) {
+            tx = 0;
+            ty = 0;
+            return;
+          }
+          const rect = stage ? stage.getBoundingClientRect() : { width: 320, height: 480 };
+          const maxX = Math.max(0, (rect.width * (scale - 1)) / 2 + 40);
+          const maxY = Math.max(0, (rect.height * (scale - 1)) / 2 + 40);
+          tx = Math.max(-maxX, Math.min(maxX, tx));
+          ty = Math.max(-maxY, Math.min(maxY, ty));
+        };
+
+        const syncTransform = (instant = false) => {
+          clampPan();
+          if (img) {
+            img.classList.toggle("is-dragging", Boolean(instant));
+            img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+          }
+          if (zoomOutBtn) zoomOutBtn.disabled = scale <= 1;
+          if (zoomInBtn) zoomInBtn.disabled = scale >= 4;
+          if (scale1Btn) scale1Btn.classList.toggle("active", Math.abs(scale - 1) < 0.05);
+          if (scale2Btn) scale2Btn.classList.toggle("active", scale >= 1.9);
+        };
+
+        const setScale = (nextScale) => {
+          scale = Math.max(1, Math.min(4, Number(nextScale) || 1));
+          if (scale <= 1) {
+            tx = 0;
+            ty = 0;
+          }
+          syncTransform(false);
+        };
+
+        const goToPhoto = (nextIdx) => {
+          if (photoItems.length <= 1) return;
+          idx = (nextIdx + photoItems.length) % photoItems.length;
+          scale = 1;
+          tx = 0;
+          ty = 0;
+          if (img) {
+            img.src = cloudFullUrl(photoItems[idx].id);
+          }
+          if (counterEl) {
+            counterEl.textContent = `${idx + 1} / ${photoItems.length}`;
+          }
+          syncTransform(false);
+        };
+
+        syncTransform(false);
+
+        if (closeBtn) closeBtn.addEventListener("click", closePhotoLightbox);
+        if (zoomOutBtn) zoomOutBtn.addEventListener("click", () => setScale(scale <= 2 ? 1 : scale - 1));
+        if (zoomInBtn) zoomInBtn.addEventListener("click", () => setScale(scale < 2 ? 2 : Math.min(4, scale + 1)));
+        if (scale1Btn) scale1Btn.addEventListener("click", () => setScale(1));
+        if (scale2Btn) scale2Btn.addEventListener("click", () => setScale(2));
+        if (prevBtn) prevBtn.addEventListener("click", (e) => { e.stopPropagation(); goToPhoto(idx - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", (e) => { e.stopPropagation(); goToPhoto(idx + 1); });
+
+        // Close on backdrop click outside the image & controls (ignore click immediately after drag/pan)
+        let suppressBackdropClick = false;
+        const onStageClick = (e) => {
+          if (suppressBackdropClick) {
+            suppressBackdropClick = false;
+            return;
+          }
+          if (e.target === stage || e.target === box) {
+            closePhotoLightbox();
+          }
+        };
+        box.addEventListener("click", onStageClick);
+
+        // Double-click (desktop) toggles 1x <-> 2x
+        if (img) {
+          img.addEventListener("dblclick", (e) => {
+            e.stopPropagation();
+            setScale(scale > 1.2 ? 1 : 2);
+          });
+        }
+
+        // Touch gestures: pinch-to-zoom, single-finger pan when zoomed, swipe left/right at 1x, double-tap zoom
+        let lastTapAt = 0;
+        let touchMode = "none"; // "pinch" | "pan" | "swipe"
+        let pinchStartDist = 0;
+        let pinchStartScale = 1;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragStartTx = 0;
+        let dragStartTy = 0;
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+
+        const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+        const onTouchStart = (e) => {
+          if (!stage) return;
+          if (e.touches.length === 2) {
+            touchMode = "pinch";
+            pinchStartDist = getTouchDist(e.touches[0], e.touches[1]) || 1;
+            pinchStartScale = scale;
+            return;
+          }
+          if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            if (e.target === img) {
+              const now = Date.now();
+              if (now - lastTapAt < 280) {
+                lastTapAt = 0;
+                setScale(scale > 1.2 ? 1 : 2);
+                touchMode = "none";
+                return;
+              }
+              lastTapAt = now;
+            }
+            if (scale > 1) {
+              touchMode = "pan";
+              dragStartX = touch.clientX;
+              dragStartY = touch.clientY;
+              dragStartTx = tx;
+              dragStartTy = ty;
+            } else {
+              touchMode = "swipe";
+              swipeStartX = touch.clientX;
+              swipeStartY = touch.clientY;
+            }
+          }
+        };
+
+        const onTouchMove = (e) => {
+          if (touchMode === "pinch" && e.touches.length === 2) {
+            e.preventDefault();
+            const d = getTouchDist(e.touches[0], e.touches[1]);
+            scale = Math.max(1, Math.min(4, pinchStartScale * (d / pinchStartDist)));
+            syncTransform(true);
+            return;
+          }
+          if (touchMode === "pan" && e.touches.length === 1 && scale > 1) {
+            e.preventDefault();
+            tx = dragStartTx + (e.touches[0].clientX - dragStartX);
+            ty = dragStartTy + (e.touches[0].clientY - dragStartY);
+            syncTransform(true);
+          }
+        };
+
+        const onTouchEnd = (e) => {
+          if (touchMode === "swipe" && e.changedTouches && e.changedTouches.length === 1 && scale <= 1 && photoItems.length > 1) {
+            const dx = e.changedTouches[0].clientX - swipeStartX;
+            const dy = e.changedTouches[0].clientY - swipeStartY;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              goToPhoto(dx < 0 ? idx + 1 : idx - 1);
+            }
+          }
+          if (e.touches.length === 0) {
+            touchMode = "none";
+            syncTransform(false);
+          }
+        };
+
+        // Mouse drag pan when zoomed on desktop
+        let mouseDragging = false;
+        let mouseMoved = false;
+        const onMouseDown = (e) => {
+          if (scale <= 1 || e.target !== img) return;
+          mouseDragging = true;
+          mouseMoved = false;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          dragStartTx = tx;
+          dragStartTy = ty;
+        };
+        const onMouseMove = (e) => {
+          if (!mouseDragging) return;
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            mouseMoved = true;
+          }
+          tx = dragStartTx + dx;
+          ty = dragStartTy + dy;
+          syncTransform(true);
+        };
+        const onMouseUp = () => {
+          if (!mouseDragging) return;
+          mouseDragging = false;
+          if (mouseMoved) {
+            suppressBackdropClick = true;
+            setTimeout(() => { suppressBackdropClick = false; }, 0);
+          }
+          syncTransform(false);
+        };
+
+        const onKeyDown = (e) => {
+          if (e.key === "Escape") {
+            closePhotoLightbox();
+          } else if (e.key === "ArrowLeft" && photoItems.length > 1) {
+            goToPhoto(idx - 1);
+          } else if (e.key === "ArrowRight" && photoItems.length > 1) {
+            goToPhoto(idx + 1);
+          }
+        };
+
+        if (stage) {
+          stage.addEventListener("touchstart", onTouchStart, { passive: true });
+          stage.addEventListener("touchmove", onTouchMove, { passive: false });
+          stage.addEventListener("touchend", onTouchEnd, { passive: true });
+          stage.addEventListener("mousedown", onMouseDown);
+        }
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("mouseup", onMouseUp);
+        window.addEventListener("keydown", onKeyDown);
+
+        activeLightboxCleanup = () => {
+          box.removeEventListener("click", onStageClick);
+          if (stage) {
+            stage.removeEventListener("touchstart", onTouchStart);
+            stage.removeEventListener("touchmove", onTouchMove);
+            stage.removeEventListener("touchend", onTouchEnd);
+            stage.removeEventListener("mousedown", onMouseDown);
+          }
+          window.removeEventListener("mousemove", onMouseMove);
+          window.removeEventListener("mouseup", onMouseUp);
+          window.removeEventListener("keydown", onKeyDown);
+        };
+      }
+
       function openItemSheet(item, isAdminPreview = false) {
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
@@ -10315,6 +10857,7 @@
           recordItemView(item);
         }
 
+        const photoItems = [];
         const slidesHtml = media.length
           ? media
               .map((m) => {
@@ -10327,9 +10870,19 @@
                     </div>
                   `;
                 }
+                const photoIdx = photoItems.length;
+                photoItems.push(m);
                 return `
-                  <div class="gallery-slide">
+                  <div class="gallery-slide is-clickable" data-lightbox-idx="${photoIdx}" role="button" tabindex="0" aria-label="${esc(t("tapToZoom"))}">
                     <img src="${esc(cloudFullUrl(m.id))}" alt="${esc(item.title)}" loading="lazy" />
+                    <span class="gallery-zoom-hint" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                      </svg>
+                    </span>
                   </div>
                 `;
               })
@@ -10495,6 +11048,25 @@
             const w = track.clientWidth || 1;
             const idx = Math.min(media.length, Math.max(1, Math.round(track.scrollLeft / w) + 1));
             counter.textContent = `${idx} / ${media.length}`;
+          });
+        }
+
+        if (photoItems.length > 0) {
+          sheet.querySelectorAll("[data-lightbox-idx]").forEach((el) => {
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const photoIdx = Number(el.getAttribute("data-lightbox-idx") || 0);
+              openPhotoLightbox(photoItems, photoIdx, item.title);
+            });
+            if (el.classList.contains("gallery-slide")) {
+              el.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  const photoIdx = Number(el.getAttribute("data-lightbox-idx") || 0);
+                  openPhotoLightbox(photoItems, photoIdx, item.title);
+                }
+              });
+            }
           });
         }
 
@@ -10804,6 +11376,7 @@
       }
 
       function closeSheet() {
+        closePhotoLightbox();
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
         backdrop.classList.remove("open");
@@ -12611,6 +13184,9 @@
             const pos = e.target.selectionStart;
             const prevAi = state.browseAiQuery;
             state.search = e.target.value;
+            if (state.imageSearchPhoto) {
+              state.imageSearchPhoto = "";
+            }
             if (prevAi && state.search.trim().toLowerCase() !== prevAi.trim().toLowerCase()) {
               state.browseAiQuery = "";
               if (!state.search.trim()) {
@@ -12633,6 +13209,37 @@
           });
         }
 
+        const openImgSearchBtn = document.getElementById("openImageSearchModalBtn");
+        if (openImgSearchBtn) {
+          openImgSearchBtn.addEventListener("click", () => {
+            openImageSearchModal();
+          });
+        }
+
+        const clearImgSearchBtn = document.getElementById("clearImageSearchBtn");
+        if (clearImgSearchBtn) {
+          clearImgSearchBtn.addEventListener("click", () => {
+            clearImageSearchPhoto();
+          });
+        }
+
+        const imgSearchFileInput = document.getElementById("imageSearchFileInput");
+        if (imgSearchFileInput) {
+          imgSearchFileInput.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = "";
+            if (!f) return;
+            closeImageSearchModal();
+            try {
+              const blob = await compressImageFile(f, 880, 0.72);
+              const dataUrl = await blobToDataUrl(blob);
+              await runImageSearch(dataUrl);
+            } catch (err) {
+              showToast(err.message || "Failed to read image");
+            }
+          });
+        }
+
         const aiBrowseSearchBtn = document.getElementById("aiBrowseSearchBtn");
         if (aiBrowseSearchBtn) {
           aiBrowseSearchBtn.addEventListener("click", () => {
@@ -12644,6 +13251,7 @@
         if (clearSearchBtn) {
           clearSearchBtn.addEventListener("click", () => {
             state.search = "";
+            state.imageSearchPhoto = "";
             if (state.browseAiQuery) {
               state.browseAiQuery = "";
               loadBrowseItems();
@@ -13882,6 +14490,136 @@
             state.itemsLoading = false;
             renderApp();
           }
+        }
+
+        function openImageSearchModal() {
+          const bd = document.getElementById("imageSearchBackdrop");
+          const modal = document.getElementById("imageSearchModal");
+          if (!bd || !modal) return;
+
+          const samples = [
+            { cat: "properties", subcat: "houses", q: "villa house", label: "Villa / House", emoji: "🏠" },
+            { cat: "electronics", subcat: "laptops", q: "laptop computer", label: "Laptop / PC", emoji: "💻" },
+            { cat: "fashion", subcat: "mens_clothing", q: "men suit fashion", label: "Men's Suit", emoji: "👔" },
+            { cat: "vehicle", subcat: "cars", q: "car vehicle", label: "Car / Vehicle", emoji: "🚗" },
+            { cat: "home", subcat: "sofas", q: "sofa furniture", label: "Sofa / Furniture", emoji: "🛋️" },
+            { cat: "electronics", subcat: "smartphones", q: "smartphone phone", label: "Smartphone", emoji: "📱" },
+            { cat: "fashion", subcat: "shoes", q: "shoes fashion", label: "Shoes", emoji: "👟" },
+            { cat: "fashion", subcat: "bags", q: "bag accessory", label: "Bag & Accessory", emoji: "👜" },
+            { cat: "services", subcat: "repair_services", q: "repair service", label: "Services", emoji: "🛠️" }
+          ];
+
+          modal.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);background:var(--surface-2);">
+              <div>
+                <h3 style="margin:0;font-size:16px;font-weight:800;">📷 ${esc(t("imgSearchTitle"))}</h3>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(t("imgSearchSubtitle"))}</div>
+              </div>
+              <button type="button" id="imageSearchCloseBtn" class="btn btn-sm" style="font-weight:800;">✕</button>
+            </div>
+            <div style="padding:16px;overflow-y:auto;flex:1;">
+              <button type="button" id="imageSearchUploadTriggerBtn" class="btn btn-primary" style="width:100%;min-height:50px;font-size:15px;font-weight:800;margin-bottom:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;">
+                <span>📷</span>
+                <span>${esc(t("imgSearchUploadBtn"))}</span>
+              </button>
+              <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">${esc(t("imgSearchTrySamples"))}</div>
+              <div class="img-search-grid">
+                ${samples
+                  .map(
+                    (s) => `
+                      <button type="button" class="img-search-tile" data-img-sample="${esc(s.q)}" data-sample-cat="${esc(s.cat)}" data-sample-subcat="${esc(s.subcat)}">
+                        <span>${esc(s.emoji)}</span>
+                        <span>${esc(s.label)}</span>
+                      </button>
+                    `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `;
+
+          bd.classList.add("open");
+          bd.setAttribute("aria-hidden", "false");
+
+          document.getElementById("imageSearchCloseBtn").onclick = closeImageSearchModal;
+          bd.onclick = (e) => {
+            if (e.target === bd) closeImageSearchModal();
+          };
+
+          const uploadBtn = document.getElementById("imageSearchUploadTriggerBtn");
+          if (uploadBtn) {
+            uploadBtn.onclick = () => {
+              const fi = document.getElementById("imageSearchFileInput");
+              if (fi) fi.click();
+            };
+          }
+
+          modal.querySelectorAll("[data-img-sample]").forEach((btn) => {
+            btn.onclick = () => {
+              const q = btn.getAttribute("data-img-sample") || "";
+              const cat = btn.getAttribute("data-sample-cat") || "all";
+              const subcat = btn.getAttribute("data-sample-subcat") || "all";
+              closeImageSearchModal();
+              runSampleImageSearch(q, cat, subcat);
+            };
+          });
+        }
+
+        function closeImageSearchModal() {
+          const bd = document.getElementById("imageSearchBackdrop");
+          if (bd) {
+            bd.classList.remove("open");
+            bd.setAttribute("aria-hidden", "true");
+          }
+        }
+
+        function clearImageSearchPhoto() {
+          state.imageSearchPhoto = "";
+          loadBrowseItems();
+        }
+
+        async function runImageSearch(dataUrl) {
+          state.imageSearchPhoto = dataUrl;
+          state.itemsLoading = true;
+          renderApp();
+          try {
+            const res = await api("/api/ai", {
+              method: "POST",
+              body: JSON.stringify({
+                task: "analyze_image",
+                mode: "search",
+                image: dataUrl
+              })
+            });
+            const rec = res.recognition || {};
+            const matchedListings = Array.isArray(res.listings) ? res.listings : [];
+            if (matchedListings.length > 0) {
+              state.items = matchedListings;
+            }
+            if (rec.category) {
+              state.catFilter = rec.category;
+              if (rec.subcategory) state.subcatFilter = rec.subcategory;
+            }
+            if (rec.item_type) {
+              state.search = rec.item_type;
+            } else if (rec.search_keywords?.length) {
+              state.search = rec.search_keywords.slice(0, 3).join(" ");
+            }
+            showToast(rec.item_type ? `Found similar: ${rec.item_type}` : t("aiAltMatchesLabel"));
+          } catch (e) {
+            showToast(e.message || "Image search failed");
+          } finally {
+            state.itemsLoading = false;
+            renderApp();
+          }
+        }
+
+        async function runSampleImageSearch(query, catKey, subcatKey) {
+          state.imageSearchPhoto = "";
+          state.catFilter = catKey;
+          state.subcatFilter = subcatKey;
+          state.search = query;
+          await runAiBrowseSearch(query);
         }
 
         async function sendAiMessage(rawText) {
