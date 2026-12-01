@@ -112,6 +112,8 @@
     .gate-message {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
+      gap: 14px;
       align-items: center;
       justify-content: center;
       padding: 24px;
@@ -5983,19 +5985,46 @@
         if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
           headers["Content-Type"] = "application/json";
         }
-        const res = await fetch(path, Object.assign({}, options, { headers }));
-        const ct = res.headers.get("content-type") || "";
-        if (ct.includes("application/json")) {
-          const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error || "Request failed");
+        const method = String(options.method || "GET").toUpperCase();
+        const maxAttempts = method === "GET" ? 2 : 1;
+        let lastErr = null;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          try {
+            const res = await fetch(path, Object.assign({}, options, { headers }));
+            const ct = res.headers.get("content-type") || "";
+            if (ct.includes("application/json")) {
+              const data = await res.json();
+              if (!res.ok) {
+                const msg = data.error || `Request failed (HTTP ${res.status})`;
+                if (attempt + 1 < maxAttempts && res.status >= 500) {
+                  lastErr = new Error(msg);
+                  await new Promise((r) => setTimeout(r, 350));
+                  continue;
+                }
+                throw new Error(msg);
+              }
+              return data;
+            }
+            if (!res.ok) {
+              const msg = `Request failed (HTTP ${res.status})`;
+              if (attempt + 1 < maxAttempts && res.status >= 500) {
+                lastErr = new Error(msg);
+                await new Promise((r) => setTimeout(r, 350));
+                continue;
+              }
+              throw new Error(msg);
+            }
+            return res;
+          } catch (fetchErr) {
+            lastErr = fetchErr;
+            if (attempt + 1 < maxAttempts && fetchErr && fetchErr.name === "TypeError") {
+              await new Promise((r) => setTimeout(r, 350));
+              continue;
+            }
+            throw fetchErr;
           }
-          return data;
         }
-        if (!res.ok) {
-          throw new Error("Request failed");
-        }
-        return res;
+        throw lastErr || new Error("Request failed");
       }
 
       function cloudThumbUrl(id) {
@@ -14745,7 +14774,8 @@
           ? `/api/me?invited_by=${encodeURIComponent(requestedShopId)}`
           : "/api/me";
         try {
-          const [cfg, me] = await Promise.all([api("/api/config"), api(mePath)]);
+          const cfg = await api("/api/config");
+          const me = await api(mePath);
           state.config = cfg;
           state.me = me;
           if (state.regionFilter && !getRegionObj(state.regionFilter)) {
@@ -14789,7 +14819,10 @@
           }
         } catch (e) {
           state.showSplash = false;
-          document.getElementById("root").innerHTML = `<div class="gate-message">${esc(e.message)}</div>`;
+          const rootEl = document.getElementById("root");
+          rootEl.innerHTML = `<div class="gate-message"><div>${esc(e && e.message ? e.message : "Request failed")}</div><button type="button" id="bootRetryBtn" class="btn btn-primary">Retry</button></div>`;
+          const retryBtn = document.getElementById("bootRetryBtn");
+          if (retryBtn) retryBtn.addEventListener("click", () => boot());
         }
       }
 

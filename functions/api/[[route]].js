@@ -2018,8 +2018,14 @@ let schemaPromise = null;
 async function ensureMissingColumns(db, tableName, columnsToEnsure) {
   const { results } = await db.prepare(`PRAGMA table_info(${tableName})`).all();
   const existing = new Set((results || []).map((col) => String(col.name || "").toLowerCase()));
-  for (const col of columnsToEnsure) {
-    if (!existing.has(col.name.toLowerCase())) {
+  const missing = columnsToEnsure.filter((col) => !existing.has(col.name.toLowerCase()));
+  if (missing.length === 0) return;
+  try {
+    await db.batch(
+      missing.map((col) => db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${col.def}`))
+    );
+  } catch {
+    for (const col of missing) {
       try {
         await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${col.def}`).run();
       } catch (e) {
@@ -2268,6 +2274,8 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
+const SCHEMA_REV = "vip_shop_v1";
+
 async function ensureSchema(env) {
   if (schemaReady) return true;
   if (!env || !env.DB || typeof env.DB.prepare !== "function") {
@@ -2275,13 +2283,41 @@ async function ensureSchema(env) {
   }
   if (!schemaPromise) {
     schemaPromise = (async () => {
+      try {
+        const revRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_rev'").first();
+        if (revRow && revRow.value === SCHEMA_REV) {
+          schemaReady = true;
+          return true;
+        }
+      } catch {
+        // settings table may not exist yet on fresh D1 database
+      }
+
+      const tableStatements = [];
+      const indexStatements = [];
       for (const sql of SCHEMA_STATEMENTS) {
-        try {
-          await env.DB.prepare(sql).run();
-        } catch {
-          // Table or index might already exist with existing schema; continue safely
+        if (/^\s*CREATE\s+TABLE/i.test(sql)) {
+          tableStatements.push(sql);
+        } else {
+          indexStatements.push(sql);
         }
       }
+
+      let criticalSchemaOk = true;
+      if (tableStatements.length > 0) {
+        try {
+          await env.DB.batch(tableStatements.map((sql) => env.DB.prepare(sql)));
+        } catch {
+          for (const sql of tableStatements) {
+            try {
+              await env.DB.prepare(sql).run();
+            } catch {
+              criticalSchemaOk = false;
+            }
+          }
+        }
+      }
+
       try {
         await ensureMissingColumns(env.DB, "items", [
           { name: "subcat", def: "subcat TEXT" },
@@ -2293,14 +2329,9 @@ async function ensureSchema(env) {
           { name: "receipt_ai", def: "receipt_ai TEXT" },
           { name: "ai_safety", def: "ai_safety TEXT" }
         ]);
-      } catch {}
-
-      try {
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)").run();
-      } catch {}
-      try {
-        await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)").run();
-      } catch {}
+      } catch {
+        criticalSchemaOk = false;
+      }
 
       try {
         await ensureMissingColumns(env.DB, "users", [
@@ -2329,22 +2360,18 @@ async function ensureSchema(env) {
           { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
           { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" }
         ]);
-      } catch {}
+      } catch {
+        criticalSchemaOk = false;
+      }
 
       try {
         await ensureMissingColumns(env.DB, "conversations", [
           { name: "first_unreplied_at", def: "first_unreplied_at INTEGER" },
           { name: "first_unreplied_sender", def: "first_unreplied_sender TEXT" }
         ]);
-      } catch {}
-
-      try {
-        await ensureUserPublicId(env.DB);
-      } catch {}
-
-      try {
-        await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)").run();
-      } catch {}
+      } catch {
+        criticalSchemaOk = false;
+      }
 
       try {
         await ensureMissingColumns(env.DB, "banned", [
@@ -2361,6 +2388,26 @@ async function ensureSchema(env) {
       } catch {}
 
       try {
+        await ensureUserPublicId(env.DB);
+      } catch {}
+
+      const allIndexes = [
+        ...indexStatements,
+        "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)",
+        "CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)"
+      ];
+      try {
+        await env.DB.batch(allIndexes.map((sql) => env.DB.prepare(sql)));
+      } catch {
+        for (const sql of allIndexes) {
+          try {
+            await env.DB.prepare(sql).run();
+          } catch {}
+        }
+      }
+
+      try {
         await migrateTaxonomyV2(env.DB);
       } catch {}
 
@@ -2369,36 +2416,52 @@ async function ensureSchema(env) {
       } catch {}
 
       try {
-        await env.DB.prepare(
-          `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
-           SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), item_id, seller_id, 'completed', paid_at
-           FROM income_records
-           WHERE pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL`
-        ).run();
-      } catch {}
-
-      try {
-        await env.DB.prepare(
-          `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
-           SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), id, owner_id,
-                  CASE WHEN status = 'approved' THEN 'completed' ELSE 'reserved' END,
-                  created_at
-           FROM items
-           WHERE fee > 0 AND pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL
-             AND status IN ('pending', 'approved')`
-        ).run();
+        await env.DB.batch([
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+             SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), item_id, seller_id, 'completed', paid_at
+             FROM income_records
+             WHERE pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL`
+          ),
+          env.DB.prepare(
+            `INSERT OR IGNORE INTO payment_references (pay_method, norm_ref, item_id, user_id, status, created_at)
+             SELECT pay_method, UPPER(REPLACE(TRIM(pay_ref), ' ', '')), id, owner_id,
+                    CASE WHEN status = 'approved' THEN 'completed' ELSE 'reserved' END,
+                    created_at
+             FROM items
+             WHERE fee > 0 AND pay_ref IS NOT NULL AND TRIM(pay_ref) != '' AND pay_method IS NOT NULL
+               AND status IN ('pending', 'approved')`
+          )
+        ]);
       } catch {}
 
       try {
         await seedSupportAndKnowledgeDefaults(env.DB);
       } catch {}
 
+      if (criticalSchemaOk) {
+        try {
+          const nowSec = Math.floor(Date.now() / 1000);
+          await env.DB.prepare(
+            `INSERT INTO settings (key, value, updated_by, updated_at)
+             VALUES ('schema_rev', ?, 'system', ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+          )
+            .bind(SCHEMA_REV, nowSec)
+            .run();
+        } catch {}
+      }
+
       schemaReady = true;
       return true;
-    })().catch(() => {
-      // Even if background migration tasks encounter an unexpected hiccup, never lock out DB access for valid connections
-      schemaReady = true;
-      return true;
+    })().catch(async () => {
+      schemaPromise = null;
+      try {
+        await env.DB.prepare("SELECT 1").first();
+        return true;
+      } catch {
+        return false;
+      }
     });
   }
   return schemaPromise;
