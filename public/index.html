@@ -2400,26 +2400,68 @@
       vertical-align: middle;
     }
 
+    .shop-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .shop-header-main {
+      flex: 1 1 0;
+      min-width: 140px;
+    }
+
+    .shop-header-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .shop-header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 5px;
+      flex: 0 1 160px;
+      min-width: 0;
+    }
+
+    @media (max-width: 310px) {
+      .shop-header-row {
+        flex-wrap: wrap;
+      }
+      .shop-header-badges {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+    }
+
     .shop-tagline-text {
       font-size: 13px;
       color: var(--text-muted);
-      margin: 4px 0 10px;
-      line-height: 1.4;
+      margin: 5px 0 0;
+      line-height: 1.42;
       word-break: break-word;
     }
 
     .shop-social-row {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .shop-social-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 6px 12px;
+      gap: 6px;
+      padding: 7px 13px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
@@ -2434,7 +2476,7 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .shop-trust-cell {
@@ -6831,15 +6873,17 @@
                          : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
                      }
                    </div>
-                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                     <h3 class="section-title" style="margin:0;">${esc(shopTitle)}</h3>
-                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                   <div class="shop-header-row">
+                     <div class="shop-header-main">
+                       <h3 class="shop-header-title">${esc(shopTitle)}</h3>
+                       ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                     </div>
+                     <div class="shop-header-badges">
                        ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
                        <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
                        ${renderVerifiedBadge(Boolean(me.tg_verified))}
                      </div>
                    </div>
-                   ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
                    ${
                      me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
                        ? `<div class="shop-social-row">
@@ -6847,7 +6891,7 @@
                             ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
                           </div>`
                        : me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
-                       ? `<div style="margin-bottom:10px;"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
+                       ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
                        : ""
                    }
                    <div class="shop-trust-grid">
@@ -6864,7 +6908,7 @@
                        <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
                      </div>
                    </div>
-                   <div class="action-row" style="margin-bottom:12px;">
+                   <div class="action-row" style="margin-bottom:14px;">
                      <button type="button" id="openManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
                      <button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>
                      <button type="button" id="viewMyFullShopBtn" class="btn btn-sm">🏬 ${esc(t("vipShopViewFullBtn"))}</button>
@@ -9669,15 +9713,17 @@
                          : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
                      }
                    </div>
-                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                     <h3 style="margin:0;font-size:18px;font-weight:800;">${esc(shopDisplayName)}</h3>
-                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                   <div class="shop-header-row">
+                     <div class="shop-header-main">
+                       <h3 class="shop-header-title">${esc(shopDisplayName)}</h3>
+                       ${s.shopTagline ? `<div class="shop-tagline-text">${esc(s.shopTagline)}</div>` : ""}
+                     </div>
+                     <div class="shop-header-badges">
                        ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
                        <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
                        ${renderVerifiedBadge(Boolean(s.tg_verified))}
                      </div>
                    </div>
-                   ${s.shopTagline ? `<div class="shop-tagline-text">${esc(s.shopTagline)}</div>` : ""}
                    ${
                      s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
                        ? `<div class="shop-social-row">
@@ -9700,7 +9746,7 @@
                        <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
                      </div>
                    </div>
-                   <div class="action-row" style="margin-bottom:12px;">
+                   <div class="action-row" style="margin-bottom:14px;">
                      ${
                        isSelf
                          ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
