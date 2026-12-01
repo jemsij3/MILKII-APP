@@ -2009,7 +2009,10 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_income_pay_ref ON income_records(pay_method, pay_ref)`,
   `CREATE TABLE IF NOT EXISTS shop_banners (user_id TEXT PRIMARY KEY, mime_type TEXT NOT NULL, data_base64 TEXT NOT NULL, size_bytes INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS shop_invites (invited_user_id TEXT PRIMARY KEY, shop_owner_id TEXT NOT NULL, created_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS shop_buyers_served (shop_owner_id TEXT NOT NULL, buyer_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'chat', created_at INTEGER NOT NULL, PRIMARY KEY (shop_owner_id, buyer_id))`
+  `CREATE TABLE IF NOT EXISTS shop_buyers_served (shop_owner_id TEXT NOT NULL, buyer_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'chat', created_at INTEGER NOT NULL, PRIMARY KEY (shop_owner_id, buyer_id))`,
+  `CREATE TABLE IF NOT EXISTS conversation_states (conversation_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, deleted_msg_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS recent_seller_chats (user_id TEXT NOT NULL, chat_key TEXT NOT NULL, seller_tg TEXT NOT NULL, item_id INTEGER NOT NULL DEFAULT 0, title TEXT, price INTEGER, last_at INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (user_id, chat_key))`,
+  `CREATE TABLE IF NOT EXISTS hidden_listing_updates (user_id TEXT NOT NULL, item_id INTEGER NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id))`
 ];
 
 let schemaReady = false;
@@ -2274,7 +2277,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "vip_shop_v1";
+const SCHEMA_REV = "vip_shop_v2";
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
@@ -7393,11 +7396,12 @@ async function handleAi(request, env, user) {
       const { results: msgs } = await env.DB.prepare(
         `SELECT m.sender_id, m.body, m.created_at
          FROM messages m
-         JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
-         WHERE m.conversation_id = ? AND ms.is_deleted = 0
+         LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+         LEFT JOIN conversation_states cs ON cs.conversation_id = m.conversation_id AND cs.user_id = ?
+         WHERE m.conversation_id = ? AND COALESCE(ms.is_deleted, 0) = 0 AND m.id > COALESCE(cs.deleted_msg_id, 0)
          ORDER BY m.created_at DESC, m.id DESC
          LIMIT 20`
-      ).bind(user.id, conversationId).all();
+      ).bind(user.id, user.id, conversationId).all();
 
       convContext = {
         conversation_id: conv.id,
@@ -8639,7 +8643,7 @@ export async function onRequest(context) {
 
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
-      const [settings, { results }, { results: dealRows }] = await Promise.all([
+      const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
         getSettings(env.DB),
         env.DB.prepare(
           `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
@@ -8675,6 +8679,11 @@ export async function onRequest(context) {
            LIMIT 200`
         )
           .bind(user.id)
+          .all(),
+        env.DB.prepare(
+          "SELECT item_id FROM hidden_listing_updates WHERE user_id = ?"
+        )
+          .bind(user.id)
           .all()
       ]);
 
@@ -8697,7 +8706,8 @@ export async function onRequest(context) {
         ...serializeOwnerItem(row, settings?.plans),
         deals: dealsByItem.get(row.id) || []
       }));
-      return json({ items });
+      const hiddenUpdateIds = (hiddenRows || []).map((r) => Number(r.item_id)).filter((id) => Number.isInteger(id) && id > 0);
+      return json({ items, hidden_update_ids: hiddenUpdateIds });
     }
 
     // POST /api/items
@@ -9389,6 +9399,7 @@ export async function onRequest(context) {
         const stmts = [
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
+          env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM payment_references WHERE item_id = ? AND status = 'reserved'").bind(itemId)
         ];
@@ -9413,10 +9424,18 @@ export async function onRequest(context) {
       const [msgRow, notifRow] = await Promise.all([
         env.DB.prepare(
           `SELECT COUNT(*) AS unread
-           FROM message_states ms
-           JOIN messages m ON m.id = ms.message_id
-           WHERE ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ?`
-        ).bind(user.id, user.id).first(),
+           FROM messages m
+           JOIN conversations c ON c.id = m.conversation_id
+           LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
+           WHERE (c.user_a = ? OR c.user_b = ?)
+             AND NOT (c.kind = 'admin_support' AND c.user_a != ?)
+             AND m.sender_id != ?
+             AND COALESCE(ms.is_read, 0) = 0
+             AND COALESCE(ms.is_deleted, 0) = 0
+             AND COALESCE(cs.is_deleted, 0) = 0
+             AND m.id > COALESCE(cs.deleted_msg_id, 0)`
+        ).bind(user.id, user.id, user.id, user.id, user.id, user.id).first(),
         env.DB.prepare(
           `SELECT
              COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
@@ -9430,11 +9449,18 @@ export async function onRequest(context) {
       if (user.isAdmin) {
         const admMsgRow = await env.DB.prepare(
           `SELECT COUNT(*) AS unread
-           FROM message_states ms
-           JOIN messages m ON m.id = ms.message_id
+           FROM messages m
            JOIN conversations c ON c.id = m.conversation_id
-           WHERE c.kind = 'admin_support' AND ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ?`
-        ).bind(user.id, user.id).first();
+           LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
+           WHERE c.kind = 'admin_support'
+             AND m.sender_id = c.user_a
+             AND m.sender_id != ?
+             AND COALESCE(ms.is_read, 0) = 0
+             AND COALESCE(ms.is_deleted, 0) = 0
+             AND COALESCE(cs.is_deleted, 0) = 0
+             AND m.id > COALESCE(cs.deleted_msg_id, 0)`
+        ).bind(user.id, user.id, user.id).first();
         adminMsgUnread = Number(admMsgRow?.unread || 0);
       }
 
@@ -9457,13 +9483,14 @@ export async function onRequest(context) {
                   ub.username AS ub_username, ub.first_name AS ub_first_name, ub.last_name AS ub_last_name, ub.public_id AS ub_public_id,
                   i.title AS item_title
            FROM conversations c
+           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
            LEFT JOIN users ua ON ua.user_id = c.user_a
            LEFT JOIN users ub ON ub.user_id = c.user_b
            LEFT JOIN items i ON i.id = c.item_id
-           WHERE c.kind = 'admin_support'
+           WHERE c.kind = 'admin_support' AND COALESCE(cs.is_deleted, 0) = 0
            ORDER BY c.last_message_at DESC
            LIMIT 100`
-        );
+        ).bind(user.id);
       } else {
         convsQuery = env.DB.prepare(
           `SELECT c.id, c.kind, c.user_a, c.user_b, c.item_id, c.last_message_at, c.created_at,
@@ -9471,13 +9498,16 @@ export async function onRequest(context) {
                   ub.username AS ub_username, ub.first_name AS ub_first_name, ub.last_name AS ub_last_name, ub.public_id AS ub_public_id,
                   i.title AS item_title
            FROM conversations c
+           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
            LEFT JOIN users ua ON ua.user_id = c.user_a
            LEFT JOIN users ub ON ub.user_id = c.user_b
            LEFT JOIN items i ON i.id = c.item_id
-           WHERE c.user_a = ? OR c.user_b = ?
+           WHERE (c.user_a = ? OR c.user_b = ?)
+             AND NOT (c.kind = 'admin_support' AND c.user_a != ?)
+             AND COALESCE(cs.is_deleted, 0) = 0
            ORDER BY c.last_message_at DESC
            LIMIT 100`
-        ).bind(user.id, user.id);
+        ).bind(user.id, user.id, user.id, user.id);
       }
 
       const { results: convRows } = await convsQuery.all();
@@ -9489,18 +9519,40 @@ export async function onRequest(context) {
         const placeholders = convIds.map(() => "?").join(",");
         const [unreadsRes, lastMsgsRes] = await Promise.all([
           env.DB.prepare(
-            `SELECT m.conversation_id, COUNT(*) AS unread
-             FROM message_states ms
-             JOIN messages m ON m.id = ms.message_id
-             WHERE ms.user_id = ? AND ms.is_read = 0 AND ms.is_deleted = 0 AND m.sender_id != ? AND m.conversation_id IN (${placeholders})
-             GROUP BY m.conversation_id`
-          ).bind(user.id, user.id, ...convIds).all(),
+            isAdmReq
+              ? `SELECT m.conversation_id, COUNT(*) AS unread
+                 FROM messages m
+                 JOIN conversations c ON c.id = m.conversation_id
+                 LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+                 LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
+                 WHERE m.conversation_id IN (${placeholders})
+                   AND m.sender_id = c.user_a
+                   AND m.sender_id != ?
+                   AND COALESCE(ms.is_read, 0) = 0
+                   AND COALESCE(ms.is_deleted, 0) = 0
+                   AND m.id > COALESCE(cs.deleted_msg_id, 0)
+                 GROUP BY m.conversation_id`
+              : `SELECT m.conversation_id, COUNT(*) AS unread
+                 FROM messages m
+                 LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+                 LEFT JOIN conversation_states cs ON cs.conversation_id = m.conversation_id AND cs.user_id = ?
+                 WHERE m.conversation_id IN (${placeholders})
+                   AND m.sender_id != ?
+                   AND COALESCE(ms.is_read, 0) = 0
+                   AND COALESCE(ms.is_deleted, 0) = 0
+                   AND m.id > COALESCE(cs.deleted_msg_id, 0)
+                 GROUP BY m.conversation_id`
+          ).bind(user.id, user.id, ...convIds, user.id).all(),
           env.DB.prepare(
             `SELECT m.conversation_id, m.id, m.sender_id, m.body, m.created_at
              FROM messages m
+             LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+             LEFT JOIN conversation_states cs ON cs.conversation_id = m.conversation_id AND cs.user_id = ?
              WHERE m.conversation_id IN (${placeholders})
-             ORDER BY m.created_at DESC`
-          ).bind(...convIds).all()
+               AND COALESCE(ms.is_deleted, 0) = 0
+               AND m.id > COALESCE(cs.deleted_msg_id, 0)
+             ORDER BY m.created_at DESC, m.id DESC`
+          ).bind(user.id, user.id, ...convIds).all()
         ]);
         for (const u of unreadsRes.results || []) {
           unreadMap.set(u.conversation_id, Number(u.unread || 0));
@@ -9519,7 +9571,10 @@ export async function onRequest(context) {
         const peerFirstName = isUserA ? c.ub_first_name : c.ua_first_name;
         const peerLastName = isUserA ? c.ub_last_name : c.ua_last_name;
         const peerPublicId = isUserA ? c.ub_public_id : c.ua_public_id;
-        const peerName = [peerFirstName, peerLastName].filter(Boolean).join(" ").trim() || (peerUsername ? "@" + peerUsername : "User");
+        const isSupportPeer = c.kind === "admin_support" && isUserA;
+        const peerName = isSupportPeer
+          ? "MILKII Support"
+          : ([peerFirstName, peerLastName].filter(Boolean).join(" ").trim() || (peerUsername ? "@" + peerUsername : "User"));
         const lm = lastMsgMap.get(c.id);
 
         return {
@@ -9529,8 +9584,9 @@ export async function onRequest(context) {
           item_title: c.item_title || null,
           peer: {
             id: peerPublicId || peerId,
+            user_id: peerId,
             name: peerName,
-            username: peerUsername || ""
+            username: isSupportPeer ? "" : (peerUsername || "")
           },
           last_message: lm ? { id: lm.id, body: lm.body, created_at: lm.created_at, is_mine: String(lm.sender_id) === user.id } : null,
           unread_count: unreadMap.get(c.id) || 0,
@@ -9554,33 +9610,47 @@ export async function onRequest(context) {
       if (!conv) {
         return err("Conversation not found.", 404);
       }
-      if (conv.kind !== 'admin_support' && String(conv.user_a) !== user.id && String(conv.user_b) !== user.id && !user.isAdmin) {
+      const canAccessConv = conv.kind === "admin_support"
+        ? (user.isAdmin || String(conv.user_a) === user.id || String(conv.user_b) === user.id)
+        : (String(conv.user_a) === user.id || String(conv.user_b) === user.id);
+      if (!canAccessConv) {
         return err("Forbidden.", 403);
       }
 
+      const convState = await env.DB.prepare(
+        "SELECT is_deleted, deleted_msg_id FROM conversation_states WHERE conversation_id = ? AND user_id = ?"
+      ).bind(convId, user.id).first();
+      const deletedMsgId = Number(convState?.deleted_msg_id || 0);
+      const isConvDeleted = Number(convState?.is_deleted || 0) === 1;
+
+      const peerLookupId = String(conv.user_a) === user.id ? conv.user_b : conv.user_a;
       const [msgRes, peerUser] = await Promise.all([
-        env.DB.prepare(
-          `SELECT m.id, m.conversation_id, m.sender_id, m.body, m.created_at,
-                  ms.is_read, ms.is_deleted
-           FROM messages m
-           JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
-           WHERE m.conversation_id = ? AND ms.is_deleted = 0
-           ORDER BY m.created_at ASC, m.id ASC
-           LIMIT 200`
-        ).bind(user.id, convId).all(),
-        env.DB.prepare(
-          "SELECT user_id, public_id, username, first_name, last_name FROM users WHERE user_id = ?"
-        ).bind(String(conv.user_a) === user.id ? conv.user_b : conv.user_a).first()
+        isConvDeleted
+          ? Promise.resolve({ results: [] })
+          : env.DB.prepare(
+              `SELECT m.id, m.conversation_id, m.sender_id, m.body, m.created_at,
+                      COALESCE(ms.is_read, 0) AS is_read, COALESCE(ms.is_deleted, 0) AS is_deleted
+               FROM messages m
+               LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
+               WHERE m.conversation_id = ? AND COALESCE(ms.is_deleted, 0) = 0 AND m.id > ?
+               ORDER BY m.created_at ASC, m.id ASC
+               LIMIT 200`
+            ).bind(user.id, convId, deletedMsgId).all(),
+        peerLookupId && peerLookupId !== "admin"
+          ? env.DB.prepare(
+              "SELECT user_id, public_id, username, first_name, last_name FROM users WHERE user_id = ?"
+            ).bind(peerLookupId).first()
+          : Promise.resolve(null)
       ]);
 
       const nowSec = Math.floor(Date.now() / 1000);
-      await env.DB.prepare(
-        `UPDATE message_states
-         SET is_read = 1, read_at = COALESCE(read_at, ?)
-         WHERE user_id = ? AND is_read = 0 AND message_id IN (
-           SELECT id FROM messages WHERE conversation_id = ?
-         )`
-      ).bind(nowSec, user.id, convId).run();
+      if (!isConvDeleted) {
+        await env.DB.prepare(
+          `INSERT INTO message_states (message_id, user_id, is_read, read_at, is_deleted)
+           SELECT id, ?, 1, ?, 0 FROM messages WHERE conversation_id = ? AND id > ?
+           ON CONFLICT(message_id, user_id) DO UPDATE SET is_read = 1, read_at = COALESCE(message_states.read_at, excluded.read_at)`
+        ).bind(user.id, nowSec, convId, deletedMsgId).run();
+      }
 
       const messages = (msgRes.results || []).map((m) => ({
         id: m.id,
@@ -9591,7 +9661,10 @@ export async function onRequest(context) {
         is_read: Boolean(m.is_read)
       }));
 
-      const peerName = peerUser ? ([peerUser.first_name, peerUser.last_name].filter(Boolean).join(" ").trim() || (peerUser.username ? "@" + peerUser.username : "User")) : "Support";
+      const isSupportPeer = conv.kind === "admin_support" && String(conv.user_a) === user.id;
+      const peerName = isSupportPeer
+        ? "MILKII Support"
+        : (peerUser ? ([peerUser.first_name, peerUser.last_name].filter(Boolean).join(" ").trim() || (peerUser.username ? "@" + peerUser.username : "User")) : "Support");
 
       return json({
         conversation: {
@@ -9599,13 +9672,64 @@ export async function onRequest(context) {
           kind: conv.kind,
           item_id: conv.item_id || null,
           peer: {
-            id: peerUser?.public_id || peerUser?.user_id || "",
+            id: isSupportPeer ? "support" : (peerUser?.public_id || peerUser?.user_id || ""),
+            user_id: peerUser?.user_id || peerLookupId || "",
             name: peerName,
-            username: peerUser?.username || ""
+            username: isSupportPeer ? "" : (peerUser?.username || "")
           }
         },
         messages
       });
+    }
+
+    // DELETE /api/messages/conversations/:id
+    if (method === "DELETE" && route.length === 3 && route[0] === "messages" && route[1] === "conversations") {
+      const convId = Number(route[2]);
+      if (!Number.isInteger(convId) || convId <= 0) {
+        return err("Invalid conversation ID.");
+      }
+      const conv = await env.DB.prepare(
+        "SELECT id, kind, user_a, user_b FROM conversations WHERE id = ?"
+      ).bind(convId).first();
+      if (!conv) {
+        return err("Conversation not found.", 404);
+      }
+      const canDeleteConv = conv.kind === "admin_support"
+        ? (user.isAdmin || String(conv.user_a) === user.id || String(conv.user_b) === user.id)
+        : (String(conv.user_a) === user.id || String(conv.user_b) === user.id);
+      if (!canDeleteConv) {
+        return err("Forbidden.", 403);
+      }
+
+      const maxRow = await env.DB.prepare(
+        "SELECT COALESCE(MAX(id), 0) AS max_id FROM messages WHERE conversation_id = ?"
+      ).bind(convId).first();
+      const maxMsgId = Number(maxRow?.max_id || 0);
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO conversation_states (conversation_id, user_id, is_deleted, deleted_at, deleted_msg_id)
+           VALUES (?, ?, 1, ?, ?)
+           ON CONFLICT(conversation_id, user_id) DO UPDATE SET
+             is_deleted = 1,
+             deleted_at = excluded.deleted_at,
+             deleted_msg_id = CASE
+               WHEN conversation_states.deleted_msg_id > excluded.deleted_msg_id THEN conversation_states.deleted_msg_id
+               ELSE excluded.deleted_msg_id
+             END`
+        ).bind(convId, user.id, nowSec, maxMsgId),
+        env.DB.prepare(
+          `INSERT INTO message_states (message_id, user_id, is_read, read_at, is_deleted, deleted_at)
+           SELECT id, ?, 1, ?, 1, ? FROM messages WHERE conversation_id = ?
+           ON CONFLICT(message_id, user_id) DO UPDATE SET
+             is_deleted = 1,
+             is_read = 1,
+             deleted_at = excluded.deleted_at`
+        ).bind(user.id, nowSec, nowSec, convId)
+      ]);
+
+      return json({ ok: true, deleted_conversation_id: convId, deleted_msg_id: maxMsgId });
     }
 
     // POST /api/messages/send
@@ -9630,6 +9754,7 @@ export async function onRequest(context) {
       let convId = null;
       let recipientUserId = null;
       let convKind = "direct";
+      let convUserA = null;
 
       if (conversationId && Number.isInteger(conversationId) && conversationId > 0) {
         const existingConv = await env.DB.prepare(
@@ -9638,32 +9763,33 @@ export async function onRequest(context) {
         if (!existingConv) {
           return err("Conversation not found.", 404);
         }
-        if (existingConv.kind !== 'admin_support' && String(existingConv.user_a) !== user.id && String(existingConv.user_b) !== user.id && !user.isAdmin) {
+        const canReplyConv = existingConv.kind === "admin_support"
+          ? (user.isAdmin || String(existingConv.user_a) === user.id || String(existingConv.user_b) === user.id)
+          : (String(existingConv.user_a) === user.id || String(existingConv.user_b) === user.id);
+        if (!canReplyConv) {
           return err("Forbidden.", 403);
         }
         convId = existingConv.id;
         convKind = existingConv.kind;
-        recipientUserId = String(existingConv.user_a) === user.id ? existingConv.user_b : existingConv.user_a;
-        if (user.isAdmin && convKind === 'admin_support') {
-          recipientUserId = existingConv.user_a;
-        }
-      } else if (recipientKey === "support" || recipientKey === "admin" || (user.isAdmin && recipientKey)) {
-        convKind = "admin_support";
-        if (user.isAdmin) {
-          const targetUsr = await env.DB.prepare("SELECT user_id FROM users WHERE user_id = ? OR public_id = ?").bind(recipientKey, recipientKey).first();
-          if (!targetUsr) return err("Target user not found.", 404);
-          recipientUserId = targetUsr.user_id;
+        convUserA = String(existingConv.user_a);
+        if (convKind === "admin_support") {
+          recipientUserId = String(existingConv.user_a) === user.id ? "admin" : existingConv.user_a;
         } else {
-          recipientUserId = user.id;
+          recipientUserId = String(existingConv.user_a) === user.id ? existingConv.user_b : existingConv.user_a;
         }
-        const userA = user.isAdmin ? recipientUserId : user.id;
-        const userB = user.isAdmin ? user.id : "admin";
+      } else if (recipientKey === "support" || recipientKey === "admin") {
+        convKind = "admin_support";
+        recipientUserId = "admin";
+        convUserA = user.id;
+        const userA = user.id;
+        const userB = "admin";
+        const tsNow = Math.floor(Date.now() / 1000);
 
         await env.DB.prepare(
           `INSERT INTO conversations (kind, user_a, user_b, item_id, last_message_at, created_at)
            VALUES ('admin_support', ?, ?, NULL, ?, ?)
            ON CONFLICT(kind, user_a, user_b, item_id) DO UPDATE SET last_message_at = excluded.last_message_at`
-        ).bind(userA, userB, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).run();
+        ).bind(userA, userB, tsNow, tsNow).run();
 
         const cRow = await env.DB.prepare(
           "SELECT id FROM conversations WHERE kind = 'admin_support' AND user_a = ? AND user_b = ?"
@@ -9683,12 +9809,13 @@ export async function onRequest(context) {
 
         const userA = user.id < recipientUserId ? user.id : recipientUserId;
         const userB = user.id < recipientUserId ? recipientUserId : user.id;
+        const tsNow = Math.floor(Date.now() / 1000);
 
         await env.DB.prepare(
           `INSERT INTO conversations (kind, user_a, user_b, item_id, last_message_at, created_at)
            VALUES ('direct', ?, ?, ?, ?, ?)
            ON CONFLICT(kind, user_a, user_b, item_id) DO UPDATE SET last_message_at = excluded.last_message_at`
-        ).bind(userA, userB, itemId || null, Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000)).run();
+        ).bind(userA, userB, itemId || null, tsNow, tsNow).run();
 
         const cRow = await env.DB.prepare(
           "SELECT id FROM conversations WHERE kind = 'direct' AND user_a = ? AND user_b = ? AND COALESCE(item_id, 0) = COALESCE(?, 0)"
@@ -9705,7 +9832,7 @@ export async function onRequest(context) {
       let senderShopRow = null;
       let recipientShopRow = null;
       let firstConvMsg = null;
-      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id) {
+      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id && recipientUserId !== "admin") {
         [convTiming, senderShopRow, recipientShopRow, firstConvMsg] = await Promise.all([
           env.DB.prepare("SELECT id, first_unreplied_at, first_unreplied_sender FROM conversations WHERE id = ?").bind(convId).first(),
           env.DB.prepare("SELECT vip_shop_access, avg_response_minutes, response_samples_count FROM users WHERE user_id = ?").bind(user.id).first(),
@@ -9720,15 +9847,41 @@ export async function onRequest(context) {
 
       const msgId = insMsg.meta?.last_row_id;
 
-      await env.DB.batch([
+      const adminIds = convKind === "admin_support" ? Array.from(getRoleSets(env).adminSet || []) : [];
+      const batchStmts = [
         env.DB.prepare("UPDATE conversations SET last_message_at = ? WHERE id = ?").bind(nowSec, convId),
-        env.DB.prepare("INSERT INTO message_states (message_id, user_id, is_read, read_at) VALUES (?, ?, 1, ?)").bind(msgId, user.id, nowSec),
-        ...(recipientUserId && recipientUserId !== user.id ? [
+        env.DB.prepare("UPDATE conversation_states SET is_deleted = 0 WHERE conversation_id = ? AND is_deleted = 1").bind(convId),
+        env.DB.prepare("INSERT OR REPLACE INTO message_states (message_id, user_id, is_read, read_at, is_deleted) VALUES (?, ?, 1, ?, 0)").bind(msgId, user.id, nowSec)
+      ];
+      if (convKind === "admin_support") {
+        if (String(convUserA || "") === user.id) {
+          for (const aid of adminIds) {
+            if (aid && aid !== user.id) {
+              batchStmts.push(
+                env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, is_deleted) VALUES (?, ?, 0, 0)").bind(msgId, aid)
+              );
+            }
+          }
+        } else if (recipientUserId && recipientUserId !== user.id && recipientUserId !== "admin") {
+          batchStmts.push(
+            env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, is_deleted) VALUES (?, ?, 0, 0)").bind(msgId, recipientUserId)
+          );
+          for (const aid of adminIds) {
+            if (aid && aid !== user.id && aid !== recipientUserId) {
+              batchStmts.push(
+                env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, read_at, is_deleted) VALUES (?, ?, 1, ?, 0)").bind(msgId, aid, nowSec)
+              );
+            }
+          }
+        }
+      } else if (recipientUserId && recipientUserId !== user.id) {
+        batchStmts.push(
           env.DB.prepare("INSERT OR IGNORE INTO message_states (message_id, user_id, is_read, is_deleted) VALUES (?, ?, 0, 0)").bind(msgId, recipientUserId)
-        ] : [])
-      ]);
+        );
+      }
+      await env.DB.batch(batchStmts);
 
-      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id) {
+      if (convKind === "direct" && recipientUserId && recipientUserId !== user.id && recipientUserId !== "admin") {
         try {
           if ((!firstConvMsg || String(firstConvMsg.sender_id) === user.id) && Number(recipientShopRow?.vip_shop_access || 0) === 1) {
             await recordShopBuyerServed(env.DB, recipientUserId, user.id, "chat", nowSec);
@@ -9756,9 +9909,19 @@ export async function onRequest(context) {
         } catch {}
       }
 
-      if (convKind === 'admin_support' && !user.isAdmin) {
+      if (convKind === 'admin_support' && String(convUserA || "") === user.id && !user.isAdmin) {
         safeWaitUntil(context, createAdminNotifications(env, "new_support_message", "New Support Message", `User sent a message: "${msgText.slice(0, 60)}"`, "conversation", convId));
-      } else if (recipientUserId && recipientUserId !== user.id) {
+      } else if (convKind === 'admin_support' && user.isAdmin && recipientUserId && recipientUserId !== user.id && recipientUserId !== "admin") {
+        safeWaitUntil(context, createNotification(env.DB, {
+          userId: recipientUserId,
+          scope: "user",
+          kind: "new_message",
+          title: "Support Reply",
+          body: `MILKII Support: "${msgText.slice(0, 60)}"`,
+          refType: "conversation",
+          refId: convId
+        }));
+      } else if (recipientUserId && recipientUserId !== user.id && recipientUserId !== "admin") {
         safeWaitUntil(context, createNotification(env.DB, {
           userId: recipientUserId,
           scope: "user",
@@ -9779,16 +9942,137 @@ export async function onRequest(context) {
       if (!Number.isInteger(msgId) || msgId <= 0) {
         return err("Invalid message ID.");
       }
-      const stateRow = await env.DB.prepare(
-        "SELECT message_id FROM message_states WHERE message_id = ? AND user_id = ?"
-      ).bind(msgId, user.id).first();
-      if (!stateRow) {
+      const msgRow = await env.DB.prepare(
+        `SELECT m.id, c.kind, c.user_a, c.user_b
+         FROM messages m
+         JOIN conversations c ON c.id = m.conversation_id
+         WHERE m.id = ?`
+      ).bind(msgId).first();
+      if (!msgRow) {
         return err("Message not found.", 404);
       }
+      const canDeleteMsg = msgRow.kind === "admin_support"
+        ? (user.isAdmin || String(msgRow.user_a) === user.id || String(msgRow.user_b) === user.id)
+        : (String(msgRow.user_a) === user.id || String(msgRow.user_b) === user.id);
+      if (!canDeleteMsg) {
+        return err("Forbidden.", 403);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
       await env.DB.prepare(
-        "UPDATE message_states SET is_deleted = 1, is_read = 1, deleted_at = ? WHERE message_id = ? AND user_id = ?"
-      ).bind(Math.floor(Date.now() / 1000), msgId, user.id).run();
+        `INSERT INTO message_states (message_id, user_id, is_read, read_at, is_deleted, deleted_at)
+         VALUES (?, ?, 1, ?, 1, ?)
+         ON CONFLICT(message_id, user_id) DO UPDATE SET is_deleted = 1, is_read = 1, deleted_at = excluded.deleted_at`
+      ).bind(msgId, user.id, nowSec, nowSec).run();
       return json({ ok: true, deleted_id: msgId });
+    }
+
+    // GET /api/recent-chats
+    if (method === "GET" && route.length === 1 && route[0] === "recent-chats") {
+      const [activeRes, deletedRes] = await Promise.all([
+        env.DB.prepare(
+          `SELECT chat_key, seller_tg, item_id, title, price, last_at
+           FROM recent_seller_chats
+           WHERE user_id = ? AND is_deleted = 0
+           ORDER BY last_at DESC
+           LIMIT 30`
+        ).bind(user.id).all(),
+        env.DB.prepare(
+          "SELECT chat_key FROM recent_seller_chats WHERE user_id = ? AND is_deleted = 1"
+        ).bind(user.id).all()
+      ]);
+      return json({
+        recent_chats: (activeRes.results || []).map((r) => ({
+          key: r.chat_key,
+          tg: r.seller_tg,
+          itemId: Number(r.item_id || 0) > 0 ? Number(r.item_id) : null,
+          title: r.title || "",
+          price: r.price !== null && r.price !== undefined ? Number(r.price) : null,
+          at: Number(r.last_at || 0)
+        })),
+        deleted_keys: (deletedRes.results || []).map((r) => String(r.chat_key || "")).filter(Boolean)
+      });
+    }
+
+    // POST /api/recent-chats
+    if (method === "POST" && route.length === 1 && route[0] === "recent-chats") {
+      const body = await readJsonBody(request);
+      const cleanTg = String(body?.tg || body?.seller_tg || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64);
+      if (!cleanTg) {
+        return err("Invalid seller Telegram username.");
+      }
+      const rawItemId = Number(body?.itemId ?? body?.item_id ?? 0);
+      const itemIdNum = Number.isInteger(rawItemId) && rawItemId > 0 ? rawItemId : 0;
+      const chatKey = `${cleanTg.toLowerCase()}#${itemIdNum}`;
+      const title = typeof body?.title === "string" ? body.title.trim().slice(0, 140) : "";
+      const priceVal = body?.price !== null && body?.price !== undefined && Number.isFinite(Number(body.price))
+        ? Math.round(Number(body.price))
+        : null;
+      const nowMs = Date.now();
+
+      await env.DB.prepare(
+        `INSERT INTO recent_seller_chats (user_id, chat_key, seller_tg, item_id, title, price, last_at, is_deleted, deleted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, NULL)
+         ON CONFLICT(user_id, chat_key) DO UPDATE SET
+           seller_tg = excluded.seller_tg,
+           item_id = excluded.item_id,
+           title = CASE WHEN excluded.title != '' THEN excluded.title ELSE recent_seller_chats.title END,
+           price = COALESCE(excluded.price, recent_seller_chats.price),
+           last_at = excluded.last_at,
+           is_deleted = 0,
+           deleted_at = NULL`
+      ).bind(user.id, chatKey, cleanTg, itemIdNum, title, priceVal, nowMs).run();
+
+      return json({
+        ok: true,
+        chat: {
+          key: chatKey,
+          tg: cleanTg,
+          itemId: itemIdNum > 0 ? itemIdNum : null,
+          title,
+          price: priceVal,
+          at: nowMs
+        }
+      });
+    }
+
+    // POST /api/recent-chats/delete or DELETE /api/recent-chats/:key
+    if (
+      (method === "POST" && route.length === 2 && route[0] === "recent-chats" && route[1] === "delete") ||
+      (method === "DELETE" && route.length === 2 && route[0] === "recent-chats")
+    ) {
+      let rawKey = "";
+      let cleanTg = "";
+      let itemIdNum = 0;
+      if (method === "DELETE") {
+        try { rawKey = decodeURIComponent(route[1] || ""); } catch { rawKey = String(route[1] || ""); }
+      } else {
+        const body = await readJsonBody(request);
+        rawKey = typeof body?.chat_key === "string" ? body.chat_key.trim() : "";
+        cleanTg = String(body?.tg || body?.seller_tg || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64);
+        const rawItem = Number(body?.itemId ?? body?.item_id ?? 0);
+        if (Number.isInteger(rawItem) && rawItem > 0) itemIdNum = rawItem;
+      }
+      if (!rawKey && cleanTg) {
+        rawKey = `${cleanTg.toLowerCase()}#${itemIdNum}`;
+      }
+      const keyMatch = String(rawKey || "").trim().match(/^([a-z0-9_]{1,64})#(\d{1,12})$/i);
+      if (!keyMatch) {
+        return err("Invalid recent chat key.");
+      }
+      const normalizedKey = `${keyMatch[1].toLowerCase()}#${Number(keyMatch[2])}`;
+      const sellerTg = cleanTg || keyMatch[1];
+      const itemNum = Number(keyMatch[2]);
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      await env.DB.prepare(
+        `INSERT INTO recent_seller_chats (user_id, chat_key, seller_tg, item_id, title, price, last_at, is_deleted, deleted_at)
+         VALUES (?, ?, ?, ?, '', NULL, ?, 1, ?)
+         ON CONFLICT(user_id, chat_key) DO UPDATE SET
+           is_deleted = 1,
+           deleted_at = excluded.deleted_at`
+      ).bind(user.id, normalizedKey, sellerTg, itemNum, Date.now(), nowSec).run();
+
+      return json({ ok: true, deleted_key: normalizedKey });
     }
 
     // GET /api/notifications
@@ -9846,6 +10130,30 @@ export async function onRequest(context) {
         "UPDATE notifications SET is_deleted = 1, is_read = 1 WHERE id = ?"
       ).bind(notifId).run();
       return json({ ok: true, deleted_id: notifId });
+    }
+
+    // DELETE /api/listing-updates/:id
+    if (method === "DELETE" && route.length === 2 && route[0] === "listing-updates") {
+      const itemId = Number(route[1]);
+      if (!Number.isInteger(itemId) || itemId <= 0) {
+        return err("Invalid listing update ID.");
+      }
+      const item = await env.DB.prepare(
+        "SELECT id, owner_id FROM items WHERE id = ?"
+      ).bind(itemId).first();
+      if (!item) {
+        return err("Listing not found.", 404);
+      }
+      if (String(item.owner_id) !== user.id && !user.isAdmin) {
+        return err("Forbidden.", 403);
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `INSERT INTO hidden_listing_updates (user_id, item_id, deleted_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(user_id, item_id) DO UPDATE SET deleted_at = excluded.deleted_at`
+      ).bind(user.id, itemId, nowSec).run();
+      return json({ ok: true, deleted_item_id: itemId });
     }
 
     // Admin routes

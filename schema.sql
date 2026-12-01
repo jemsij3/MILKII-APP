@@ -17,3 +17,6 @@ CREATE INDEX IF NOT EXISTS idx_pay_refs_item ON payment_references(item_id);
 CREATE TABLE IF NOT EXISTS shop_banners (user_id TEXT PRIMARY KEY, mime_type TEXT NOT NULL, data_base64 TEXT NOT NULL, size_bytes INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS shop_invites (invited_user_id TEXT PRIMARY KEY, shop_owner_id TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS shop_buyers_served (shop_owner_id TEXT NOT NULL, buyer_id TEXT NOT NULL, source TEXT NOT NULL DEFAULT 'chat', created_at INTEGER NOT NULL, PRIMARY KEY (shop_owner_id, buyer_id));
+CREATE TABLE IF NOT EXISTS conversation_states (conversation_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, deleted_msg_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, user_id));
+CREATE TABLE IF NOT EXISTS recent_seller_chats (user_id TEXT NOT NULL, chat_key TEXT NOT NULL, seller_tg TEXT NOT NULL, item_id INTEGER NOT NULL DEFAULT 0, title TEXT, price INTEGER, last_at INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (user_id, chat_key));
+CREATE TABLE IF NOT EXISTS hidden_listing_updates (user_id TEXT NOT NULL, item_id INTEGER NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id));

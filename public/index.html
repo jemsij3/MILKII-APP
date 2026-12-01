@@ -3048,6 +3048,8 @@
         notifMarkedRead: "Notifications marked as read.",
         notifDeleted: "Notification deleted.",
         confirmDeleteNotif: "Remove this notification from your view?",
+        confirmDeleteListingUpdate: "Remove this item from Your listing updates? Your listing stays in My Items.",
+        listingUpdateDeleted: "Listing update removed.",
         notifScopeUser: "Personal",
         notifScopeAdmin: "Admin alerts",
         acctLangLabel: "App language",
@@ -3072,6 +3074,10 @@
         msgSentOk: "Message sent.",
         msgDeleted: "Message deleted from your inbox.",
         confirmDeleteMsg: "Delete this message from your inbox? The other user will keep their copy.",
+        confirmDeleteConv: "Delete this conversation from your inbox? Previous messages will not reappear.",
+        convDeleted: "Conversation deleted.",
+        confirmDeleteRecentChat: "Remove this recent seller chat?",
+        recentChatDeleted: "Recent seller chat deleted.",
         msgEmpty: "No seller contacts found yet. Browse items to message sellers.",
         searchPlaceholder: "Search items, cities, regions, brands...",
         allEthiopia: "All Ethiopia",
@@ -3676,6 +3682,8 @@
         notifMarkedRead: "Beeksisoonni dubbifamaniiru.",
         notifDeleted: "Beeksisni haqameera.",
         confirmDeleteNotif: "Beeksisa kana fuula keessan irraa haquu?",
+        confirmDeleteListingUpdate: "Beeksisa meeshaa kana tarree kana irraa haquu? Meeshaan keessan My Items keessa ni tura.",
+        listingUpdateDeleted: "Odeeffannoon meeshaa haqameera.",
         notifScopeUser: "Dhuunfaa",
         notifScopeAdmin: "Beeksisa bulchaa",
         acctLangLabel: "Afaan appii",
@@ -3700,6 +3708,10 @@
         msgSentOk: "Ergaan ergameera.",
         msgDeleted: "Ergaan keessan irraa haqameera.",
         confirmDeleteMsg: "Ergaa kana keessan qofa irraa haquu? Namni biraan kooppii isaa ni qabaata.",
+        confirmDeleteConv: "Haasaa kana saanduqaa keessan irraa haquu? Ergaawwan duraanii deebi'anii hin mul'atan.",
+        convDeleted: "Haasaan haqameera.",
+        confirmDeleteRecentChat: "Haasaa dhihoo gurgurtaa kana haquu?",
+        recentChatDeleted: "Haasaan dhihoo haqameera.",
         msgEmpty: "Teessoon gurgurtaa amma hin jiru. Meeshaalee sakatta'aa.",
         searchPlaceholder: "Meeshaa, magaalaa, naannoo, biraandii barbaadi...",
         allEthiopia: "Itoophiyaa Hunda",
@@ -4304,6 +4316,8 @@
         notifMarkedRead: "ማሳወቂያዎች እንደተነበቡ ተመዝግበዋል።",
         notifDeleted: "ማሳወቂያው ተሰርዟል።",
         confirmDeleteNotif: "ይህን ማሳወቂያ ከዝርዝርዎ ይሰርዙ?",
+        confirmDeleteListingUpdate: "ይህን የእቃ ሁኔታ ከዝርዝሩ ይሰርዙ? ዋናው ማስታወቂያዎ My Items ውስጥ ይቆያል።",
+        listingUpdateDeleted: "የእቃው ሁኔታ ተሰርዟል።",
         notifScopeUser: "የግል",
         notifScopeAdmin: "የአስተዳዳሪ ማንቂያዎች",
         acctLangLabel: "የመተግበሪያ ቋንቋ",
@@ -4328,6 +4342,10 @@
         msgSentOk: "መልዕክቱ ተልኳል።",
         msgDeleted: "መልዕክቱ ከሳጥንዎ ተሰርዟል።",
         confirmDeleteMsg: "ይህን መልዕክት ከእርስዎ ሳጥን ብቻ ይሰርዙ? ሌላው ተጠቃሚ የራሱን ቅጂ ይይዛል።",
+        confirmDeleteConv: "ይህን ውይይት ከሳጥንዎ ይሰርዙ? የቀድሞ መልዕክቶች ተመልሰው አይታዩም።",
+        convDeleted: "ውይይቱ ተሰርዟል።",
+        confirmDeleteRecentChat: "ይህን የቅርብ ጊዜ የሻጭ ውይይት ይሰርዙ?",
+        recentChatDeleted: "የቅርብ ጊዜ ውይይቱ ተሰርዟል።",
         msgEmpty: "እስካሁን ሻጭ አልተገኘም። መነሻ ላይ እቃዎችን ይመልከቱ።",
         searchPlaceholder: "እቃ፣ ከተማ፣ ክልል፣ ብራንድ ይፈልጉ...",
         allEthiopia: "መላው ኢትዮጵያ",
@@ -5054,6 +5072,7 @@
         adminNotifications: [],
         notificationsLoading: false,
         notifScopeTab: "user",
+        hiddenListingUpdateIds: [],
         conversations: [],
         adminConversations: [],
         conversationsLoading: false,
@@ -5393,11 +5412,134 @@
         } catch {}
       }
 
+      function getScopedStorageKey(base) {
+        const uid = state.me && state.me.id ? String(state.me.id) : "anon";
+        return `${base}_${uid}`;
+      }
+
+      function getRecentChatKey(cleanTg, itemId = null) {
+        const safeTg = String(cleanTg || "").replace(/[^a-zA-Z0-9_]/g, "").toLowerCase();
+        if (!safeTg) return "";
+        const numId = Number(itemId || 0);
+        return `${safeTg}#${Number.isInteger(numId) && numId > 0 ? numId : 0}`;
+      }
+
+      function loadDeletedConvMap() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_convs"));
+          const parsed = JSON.parse(raw || "{}");
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveDeletedConvMap(map) {
+        try {
+          localStorage.setItem(getScopedStorageKey("milkii_deleted_convs"), JSON.stringify(map || {}));
+        } catch {}
+      }
+
+      function loadDeletedRecentChatKeys() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_recent_chats"));
+          const parsed = JSON.parse(raw || "[]");
+          return Array.isArray(parsed) ? parsed.map((x) => String(x || "").toLowerCase()).filter(Boolean) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveDeletedRecentChatKeys(keys) {
+        try {
+          const uniq = Array.from(new Set((keys || []).map((x) => String(x || "").toLowerCase()).filter(Boolean))).slice(-200);
+          localStorage.setItem(getScopedStorageKey("milkii_deleted_recent_chats"), JSON.stringify(uniq));
+        } catch {}
+      }
+
+      function loadDeletedNotifIds() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_notifs"));
+          const parsed = JSON.parse(raw || "[]");
+          return Array.isArray(parsed) ? parsed.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveDeletedNotifIds(ids) {
+        try {
+          const uniq = Array.from(new Set((ids || []).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))).slice(-300);
+          localStorage.setItem(getScopedStorageKey("milkii_deleted_notifs"), JSON.stringify(uniq));
+        } catch {}
+      }
+
+      function loadDeletedListingUpdateIds() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_listing_updates"));
+          const parsed = JSON.parse(raw || "[]");
+          return Array.isArray(parsed) ? parsed.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveDeletedListingUpdateIds(ids) {
+        try {
+          const uniq = Array.from(new Set((ids || []).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))).slice(-300);
+          localStorage.setItem(getScopedStorageKey("milkii_deleted_listing_updates"), JSON.stringify(uniq));
+        } catch {}
+      }
+
+      function filterVisibleConversations(list) {
+        const deletedMap = loadDeletedConvMap();
+        return (Array.isArray(list) ? list : []).filter((c) => {
+          const cid = String(c && c.id ? c.id : "");
+          if (!cid) return false;
+          if (!Object.prototype.hasOwnProperty.call(deletedMap, cid)) return true;
+          const delMsgId = Number(deletedMap[cid] || 0);
+          const lastMsgId = Number(c.last_message?.id || 0);
+          return lastMsgId > delMsgId;
+        });
+      }
+
+      function filterVisibleNotifications(list) {
+        const deletedSet = new Set(loadDeletedNotifIds());
+        return (Array.isArray(list) ? list : []).filter((n) => !deletedSet.has(Number(n && n.id)));
+      }
+
       function loadRecentChats() {
         try {
-          const raw = localStorage.getItem("milkii_recent_chats");
+          const scopedKey = getScopedStorageKey("milkii_recent_chats");
+          let raw = localStorage.getItem(scopedKey);
+          if (raw === null && state.me && state.me.id) {
+            const legacyRaw = localStorage.getItem("milkii_recent_chats");
+            const migratedFlag = localStorage.getItem(getScopedStorageKey("milkii_recent_migrated"));
+            if (legacyRaw !== null && !migratedFlag) {
+              raw = legacyRaw;
+              localStorage.setItem(scopedKey, legacyRaw);
+              localStorage.setItem(getScopedStorageKey("milkii_recent_migrated"), "1");
+            }
+          }
+          const deletedSet = new Set(loadDeletedRecentChatKeys());
           const parsed = JSON.parse(raw || "[]");
-          return Array.isArray(parsed) ? parsed : [];
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .map((c) => {
+              const safeTg = String(c?.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
+              const itemId = Number(c?.itemId || 0) > 0 ? Number(c.itemId) : null;
+              const key = getRecentChatKey(safeTg, itemId);
+              if (!safeTg || !key || deletedSet.has(key)) return null;
+              return {
+                key,
+                tg: safeTg,
+                title: c?.title ? String(c.title) : "",
+                price: c?.price !== undefined && c?.price !== null && Number.isFinite(Number(c.price)) ? Number(c.price) : null,
+                itemId,
+                at: Number(c?.at || Date.now())
+              };
+            })
+            .filter(Boolean);
         } catch {
           return [];
         }
@@ -5405,26 +5547,91 @@
 
       function persistRecentChats() {
         try {
-          localStorage.setItem("milkii_recent_chats", JSON.stringify(state.recentChats));
+          localStorage.setItem(getScopedStorageKey("milkii_recent_chats"), JSON.stringify(state.recentChats));
         } catch {}
       }
 
+      function hydrateUserScopedStores() {
+        state.recentChats = loadRecentChats();
+        state.hiddenListingUpdateIds = loadDeletedListingUpdateIds();
+      }
+
+      function mergeRecentChatsFromServer(serverChats, serverDeletedKeys) {
+        const deletedSet = new Set([
+          ...loadDeletedRecentChatKeys(),
+          ...(Array.isArray(serverDeletedKeys) ? serverDeletedKeys.map((k) => String(k || "").toLowerCase()).filter(Boolean) : [])
+        ]);
+        saveDeletedRecentChatKeys(Array.from(deletedSet));
+
+        const byKey = new Map();
+        const ingest = (arr) => {
+          for (const c of Array.isArray(arr) ? arr : []) {
+            const safeTg = String(c?.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
+            const itemId = Number(c?.itemId || 0) > 0 ? Number(c.itemId) : null;
+            const key = String(c?.key || getRecentChatKey(safeTg, itemId)).toLowerCase();
+            if (!safeTg || !key || deletedSet.has(key)) continue;
+            const prev = byKey.get(key);
+            const at = Number(c?.at || 0);
+            if (!prev || at >= Number(prev.at || 0)) {
+              byKey.set(key, {
+                key,
+                tg: safeTg,
+                title: c?.title ? String(c.title) : (prev?.title || ""),
+                price: c?.price !== undefined && c?.price !== null && Number.isFinite(Number(c.price))
+                  ? Number(c.price)
+                  : (prev?.price ?? null),
+                itemId,
+                at
+              });
+            }
+          }
+        };
+        ingest(state.recentChats);
+        ingest(serverChats);
+        state.recentChats = Array.from(byKey.values())
+          .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))
+          .slice(0, 30);
+        persistRecentChats();
+      }
+
       function recordRecentChat(cleanTg, item = null) {
-        if (!cleanTg) return;
+        const safeTg = String(cleanTg || "").replace(/[^a-zA-Z0-9_]/g, "");
+        if (!safeTg) return;
+        const itemId = item && (item.id || item.itemId) ? Number(item.id || item.itemId) : null;
+        const validItemId = Number.isInteger(itemId) && itemId > 0 ? itemId : null;
+        const chatKey = getRecentChatKey(safeTg, validItemId);
+        if (!chatKey) return;
+
+        const nextDeleted = loadDeletedRecentChatKeys().filter((k) => k !== chatKey);
+        saveDeletedRecentChatKeys(nextDeleted);
+
         const entry = {
-          tg: cleanTg,
+          key: chatKey,
+          tg: safeTg,
           title: item && item.title ? String(item.title) : "",
-          price: item && item.price !== undefined ? Number(item.price) : null,
-          itemId: item && item.id ? Number(item.id) : null,
+          price: item && item.price !== undefined && item.price !== null && Number.isFinite(Number(item.price)) ? Number(item.price) : null,
+          itemId: validItemId,
           at: Date.now()
         };
-        const idx = state.recentChats.findIndex(
-          (c) => c.tg === cleanTg && (entry.itemId ? c.itemId === entry.itemId : true)
+        const idx = (state.recentChats || []).findIndex(
+          (c) => (c.key ? c.key === chatKey : getRecentChatKey(c.tg, c.itemId) === chatKey)
         );
         if (idx >= 0) state.recentChats.splice(idx, 1);
         state.recentChats.unshift(entry);
-        if (state.recentChats.length > 20) state.recentChats = state.recentChats.slice(0, 20);
+        if (state.recentChats.length > 30) state.recentChats = state.recentChats.slice(0, 30);
         persistRecentChats();
+
+        if (state.me && state.me.id) {
+          api("/api/recent-chats", {
+            method: "POST",
+            body: JSON.stringify({
+              tg: entry.tg,
+              itemId: entry.itemId,
+              title: entry.title,
+              price: entry.price
+            })
+          }).catch(() => {});
+        }
       }
 
       function recordDealSilently(item) {
@@ -5444,11 +5651,13 @@
         recordRecentChat(safeTg, item);
         recordDealSilently(item);
         const url = `https://t.me/${encodeURIComponent(safeTg)}`;
-        if (tg && tg.openTelegramLink) {
-          tg.openTelegramLink(url);
-        } else {
-          window.location.href = url;
+        if (tg && typeof tg.openTelegramLink === "function") {
+          try {
+            tg.openTelegramLink(url);
+            return;
+          } catch {}
         }
+        window.location.href = url;
       }
 
       function getShareUrl(item) {
@@ -6663,9 +6872,11 @@
           return [c.tg, c.title].join(" ").toLowerCase().includes(needle);
         });
 
-        const convSource = isAdmin && state.msgScopeTab === "admin"
-          ? (state.adminConversations || [])
-          : (state.conversations || []);
+        const convSource = filterVisibleConversations(
+          isAdmin && state.msgScopeTab === "admin"
+            ? (state.adminConversations || [])
+            : (state.conversations || [])
+        );
         const filteredConvs = convSource.filter((c) => {
           if (!needle) return true;
           return [c.peer?.name, c.peer?.username, c.item_title, c.last_message?.body].join(" ").toLowerCase().includes(needle);
@@ -6801,7 +7012,10 @@
                                   ${c.item_title ? `<div class="row-sub">📦 ${esc(c.item_title)}</div>` : ""}
                                   <div class="row-sub">${c.last_message ? esc(c.last_message.body) : esc(t("msgThreadEmpty"))}</div>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-primary" data-open-conv="${esc(c.id)}">💬 ${esc(t("msgOpenChat"))}</button>
+                                <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                                  <button type="button" class="btn btn-sm btn-primary" data-open-conv="${esc(c.id)}">💬 ${esc(t("msgOpenChat"))}</button>
+                                  <button type="button" class="btn btn-sm btn-danger" data-del-conv="${esc(c.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
+                                </div>
                               </div>
                             </div>
                           `;
@@ -6817,19 +7031,23 @@
                      <h4 class="section-title">${esc(t("msgRecentChats"))}</h4>
                      <div class="list-stack">
                        ${recentRows
-                         .map(
-                           (c) => `
+                         .map((c) => {
+                           const rKey = c.key || getRecentChatKey(c.tg, c.itemId);
+                           return `
                              <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
                                <div class="row-main" style="align-items:center;justify-content:space-between;">
                                  <div class="row-info">
                                    <div class="row-title">@${esc(c.tg)}</div>
                                    ${c.title ? `<div class="row-sub">${esc(c.title)}${typeof c.price === "number" && !Number.isNaN(c.price) ? " · " + esc(formatPrice(c.price)) : ""}</div>` : ""}
                                  </div>
-                                 <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(c.tg)}" data-msg-item-id="${esc(c.itemId || "")}">💬 ${esc(t("msgOpenTelegram"))}</button>
+                                 <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                                   <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(c.tg)}" data-msg-item-id="${esc(c.itemId || "")}">💬 ${esc(t("msgOpenTelegram"))}</button>
+                                   <button type="button" class="btn btn-sm btn-danger" data-del-recent-chat="${esc(rKey)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
+                                 </div>
                                </div>
                              </div>
-                           `
-                         )
+                           `;
+                         })
                          .join("")}
                      </div>
                    </div>`
@@ -6993,8 +7211,15 @@
         const isAdmin = Boolean(me.isAdmin);
         const canDm = Boolean(me.canDm);
         const activeScope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
-        const inboxList = activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || []);
+        const inboxList = filterVisibleNotifications(
+          activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
+        );
         const hasUnread = inboxList.some((n) => !n.is_read);
+        const hiddenUpdateSet = new Set([
+          ...loadDeletedListingUpdateIds(),
+          ...(Array.isArray(state.hiddenListingUpdateIds) ? state.hiddenListingUpdateIds.map((x) => Number(x)) : [])
+        ]);
+        const visibleListingUpdates = (state.mine || []).filter((it) => !hiddenUpdateSet.has(Number(it.id)));
         const stMap = {
           approved: t("statusApproved"),
           rejected: t("statusRejected"),
@@ -7077,30 +7302,35 @@
             ${
               state.mineLoading
                 ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
-                : state.mine.length === 0
+                : visibleListingUpdates.length === 0
                 ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("notifNoUpdates"))}</div>`
                 : `<div class="list-stack">
-                    ${state.mine
+                    ${visibleListingUpdates
                       .slice(0, 15)
                       .map(
                         (it) => `
                           <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
-                            <div class="row-title">${esc(it.title)}</div>
-                            <div class="row-sub">${esc(formatPrice(it.price))}</div>
-                            <span class="status-badge ${
-                              it.status === "approved"
-                                ? "st-approved"
-                                : it.status === "rejected"
-                                ? "st-rejected"
-                                : it.status === "sold"
-                                ? "st-sold"
-                                : "st-pending"
-                            }">${esc(stMap[it.status] || it.status)}</span>
-                            ${
-                              it.status === "rejected" && it.reject_reason
-                                ? `<div class="field-error">${esc(t("reasonPrefix") + it.reject_reason)}</div>`
-                                : ""
-                            }
+                            <div class="row-main" style="align-items:flex-start;justify-content:space-between;gap:10px;">
+                              <div class="row-info">
+                                <div class="row-title">${esc(it.title)}</div>
+                                <div class="row-sub">${esc(formatPrice(it.price))}</div>
+                                <span class="status-badge ${
+                                  it.status === "approved"
+                                    ? "st-approved"
+                                    : it.status === "rejected"
+                                    ? "st-rejected"
+                                    : it.status === "sold"
+                                    ? "st-sold"
+                                    : "st-pending"
+                                }">${esc(stMap[it.status] || it.status)}</span>
+                                ${
+                                  it.status === "rejected" && it.reject_reason
+                                    ? `<div class="field-error">${esc(t("reasonPrefix") + it.reject_reason)}</div>`
+                                    : ""
+                                }
+                              </div>
+                              <button type="button" class="btn btn-sm btn-danger" data-del-listing-update="${esc(it.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
+                            </div>
                           </div>
                         `
                       )
@@ -9973,7 +10203,9 @@
 
         const sellerTgBtn = document.getElementById("sellerTgChatBtn");
         if (sellerTgBtn && cleanSellerTg) {
-          sellerTgBtn.addEventListener("click", () => openSellerTelegram(cleanSellerTg));
+          sellerTgBtn.addEventListener("click", () => {
+            openSellerTelegram(cleanSellerTg, state.sellerReturnItem || null);
+          });
         }
 
         sheet.querySelectorAll("[data-shop-open-external]").forEach((btn) => {
@@ -11523,6 +11755,12 @@
         try {
           const data = await api("/api/mine");
           state.mine = Array.isArray(data.items) ? data.items : [];
+          const serverHidden = Array.isArray(data.hidden_update_ids)
+            ? data.hidden_update_ids.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0)
+            : [];
+          const mergedHidden = Array.from(new Set([...loadDeletedListingUpdateIds(), ...serverHidden]));
+          saveDeletedListingUpdateIds(mergedHidden);
+          state.hiddenListingUpdateIds = mergedHidden;
           state.mineLoadedOnce = true;
         } catch (e) {
           showToast(e.message);
@@ -12184,6 +12422,16 @@
           });
         });
 
+        document.querySelectorAll("[data-del-listing-update]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const itemId = Number(btn.getAttribute("data-del-listing-update"));
+            if (!itemId) return;
+            openConfirmDialog(t("confirmDeleteListingUpdate"), async () => {
+              await deleteListingUpdateItem(itemId);
+            });
+          });
+        });
+
         const contactSupportInAppBtn = document.getElementById("contactSupportInAppBtn");
         if (contactSupportInAppBtn) {
           contactSupportInAppBtn.addEventListener("click", () => {
@@ -12199,6 +12447,9 @@
             state.activeConvId = null;
             state.activeConv = null;
             state.activeConvMessages = [];
+            state.pendingRecipientKey = "";
+            state.pendingItemId = null;
+            state.pendingPeerLabel = "";
             state.msgAiOpen = false;
             state.msgAiResult = null;
             state.msgAiError = "";
@@ -12210,6 +12461,26 @@
           btn.addEventListener("click", () => {
             const cid = Number(btn.getAttribute("data-open-conv"));
             if (cid) openConversation(cid);
+          });
+        });
+
+        document.querySelectorAll("[data-del-conv]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cid = Number(btn.getAttribute("data-del-conv"));
+            if (!cid) return;
+            openConfirmDialog(t("confirmDeleteConv"), async () => {
+              await deleteConversationItem(cid);
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-del-recent-chat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const chatKey = btn.getAttribute("data-del-recent-chat") || "";
+            if (!chatKey) return;
+            openConfirmDialog(t("confirmDeleteRecentChat"), async () => {
+              await deleteRecentChatItem(chatKey);
+            });
           });
         });
 
@@ -14463,8 +14734,8 @@
           if (isAdmin) reqs.push(api("/api/notifications?scope=admin"));
           const [userRes, adminRes] = await Promise.all(reqs);
 
-          const userList = Array.isArray(userRes?.notifications) ? userRes.notifications : [];
-          const adminList = isAdmin && Array.isArray(adminRes?.notifications) ? adminRes.notifications : [];
+          const userList = filterVisibleNotifications(Array.isArray(userRes?.notifications) ? userRes.notifications : []);
+          const adminList = isAdmin && Array.isArray(adminRes?.notifications) ? filterVisibleNotifications(adminRes.notifications) : [];
           state.notifications = userList;
           if (isAdmin) state.adminNotifications = adminList;
 
@@ -14550,8 +14821,8 @@
           const reqs = [api("/api/notifications?scope=user")];
           if (isAdmin) reqs.push(api("/api/notifications?scope=admin"));
           const [uRes, aRes] = await Promise.all(reqs);
-          state.notifications = Array.isArray(uRes?.notifications) ? uRes.notifications : [];
-          if (isAdmin) state.adminNotifications = Array.isArray(aRes?.notifications) ? aRes.notifications : [];
+          state.notifications = filterVisibleNotifications(Array.isArray(uRes?.notifications) ? uRes.notifications : []);
+          if (isAdmin) state.adminNotifications = filterVisibleNotifications(Array.isArray(aRes?.notifications) ? aRes.notifications : []);
           const counts = await api("/api/unread-counts");
           state.unreadCounts = {
             messages_unread: Number(counts.messages_unread || 0),
@@ -14559,6 +14830,7 @@
             admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
+          updateNavBadgesInDom();
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -14583,10 +14855,15 @@
       }
 
       async function deleteNotificationItem(notifId) {
+        const numId = Number(notifId);
+        if (!numId) return;
+        const prevIds = loadDeletedNotifIds();
+        saveDeletedNotifIds([...prevIds, numId]);
+        state.notifications = (state.notifications || []).filter((n) => Number(n.id) !== numId);
+        state.adminNotifications = (state.adminNotifications || []).filter((n) => Number(n.id) !== numId);
+        renderApp();
         try {
-          await api(`/api/notifications/${notifId}`, { method: "DELETE" });
-          state.notifications = (state.notifications || []).filter((n) => Number(n.id) !== Number(notifId));
-          state.adminNotifications = (state.adminNotifications || []).filter((n) => Number(n.id) !== Number(notifId));
+          await api(`/api/notifications/${numId}`, { method: "DELETE" });
           showToast(t("notifDeleted"));
           const counts = await api("/api/unread-counts");
           const isAdmin = Boolean(state.me && state.me.isAdmin);
@@ -14596,7 +14873,23 @@
             admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
+          updateNavBadgesInDom();
           renderApp();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function deleteListingUpdateItem(itemId) {
+        const numId = Number(itemId);
+        if (!numId) return;
+        const merged = Array.from(new Set([...loadDeletedListingUpdateIds(), numId]));
+        saveDeletedListingUpdateIds(merged);
+        state.hiddenListingUpdateIds = merged;
+        renderApp();
+        try {
+          await api(`/api/listing-updates/${numId}`, { method: "DELETE" });
+          showToast(t("listingUpdateDeleted"));
         } catch (e) {
           showToast(e.message);
         }
@@ -14609,16 +14902,92 @@
           renderApp();
         }
         try {
-          const reqs = [api("/api/messages/conversations")];
+          const reqs = [
+            api("/api/messages/conversations"),
+            api("/api/recent-chats").catch(() => null)
+          ];
           if (isAdmin) reqs.push(api("/api/messages/conversations?scope=admin"));
-          const [uRes, aRes] = await Promise.all(reqs);
-          state.conversations = Array.isArray(uRes?.conversations) ? uRes.conversations : [];
-          if (isAdmin) state.adminConversations = Array.isArray(aRes?.conversations) ? aRes.conversations : [];
+          const [uRes, rcRes, aRes] = await Promise.all(reqs);
+          state.conversations = filterVisibleConversations(Array.isArray(uRes?.conversations) ? uRes.conversations : []);
+          if (rcRes) {
+            mergeRecentChatsFromServer(rcRes.recent_chats, rcRes.deleted_keys);
+          }
+          if (isAdmin) {
+            state.adminConversations = filterVisibleConversations(Array.isArray(aRes?.conversations) ? aRes.conversations : []);
+          }
         } catch (e) {
           if (!quiet) showToast(e.message);
         } finally {
           state.conversationsLoading = false;
           renderApp();
+        }
+      }
+
+      async function deleteConversationItem(convId) {
+        const numId = Number(convId);
+        if (!numId) return;
+        const existingConv =
+          (state.conversations || []).find((c) => Number(c.id) === numId) ||
+          (state.adminConversations || []).find((c) => Number(c.id) === numId) ||
+          null;
+        const lastMsgId = Number(existingConv?.last_message?.id || 0);
+        const delMap = loadDeletedConvMap();
+        delMap[String(numId)] = Math.max(Number(delMap[String(numId)] || 0), lastMsgId);
+        saveDeletedConvMap(delMap);
+
+        state.conversations = (state.conversations || []).filter((c) => Number(c.id) !== numId);
+        state.adminConversations = (state.adminConversations || []).filter((c) => Number(c.id) !== numId);
+        if (Number(state.activeConvId) === numId) {
+          state.activeConvId = null;
+          state.activeConv = null;
+          state.activeConvMessages = [];
+          state.msgAiOpen = false;
+          state.msgAiResult = null;
+          state.msgAiError = "";
+        }
+        renderApp();
+
+        try {
+          const res = await api(`/api/messages/conversations/${numId}`, { method: "DELETE" });
+          if (res && res.deleted_msg_id !== undefined) {
+            const nextMap = loadDeletedConvMap();
+            nextMap[String(numId)] = Math.max(Number(nextMap[String(numId)] || 0), Number(res.deleted_msg_id || 0));
+            saveDeletedConvMap(nextMap);
+          }
+          showToast(t("convDeleted"));
+          const counts = await api("/api/unread-counts");
+          const isAdmin = Boolean(state.me && state.me.isAdmin);
+          state.unreadCounts = {
+            messages_unread: Number(counts.messages_unread || 0),
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          updateNavBadgesInDom();
+          renderApp();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function deleteRecentChatItem(chatKey) {
+        const cleanKey = String(chatKey || "").trim().toLowerCase();
+        if (!cleanKey) return;
+        const nextDeleted = Array.from(new Set([...loadDeletedRecentChatKeys(), cleanKey]));
+        saveDeletedRecentChatKeys(nextDeleted);
+        state.recentChats = (state.recentChats || []).filter(
+          (c) => (c.key ? c.key.toLowerCase() : getRecentChatKey(c.tg, c.itemId)) !== cleanKey
+        );
+        persistRecentChats();
+        renderApp();
+        try {
+          await api("/api/recent-chats/delete", {
+            method: "POST",
+            body: JSON.stringify({ chat_key: cleanKey })
+          });
+          showToast(t("recentChatDeleted"));
+        } catch (e) {
+          showToast(e.message);
         }
       }
 
@@ -14648,6 +15017,7 @@
             admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
+          updateNavBadgesInDom();
           for (const c of state.conversations || []) {
             if (Number(c.id) === Number(convId)) c.unread_count = 0;
           }
@@ -14665,22 +15035,30 @@
       }
 
       function openInAppChatWith(recipientKey, itemId = null, peerLabel = "") {
+        const cleanKey = String(recipientKey || "");
         state.view = "messages";
+        if (cleanKey !== "support" && cleanKey !== "admin") {
+          state.msgScopeTab = "user";
+        }
         state.activeConvId = null;
         state.activeConv = null;
         state.activeConvMessages = [];
-        state.pendingRecipientKey = String(recipientKey || "");
+        state.pendingRecipientKey = cleanKey;
         state.pendingItemId = itemId ? Number(itemId) : null;
-        state.pendingPeerLabel = String(peerLabel || recipientKey || "Chat");
+        state.pendingPeerLabel = String(peerLabel || cleanKey || "Chat");
         state.msgDraftText = "";
         state.msgAiOpen = false;
         state.msgAiResult = null;
         state.msgAiError = "";
         loadConversations().then(() => {
+          if (state.view !== "messages" || state.pendingRecipientKey !== cleanKey || state.activeConvId) return;
           const existing = (state.conversations || []).find((c) => {
-            if (recipientKey === "support") return c.kind === "admin_support";
+            if (cleanKey === "support" || cleanKey === "admin") return c.kind === "admin_support";
+            const matchesPeer =
+              String(c.peer?.id || "") === cleanKey ||
+              String(c.peer?.user_id || "") === cleanKey;
             return c.kind === "direct" &&
-              String(c.peer?.id || "") === String(recipientKey) &&
+              matchesPeer &&
               (!itemId || Number(c.item_id || 0) === Number(itemId));
           });
           if (existing) {
@@ -14737,6 +15115,7 @@
             admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
+          updateNavBadgesInDom();
           await loadConversations(true);
         } catch (e) {
           showToast(e.message);
@@ -14882,6 +15261,7 @@
           const me = await api(mePath);
           state.config = cfg;
           state.me = me;
+          hydrateUserScopedStores();
           if (state.regionFilter && !getRegionObj(state.regionFilter)) {
             state.regionFilter = "";
             localStorage.removeItem("milkii_region");
