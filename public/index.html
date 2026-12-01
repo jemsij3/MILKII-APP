@@ -6899,7 +6899,6 @@
               <button type="button" id="openImageSearchModalBtn" class="btn btn-sm" style="background:transparent;border:0;color:var(--text);font-size:18px;padding:4px 6px;cursor:pointer;flex-shrink:0;" title="${esc(t("imgSearchTitle"))}">📷</button>
               <input id="searchInput" class="search-input" type="search" style="flex:1;" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
               ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
-              ${state.search.trim().length >= 3 ? `<button type="button" id="aiBrowseSearchBtn" class="btn btn-sm" title="${esc(t("aiBrowseSearchBtn"))}">✨ ${esc(t("aiBrowseSearchBtn"))}</button>` : ""}
             </div>
           </div>
           <div class="loc-filter-row">
@@ -9414,10 +9413,6 @@
                   : ""
               }
               <form id="aiForm" class="chat-form">
-                <label class="btn btn-sm" style="cursor:pointer;padding:8px 10px;" title="${esc(t("aiAttachPhoto"))}">
-                  📷
-                  <input id="aiPhotoPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" ${state.aiBusy ? "disabled" : ""} />
-                </label>
                 <input id="aiInput" class="input" type="text" maxlength="500" style="flex:1;" placeholder="${esc(t("aiPlaceholder"))}" ${state.aiBusy ? "disabled" : ""} />
                 <button type="submit" class="btn btn-primary" ${state.aiBusy ? "disabled" : ""}>${esc(t("send"))}</button>
               </form>
@@ -9672,45 +9667,7 @@
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step3Title"))}</h3>
             ${!username ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
-            <div class="ai-helper-box" style="margin-bottom:12px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong>✨ ${esc(t("aiAssistTitle"))}</strong>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  ${p.media.some((m) => m.type === "image" && (m.file || m.id)) ? `<button type="button" id="postAiPhotoBtn" class="btn btn-sm" ${state.postAiBusy ? "disabled" : ""}>📷 ${esc(t("aiAnalyzePhotoBtn"))}</button>` : ""}
-                  <button type="button" id="postAiPriceBtn" class="btn btn-sm" ${state.postAiBusy ? "disabled" : ""}>💰 ${esc(t("aiSuggestPriceBtn"))}</button>
-                </div>
-              </div>
-              ${state.postAiBusy ? `<div style="margin-top:8px;color:var(--text-muted);">${esc(t("aiTyping"))}</div>` : ""}
-              ${state.postAiError ? `<div class="field-error" style="margin-top:8px;">${esc(state.postAiError)}</div>` : ""}
-              ${
-                state.postAiResult
-                  ? `<div style="margin-top:8px;">
-                       ${
-                         state.postAiResult.recognition
-                           ? `<div><strong>${esc(t("titleLabel"))}:</strong> ${esc(state.postAiResult.recognition.suggested_title || "-")}</div>
-                              <div style="margin-top:4px;color:var(--text-muted);">${esc(state.postAiResult.recognition.suggested_desc || "")}</div>
-                              ${
-                                Array.isArray(state.postAiResult.recognition.missing_details) && state.postAiResult.recognition.missing_details.length
-                                  ? `<div style="margin-top:4px;font-size:12px;color:#b45309;">• ${esc(state.postAiResult.recognition.missing_details.join(" · "))}</div>`
-                                  : ""
-                              }
-                              <button type="button" id="postAiApplyBtn" class="btn btn-sm btn-primary" style="margin-top:8px;">${esc(t("aiApplyDraftBtn"))}</button>`
-                           : ""
-                       }
-                       ${
-                         state.postAiResult.price_estimate && Number(state.postAiResult.price_estimate.count) > 0
-                           ? `<div style="margin-top:6px;">
-                                <strong>${esc(t("aiPriceRangeLabel"))}:</strong> ${esc(formatPrice(state.postAiResult.price_estimate.recommended_low || state.postAiResult.price_estimate.min))} – ${esc(formatPrice(state.postAiResult.price_estimate.recommended_high || state.postAiResult.price_estimate.max))}
-                                <span style="color:var(--text-muted);font-size:12px;"> (median ${esc(formatPrice(state.postAiResult.price_estimate.median))}, ${esc(state.postAiResult.price_estimate.count)} live items)</span>
-                              </div>`
-                           : state.postAiResult.price_estimate
-                           ? `<div style="margin-top:6px;font-size:12px;color:var(--text-muted);">${esc(state.postAiResult.price_estimate.disclaimer || "")}</div>`
-                           : ""
-                       }
-                     </div>`
-                  : ""
-              }
-            </div>
+
             ${catFieldsHtml}
             <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
             <div class="field-group">
