@@ -3265,7 +3265,7 @@
         acctClearSavedBtn: "Clear saved items",
         acctClearedSaved: "Saved items cleared.",
         msgTitle: "Messages",
-        msgDesc: "Chat in-app or directly on Telegram.",
+        msgDesc: "Chat directly with sellers on Telegram.",
         msgSearchPlaceholder: "Search sellers, items, or @username...",
         msgRecentChats: "Recent seller chats",
         msgSellerDirectory: "Message sellers from listings",
@@ -3910,7 +3910,7 @@
         acctClearSavedBtn: "Kan kuufaman haqi",
         acctClearedSaved: "Meeshaaleen kuufaman haqamaniiru.",
         msgTitle: "Ergaawwan",
-        msgDesc: "Appii keessatti ykn Telegram irratti gurgurtoota dubbisaa.",
+        msgDesc: "Kallattiin Telegram irratti gurgurtoota dubbisaa.",
         msgSearchPlaceholder: "Gurgurtaa, meeshaa ykn @username barbaadi...",
         msgRecentChats: "Haasaa dhihoo",
         msgSellerDirectory: "Gurgurtoota meeshaa irraa dubbisi",
@@ -4555,7 +4555,7 @@
         acctClearSavedBtn: "የተቀመጡትን አጽዳ",
         acctClearedSaved: "የተቀመጡ እቃዎች ተሰርዘዋል።",
         msgTitle: "መልዕክቶች",
-        msgDesc: "በመተግበሪያው ውስጥ ወይም በ Telegram ከሻጮች ጋር ይነጋገሩ።",
+        msgDesc: "በቀጥታ በ Telegram ከሻጮች ጋር ይነጋገሩ።",
         msgSearchPlaceholder: "ሻጭ፣ እቃ ወይም @username ይፈልጉ...",
         msgRecentChats: "የቅርብ ጊዜ ውይይቶች",
         msgSellerDirectory: "ከማስታወቂያዎች ሻጮችን ያናግሩ",
@@ -5902,6 +5902,33 @@
         window.location.href = url;
       }
 
+      function openAdminSupportTelegram() {
+        const contacts = state.supportInfo?.contacts || state.adminContacts || [];
+        const tgContact = contacts.find((c) => c && c.type === "telegram" && (c.href || c.value));
+        let href = "";
+        if (tgContact) {
+          if (tgContact.href && isSafeExternalHref(tgContact.href)) {
+            href = tgContact.href;
+          } else if (tgContact.value) {
+            const rawVal = String(tgContact.value || "").replace(/^@/, "").replace(/[^a-zA-Z0-9_]/g, "");
+            if (rawVal) href = `https://t.me/${encodeURIComponent(rawVal)}`;
+          }
+        }
+        if (!href) {
+          const supUser = String(state.config?.support_username || state.config?.bot_username || "MILKII_SUPPORT")
+            .replace(/^@/, "")
+            .replace(/[^a-zA-Z0-9_]/g, "");
+          href = `https://t.me/${encodeURIComponent(supUser || "MILKII_SUPPORT")}`;
+        }
+        if (tg && typeof tg.openTelegramLink === "function") {
+          try {
+            tg.openTelegramLink(href);
+            return;
+          } catch {}
+        }
+        window.location.href = href;
+      }
+
       function getShareUrl(item) {
         const botUsername = String(state.config?.bot_username || "")
           .trim()
@@ -6752,9 +6779,7 @@
       }
 
       function getTotalMsgUnread() {
-        const u = state.unreadCounts || {};
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        return Number(u.messages_unread || 0) + (isAdmin ? Number(u.admin_messages_unread || 0) : 0);
+        return 0;
       }
 
       function getTotalNotifUnread() {
@@ -7102,15 +7127,13 @@
       function renderMessagesView() {
         const needle = state.msgSearch.trim().toLowerCase();
         const cats = state.config ? state.config.categories : {};
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        const myId = state.me && state.me.id ? String(state.me.id) : "";
         const poolMap = new Map();
 
         for (const s of state.saved) {
-          if (s && (s.tg || s.owner_id)) poolMap.set(s.id, s);
+          if (s && s.tg) poolMap.set(s.id, s);
         }
         for (const it of state.items) {
-          if (it && (it.tg || it.owner_id) && !poolMap.has(it.id)) poolMap.set(it.id, it);
+          if (it && it.tg && !poolMap.has(it.id)) poolMap.set(it.id, it);
         }
 
         const listingRows = Array.from(poolMap.values()).filter((it) => {
@@ -7123,157 +7146,18 @@
           return [c.tg, c.title].join(" ").toLowerCase().includes(needle);
         });
 
-        const convSource = filterVisibleConversations(
-          isAdmin && state.msgScopeTab === "admin"
-            ? (state.adminConversations || [])
-            : (state.conversations || [])
-        );
-        const filteredConvs = convSource.filter((c) => {
-          if (!needle) return true;
-          return [c.peer?.name, c.peer?.username, c.item_title, c.last_message?.body].join(" ").toLowerCase().includes(needle);
-        });
-
-        const activeConvHtml = (() => {
-          if (!state.activeConvId && !state.pendingRecipientKey) return "";
-          const convPeer = state.activeConv?.peer;
-          const headerTitle = convPeer
-            ? (convPeer.name || (convPeer.username ? "@" + convPeer.username : "Chat"))
-            : (state.pendingPeerLabel || "Chat");
-          const msgs = Array.isArray(state.activeConvMessages) ? state.activeConvMessages : [];
-          return `
-            <div class="section-card" id="activeConvCard" style="margin-bottom:10px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-                <button type="button" id="closeActiveConvBtn" class="btn btn-sm">← ${esc(t("msgBackToList"))}</button>
-                <strong style="font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(headerTitle)}</strong>
-              </div>
-              ${
-                state.activeConvLoading
-                  ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
-                  : `<div class="inbox-thread-box" id="inboxThreadBox">
-                       ${
-                         msgs.length === 0
-                           ? `<div style="color:var(--text-muted);font-size:13px;text-align:center;padding:16px 6px;">${esc(t("msgThreadEmpty"))}</div>`
-                           : msgs
-                               .map(
-                                 (m) => `
-                                   <div class="inbox-msg-row${m.is_mine ? " mine" : ""}">
-                                     <div class="inbox-msg-bubble">${esc(m.body)}</div>
-                                     <div class="inbox-msg-meta">
-                                       <span>${esc(formatDateTime(m.created_at))}</span>
-                                       <button type="button" class="inbox-msg-del" data-del-msg="${esc(m.id)}">🗑 ${esc(t("deleteBtn"))}</button>
-                                     </div>
-                                   </div>
-                                 `
-                               )
-                               .join("")
-                       }
-                     </div>`
-              }
-              <div style="display:flex;gap:8px;align-items:flex-end;">
-                <textarea id="inAppMsgInput" class="textarea" rows="2" maxlength="1000" style="min-height:44px;flex:1;" placeholder="${esc(t("msgInputPlaceholder"))}">${esc(state.msgDraftText || "")}</textarea>
-                <button type="button" id="inAppMsgSendBtn" class="btn btn-primary" ${state.msgSending ? "disabled" : ""}>${esc(t("msgSendBtn"))}</button>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-                <button type="button" id="toggleMsgAiBtn" class="btn btn-sm">✨ ${esc(t("aiHelperBtn"))}</button>
-              </div>
-              ${
-                state.msgAiOpen
-                  ? `<div class="ai-helper-box">
-                       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                         <button type="button" class="btn btn-sm" data-msg-ai-act="summarize_conversation" ${state.msgAiBusy ? "disabled" : ""}>📝 ${esc(t("aiNegSummarize"))}</button>
-                         <button type="button" class="btn btn-sm" data-msg-ai-act="draft_reply" ${state.msgAiBusy ? "disabled" : ""}>💬 ${esc(t("aiNegOffer"))}</button>
-                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="en" ${state.msgAiBusy ? "disabled" : ""}>🌐 EN</button>
-                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="om" ${state.msgAiBusy ? "disabled" : ""}>🌐 OM</button>
-                         <button type="button" class="btn btn-sm" data-msg-ai-act="translate_message" data-msg-ai-lang="am" ${state.msgAiBusy ? "disabled" : ""}>🌐 AM</button>
-                       </div>
-                       ${state.msgAiBusy ? `<div style="margin-top:8px;color:var(--text-muted);">${esc(t("aiTyping"))}</div>` : ""}
-                       ${state.msgAiError ? `<div class="field-error" style="margin-top:8px;">${esc(state.msgAiError)}</div>` : ""}
-                       ${
-                         state.msgAiResult
-                           ? `<div style="margin-top:8px;">
-                                ${state.msgAiResult.summary ? `<div style="margin-bottom:6px;"><strong>${esc(t("aiNegSummarize"))}:</strong> ${esc(state.msgAiResult.summary)}</div>` : ""}
-                                ${
-                                  state.msgAiResult.suggested_message
-                                    ? `<div style="padding:8px;border-radius:8px;background:var(--surface-2);margin-bottom:6px;white-space:pre-wrap;">${esc(state.msgAiResult.suggested_message)}</div>
-                                       <button type="button" id="useMsgAiDraftBtn" class="btn btn-sm btn-primary">${esc(t("aiUseDraftBtn"))}</button>`
-                                    : ""
-                                }
-                                ${state.msgAiResult.safety_tip ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">🛡️ ${esc(state.msgAiResult.safety_tip)}</div>` : ""}
-                              </div>`
-                           : ""
-                       }
-                     </div>`
-                  : ""
-              }
-            </div>
-          `;
-        })();
-
         return `
           <main class="content">
             <div class="section-card" style="margin-bottom:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                 <h3 class="section-title" style="margin:0;">${esc(t("msgTitle"))}</h3>
-                ${
-                  !isAdmin
-                    ? `<button type="button" id="contactSupportInAppBtn" class="btn btn-sm">🎧 ${esc(t("msgContactSupport"))}</button>`
-                    : ""
-                }
+                <button type="button" id="contactSupportInAppBtn" class="btn btn-sm">🎧 ${esc(t("msgContactSupport"))}</button>
               </div>
               <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">${esc(t("msgDesc"))}</div>
               <div class="search-box">
                 <input id="msgSearchInput" class="search-input" type="search" value="${esc(state.msgSearch)}" placeholder="${esc(t("msgSearchPlaceholder"))}" />
                 ${state.msgSearch ? `<button type="button" id="clearMsgSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
               </div>
-            </div>
-
-            ${activeConvHtml}
-
-            <div class="section-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                <h4 class="section-title" style="margin:0;">${esc(t("msgInAppInbox"))}</h4>
-                ${
-                  isAdmin
-                    ? `<div style="display:flex;gap:6px;">
-                         <button type="button" class="btn btn-sm${state.msgScopeTab !== "admin" ? " btn-primary" : ""}" data-msg-scope="user">${esc(t("notifScopeUser"))}</button>
-                         <button type="button" class="btn btn-sm${state.msgScopeTab === "admin" ? " btn-primary" : ""}" data-msg-scope="admin">${esc(t("msgAdminSupportInbox"))}${Number(state.unreadCounts?.admin_messages_unread || 0) > 0 ? ` (${esc(state.unreadCounts.admin_messages_unread)})` : ""}</button>
-                       </div>`
-                    : ""
-                }
-              </div>
-              ${
-                state.conversationsLoading
-                  ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("loading"))}</div>`
-                  : filteredConvs.length === 0
-                  ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("msgThreadEmpty"))}</div>`
-                  : `<div class="list-stack">
-                      ${filteredConvs
-                        .map((c) => {
-                          const peer = c.peer || {};
-                          const peerDisp = peer.name || (peer.username ? "@" + peer.username : "Chat");
-                          const unread = Number(c.unread_count || 0);
-                          return `
-                            <div class="row-card" style="box-shadow:none;background:var(--surface-2);${Number(state.activeConvId) === Number(c.id) ? "border-color:var(--primary);" : ""}">
-                              <div class="row-main" style="align-items:center;justify-content:space-between;">
-                                <div class="row-info">
-                                  <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                                    <span>${esc(peerDisp)}</span>
-                                    ${unread > 0 ? `<span class="status-badge st-pending" style="margin-top:0;">${esc(unread)}</span>` : ""}
-                                  </div>
-                                  ${c.item_title ? `<div class="row-sub">📦 ${esc(c.item_title)}</div>` : ""}
-                                  <div class="row-sub">${c.last_message ? esc(c.last_message.body) : esc(t("msgThreadEmpty"))}</div>
-                                </div>
-                                <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
-                                  <button type="button" class="btn btn-sm btn-primary" data-open-conv="${esc(c.id)}">💬 ${esc(t("msgOpenChat"))}</button>
-                                  <button type="button" class="btn btn-sm btn-danger" data-del-conv="${esc(c.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
-                                </div>
-                              </div>
-                            </div>
-                          `;
-                        })
-                        .join("")}
-                    </div>`
-              }
             </div>
 
             ${
@@ -7319,9 +7203,7 @@
                           const cover = getCoverImage(it.media);
                           const cat = cats[it.cat];
                           const cleanTg = String(it.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
-                          const sellerId = it.owner_id || it.seller?.id || "";
-                          const canInApp = Boolean(sellerId && (!myId || String(sellerId) !== myId));
-                          if (!cleanTg && !canInApp) return "";
+                          if (!cleanTg) return "";
                           return `
                             <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
                               <div class="row-main">
@@ -7334,22 +7216,13 @@
                                 </div>
                                 <div class="row-info">
                                   <div class="row-title">${esc(it.title)}</div>
-                                  <div class="row-sub">${esc(formatPrice(it.price))}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
+                                  <div class="row-sub">${esc(formatPrice(it.price))} · @${esc(cleanTg)}</div>
                                   <div class="row-sub">📍 ${esc(formatItemLocation(it) || "-")}</div>
                                 </div>
                               </div>
                               <div class="row-actions">
                                 <button type="button" class="btn btn-sm" data-msg-open-item="${esc(it.id)}">${esc(t("btnView"))}</button>
-                                ${
-                                  canInApp
-                                    ? `<button type="button" class="btn btn-sm btn-primary" data-inapp-seller="${esc(sellerId)}" data-inapp-item-id="${esc(it.id)}" data-inapp-label="${esc(cleanTg ? "@" + cleanTg : it.title)}">💬 ${esc(t("msgInAppChatBtn"))}</button>`
-                                    : ""
-                                }
-                                ${
-                                  cleanTg
-                                    ? `<button type="button" class="btn btn-sm" data-msg-seller="${esc(cleanTg)}" data-msg-item-id="${esc(it.id)}">${esc(t("msgOpenTelegram"))} (@${esc(cleanTg)})</button>`
-                                    : ""
-                                }
+                                <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(cleanTg)}" data-msg-item-id="${esc(it.id)}">${esc(t("msgOpenTelegram"))} (@${esc(cleanTg)})</button>
                               </div>
                             </div>
                           `;
@@ -10248,8 +10121,7 @@
                        isSelf
                          ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
                             <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
-                         : `<button type="button" id="sellerInAppChatBtn" class="btn btn-sm btn-primary">💬 ${esc(t("msgInAppChatBtn"))}</button>
-                            ${cleanSellerTg ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm">✈️ ${esc(t("msgOpenTelegram"))}</button>` : ""}
+                         : `${cleanSellerTg ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm btn-primary">✈️ ${esc(t("msgOpenTelegram"))}</button>` : ""}
                             <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
                      }
                    </div>`
@@ -10400,14 +10272,6 @@
         const sellerShareBtn = document.getElementById("sellerShareShopBtn");
         if (sellerShareBtn) {
           sellerShareBtn.addEventListener("click", () => shareShop(s));
-        }
-
-        const sellerInAppBtn = document.getElementById("sellerInAppChatBtn");
-        if (sellerInAppBtn) {
-          sellerInAppBtn.addEventListener("click", () => {
-            closeSheet();
-            openInAppChatWith(String(s.id), null, shopDisplayName);
-          });
         }
 
         const sellerTgBtn = document.getElementById("sellerTgChatBtn");
@@ -10960,13 +10824,8 @@
           }
           <div class="action-stack">
             ${
-              sellerId && (!state.me || String(state.me.id) !== String(sellerId))
-                ? `<button type="button" id="sheetInAppMsgBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("msgInAppChatBtn"))}</button>`
-                : ""
-            }
-            ${
               cleanTg
-                ? `<button type="button" id="msgSellerBtn" class="btn${sellerId && (!state.me || String(state.me.id) !== String(sellerId)) ? "" : " btn-primary"}" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
+                ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
                 : ""
             }
             <div class="action-row">
@@ -11033,14 +10892,6 @@
         if (sellerBtn && sellerId) {
           sellerBtn.addEventListener("click", () => {
             openSellerProfile(sellerId, item);
-          });
-        }
-
-        const sheetInAppBtn = document.getElementById("sheetInAppMsgBtn");
-        if (sheetInAppBtn && sellerId) {
-          sheetInAppBtn.addEventListener("click", () => {
-            closeSheet();
-            openInAppChatWith(String(sellerId), item.id, sellerName || (sellerHandle ? "@" + sellerHandle : item.title));
           });
         }
 
@@ -12965,44 +12816,10 @@
         const contactSupportInAppBtn = document.getElementById("contactSupportInAppBtn");
         if (contactSupportInAppBtn) {
           contactSupportInAppBtn.addEventListener("click", () => {
-            openInAppChatWith("support", null, "MILKII Support");
+            openAdminSupportTelegram();
           });
         }
 
-        document.querySelectorAll("[data-msg-scope]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const sc = btn.getAttribute("data-msg-scope") === "admin" ? "admin" : "user";
-            if (sc === "admin" && !(state.me && state.me.isAdmin)) return;
-            state.msgScopeTab = sc;
-            state.activeConvId = null;
-            state.activeConv = null;
-            state.activeConvMessages = [];
-            state.pendingRecipientKey = "";
-            state.pendingItemId = null;
-            state.pendingPeerLabel = "";
-            state.msgAiOpen = false;
-            state.msgAiResult = null;
-            state.msgAiError = "";
-            loadConversations();
-          });
-        });
-
-        document.querySelectorAll("[data-open-conv]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const cid = Number(btn.getAttribute("data-open-conv"));
-            if (cid) openConversation(cid);
-          });
-        });
-
-        document.querySelectorAll("[data-del-conv]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const cid = Number(btn.getAttribute("data-del-conv"));
-            if (!cid) return;
-            openConfirmDialog(t("confirmDeleteConv"), async () => {
-              await deleteConversationItem(cid);
-            });
-          });
-        });
 
         document.querySelectorAll("[data-del-recent-chat]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -13010,103 +12827,6 @@
             if (!chatKey) return;
             openConfirmDialog(t("confirmDeleteRecentChat"), async () => {
               await deleteRecentChatItem(chatKey);
-            });
-          });
-        });
-
-        document.querySelectorAll("[data-inapp-seller]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const recipientKey = btn.getAttribute("data-inapp-seller") || "";
-            const itemIdRaw = btn.getAttribute("data-inapp-item-id");
-            const itemId = itemIdRaw ? Number(itemIdRaw) : null;
-            const label = btn.getAttribute("data-inapp-label") || "";
-            if (recipientKey) openInAppChatWith(recipientKey, itemId, label);
-          });
-        });
-
-        const closeActiveConvBtn = document.getElementById("closeActiveConvBtn");
-        if (closeActiveConvBtn) {
-          closeActiveConvBtn.addEventListener("click", () => {
-            state.activeConvId = null;
-            state.activeConv = null;
-            state.activeConvMessages = [];
-            state.pendingRecipientKey = "";
-            state.pendingItemId = null;
-            state.pendingPeerLabel = "";
-            state.msgDraftText = "";
-            state.msgAiOpen = false;
-            state.msgAiResult = null;
-            state.msgAiError = "";
-            renderApp();
-          });
-        }
-
-        const inAppMsgInput = document.getElementById("inAppMsgInput");
-        if (inAppMsgInput) {
-          inAppMsgInput.addEventListener("input", () => {
-            state.msgDraftText = inAppMsgInput.value;
-          });
-        }
-
-        const toggleMsgAiBtn = document.getElementById("toggleMsgAiBtn");
-        if (toggleMsgAiBtn) {
-          toggleMsgAiBtn.addEventListener("click", () => {
-            state.msgAiOpen = !state.msgAiOpen;
-            renderApp();
-          });
-        }
-
-        document.querySelectorAll("[data-msg-ai-act]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (state.msgAiBusy) return;
-            const action = btn.getAttribute("data-msg-ai-act") || "draft_reply";
-            const targetLang = btn.getAttribute("data-msg-ai-lang") || state.lang;
-            state.msgAiBusy = true;
-            state.msgAiError = "";
-            renderApp();
-            try {
-              const res = await api("/api/ai", {
-                method: "POST",
-                body: JSON.stringify({
-                  task: "negotiate",
-                  action,
-                  conversation_id: state.activeConvId || null,
-                  item_id: state.activeConv?.item_id || state.pendingItemId || null,
-                  target_lang: targetLang,
-                  user_note: state.msgDraftText || ""
-                })
-              });
-              state.msgAiResult = res.negotiation || null;
-            } catch (err2) {
-              state.msgAiError = err2.message;
-            } finally {
-              state.msgAiBusy = false;
-              renderApp();
-            }
-          });
-        });
-
-        const useMsgAiDraftBtn = document.getElementById("useMsgAiDraftBtn");
-        if (useMsgAiDraftBtn && state.msgAiResult?.suggested_message) {
-          useMsgAiDraftBtn.addEventListener("click", () => {
-            state.msgDraftText = state.msgAiResult.suggested_message;
-            renderApp();
-          });
-        }
-
-        const inAppMsgSendBtn = document.getElementById("inAppMsgSendBtn");
-        if (inAppMsgSendBtn) {
-          inAppMsgSendBtn.addEventListener("click", () => {
-            sendInAppMessage();
-          });
-        }
-
-        document.querySelectorAll("[data-del-msg]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const msgId = Number(btn.getAttribute("data-del-msg"));
-            if (!msgId) return;
-            openConfirmDialog(t("confirmDeleteMsg"), async () => {
-              await deleteInAppMessage(msgId);
             });
           });
         });
@@ -15377,10 +15097,9 @@
       function openNotificationTarget(notif) {
         const isAdmin = Boolean(state.me && state.me.isAdmin);
         if (notif.scope === "admin" && !isAdmin) return;
-        if (notif.ref_type === "conversation" && notif.ref_id) {
+        if (notif.ref_type === "conversation") {
           state.view = "messages";
-          if (notif.scope === "admin" && isAdmin) state.msgScopeTab = "admin";
-          openConversation(Number(notif.ref_id));
+          renderApp();
           return;
         }
         if (notif.scope === "admin" && isAdmin) {
@@ -15509,9 +15228,6 @@
               renderApp();
             } else if (state.view === "messages") {
               await loadConversations(true);
-              if (state.activeConvId) {
-                await openConversation(state.activeConvId, true);
-              }
             }
           }
         } catch {}
@@ -15615,31 +15331,13 @@
       }
 
       async function loadConversations(quiet = false) {
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        if (!quiet) {
-          state.conversationsLoading = true;
-          renderApp();
-        }
         try {
-          const reqs = [
-            api("/api/messages/conversations"),
-            api("/api/recent-chats").catch(() => null)
-          ];
-          if (isAdmin) reqs.push(api("/api/messages/conversations?scope=admin"));
-          const [uRes, rcRes, aRes] = await Promise.all(reqs);
-          state.conversations = filterVisibleConversations(Array.isArray(uRes?.conversations) ? uRes.conversations : []);
+          const rcRes = await api("/api/recent-chats").catch(() => null);
           if (rcRes) {
             mergeRecentChatsFromServer(rcRes.recent_chats, rcRes.deleted_keys);
           }
-          if (isAdmin) {
-            state.adminConversations = filterVisibleConversations(Array.isArray(aRes?.conversations) ? aRes.conversations : []);
-          }
-        } catch (e) {
-          if (!quiet) showToast(e.message);
-        } finally {
-          state.conversationsLoading = false;
-          renderApp();
-        }
+        } catch {}
+        if (!quiet) renderApp();
       }
 
       async function deleteConversationItem(convId) {
@@ -15755,35 +15453,20 @@
 
       function openInAppChatWith(recipientKey, itemId = null, peerLabel = "") {
         const cleanKey = String(recipientKey || "");
-        state.view = "messages";
-        if (cleanKey !== "support" && cleanKey !== "admin") {
-          state.msgScopeTab = "user";
+        if (cleanKey === "support" || cleanKey === "admin") {
+          openAdminSupportTelegram();
+          return;
         }
-        state.activeConvId = null;
-        state.activeConv = null;
-        state.activeConvMessages = [];
-        state.pendingRecipientKey = cleanKey;
-        state.pendingItemId = itemId ? Number(itemId) : null;
-        state.pendingPeerLabel = String(peerLabel || cleanKey || "Chat");
-        state.msgDraftText = "";
-        state.msgAiOpen = false;
-        state.msgAiResult = null;
-        state.msgAiError = "";
-        loadConversations().then(() => {
-          if (state.view !== "messages" || state.pendingRecipientKey !== cleanKey || state.activeConvId) return;
-          const existing = (state.conversations || []).find((c) => {
-            if (cleanKey === "support" || cleanKey === "admin") return c.kind === "admin_support";
-            const matchesPeer =
-              String(c.peer?.id || "") === cleanKey ||
-              String(c.peer?.user_id || "") === cleanKey;
-            return c.kind === "direct" &&
-              matchesPeer &&
-              (!itemId || Number(c.item_id || 0) === Number(itemId));
-          });
-          if (existing) {
-            openConversation(existing.id);
+        if (itemId) {
+          const item =
+            state.items.find((x) => Number(x.id) === Number(itemId)) ||
+            state.saved.find((x) => Number(x.id) === Number(itemId));
+          if (item && item.tg) {
+            openSellerTelegram(item.tg, item);
+            return;
           }
-        });
+        }
+        openAdminSupportTelegram();
       }
 
       async function sendInAppMessage() {
