@@ -2449,6 +2449,53 @@
       word-break: break-word;
     }
 
+    .shop-tagline-wide {
+      margin: 0 0 12px;
+      width: 100%;
+    }
+
+    .sheet-header-vip-shop {
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet-header-vip-shop > .btn,
+    .sheet-header-vip-shop > .shop-nav-spacer {
+      flex-shrink: 0;
+    }
+
+    .shop-nav-spacer {
+      min-width: 58px;
+    }
+
+    .shop-nav-center {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .shop-nav-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .shop-nav-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
     .shop-social-row {
       display: flex;
       align-items: center;
@@ -6880,7 +6927,6 @@
                      </div>
                      <div class="shop-header-badges">
                        ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                       <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
                        ${renderVerifiedBadge(Boolean(me.tg_verified))}
                      </div>
                    </div>
@@ -9692,16 +9738,38 @@
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
-          <div class="sheet-header">
-            <div style="display:flex;align-items:center;gap:8px;">
-              ${
-                state.sellerReturnItem
-                  ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
-                  : `<h3 style="margin:0;">${esc(isVipShop ? shopDisplayName : t("sellerProfileTitle"))}</h3>`
-              }
-            </div>
-            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
-          </div>
+          ${
+            isVipShop
+              ? `<div class="sheet-header sheet-header-vip-shop">
+                   ${
+                     state.sellerReturnItem
+                       ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
+                       : `<span class="shop-nav-spacer" aria-hidden="true"></span>`
+                   }
+                   <div class="shop-nav-center">
+                     <div class="shop-nav-title">${esc(shopDisplayName)}</div>
+                     ${
+                       s.vipStatus || s.tg_verified
+                         ? `<div class="shop-nav-badges">
+                              ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
+                              ${renderVerifiedBadge(Boolean(s.tg_verified))}
+                            </div>`
+                         : ""
+                     }
+                   </div>
+                   <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+                 </div>`
+              : `<div class="sheet-header">
+                   <div style="display:flex;align-items:center;gap:8px;">
+                     ${
+                       state.sellerReturnItem
+                         ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
+                         : `<h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>`
+                     }
+                   </div>
+                   <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+                 </div>`
+          }
 
           <div class="section-card">
             ${
@@ -9713,17 +9781,7 @@
                          : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
                      }
                    </div>
-                   <div class="shop-header-row">
-                     <div class="shop-header-main">
-                       <h3 class="shop-header-title">${esc(shopDisplayName)}</h3>
-                       ${s.shopTagline ? `<div class="shop-tagline-text">${esc(s.shopTagline)}</div>` : ""}
-                     </div>
-                     <div class="shop-header-badges">
-                       ${s.vipStatus ? `<span class="vip-badge">VIP 👑</span>` : ""}
-                       <span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>
-                       ${renderVerifiedBadge(Boolean(s.tg_verified))}
-                     </div>
-                   </div>
+                   ${s.shopTagline ? `<div class="shop-tagline-text shop-tagline-wide">${esc(s.shopTagline)}</div>` : ""}
                    ${
                      s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
                        ? `<div class="shop-social-row">
