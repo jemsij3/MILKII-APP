@@ -86,8 +86,14 @@ const DEFAULT_PAYMENT = Object.fromEntries(
 );
 
 const DEFAULT_LIMITS = {
-  max_pending: 10,
-  ai_daily: 30,
+  standard_max_pending: 3,
+  vip_max_pending: 10,
+  standard_daily_posts: 3,
+  vip_daily_posts: 15,
+  standard_ai_daily: 3,
+  vip_ai_daily: 25,
+  max_pending: 3,
+  ai_daily: 3,
   upload_daily: 100
 };
 
@@ -3033,6 +3039,67 @@ function isUserVipActive(row, nowSec = Math.floor(Date.now() / 1000)) {
   return status && Number.isFinite(exp) && exp > nowSec;
 }
 
+function normalizeLimitsConfig(rawLimits) {
+  const stdPending = Number.isInteger(rawLimits?.standard_max_pending)
+    ? rawLimits.standard_max_pending
+    : (Number.isInteger(rawLimits?.max_pending) ? rawLimits.max_pending : DEFAULT_LIMITS.standard_max_pending);
+
+  const vipPending = Number.isInteger(rawLimits?.vip_max_pending)
+    ? rawLimits.vip_max_pending
+    : DEFAULT_LIMITS.vip_max_pending;
+
+  const stdPosts = Number.isInteger(rawLimits?.standard_daily_posts)
+    ? rawLimits.standard_daily_posts
+    : DEFAULT_LIMITS.standard_daily_posts;
+
+  const vipPosts = Number.isInteger(rawLimits?.vip_daily_posts)
+    ? rawLimits.vip_daily_posts
+    : DEFAULT_LIMITS.vip_daily_posts;
+
+  const stdAi = Number.isInteger(rawLimits?.standard_ai_daily)
+    ? rawLimits.standard_ai_daily
+    : (Number.isInteger(rawLimits?.ai_daily) ? rawLimits.ai_daily : DEFAULT_LIMITS.standard_ai_daily);
+
+  const vipAi = Number.isInteger(rawLimits?.vip_ai_daily)
+    ? rawLimits.vip_ai_daily
+    : DEFAULT_LIMITS.vip_ai_daily;
+
+  const uploadDaily = Number.isInteger(rawLimits?.upload_daily)
+    ? rawLimits.upload_daily
+    : DEFAULT_LIMITS.upload_daily;
+
+  return {
+    standard_max_pending: Math.max(1, stdPending),
+    vip_max_pending: Math.max(1, vipPending),
+    standard_daily_posts: Math.max(1, stdPosts),
+    vip_daily_posts: Math.max(1, vipPosts),
+    standard_ai_daily: Math.max(1, stdAi),
+    vip_ai_daily: Math.max(1, vipAi),
+    max_pending: Math.max(1, stdPending),
+    ai_daily: Math.max(1, stdAi),
+    upload_daily: Math.max(1, uploadDaily)
+  };
+}
+
+async function getUserLimits(db, userId, settings) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const userRow = await db.prepare("SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(userId)).first();
+  const vipActive = isUserVipActive(userRow, nowSec);
+  const lim = settings?.limits || {};
+  return {
+    vipActive,
+    maxPending: vipActive
+      ? Number(lim.vip_max_pending || 10)
+      : Number(lim.standard_max_pending || lim.max_pending || 3),
+    maxDailyPosts: vipActive
+      ? Number(lim.vip_daily_posts || 15)
+      : Number(lim.standard_daily_posts || 3),
+    maxAiDaily: vipActive
+      ? Number(lim.vip_ai_daily || 25)
+      : Number(lim.standard_ai_daily || lim.ai_daily || 3)
+  };
+}
+
 function normalizePlansConfig(rawPlans) {
   const hasNewShape =
     rawPlans &&
@@ -3123,12 +3190,7 @@ async function getSettings(db) {
     };
   }
 
-  const rawLimits = map.get("limits");
-  const limits = {
-    max_pending: Number.isInteger(rawLimits?.max_pending) ? rawLimits.max_pending : DEFAULT_LIMITS.max_pending,
-    ai_daily: Number.isInteger(rawLimits?.ai_daily) ? rawLimits.ai_daily : DEFAULT_LIMITS.ai_daily,
-    upload_daily: Number.isInteger(rawLimits?.upload_daily) ? rawLimits.upload_daily : DEFAULT_LIMITS.upload_daily
-  };
+  const limits = normalizeLimitsConfig(map.get("limits"));
 
   const rawAi = map.get("ai");
   let aiModels = [...DEFAULT_AI_MODELS];
@@ -3705,13 +3767,35 @@ function validateLimitsSection(lim) {
     return { error: "Limits object is required." };
   }
   const cleanLimits = {};
-  for (const k of ["max_pending", "ai_daily", "upload_daily"]) {
-    const v = Number(lim[k]);
-    if (!Number.isInteger(v) || v < 1 || v > 1000) {
-      return { error: `Limit "${k}" must be an integer between 1 and 1000.` };
+  const fieldDefs = [
+    { key: "standard_max_pending", fallback: "max_pending", def: DEFAULT_LIMITS.standard_max_pending },
+    { key: "vip_max_pending", fallback: null, def: DEFAULT_LIMITS.vip_max_pending },
+    { key: "standard_daily_posts", fallback: null, def: DEFAULT_LIMITS.standard_daily_posts },
+    { key: "vip_daily_posts", fallback: null, def: DEFAULT_LIMITS.vip_daily_posts },
+    { key: "standard_ai_daily", fallback: "ai_daily", def: DEFAULT_LIMITS.standard_ai_daily },
+    { key: "vip_ai_daily", fallback: null, def: DEFAULT_LIMITS.vip_ai_daily }
+  ];
+
+  for (const { key, fallback, def } of fieldDefs) {
+    let raw = lim[key];
+    if (raw === undefined && fallback && lim[fallback] !== undefined) {
+      raw = lim[fallback];
     }
-    cleanLimits[k] = v;
+    if (raw === undefined) {
+      raw = def;
+    }
+    const num = Number(raw);
+    if (!Number.isInteger(num) || num < 1 || num > 1000) {
+      return { error: `Limit "${key}" must be an integer between 1 and 1000.` };
+    }
+    cleanLimits[key] = num;
   }
+
+  const rawUpload = lim.upload_daily !== undefined ? Number(lim.upload_daily) : DEFAULT_LIMITS.upload_daily;
+  cleanLimits.upload_daily = Number.isInteger(rawUpload) && rawUpload >= 1 && rawUpload <= 1000 ? rawUpload : DEFAULT_LIMITS.upload_daily;
+  cleanLimits.max_pending = cleanLimits.standard_max_pending;
+  cleanLimits.ai_daily = cleanLimits.standard_ai_daily;
+
   return { data: cleanLimits };
 }
 
@@ -4710,16 +4794,38 @@ async function handleCreateItem(context, request, env, user) {
     return err("Too many listing attempts. Please wait a few minutes.", 429);
   }
 
+  const nowSec = Math.floor(Date.now() / 1000);
   const settings = await getSettings(env.DB);
-  const maxPending = settings.limits.max_pending;
+  const userLimits = await getUserLimits(env.DB, user.id, settings);
+  const vipActive = userLimits.vipActive;
 
+  const maxPending = userLimits.maxPending;
   const pendingRow = await env.DB.prepare(
     "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND status = 'pending'"
   )
     .bind(user.id)
     .first();
   if (Number(pendingRow?.cnt || 0) >= maxPending) {
-    return err(`You already have ${maxPending} pending items waiting for review.`, 400);
+    return err(
+      vipActive
+        ? `You already have ${maxPending} pending items awaiting review. Please wait for approval.`
+        : `You already have ${maxPending} items awaiting approval. Please wait for review or upgrade to VIP Elite.`,
+      400
+    );
+  }
+
+  const maxDailyPosts = userLimits.maxDailyPosts;
+  const dayAgoSec = nowSec - 86400;
+  const userDayRow = await env.DB.prepare(
+    "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND created_at >= ? AND status != 'rejected'"
+  ).bind(user.id, dayAgoSec).first();
+  if (Number(userDayRow?.cnt || 0) >= maxDailyPosts) {
+    return err(
+      vipActive
+        ? `Daily posting limit reached (${maxDailyPosts} listings per day). Please try again tomorrow.`
+        : `Daily posting limit reached (${maxDailyPosts} listings per day). Please wait until tomorrow or upgrade to VIP Elite.`,
+      429
+    );
   }
 
   const body = await readJsonBody(request);
@@ -4786,12 +4892,6 @@ async function handleCreateItem(context, request, env, user) {
     return err("Invalid listing plan.", 400);
   }
 
-  const nowSec = Math.floor(Date.now() / 1000);
-  const vipUserRow = await env.DB.prepare(
-    "SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?"
-  ).bind(user.id).first();
-  const vipActive = isUserVipActive(vipUserRow, nowSec);
-
   if (vipActive && plan === "free") {
     plan = "vip_unlimited";
   }
@@ -4800,13 +4900,6 @@ async function handleCreateItem(context, request, env, user) {
   if (plan === "vip_unlimited") {
     if (!vipActive) {
       return err("VIP Merchant Membership is required for unlimited free posting.", 403);
-    }
-    const dayAgoSec = nowSec - 86400;
-    const vipDayRow = await env.DB.prepare(
-      "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND created_at >= ? AND status != 'rejected'"
-    ).bind(user.id, dayAgoSec).first();
-    if (Number(vipDayRow?.cnt || 0) >= 10) {
-      return err("Daily posting limit reached. Please try again tomorrow.", 429);
     }
     fee = 0;
   } else if (plan === "free") {
@@ -6817,6 +6910,20 @@ async function handleAi(request, env, user) {
 
   const headerLang = parseHeaderLang(request) || "en";
 
+  const enforceAiDailyLimit = async () => {
+    const settings = await getSettings(env.DB);
+    const userLimits = await getUserLimits(env.DB, user.id, settings);
+    const maxAi = userLimits.maxAiDaily;
+    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
+    if (!allowedAi) {
+      const limitMsg = userLimits.vipActive
+        ? `Daily AI limit reached (${maxAi} requests per day).`
+        : `Daily AI limit reached (${maxAi} requests per day). Upgrade to VIP Elite for up to ${settings?.limits?.vip_ai_daily || 25} requests daily!`;
+      return { ok: false, error: limitMsg, settings, userLimits };
+    }
+    return { ok: true, settings, userLimits };
+  };
+
   if (body.task === "translate") {
     const from = typeof body.from === "string" ? body.from.trim().toLowerCase() : "";
     const to = typeof body.to === "string" ? body.to.trim().toLowerCase() : "";
@@ -6848,12 +6955,11 @@ async function handleAi(request, env, user) {
       return err("Please wait 2 seconds before sending another request.", 429);
     }
 
-    const settings = await getSettings(env.DB);
-    const maxAi = settings.limits.ai_daily;
-    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
-    if (!allowedAi) {
-      return err(`Daily AI limit reached (${maxAi} requests per day).`, 429);
+    const aiLimitRes = await enforceAiDailyLimit();
+    if (!aiLimitRes.ok) {
+      return err(aiLimitRes.error, 429);
     }
+    const settings = aiLimitRes.settings;
 
     const preferredEngine = settings?.ai?.translate_engine === "llm" ? "llm" : "m2m100";
     const translatedTexts = [];
@@ -6892,12 +6998,11 @@ async function handleAi(request, env, user) {
     if (!coolOk) {
       return err("Please wait 2 seconds before sending another request.", 429);
     }
-    const settings = await getSettings(env.DB);
-    const maxAi = settings.limits.ai_daily;
-    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
-    if (!allowedAi) {
-      return err(`Daily AI limit reached (${maxAi} requests per day).`, 429);
+    const aiLimitRes = await enforceAiDailyLimit();
+    if (!aiLimitRes.ok) {
+      return err(aiLimitRes.error, 429);
     }
+    const settings = aiLimitRes.settings;
 
     const cat = typeof body.cat === "string" && CATEGORIES[body.cat] ? body.cat : "";
     const subcat = typeof body.subcat === "string" ? body.subcat.trim() : "";
@@ -6928,12 +7033,11 @@ async function handleAi(request, env, user) {
     if (!coolOk) {
       return err("Please wait 2 seconds before sending another request.", 429);
     }
-    const settings = await getSettings(env.DB);
-    const maxAi = settings.limits.ai_daily;
-    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
-    if (!allowedAi) {
-      return err(`Daily AI limit reached (${maxAi} requests per day).`, 429);
+    const aiLimitRes = await enforceAiDailyLimit();
+    if (!aiLimitRes.ok) {
+      return err(aiLimitRes.error, 429);
     }
+    const settings = aiLimitRes.settings;
 
     const cat = typeof body.cat === "string" ? body.cat.trim() : "";
     const hint = typeof body.hint === "string" ? body.hint.trim().slice(0, 200) : "";
@@ -7058,12 +7162,11 @@ async function handleAi(request, env, user) {
     if (!coolOk) {
       return err("Please wait 2 seconds before sending another request.", 429);
     }
-    const settings = await getSettings(env.DB);
-    const maxAi = settings.limits.ai_daily;
-    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
-    if (!allowedAi) {
-      return err(`Daily AI limit reached (${maxAi} requests per day).`, 429);
+    const aiLimitRes = await enforceAiDailyLimit();
+    if (!aiLimitRes.ok) {
+      return err(aiLimitRes.error, 429);
     }
+    const settings = aiLimitRes.settings;
 
     const langName = targetLang === "am" ? "Amharic" : targetLang === "om" ? "Afaan Oromoo" : "English";
     const sys = [
@@ -7144,12 +7247,11 @@ async function handleAi(request, env, user) {
       return err("Please wait 2 seconds before sending another request.", 429);
     }
 
-    const settings = await getSettings(env.DB);
-    const maxAi = settings.limits.ai_daily;
-    const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAi);
-    if (!allowedAi) {
-      return err(`Daily AI limit reached (${maxAi} requests per day).`, 429);
+    const aiLimitRes = await enforceAiDailyLimit();
+    if (!aiLimitRes.ok) {
+      return err(aiLimitRes.error, 429);
     }
+    const settings = aiLimitRes.settings;
 
     const lastUserMsg = cleaned[cleaned.length - 1].content;
     const detectedLang = detectMessageLang(lastUserMsg, headerLang);
@@ -7563,6 +7665,12 @@ export async function onRequest(context) {
           maxImages: LIMITS.maxImages,
           maxVideos: LIMITS.maxVideos,
           maxVideoSeconds: LIMITS.maxVideoSeconds,
+          standard_max_pending: settings.limits.standard_max_pending,
+          vip_max_pending: settings.limits.vip_max_pending,
+          standard_daily_posts: settings.limits.standard_daily_posts,
+          vip_daily_posts: settings.limits.vip_daily_posts,
+          standard_ai_daily: settings.limits.standard_ai_daily,
+          vip_ai_daily: settings.limits.vip_ai_daily,
           max_pending: settings.limits.max_pending,
           ai_daily: settings.limits.ai_daily,
           upload_daily: settings.limits.upload_daily
@@ -7744,7 +7852,9 @@ export async function onRequest(context) {
         });
       }
 
-      const [meRow, sellerStats, settings] = await Promise.all([
+      const dayAgoSec = nowSec - 86400;
+      const today = todayUtc();
+      const [meRow, sellerStats, settings, usageRow] = await Promise.all([
         env.DB.prepare(
           "SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at FROM users WHERE user_id = ?"
         )
@@ -7758,11 +7868,20 @@ export async function onRequest(context) {
         )
           .bind(user.id, user.id, user.id)
           .first(),
-        getSettings(env.DB)
+        getSettings(env.DB),
+        env.DB.prepare(
+          `SELECT
+             (SELECT COUNT(*) FROM items WHERE owner_id = ? AND status = 'pending') AS pendingItemsCount,
+             (SELECT COUNT(*) FROM items WHERE owner_id = ? AND created_at >= ? AND status != 'rejected') AS listingsToday,
+             (SELECT n FROM ai_usage WHERE user_id = ? AND day = ?) AS aiToday`
+        )
+          .bind(user.id, user.id, dayAgoSec, user.id, today)
+          .first()
       ]);
       const vipActive = isUserVipActive(meRow, nowSec);
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
       const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans, vipActive);
+      const userLimits = await getUserLimits(env.DB, user.id, settings);
 
       const jwtSecret = getJwtSecret(env);
       const token = jwtSecret
@@ -7796,6 +7915,12 @@ export async function onRequest(context) {
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
         canDm: Boolean(user.canDm),
+        limits: userLimits,
+        usage: {
+          pending_items_count: Number(usageRow?.pendingItemsCount || 0),
+          listings_today: Number(usageRow?.listingsToday || 0),
+          ai_requests_today: Number(usageRow?.aiToday || 0)
+        },
         stats: {
           published_count: Number(sellerStats?.publishedCount || 0),
           avg_rating: revCnt > 0 && sellerStats?.avgRating !== null ? Number(Number(sellerStats.avgRating).toFixed(1)) : null,

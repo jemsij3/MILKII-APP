@@ -3078,6 +3078,17 @@
         settingsOwnerOnlyNote: "Only the owner can change settings.",
         settingsErrFee: "Enter valid campaign dates (end >= start), integers for limits/days (1-365), non-empty notice/titles/perks, and valid ETB prices (0-100000).",
         settingsErrLimit: "Limits must be integers from 1 to 1000.",
+        limitsGroupPending: "Max Pending Items in Queue",
+        limitsGroupPosts: "Max New Listings Per Day",
+        limitsGroupAi: "Daily AI Requests",
+        limitsLabelStandard: "Standard Account (Free / Starter / Premium)",
+        limitsLabelVip: "VIP Elite Account (Monthly Subscriber)",
+        limitNoticePendingStd: "You already have {count} items awaiting approval. Please wait for review or upgrade to VIP Elite.",
+        limitNoticePendingVip: "You already have {count} pending items awaiting review. Please wait for approval.",
+        limitNoticeDailyPostsStd: "Daily posting limit reached ({count} listings per day). Please wait until tomorrow or upgrade to VIP Elite.",
+        limitNoticeDailyPostsVip: "Daily posting limit reached ({count} listings per day). Please try again tomorrow.",
+        limitNoticeAiStd: "Daily AI limit reached ({count} requests per day). Upgrade to VIP Elite for up to {vipCount} requests daily!",
+        limitNoticeAiVip: "Daily AI limit reached ({count} requests per day).",
         settingsErrPay: "For every enabled payment method, fill display name (max 60), number (max 40), and holder name (max 60).",
         vipBadgeLabel: "VIP 👑",
         vipActiveUntil: "VIP Membership Active until {date}",
@@ -3647,6 +3658,17 @@
         settingsOwnerOnlyNote: "Abbaa qabeenyaa qofatu qindaa'ina jijjiiruu danda'a.",
         settingsErrFee: "Guyyoota duulaa, baay'ina maxxansaa fi gatii ETB sirrii galchaa.",
         settingsErrLimit: "Daangaan lakkoofsa guutuu 1 hanga 1000 ta'uu qaba.",
+        limitsGroupPending: "Max Pending Items in Queue",
+        limitsGroupPosts: "Max New Listings Per Day",
+        limitsGroupAi: "Daily AI Requests",
+        limitsLabelStandard: "Standard Account (Free / Starter / Premium)",
+        limitsLabelVip: "VIP Elite Account (Monthly Subscriber)",
+        limitNoticePendingStd: "Meeshaalee {count} mirkaneessaa eeggatan qabdu. Mee eegaa ykn gara VIP Elite ol-guddisaa.",
+        limitNoticePendingVip: "Meeshaalee {count} mirkaneessaa eeggatan qabdu. Mee eegaa.",
+        limitNoticeDailyPostsStd: "Daangaan maxxansa guyyaa ga'eera ({count} guyyaatti). Mee bor eegaa ykn gara VIP Elite ol-guddisaa.",
+        limitNoticeDailyPostsVip: "Daangaan maxxansa guyyaa ga'eera ({count} guyyaatti). Mee bor eegaa.",
+        limitNoticeAiStd: "Daangaan AI guyyaa ga'eera ({count} guyyaatti). Hanga {vipCount} fayyadamuuf gara VIP Elite ol-guddisaa!",
+        limitNoticeAiVip: "Daangaan AI guyyaa ga'eera ({count} guyyaatti).",
         settingsErrPay: "Karaalee kaffaltii banaman hundaaf maqaa, lakkoofsaa fi maqaa abbaa guutaa.",
         vipBadgeLabel: "VIP 👑",
         vipActiveUntil: "Miseensummaa VIP hanga {date} hojjeta",
@@ -4216,6 +4238,17 @@
         settingsOwnerOnlyNote: "ቅንብሮችን መቀየር የሚችለው ባለቤቱ ብቻ ነው።",
         settingsErrFee: "ትክክለኛ የዘመቻ ቀናት፣ ገደቦች እና የብር ዋጋዎችን ያስገቡ።",
         settingsErrLimit: "ገደቦች ከ1 እስከ 1000 ሙሉ ቁጥር መሆን አለባቸው።",
+        limitsGroupPending: "Max Pending Items in Queue",
+        limitsGroupPosts: "Max New Listings Per Day",
+        limitsGroupAi: "Daily AI Requests",
+        limitsLabelStandard: "Standard Account (Free / Starter / Premium)",
+        limitsLabelVip: "VIP Elite Account (Monthly Subscriber)",
+        limitNoticePendingStd: "እስከ አሁን {count} እቃዎች ማረጋገጫ በመጠባበቅ ላይ ናቸው። እባክዎ እስኪገመገም ይጠብቁ ወይም ወደ VIP Elite ያሻሽሉ።",
+        limitNoticePendingVip: "እስከ አሁን {count} እቃዎች ማረጋገጫ በመጠባበቅ ላይ ናቸው። እባክዎ እስኪገመገም ይጠብቁ።",
+        limitNoticeDailyPostsStd: "የቀን የልጥፍ ገደብ ደርሷል (በቀን {count} እቃዎች)። እባክዎ ነገ እንደገና ይሞክሩ ወይም ወደ VIP Elite ያሻሽሉ።",
+        limitNoticeDailyPostsVip: "የቀን የልጥፍ ገደብ ደርሷል (በቀን {count} እቃዎች)። እባክዎ ነገ እንደገና ይሞክሩ።",
+        limitNoticeAiStd: "የቀን የ AI ጥያቄ ገደብ ደርሷል (በቀን {count} ጥያቄዎች)። በቀን እስከ {vipCount} ጥያቄዎችን ለመጠቀም ወደ VIP Elite ያሻሽሉ!",
+        limitNoticeAiVip: "የቀን የ AI ጥያቄ ገደብ ደርሷል (በቀን {count} ጥያቄዎች)።",
         settingsErrPay: "ለበሩ የክፍያ ዘዴዎች ሁሉ ስም፣ ቁጥር እና የባለቤት ስም ይሙሉ።",
         vipBadgeLabel: "VIP 👑",
         vipActiveUntil: "VIP አባልነት እስከ {date} ንቁ ነው",
@@ -4813,6 +4846,65 @@
             premium: normPkg("premium"),
             vip_elite: normPkg("vip_elite")
           }
+        };
+      }
+
+      function normalizeClientLimitsConfig(rawLimits) {
+        const r = rawLimits && typeof rawLimits === "object" ? rawLimits : {};
+        const normInt = (v, fallback, min, max) => {
+          const n = Number(v);
+          return Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+        };
+
+        const stdPending = normInt(
+          r.standard_max_pending !== undefined ? r.standard_max_pending : r.max_pending,
+          3,
+          1,
+          1000
+        );
+        const vipPending = normInt(r.vip_max_pending, 10, 1, 1000);
+        const stdPosts = normInt(r.standard_daily_posts, 3, 1, 1000);
+        const vipPosts = normInt(r.vip_daily_posts, 15, 1, 1000);
+        const stdAi = normInt(
+          r.standard_ai_daily !== undefined ? r.standard_ai_daily : r.ai_daily,
+          3,
+          1,
+          1000
+        );
+        const vipAi = normInt(r.vip_ai_daily, 25, 1, 1000);
+        const upload = normInt(r.upload_daily, 100, 1, 1000);
+
+        return {
+          standard_max_pending: stdPending,
+          vip_max_pending: vipPending,
+          standard_daily_posts: stdPosts,
+          vip_daily_posts: vipPosts,
+          standard_ai_daily: stdAi,
+          vip_ai_daily: vipAi,
+          max_pending: stdPending,
+          ai_daily: stdAi,
+          upload_daily: upload
+        };
+      }
+
+      function isClientVipActive(user) {
+        if (!user) return false;
+        const isVip = Boolean(user.vipStatus || user.vip_status);
+        if (!isVip) return false;
+        const exp = Number(user.vipExpiresAt || user.vip_expires_at || 0);
+        if (!exp) return true;
+        return exp > Math.floor(Date.now() / 1000);
+      }
+
+      function getClientUserLimits() {
+        const vipActive = isClientVipActive(state.me);
+        const lim = normalizeClientLimitsConfig(state.config?.limits);
+        return {
+          vipActive,
+          maxPending: vipActive ? lim.vip_max_pending : lim.standard_max_pending,
+          maxDailyPosts: vipActive ? lim.vip_daily_posts : lim.standard_daily_posts,
+          maxAiDaily: vipActive ? lim.vip_ai_daily : lim.standard_ai_daily,
+          vipAiDaily: lim.vip_ai_daily
         };
       }
 
@@ -7204,18 +7296,52 @@
           `;
         }).join("");
 
+        const lim = normalizeClientLimitsConfig(s.limits);
+        s.limits = lim;
         const limitsBodyHtml = `
-          <div class="field-group">
-            <label class="field-label"><span>${esc(t("settingsMaxPending"))}</span></label>
-            <input id="setLimPending" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.max_pending)}" ${dis} />
+          <!-- Group 1: Max Pending Items in Queue -->
+          <div class="cmp-card">
+            <div class="cmp-card-head" style="margin-bottom:8px;">
+              <div class="cmp-card-title">1. ${esc(t("limitsGroupPending"))}</div>
+            </div>
+            <div class="field-group" style="margin-bottom:8px;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelStandard"))}</span></label>
+              <input id="setLimStdPending" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.standard_max_pending)}" ${dis} />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelVip"))}</span></label>
+              <input id="setLimVipPending" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.vip_max_pending)}" ${dis} />
+            </div>
           </div>
-          <div class="field-group">
-            <label class="field-label"><span>${esc(t("settingsAiDaily"))}</span></label>
-            <input id="setLimAi" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.ai_daily)}" ${dis} />
+
+          <!-- Group 2: Max New Listings Per Day -->
+          <div class="cmp-card">
+            <div class="cmp-card-head" style="margin-bottom:8px;">
+              <div class="cmp-card-title">2. ${esc(t("limitsGroupPosts"))}</div>
+            </div>
+            <div class="field-group" style="margin-bottom:8px;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelStandard"))}</span></label>
+              <input id="setLimStdPosts" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.standard_daily_posts)}" ${dis} />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelVip"))}</span></label>
+              <input id="setLimVipPosts" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.vip_daily_posts)}" ${dis} />
+            </div>
           </div>
-          <div class="field-group" style="margin-bottom:0;">
-            <label class="field-label"><span>${esc(t("settingsUploadDaily"))}</span></label>
-            <input id="setLimUpload" class="input" type="number" min="1" max="1000" step="1" value="${esc(s.limits.upload_daily)}" ${dis} />
+
+          <!-- Group 3: Daily AI Requests -->
+          <div class="cmp-card" style="margin-bottom:0;">
+            <div class="cmp-card-head" style="margin-bottom:8px;">
+              <div class="cmp-card-title">3. ${esc(t("limitsGroupAi"))}</div>
+            </div>
+            <div class="field-group" style="margin-bottom:8px;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelStandard"))}</span></label>
+              <input id="setLimStdAi" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.standard_ai_daily)}" ${dis} />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" style="font-size:12px;"><span>${esc(t("limitsLabelVip"))}</span></label>
+              <input id="setLimVipAi" class="input" type="number" min="1" max="1000" step="1" value="${esc(lim.vip_ai_daily)}" ${dis} />
+            </div>
           </div>
         `;
 
@@ -7294,7 +7420,7 @@
           ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
           ${renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"))}
           ${renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"))}
-          ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${s.limits.max_pending}/${s.limits.ai_daily}/${s.limits.upload_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
+          ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
           ${renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"))}
         `;
       }
@@ -10248,6 +10374,24 @@
           renderApp();
           return;
         }
+        const usage = state.me?.usage;
+        if (usage) {
+          const uLim = getClientUserLimits();
+          if (Number(usage.pending_items_count || 0) >= uLim.maxPending) {
+            const msg = t(uLim.vipActive ? "limitNoticePendingVip" : "limitNoticePendingStd").replace("{count}", String(uLim.maxPending));
+            p.errors = { submit: msg };
+            showToast(msg);
+            renderApp();
+            return;
+          }
+          if (Number(usage.listings_today || 0) >= uLim.maxDailyPosts) {
+            const msg = t(uLim.vipActive ? "limitNoticeDailyPostsVip" : "limitNoticeDailyPostsStd").replace("{count}", String(uLim.maxDailyPosts));
+            p.errors = { submit: msg };
+            showToast(msg);
+            renderApp();
+            return;
+          }
+        }
         p.errors = {};
         p.submitting = true;
         renderApp();
@@ -10429,6 +10573,7 @@
           const copy = JSON.parse(JSON.stringify(data));
           copy.plans = normalizeClientPlansConfig(copy.plans);
           copy.payment = normalizeSettingsPaymentClient(copy.payment);
+          copy.limits = normalizeClientLimitsConfig(copy.limits);
           state.settingsDraft = copy;
         } catch (e) {
           showToast(e.message);
@@ -10666,19 +10811,37 @@
         }
 
         if (section === "limits") {
-          const mp = Number(s.limits?.max_pending);
-          const ai = Number(s.limits?.ai_daily);
-          const up = Number(s.limits?.upload_daily);
+          const stdPending = Number(document.getElementById("setLimStdPending")?.value ?? s.limits?.standard_max_pending ?? 3);
+          const vipPending = Number(document.getElementById("setLimVipPending")?.value ?? s.limits?.vip_max_pending ?? 10);
+          const stdPosts = Number(document.getElementById("setLimStdPosts")?.value ?? s.limits?.standard_daily_posts ?? 3);
+          const vipPosts = Number(document.getElementById("setLimVipPosts")?.value ?? s.limits?.vip_daily_posts ?? 15);
+          const stdAi = Number(document.getElementById("setLimStdAi")?.value ?? s.limits?.standard_ai_daily ?? 3);
+          const vipAi = Number(document.getElementById("setLimVipAi")?.value ?? s.limits?.vip_ai_daily ?? 25);
+          const up = Number(s.limits?.upload_daily ?? 100);
+
           if (
-            !Number.isInteger(mp) || mp < 1 || mp > 1000 ||
-            !Number.isInteger(ai) || ai < 1 || ai > 1000 ||
-            !Number.isInteger(up) || up < 1 || up > 1000
+            !Number.isInteger(stdPending) || stdPending < 1 || stdPending > 1000 ||
+            !Number.isInteger(vipPending) || vipPending < 1 || vipPending > 1000 ||
+            !Number.isInteger(stdPosts) || stdPosts < 1 || stdPosts > 1000 ||
+            !Number.isInteger(vipPosts) || vipPosts < 1 || vipPosts > 1000 ||
+            !Number.isInteger(stdAi) || stdAi < 1 || stdAi > 1000 ||
+            !Number.isInteger(vipAi) || vipAi < 1 || vipAi > 1000
           ) {
             state.settingsErrors.limits = t("settingsErrLimit");
             return null;
           }
           state.settingsErrors.limits = "";
-          return { max_pending: mp, ai_daily: ai, upload_daily: up };
+          return {
+            standard_max_pending: stdPending,
+            vip_max_pending: vipPending,
+            standard_daily_posts: stdPosts,
+            vip_daily_posts: vipPosts,
+            standard_ai_daily: stdAi,
+            vip_ai_daily: vipAi,
+            max_pending: stdPending,
+            ai_daily: stdAi,
+            upload_daily: Number.isInteger(up) && up >= 1 ? up : 100
+          };
         }
 
         if (section === "ai") {
@@ -10753,6 +10916,9 @@
               return;
             }
             state.view = target;
+            if (target === "ai") {
+              api("/api/me").then((me) => { state.me = me; }).catch(() => {});
+            }
             if (target === "browse") loadBrowseItems();
             else renderApp();
           });
@@ -12038,6 +12204,7 @@
         if (state.settingsDraft) {
           state.settingsDraft.plans = normalizeClientPlansConfig(state.settingsDraft.plans);
           state.settingsDraft.payment = normalizeSettingsPaymentClient(state.settingsDraft.payment);
+          state.settingsDraft.limits = normalizeClientLimitsConfig(state.settingsDraft.limits);
 
           document.querySelectorAll("[data-settings-folder-toggle]").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -12124,9 +12291,12 @@
             });
           });
 
-          bindSetInput("setLimPending", "limits", (v) => { state.settingsDraft.limits.max_pending = v; });
-          bindSetInput("setLimAi", "limits", (v) => { state.settingsDraft.limits.ai_daily = v; });
-          bindSetInput("setLimUpload", "limits", (v) => { state.settingsDraft.limits.upload_daily = v; });
+          bindSetInput("setLimStdPending", "limits", (v) => { state.settingsDraft.limits.standard_max_pending = v; state.settingsDraft.limits.max_pending = v; });
+          bindSetInput("setLimVipPending", "limits", (v) => { state.settingsDraft.limits.vip_max_pending = v; });
+          bindSetInput("setLimStdPosts", "limits", (v) => { state.settingsDraft.limits.standard_daily_posts = v; });
+          bindSetInput("setLimVipPosts", "limits", (v) => { state.settingsDraft.limits.vip_daily_posts = v; });
+          bindSetInput("setLimStdAi", "limits", (v) => { state.settingsDraft.limits.standard_ai_daily = v; state.settingsDraft.limits.ai_daily = v; });
+          bindSetInput("setLimVipAi", "limits", (v) => { state.settingsDraft.limits.vip_ai_daily = v; });
 
           if (!state.settingsDraft.ai) {
             state.settingsDraft.ai = { models: [], translate_engine: "m2m100", support_username: "" };
@@ -12233,7 +12403,12 @@
             });
             if (saved && saved[sec] !== undefined) {
               const sectionCopy = JSON.parse(JSON.stringify(saved[sec]));
-              state.settingsDraft[sec] = sec === "payment" ? normalizeSettingsPaymentClient(sectionCopy) : sectionCopy;
+              state.settingsDraft[sec] =
+                sec === "payment"
+                  ? normalizeSettingsPaymentClient(sectionCopy)
+                  : sec === "limits"
+                  ? normalizeClientLimitsConfig(sectionCopy)
+                  : sectionCopy;
             }
             state.config = await api("/api/config");
             if (!state.settingsErrors) state.settingsErrors = { plans: "", payment: "", limits: "", ai: "" };
@@ -12306,6 +12481,21 @@
             showToast(t("aiCooldownWait"));
             return;
           }
+          const usage = state.me?.usage;
+          if (usage) {
+            const uLim = getClientUserLimits();
+            if (Number(usage.ai_requests_today || 0) >= uLim.maxAiDaily) {
+              const limitMsg = t(uLim.vipActive ? "limitNoticeAiVip" : "limitNoticeAiStd")
+                .replace("{count}", String(uLim.maxAiDaily))
+                .replace("{vipCount}", String(uLim.vipAiDaily));
+              state.aiMessages.push({ role: "assistant", content: limitMsg });
+              showToast(limitMsg);
+              renderApp();
+              const log = document.getElementById("chatLog");
+              if (log) log.scrollTop = log.scrollHeight;
+              return;
+            }
+          }
           state.aiLastReqAt = nowMs;
           state.aiMessages.push({
             role: "user",
@@ -12331,6 +12521,9 @@
                 ...(img ? { image: img } : {})
               })
             });
+            if (state.me && state.me.usage) {
+              state.me.usage.ai_requests_today = Number(state.me.usage.ai_requests_today || 0) + 1;
+            }
             state.aiMessages.push({
               role: "assistant",
               content: res.text,
