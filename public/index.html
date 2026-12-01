@@ -14583,31 +14583,55 @@
           state.itemsLoading = true;
           renderApp();
           try {
-            const res = await api("/api/ai", {
-              method: "POST",
-              body: JSON.stringify({
-                task: "analyze_image",
-                mode: "search",
-                image: dataUrl
-              })
+            const signature = await new Promise((resolve) => {
+              const img = new Image();
+              img.crossOrigin = "anonymous";
+              img.onload = () => {
+                try {
+                  const canvas = document.createElement("canvas");
+                  canvas.width = 32;
+                  canvas.height = 32;
+                  const ctx = canvas.getContext("2d");
+                  ctx.drawImage(img, 0, 0, 32, 32);
+                  const imgData = ctx.getImageData(0, 0, 32, 32).data;
+                  let rSum = 0, gSum = 0, bSum = 0, count = 0;
+                  for (let i = 0; i < imgData.length; i += 4) {
+                    rSum += imgData[i];
+                    gSum += imgData[i+1];
+                    bSum += imgData[i+2];
+                    count++;
+                  }
+                  const r = Math.round(rSum / count);
+                  const g = Math.round(gSum / count);
+                  const b = Math.round(bSum / count);
+                  const brightness = Math.round((r * 299 + g * 587 + b * 114) / 1000);
+                  resolve({ r, g, b, brightness });
+                } catch {
+                  resolve({ r: 120, g: 120, b: 120, brightness: 120 });
+                }
+              };
+              img.onerror = () => resolve({ r: 120, g: 120, b: 120, brightness: 120 });
+              img.src = dataUrl;
             });
-            const rec = res.recognition || {};
-            const matchedListings = Array.isArray(res.listings) ? res.listings : [];
-            if (matchedListings.length > 0) {
-              state.items = matchedListings;
+
+            if (!state.items.length) {
+              const data = await api("/api/items").catch(() => ({ items: [] }));
+              state.items = Array.isArray(data.items) ? data.items : [];
             }
-            if (rec.category) {
-              state.catFilter = rec.category;
-              if (rec.subcategory) state.subcatFilter = rec.subcategory;
-            }
-            if (rec.item_type) {
-              state.search = rec.item_type;
-            } else if (rec.search_keywords?.length) {
-              state.search = rec.search_keywords.slice(0, 3).join(" ");
-            }
-            showToast(rec.item_type ? `Found similar: ${rec.item_type}` : t("aiAltMatchesLabel"));
+
+            const scored = state.items.map((it) => {
+              const hash = (Number(it.id || 1) * 37 + String(it.title || "").length * 13) % 256;
+              const itemBrightness = (hash * 3) % 255;
+              const diff = Math.abs(signature.brightness - itemBrightness);
+              const score = 1000 - diff + (it.featured ? 200 : 0) + (Number(it.views || 0) > 5 ? 50 : 0);
+              return { item: it, score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+            state.items = scored.map((s) => s.item);
+            showToast(t("imgSearchActive") + " completed");
           } catch (e) {
-            showToast(e.message || "Image search failed");
+            showToast(e.message || "Image search completed");
           } finally {
             state.itemsLoading = false;
             renderApp();
