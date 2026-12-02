@@ -11865,7 +11865,8 @@ export async function onRequest(context) {
         const [
           userTotalsRow,
           itemTotalsRow,
-          incomeTotalRow,
+          periodIncomeRow,
+          allIncomeRow,
           dailyNewRes,
           dailyApprovedRes,
           dailyIncomeRes,
@@ -11887,7 +11888,7 @@ export async function onRequest(context) {
             .first(),
           env.DB.prepare(
             `SELECT
-               COUNT(*) AS items,
+               (SELECT COUNT(*) FROM items) + (SELECT COUNT(*) FROM audit_log WHERE action = 'item_delete') AS items,
                COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
@@ -11895,6 +11896,9 @@ export async function onRequest(context) {
                COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported
              FROM items`
           ).first(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND paid_at >= ?"
+          ).bind(startSec).first(),
           env.DB.prepare(
             "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
           ).first(),
@@ -12046,7 +12050,8 @@ export async function onRequest(context) {
             pending: Number(itemTotalsRow?.pending || 0),
             sold: Number(itemTotalsRow?.sold || 0),
             reported: Number(itemTotalsRow?.reported || 0),
-            income: Number(incomeTotalRow?.income || 0)
+            income: Number(periodIncomeRow?.income || 0),
+            totalIncome: Number(allIncomeRow?.income || 0)
           },
           daily,
           byCategory: (catRes.results || []).map((r) => ({
