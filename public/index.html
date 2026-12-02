@@ -3189,6 +3189,361 @@
       padding: 2px 5px;
       border-radius: 6px;
     }
+
+    /* Home 2-Tab Switcher (For Sale vs Buyer Requests) */
+    .home-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px 12px 2px;
+      background: var(--bg);
+    }
+
+    .home-mode-pill {
+      min-height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      transition: all 0.16s ease;
+    }
+
+    .home-mode-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+    }
+
+    /* Buyer Request Card (Distinct Reverse Marketplace Card) */
+    .req-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .req-card {
+      background: var(--surface);
+      border: 1.5px solid rgba(16, 185, 129, 0.35);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .req-top-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .req-badge-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .req-badge-wanted {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .req-urgency-urgent {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .req-urgency-week {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .req-slots-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .req-slots-pill.full {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .req-main {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+
+    .req-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .req-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .req-budget-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(245, 158, 11, 0.16));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .req-cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .req-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .req-matches-box {
+      margin-top: 6px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .req-match-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      cursor: pointer;
+    }
+
+    .req-near-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .req-offer-card {
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    /* Post Choice Sheet */
+    .post-choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .post-choice-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 14px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .post-choice-card:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .post-choice-emoji {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    /* Dual Checkout Cards */
+    .dual-pay-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .dual-pay-card {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .dual-pay-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Wallet Hero & Ledger */
+    .wallet-hero {
+      background: linear-gradient(135deg, #064e3b, #065f46);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: var(--radius);
+      padding: 16px;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .wallet-balance-val {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+      margin: 4px 0 8px;
+    }
+
+    .wallet-disclaimer {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(0, 0, 0, 0.22);
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.35;
+    }
+
+    .preset-amt-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .preset-amt-btn {
+      flex: 1 1 80px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .preset-amt-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .wallet-tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wallet-tx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .wallet-amt-plus {
+      color: #34d399;
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .wallet-amt-minus {
+      color: #f87171;
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -3858,7 +4213,112 @@
         actVipShopRevoke: "Disabled VIP Shop Access",
         actVipShopBannerRemove: "Removed shop banner",
         actVipShopSocialApprove: "Approved shop social links",
-        actVipShopSocialReject: "Rejected/removed shop social links"
+        actVipShopSocialReject: "Rejected/removed shop social links",
+        tabForSale: "🛍️ For Sale",
+        tabBuyerRequests: "🎯 Buyer Requests",
+        wantedBadge: "🎯 WANTED",
+        urgentTodayBadge: "🔥 Urgent Today",
+        thisWeekBadge: "⏳ This Week",
+        offersCountBadge: "{count}/5 Offers",
+        slotsLeftLabel: "💬 Send Offer ({left}/5 slots left)",
+        slotsFilledLabel: "🔒 5/5 Offer Slots Filled",
+        offerSentBadge: "✓ Offer Sent",
+        offerPendingBadge: "⏳ Offer Pending Approval",
+        ownRequestBadge: "✓ Your Request",
+        buyerBudgetBanner: "💰 Buyer Budget: {amount} ETB",
+        emptyRequests: "No active buyer requests match your filters yet.",
+        emptySearchRequestCta: "Can't find it? Post a free Buyer Request",
+        postChoiceTitle: "What would you like to post?",
+        postChoiceSub: "Choose whether you are selling an item/service or posting what you want to buy.",
+        postChoiceSell: "🏷️ Sell an Item or Service",
+        postChoiceSellDesc: "Create a marketplace listing for buyers across Ethiopia.",
+        postChoiceReq: "🎯 Post a Buyer Request (Free)",
+        postChoiceReqDesc: "Tell sellers what you need and your ready budget.",
+        reqFormHeading: "Post a Buyer Request (Free)",
+        reqFormSub: "Let verified sellers contact you directly with matching offers.",
+        reqWhatNeedLabel: "What I Need (Title)",
+        reqWhatNeedPlaceholder: "e.g., iPhone 15 Pro 256GB or 2-Bedroom Apt in Bole",
+        reqBudgetLabel: "Ready Budget (ETB)",
+        reqUrgencyLabel: "How Urgent Is This?",
+        reqUrgencyToday: "🔥 Urgent Today",
+        reqUrgencyWeek: "⏳ This Week",
+        reqDetailsLabel: "Details & Preferences",
+        reqDetailsPlaceholder: "Describe color, specs, condition, or preferred area...",
+        reqRefPhotoLabel: "Optional Reference Photo (Max 1)",
+        reqUploadPhotoBtn: "📷 Add Reference Photo (Optional)",
+        reqRemovePhotoBtn: "Remove Photo",
+        reqSubmitBtn: "Submit Buyer Request",
+        reqPostedTitle: "Buyer Request Submitted!",
+        reqPostedDesc: "Your request is awaiting Admin review. Once approved, sellers can send offers and matching listings will alert you.",
+        viewMyRequestsBtn: "🎯 View My Requests",
+        reqErrCat: "Please pick a category and subcategory.",
+        reqErrTitle: "Title must be 3–80 characters.",
+        reqErrBudget: "Enter a valid budget in ETB.",
+        reqErrRegion: "Please choose a region.",
+        reqErrCity: "City must be 2–40 characters.",
+        reqErrDetails: "Details must be 10–400 characters.",
+        offerSheetTitle: "Send Offer to Buyer",
+        offerPriceLabel: "Your Offer Price (ETB)",
+        offerMsgLabel: "Short Message / Item Condition",
+        offerMsgPlaceholder: "Describe your item's condition, location, and availability...",
+        offerUnlockFeeNote: "Lead Unlock Fee: {fee} ETB (non-refundable slot access)",
+        offerSubmitBtn: "Submit Offer ({fee} ETB)",
+        offerPaidWalletOk: "Offer unlocked via MILKII Wallet and sent to the buyer!",
+        offerSubmittedManualOk: "Offer submitted! Pending Admin verification.",
+        offerErrPrice: "Enter a valid offer price in ETB.",
+        offerErrMsg: "Message must be 5–300 characters.",
+        offerNeedTg: "Please set a Telegram @username in Telegram Settings before sending an offer.",
+        dualPayTitle: "Choose Payment Method",
+        dualPayWalletTitle: "💳 Pay from MILKII Wallet (Instant)",
+        dualPayWalletDesc: "Available: {bal} ETB · Instant activation, no waiting.",
+        dualPayManualTitle: "🏦 Direct Manual Transfer (Telebirr / CBE)",
+        dualPayManualDesc: "Transfer and upload receipt for Admin approval.",
+        walletInsufficient: "Insufficient Balance ({bal} ETB < {fee} ETB)",
+        topUpNowBtn: "+ Top Up Wallet",
+        walletMenuTitle: "My Wallet",
+        walletBalanceLabel: "Available MILKII Wallet Balance",
+        walletNonWithdrawableNote: "Wallet balance is for MILKII APP listing fees and buyer request unlocks only (non-withdrawable).",
+        topUpWalletBtn: "+ Top Up Wallet",
+        topUpAmountLabel: "Top-Up Amount (ETB)",
+        topUpCustomPlaceholder: "Custom amount (min 50 ETB)",
+        topUpSubmitBtn: "Submit Top-Up Request",
+        topUpSubmittedOk: "Top-up request submitted! Admin will credit your wallet once verified.",
+        topUpErrAmount: "Amount must be a whole number from 50 to 500,000 ETB.",
+        topUpErrRef: "Enter a valid Transaction Reference ID (3–60 chars).",
+        recentTopupsTitle: "Top-Up Requests",
+        txHistoryTitle: "Transaction History",
+        txEmpty: "No wallet transactions yet.",
+        receiptOptionalNote: "Optional receipt screenshot (recommended for faster approval)",
+        myRequestsTitle: "My Requests",
+        myRequestsEmpty: "You have not posted any Buyer Requests yet.",
+        matchingListingsHeading: "✨ Matching Listings Found",
+        nearBudgetTag: "Near your budget",
+        receivedOffersHeading: "💬 Received Offers ({count}/5)",
+        noOffersYet: "No seller offers yet. Matching listings or sellers will appear here.",
+        chatOnTgBtn: "✈️ Chat on Telegram",
+        markFulfilledBtn: "✅ Mark as Fulfilled / Close Request",
+        confirmFulfill: "Mark this Buyer Request as fulfilled and close it?",
+        fulfilledOk: "Buyer Request marked as fulfilled.",
+        statusFulfilled: "Fulfilled / Closed",
+        postedWalletTitle: "Published Immediately!",
+        postedWalletDesc: "Paid via your MILKII Wallet. Your listing is live on MILKII APP right now!",
+        adminTabWalletTopups: "Wallet Top-Ups",
+        adminTabBuyerRequests: "Buyer Requests",
+        adminTabRequestOffers: "Offer Unlocks",
+        adminBuyerReqFeeLabel: "Buyer Request Offer Unlock Fee (ETB)",
+        noWalletTopups: "No wallet top-up requests in this tab.",
+        noBuyerRequests: "No buyer requests in this tab.",
+        noRequestOffers: "No buyer request offer payments in this tab.",
+        topupApprovedOk: "Wallet top-up approved & balance credited.",
+        topupRejectedOk: "Wallet top-up rejected.",
+        reqApprovedOk: "Buyer Request approved and now live.",
+        reqRejectedOk: "Buyer Request rejected.",
+        offerApprovedOk: "Offer approved and delivered to the buyer.",
+        offerRejectedOk: "Offer rejected.",
+        paidViaWalletBadge: "💳 Wallet Paid",
+        viewBtn: "View",
+        selectOption: "Select...",
+        errUpload: "Upload failed. Please try again."
       },
       om: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -4503,7 +4963,112 @@
         actVipShopRevoke: "Eeyyama Suuqii VIP cufe",
         actVipShopBannerRemove: "Baanaarii suuqii haqe",
         actVipShopSocialApprove: "Liinkii suuqii eeyyame",
-        actVipShopSocialReject: "Liinkii suuqii haqe"
+        actVipShopSocialReject: "Liinkii suuqii haqe",
+        tabForSale: "🛍️ Gurgurtaaf",
+        tabBuyerRequests: "🎯 Gaaffii Bittootaa",
+        wantedBadge: "🎯 BARBAADAMA",
+        urgentTodayBadge: "🔥 Har'a Ariifataa",
+        thisWeekBadge: "⏳ Torban Kana",
+        offersCountBadge: "Dhiyeessii {count}/5",
+        slotsLeftLabel: "💬 Dhiyeessii Ergi ({left}/5 hafe)",
+        slotsFilledLabel: "🔒 Carraan 5/5 Guutameera",
+        offerSentBadge: "✓ Dhiyeessiin Ergameera",
+        offerPendingBadge: "⏳ Hayyama Eegaa Jira",
+        ownRequestBadge: "✓ Gaaffii Kee",
+        buyerBudgetBanner: "💰 Baajata Bitaa: {amount} ETB",
+        emptyRequests: "Gaaffiin bittootaa argame hin jiru.",
+        emptySearchRequestCta: "Hin argannee? Gaaffii Bitaa Bilisaa Maxxansi",
+        postChoiceTitle: "Maal maxxansuu barbaadda?",
+        postChoiceSub: "Meessaa gurguruuf ykn waan bitachuu barbaaddu gaafachuuf filadhu.",
+        postChoiceSell: "🏷️ Meeshaa ykn Tajaajila Gurguri",
+        postChoiceSellDesc: "Bittoota Itoophiyaa maraaf beeksisa maxxansi.",
+        postChoiceReq: "🎯 Gaaffii Bitaa Maxxansi (Bilisa)",
+        postChoiceReqDesc: "Waan barbaadduu fi baajata kee gurgurtootatti himi.",
+        reqFormHeading: "Gaaffii Bitaa Maxxansi (Bilisa)",
+        reqFormSub: "Gurgurtoonni mirkanaa'an kallattiin siif ergu.",
+        reqWhatNeedLabel: "Waan Barbaadu (Mata-duree)",
+        reqWhatNeedPlaceholder: "fkn, iPhone 15 Pro ykn Mana Kutaa 2",
+        reqBudgetLabel: "Baajata Qophaa'e (ETB)",
+        reqUrgencyLabel: "Ariifannaa",
+        reqUrgencyToday: "🔥 Har'a Ariifataa",
+        reqUrgencyWeek: "⏳ Torban Kana",
+        reqDetailsLabel: "Ibsa Bal'aa",
+        reqDetailsPlaceholder: "Haala, bifa, bakka ykn wantoota barbaachisan ibsi...",
+        reqRefPhotoLabel: "Suuraa Fakkeenyaa (Filannoo, 1 qofa)",
+        reqUploadPhotoBtn: "📷 Suuraa Dabali (Filannoo)",
+        reqRemovePhotoBtn: "Suuraa Haqi",
+        reqSubmitBtn: "Gaaffii Ergi",
+        reqPostedTitle: "Gaaffiin Bitaa Ergameera!",
+        reqPostedDesc: "Gaaffiin kee hayyama Admin eegaa jira. Erga hayyamamee gurgurtoonni siif ergu.",
+        viewMyRequestsBtn: "🎯 Gaaffiiwwan Koo Ilaali",
+        reqErrCat: "Gosa meeshaa filadhu.",
+        reqErrTitle: "Mata-duree qubee 3–80 galchi.",
+        reqErrBudget: "Baajata sirrii ETB galchi.",
+        reqErrRegion: "Naannoo filadhu.",
+        reqErrCity: "Magaalaa sirrii galchi.",
+        reqErrDetails: "Ibsa bal'aa qubee 10–400 galchi.",
+        offerSheetTitle: "Bitaaf Dhiyeessii Ergi",
+        offerPriceLabel: "Gatii Dhiyeessii Kee (ETB)",
+        offerMsgLabel: "Ergaa Gabaabaa / Haala Meeshaa",
+        offerMsgPlaceholder: "Haala meeshaa, bakkaa fi yeroo ibsi...",
+        offerUnlockFeeNote: "Kaffaltii Carraa Bitaa: {fee} ETB",
+        offerSubmitBtn: "Dhiyeessii Ergi ({fee} ETB)",
+        offerPaidWalletOk: "Wallet MILKII irraa kaffalamee dhiyeessiin ergameera!",
+        offerSubmittedManualOk: "Dhiyeessiin ergameera! Mirkaneessa Admin eegaa jira.",
+        offerErrPrice: "Gatii sirrii galchi.",
+        offerErrMsg: "Ergaan qubee 5–300 ta'uu qaba.",
+        offerNeedTg: "Dhiyeessii erguuf Telegram @username qabaachuu qabda.",
+        dualPayTitle: "Mala Kaffaltii Filadhu",
+        dualPayWalletTitle: "💳 Wallet MILKII irraa Kaffali (Battalumatti)",
+        dualPayWalletDesc: "Haftee: {bal} ETB · Battalumatti banama.",
+        dualPayManualTitle: "🏦 Dabarsa Baankii / Telebirr Kallattii",
+        dualPayManualDesc: "Erga kaffalteen nagahee ergii hayyama eegi.",
+        walletInsufficient: "Hafteen hin gahu ({bal} ETB < {fee} ETB)",
+        topUpNowBtn: "+ Wallet Guuti",
+        walletMenuTitle: "Wallet Koo",
+        walletBalanceLabel: "Haftee Wallet MILKII",
+        walletNonWithdrawableNote: "Hafteen Wallet kaffaltii beeksisa MILKII APP fi carraa gaaffii bitaa qofaaf oola (hin baafamu).",
+        topUpWalletBtn: "+ Wallet Guuti",
+        topUpAmountLabel: "Hanga Guutamu (ETB)",
+        topUpCustomPlaceholder: "Hanga biraa (xiqqaan 50 ETB)",
+        topUpSubmitBtn: "Gaaffii Guutinsaa Ergi",
+        topUpSubmittedOk: "Gaaffiin Wallet guutuu ergameera! Erga mirkanaa'ee ni dabalama.",
+        topUpErrAmount: "Hangi 50 hanga 500,000 ETB ta'uu qaba.",
+        topUpErrRef: "Lakkoofsa wabii (Reference ID) sirrii galchi.",
+        recentTopupsTitle: "Gaaffiiwwan Guutinsaa",
+        txHistoryTitle: "Tarreeffama Kaffaltii",
+        txEmpty: "Seenaan kaffaltii wallet hin jiru.",
+        receiptOptionalNote: "Suuraa nagahee (filannoo — mirkaneessa saffisiisa)",
+        myRequestsTitle: "Gaaffiiwwan Koo",
+        myRequestsEmpty: "Gaaffii bitaa tokkollee hin maxxansine.",
+        matchingListingsHeading: "✨ Meeshaalee Walfakkaatan Argaman",
+        nearBudgetTag: "Baajata keetti dhiyaata",
+        receivedOffersHeading: "💬 Dhiyeessiiwwan Dhufan ({count}/5)",
+        noOffersYet: "Hanga ammaatti dhiyeessiin hin jiru.",
+        chatOnTgBtn: "✈️ Telegram irratti Haasa'i",
+        markFulfilledBtn: "✅ Argameera / Gaaffii Cufi",
+        confirmFulfill: "Gaaffiin kun argameera jedhamee haa cufamuu?",
+        fulfilledOk: "Gaaffiin bitaa cufameera.",
+        statusFulfilled: "Xumurame / Cufame",
+        postedWalletTitle: "Battalumatti Maxxanfameera!",
+        postedWalletDesc: "Wallet MILKII keetiin kaffalamee amma maxxanfameera!",
+        adminTabWalletTopups: "Guutinsa Wallet",
+        adminTabBuyerRequests: "Gaaffii Bittootaa",
+        adminTabRequestOffers: "Kaffaltii Dhiyeessii",
+        adminBuyerReqFeeLabel: "Kaffaltii Carraa Gaaffii Bitaa (ETB)",
+        noWalletTopups: "Gaaffiin wallet guutuu hin jiru.",
+        noBuyerRequests: "Gaaffiin bitaa hin jiru.",
+        noRequestOffers: "Kaffaltiin dhiyeessii hin jiru.",
+        topupApprovedOk: "Guutinsi Wallet hayyamameera.",
+        topupRejectedOk: "Guutinsi Wallet haqameera.",
+        reqApprovedOk: "Gaaffiin bitaa hayyamameera.",
+        reqRejectedOk: "Gaaffiin bitaa haqameera.",
+        offerApprovedOk: "Dhiyeessiin hayyamamee ergameera.",
+        offerRejectedOk: "Dhiyeessiin haqameera.",
+        paidViaWalletBadge: "💳 Wallet'n Kaffalame",
+        viewBtn: "Ilaali",
+        selectOption: "Filadhu...",
+        errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali."
       },
       am: {
         openFromTg: "Please open MILKII APP from Telegram.",
@@ -5148,7 +5713,112 @@
         actVipShopRevoke: "የ VIP ሱቅ መዳረሻ ዘጋ",
         actVipShopBannerRemove: "የሱቅ ባነር አስወገደ",
         actVipShopSocialApprove: "የሱቅ ሊንኮችን አጸደቀ",
-        actVipShopSocialReject: "የሱቅ ሊንኮችን አስወገደ"
+        actVipShopSocialReject: "የሱቅ ሊንኮችን አስወገደ",
+        tabForSale: "🛍️ የሚሸጡ",
+        tabBuyerRequests: "🎯 የገዢ ጥያቄዎች",
+        wantedBadge: "🎯 ተፈላጊ",
+        urgentTodayBadge: "🔥 ዛሬ አስቸኳይ",
+        thisWeekBadge: "⏳ በዚህ ሳምንት",
+        offersCountBadge: "{count}/5 ቅናሾች",
+        slotsLeftLabel: "💬 ዋጋ ላክ ({left}/5 ቦታ ቀረ)",
+        slotsFilledLabel: "🔒 5/5 ቦታዎች ሞልተዋል",
+        offerSentBadge: "✓ ዋጋ ተልኳል",
+        offerPendingBadge: "⏳ ፍቃድ በመጠባበቅ ላይ",
+        ownRequestBadge: "✓ የእርስዎ ጥያቄ",
+        buyerBudgetBanner: "💰 የገዢው በጀት: {amount} ETB",
+        emptyRequests: "በዚህ ማጣሪያ ምንም የገዢ ጥያቄ አልተገኘም።",
+        emptySearchRequestCta: "አልተገኘም? ነጻ የገዢ ጥያቄ ይለጥፉ",
+        postChoiceTitle: "ምን መለጠፍ ይፈልጋሉ?",
+        postChoiceSub: "እቃ/አገልግሎት ለመሸጥ ወይም የሚፈልጉትን ለመጠየቅ ይምረጡ።",
+        postChoiceSell: "🏷️ እቃ ወይም አገልግሎት ሽጥ",
+        postChoiceSellDesc: "በመላው ኢትዮጵያ ላሉ ገዢዎች ማስታወቂያ ይለጥፉ።",
+        postChoiceReq: "🎯 የገዢ ጥያቄ ለጥፍ (ነጻ)",
+        postChoiceReqDesc: "የሚፈልጉትን እና በጀትዎን ለሻጮች ያሳውቁ።",
+        reqFormHeading: "የገዢ ጥያቄ ለጥፍ (ነጻ)",
+        reqFormSub: "የተረጋገጡ ሻጮች በቀጥታ ዋጋ ይልኩልዎታል።",
+        reqWhatNeedLabel: "ምን ይፈልጋሉ? (ርዕስ)",
+        reqWhatNeedPlaceholder: "ምሳሌ፣ iPhone 15 Pro ወይም ቦሌ 2 መኝታ ቤት",
+        reqBudgetLabel: "ዝግጁ በጀት (ETB)",
+        reqUrgencyLabel: "ምን ያህል አስቸኳይ ነው?",
+        reqUrgencyToday: "🔥 ዛሬ አስቸኳይ",
+        reqUrgencyWeek: "⏳ በዚህ ሳምንት",
+        reqDetailsLabel: "ዝርዝር መግለጫ",
+        reqDetailsPlaceholder: "ሁኔታውን፣ ቀለም ወይም ተመራጭ አካባቢ ይግለጹ...",
+        reqRefPhotoLabel: "ተጨማሪ ፎቶ (አማራጭ፣ ቢበዛ 1)",
+        reqUploadPhotoBtn: "📷 ፎቶ ያክሉ (አማራጭ)",
+        reqRemovePhotoBtn: "ፎቶ አስወግድ",
+        reqSubmitBtn: "ጥያቄውን ላክ",
+        reqPostedTitle: "የገዢ ጥያቄ ተልኳል!",
+        reqPostedDesc: "ጥያቄዎ በአስተዳዳሪ እስኪጸድቅ በመጠባበቅ ላይ ነው። ሲጸድቅ ሻጮች ዋጋ ይልኩልዎታል።",
+        viewMyRequestsBtn: "🎯 የእኔን ጥያቄዎች ይመልከቱ",
+        reqErrCat: "ምድብ እና ንዑስ ምድብ ይምረጡ።",
+        reqErrTitle: "ርዕስ ከ3–80 ፊደላት መሆን አለበት።",
+        reqErrBudget: "ትክክለኛ በጀት በ ETB ያስገቡ።",
+        reqErrRegion: "ክልል ይምረጡ።",
+        reqErrCity: "ከተማ ከ2–40 ፊደላት መሆን አለበት።",
+        reqErrDetails: "ዝርዝር መግለጫ ከ10–400 ፊደላት መሆን አለበት።",
+        offerSheetTitle: "ለገዢው ዋጋ ላክ",
+        offerPriceLabel: "የእርስዎ ዋጋ (ETB)",
+        offerMsgLabel: "አጭር መልዕክት / የእቃው ሁኔታ",
+        offerMsgPlaceholder: "የእቃውን ሁኔታ፣ አድራሻ እና ዝርዝር ይግለጹ...",
+        offerUnlockFeeNote: "የእድል መክፈቻ ክፍያ: {fee} ETB",
+        offerSubmitBtn: "ዋጋ ላክ ({fee} ETB)",
+        offerPaidWalletOk: "ከ MILKII Wallet ተከፍሎ ዋጋዎ ለገዢው ተልኳል!",
+        offerSubmittedManualOk: "ዋጋዎ ተልኳል! የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ።",
+        offerErrPrice: "ትክክለኛ ዋጋ ያስገቡ።",
+        offerErrMsg: "መልዕክቱ ከ5–300 ፊደላት መሆን አለበት።",
+        offerNeedTg: "ዋጋ ለመላክ በTelegram ቅንብርዎ ውስጥ @username ያስገቡ።",
+        dualPayTitle: "የክፍያ ዘዴ ይምረጡ",
+        dualPayWalletTitle: "💳 ከ MILKII Wallet ክፈል (ወዲያውኑ)",
+        dualPayWalletDesc: "ያለው ቀሪ: {bal} ETB · ወዲያውኑ ይጸድቃል።",
+        dualPayManualTitle: "🏦 ቀጥታ የባንክ / ቴሌብር ማስተላለፊያ",
+        dualPayManualDesc: "ገንዘብ ልከው ደረሰኝ ያያይዙ።",
+        walletInsufficient: "ቀሪ ሂሳብ በቂ አይደለም ({bal} ETB < {fee} ETB)",
+        topUpNowBtn: "+ ዋሌት ሙላ",
+        walletMenuTitle: "የእኔ ዋሌት",
+        walletBalanceLabel: "ያለው የ MILKII ዋሌት ቀሪ",
+        walletNonWithdrawableNote: "የዋሌት ቀሪ ለ MILKII APP ማስታወቂያ ክፍያ እና የገዢ ጥያቄ ለመክፈት ብቻ የሚውል ነው (በጥሬ ገንዘብ አይወጣም)።",
+        topUpWalletBtn: "+ ዋሌት ሙላ",
+        topUpAmountLabel: "የሚሞላው መጠን (ETB)",
+        topUpCustomPlaceholder: "ሌላ መጠን (ቢያንስ 50 ETB)",
+        topUpSubmitBtn: "የመሙያ ጥያቄ ላክ",
+        topUpSubmittedOk: "የዋሌት መሙያ ጥያቄ ተልኳል! ሲረጋገጥ ሂሳብዎ ይጨምራል።",
+        topUpErrAmount: "መጠኑ ከ50 እስከ 500,000 ETB መሆን አለበት።",
+        topUpErrRef: "ትክክለኛ የግብይት መለያ (Ref) ያስገቡ።",
+        recentTopupsTitle: "የመሙያ ጥያቄዎች",
+        txHistoryTitle: "የክፍያ ታሪክ",
+        txEmpty: "እስካሁን ምንም የዋሌት ግብይት የለም።",
+        receiptOptionalNote: "የደረሰኝ ፎቶ (አማራጭ — ፈጣን ማረጋገጫ)",
+        myRequestsTitle: "የእኔ ጥያቄዎች",
+        myRequestsEmpty: "እስካሁን ምንም የገዢ ጥያቄ አልለጠፉም።",
+        matchingListingsHeading: "✨ ተዛማጅ እቃዎች ተገኝተዋል",
+        nearBudgetTag: "ለበጀትዎ የቀረበ",
+        receivedOffersHeading: "💬 የመጡ ዋጋዎች ({count}/5)",
+        noOffersYet: "እስካሁን ምንም የሻጭ ዋጋ አልተላከም።",
+        chatOnTgBtn: "✈️ በ Telegram አውራ",
+        markFulfilledBtn: "✅ አግኝቻለሁ / ጥያቄውን ዝጋ",
+        confirmFulfill: "ይህ የገዢ ጥያቄ ተሟልቷል ተብሎ ይዘጋ?",
+        fulfilledOk: "የገዢ ጥያቄ ተዘግቷል።",
+        statusFulfilled: "ተሟልቷል / ተዘግቷል",
+        postedWalletTitle: "ወዲያውኑ ተለጥፏል!",
+        postedWalletDesc: "ከ MILKII Wallet ተከፍሎ ማስታወቂያዎ አሁን በቀጥታ ታይቷል!",
+        adminTabWalletTopups: "የዋሌት መሙያ",
+        adminTabBuyerRequests: "የገዢ ጥያቄዎች",
+        adminTabRequestOffers: "የቅናሽ ክፍያዎች",
+        adminBuyerReqFeeLabel: "የገዢ ጥያቄ እድል መክፈቻ ክፍያ (ETB)",
+        noWalletTopups: "በዚህ ክፍል የዋሌት መሙያ ጥያቄ የለም።",
+        noBuyerRequests: "በዚህ ክፍል የገዢ ጥያቄ የለም።",
+        noRequestOffers: "በዚህ ክፍል የቅናሽ ክፍያ የለም።",
+        topupApprovedOk: "የዋሌት መሙያው ጸድቋል።",
+        topupRejectedOk: "የዋሌት መሙያው ውድቅ ተደርጓል።",
+        reqApprovedOk: "የገዢ ጥያቄው ጸድቋል።",
+        reqRejectedOk: "የገዢ ጥያቄው ውድቅ ተደርጓል።",
+        offerApprovedOk: "ዋጋው ጸድቆ ለገዢው ተልኳል።",
+        offerRejectedOk: "ዋጋው ውድቅ ተደርጓል።",
+        paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
+        viewBtn: "ይመልከቱ",
+        selectOption: "ይምረጡ...",
+        errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።"
       }
     };
 
@@ -5317,6 +5987,35 @@
         shopManageSaving: false,
         shopBannerUploading: false,
         shopManageError: "",
+        homeMode: "sale",
+        buyerRequests: [],
+        buyerRequestsLoading: false,
+        myRequests: [],
+        myRequestsLoading: false,
+        myRequestsLoadedOnce: false,
+        wallet: { balance_etb: 0, topups: [], transactions: [] },
+        walletLoading: false,
+        topUpForm: {
+          open: false,
+          amount: "500",
+          payMethod: "",
+          payRef: "",
+          receiptDataUrl: "",
+          receiptName: "",
+          submitting: false,
+          error: ""
+        },
+        postRequest: createEmptyPostRequest(),
+        adminWalletTopups: [],
+        adminTopupTab: "pending",
+        adminTopupsLoading: false,
+        adminTopupStats: null,
+        adminBuyerRequests: [],
+        adminReqTab: "pending",
+        adminReqsLoading: false,
+        adminRequestOffers: [],
+        adminOfferTab: "pending",
+        adminOffersLoading: false,
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -5339,10 +6038,31 @@
           desc: "",
           errors: {},
           plan: "free",
+          paySource: "wallet",
           payMethod: "",
           payRef: "",
           receiptDataUrl: "",
           confirmLegal: false,
+          submitting: false,
+          submitted: false,
+          paidViaWallet: false
+        };
+      }
+
+      function createEmptyPostRequest() {
+        return {
+          cat: "",
+          subcat: "",
+          subcatOpen: false,
+          title: "",
+          budget: "",
+          urgency: "this_week",
+          region: "",
+          city: "",
+          place: "",
+          desc: "",
+          photo: null,
+          errors: {},
           submitting: false,
           submitted: false
         };
@@ -5481,7 +6201,8 @@
             starter: normPkg("starter"),
             premium: normPkg("premium"),
             vip_elite: normPkg("vip_elite")
-          }
+          },
+          buyer_request_unlock_fee: normInt(p.buyer_request_unlock_fee, 25, 0, 10000)
         };
       }
 
@@ -5617,6 +6338,18 @@
       function getPlanFee(planId) {
         if (planId === "free" || planId === "vip_unlimited") return 0;
         return getPlanConfig(planId).price;
+      }
+
+      function getBuyerRequestUnlockFee() {
+        const fee = Number(state.config?.buyer_request_unlock_fee ?? state.config?.plans?.buyer_request_unlock_fee ?? 25);
+        return Number.isInteger(fee) && fee >= 0 ? fee : 25;
+      }
+
+      function getWalletBalance() {
+        if (state.me && state.me.wallet_balance_etb !== undefined && state.me.wallet_balance_etb !== null) {
+          return Math.max(0, Number(state.me.wallet_balance_etb || 0));
+        }
+        return Math.max(0, Number(state.wallet?.balance_etb || 0));
       }
 
       function loadSavedItems() {
@@ -6854,18 +7587,144 @@
         `;
       }
 
+      function buyerRequestLocationMatches(req) {
+        if (state.regionFilter && req.region !== state.regionFilter) return false;
+        const cityNeedle = state.cityFilter.trim().toLowerCase();
+        if (cityNeedle && !String(req.city || "").toLowerCase().includes(cityNeedle)) return false;
+        return true;
+      }
+
+      function buyerRequestMatchesFilters(req) {
+        if (!buyerRequestLocationMatches(req)) return false;
+        if (state.catFilter !== "all") {
+          if (req.cat !== state.catFilter) return false;
+          if (state.subcatFilter !== "all" && req.subcat !== state.subcatFilter) return false;
+        }
+        const q = state.search.trim().toLowerCase();
+        if (!q) return true;
+        const cat = state.config && state.config.categories ? state.config.categories[req.cat] : null;
+        const subcatLbl = getSubcategoryLabel(req.cat, req.subcat);
+        const hay = [
+          req.title,
+          req.desc,
+          req.region,
+          getRegionLabel(req.region),
+          req.city,
+          req.place,
+          cat ? lval(cat.label) : "",
+          subcatLbl,
+          req.subcat || ""
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderBuyerRequestCard(req) {
+        const cats = state.config ? state.config.categories : {};
+        const cat = cats[req.cat];
+        const subLabel = getSubcategoryLabel(req.cat, req.subcat);
+        const cover = getCoverImage(req.media);
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
+        const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
+        const offersCount = Math.max(0, Number(req.offers_count || 0));
+        const slotsLeft = Math.max(0, 5 - offersCount);
+        const urgencyHtml = req.urgency === "urgent_today"
+          ? `<span class="req-urgency-urgent">${esc(t("urgentTodayBadge"))}</span>`
+          : `<span class="req-urgency-week">${esc(t("thisWeekBadge"))}</span>`;
+
+        let actionHtml = "";
+        if (isOwn) {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;">${esc(t("ownRequestBadge"))}</button>`;
+        } else if (req.my_offer_status === "approved") {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;color:var(--primary);">${esc(t("offerSentBadge"))}</button>`;
+        } else if (req.my_offer_status === "pending") {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;color:var(--warn);">${esc(t("offerPendingBadge"))}</button>`;
+        } else if (slotsLeft <= 0) {
+          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;">${esc(t("slotsFilledLabel"))}</button>`;
+        } else {
+          actionHtml = `<button type="button" class="btn btn-primary" data-send-req-offer="${esc(req.id)}" style="width:100%;">${esc(t("slotsLeftLabel", { left: slotsLeft }))}</button>`;
+        }
+
+        return `
+          <article class="req-card">
+            <div class="req-top-badges">
+              <div class="req-badge-group">
+                <span class="req-badge-wanted">${esc(t("wantedBadge"))}</span>
+                ${urgencyHtml}
+              </div>
+              <span class="req-slots-pill${slotsLeft <= 0 ? " full" : ""}">${esc(t("offersCountBadge", { count: offersCount }))}</span>
+            </div>
+            <div class="req-main">
+              ${
+                cover
+                  ? `<button type="button" class="req-thumb" data-zoom-req-photo="${esc(cover.id)}" data-zoom-req-title="${esc(req.title)}" aria-label="${esc(t("viewBtn"))}">
+                       <img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(req.title)}" loading="lazy" />
+                     </button>`
+                  : ""
+              }
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:15.5px;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:6px;">${esc(req.title)}</div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="req-cat-pill">${esc(cat ? cat.emoji : "🎯")} ${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-muted);">📍 ${esc(formatItemLocation(req))} · ${esc(formatListedDays(Math.max(0, Math.floor((Date.now() / 1000 - Number(req.approved_at || req.created_at || 0)) / 86400))))}</div>
+              </div>
+            </div>
+            <div class="req-budget-banner">
+              <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
+            </div>
+            ${req.desc ? `<div class="req-desc">${esc(req.desc)}</div>` : ""}
+            <div>${actionHtml}</div>
+          </article>
+        `;
+      }
+
       function renderBrowseView() {
         const cats = state.config ? state.config.categories : {};
         const regions = getRegions();
+        const isRequestsMode = state.homeMode === "requests";
+
+        let visibleCatKeys = Object.keys(cats);
+        let filteredRequests = [];
+        if (isRequestsMode) {
+          const locMatchedReqs = (state.buyerRequests || []).filter(buyerRequestLocationMatches);
+          const countByCat = new Map();
+          const countBySubcat = new Map();
+          for (const r of locMatchedReqs) {
+            countByCat.set(r.cat, (countByCat.get(r.cat) || 0) + 1);
+            if (r.subcat) {
+              const sk = `${r.cat}::${r.subcat}`;
+              countBySubcat.set(sk, (countBySubcat.get(sk) || 0) + 1);
+            }
+          }
+          visibleCatKeys = Object.keys(cats).filter((k) => (countByCat.get(k) || 0) > 0);
+          if (state.catFilter !== "all" && !visibleCatKeys.includes(state.catFilter)) {
+            state.catFilter = "all";
+            state.subcatFilter = "all";
+          }
+          filteredRequests = (state.buyerRequests || []).filter(buyerRequestMatchesFilters);
+        }
+
         const selectedCat = state.catFilter !== "all" ? cats[state.catFilter] : null;
-        const subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
-        const filtered = state.items.filter(itemMatchesFilters);
+        let subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
+        if (isRequestsMode && selectedCat) {
+          const locMatchedReqs = (state.buyerRequests || []).filter((r) => buyerRequestLocationMatches(r) && r.cat === state.catFilter);
+          const activeSubs = new Set(locMatchedReqs.map((r) => r.subcat).filter(Boolean));
+          subcats = subcats.filter((s) => activeSubs.has(s.v));
+          if (state.subcatFilter !== "all" && !activeSubs.has(state.subcatFilter)) {
+            state.subcatFilter = "all";
+          }
+        }
+        const filtered = isRequestsMode ? [] : state.items.filter(itemMatchesFilters);
 
         return `
+          <div class="home-mode-tabs" role="tablist" aria-label="Marketplace Mode">
+            <button type="button" class="home-mode-pill${!isRequestsMode ? " active" : ""}" data-home-mode="sale" aria-selected="${!isRequestsMode ? "true" : "false"}">${esc(t("tabForSale"))}</button>
+            <button type="button" class="home-mode-pill${isRequestsMode ? " active" : ""}" data-home-mode="requests" aria-selected="${isRequestsMode ? "true" : "false"}">${esc(t("tabBuyerRequests"))}</button>
+          </div>
           <div class="search-wrap">
             <div class="search-box" style="display:flex;align-items:center;gap:6px;">
               ${
-                state.imageSearchPhoto
+                !isRequestsMode && state.imageSearchPhoto
                   ? `<div style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;padding:3px 8px;margin-right:2px;flex-shrink:0;">
                        <img src="${esc(state.imageSearchPhoto)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover;" />
                        <span style="font-size:11px;font-weight:700;color:var(--primary);">${esc(t("imgSearchActive"))}</span>
@@ -6873,7 +7732,7 @@
                      </div>`
                   : ""
               }
-              <button type="button" id="openImageSearchModalBtn" class="btn btn-sm" style="background:transparent;border:0;color:var(--text);font-size:18px;padding:4px 6px;cursor:pointer;flex-shrink:0;" title="${esc(t("imgSearchTitle"))}">📷</button>
+              ${!isRequestsMode ? `<button type="button" id="openImageSearchModalBtn" class="btn btn-sm" style="background:transparent;border:0;color:var(--text);font-size:18px;padding:4px 6px;cursor:pointer;flex-shrink:0;" title="${esc(t("imgSearchTitle"))}">📷</button>` : ""}
               <input id="searchInput" class="search-input" type="search" style="flex:1;" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
               ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
             </div>
@@ -6892,7 +7751,7 @@
           </div>
           <div class="chips-wrap" role="tablist" aria-label="Categories">
             <button type="button" class="chip${state.catFilter === "all" ? " active" : ""}" data-cat="all">${esc(t("allCats"))}</button>
-            ${Object.keys(cats)
+            ${visibleCatKeys
               .map(
                 (key) => `
                   <button type="button" class="chip${state.catFilter === key ? " active" : ""}" data-cat="${esc(key)}">
@@ -6921,7 +7780,7 @@
             ${
               (() => {
                 const camp = getCampaignConfigClient();
-                return isCampaignActiveClient() && camp.notice_message
+                return !isRequestsMode && isCampaignActiveClient() && camp.notice_message
                   ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
                        <span class="campaign-banner-icon">🎉</span>
                        <div>${esc(camp.notice_message)}</div>
@@ -6930,7 +7789,7 @@
               })()
             }
             ${
-              Array.isArray(state.announcements) && state.announcements.length > 0
+              !isRequestsMode && Array.isArray(state.announcements) && state.announcements.length > 0
                 ? `<section class="ann-stack" aria-label="${esc(t("annBannerHeading"))}">
                      ${state.announcements
                        .map(
@@ -6949,10 +7808,24 @@
                 : ""
             }
             ${
-              state.itemsLoading
+              isRequestsMode
+                ? state.buyerRequestsLoading
+                  ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                  : filteredRequests.length === 0
+                  ? `<div class="state-box">
+                       <span class="emoji">🎯</span>
+                       <div style="margin-bottom:12px;">${esc(t("emptyRequests"))}</div>
+                       <button type="button" id="emptyRequestsPostBtn" class="btn btn-primary">${esc(t("postChoiceReq"))}</button>
+                     </div>`
+                  : `<div class="req-list">${filteredRequests.map(renderBuyerRequestCard).join("")}</div>`
+                : state.itemsLoading
                 ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
                 : filtered.length === 0
-                ? `<div class="state-box"><span class="emoji">🔍</span>${esc(t("emptyBrowse"))}</div>`
+                ? `<div class="state-box">
+                     <span class="emoji">🔍</span>
+                     <div style="margin-bottom:12px;">${esc(t("emptyBrowse"))}</div>
+                     <button type="button" id="emptyBrowsePostReqBtn" class="btn btn-primary">${esc(t("emptySearchRequestCta"))}</button>
+                   </div>`
                 : `<div class="grid">${filtered.map(renderCard).join("")}</div>`
             }
           </main>
@@ -7646,6 +8519,261 @@
         `;
       }
 
+      function renderWalletSection() {
+        const bal = getWalletBalance();
+        const tf = state.topUpForm || { open: false, amount: "500", payMethod: "", payRef: "", receiptDataUrl: "", submitting: false, error: "" };
+        const activePayMethods = getActivePaymentMethods();
+        if (activePayMethods.length > 0 && !activePayMethods.some((m) => m.key === tf.payMethod)) {
+          tf.payMethod = activePayMethods[0].key;
+        }
+        const pm = activePayMethods.find((m) => m.key === tf.payMethod) || null;
+        const numLbl = pm && pm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
+        const holderLbl = pm && pm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
+        const topups = Array.isArray(state.wallet?.topups) ? state.wallet.topups : [];
+        const txs = Array.isArray(state.wallet?.transactions) ? state.wallet.transactions : [];
+
+        return `
+          <div class="wallet-hero">
+            <div style="font-size:12px;font-weight:700;opacity:0.9;">${esc(t("walletBalanceLabel"))}</div>
+            <div class="wallet-balance-val">${esc(bal.toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+            <div class="wallet-disclaimer">ℹ️ ${esc(t("walletNonWithdrawableNote"))}</div>
+            <button type="button" id="toggleTopUpFormBtn" class="btn btn-primary" style="width:100%;margin-top:12px;background:#10b981;border-color:#34d399;color:#052e16;font-weight:900;">
+              ${esc(tf.open ? t("cancel") : t("topUpWalletBtn"))}
+            </button>
+          </div>
+          ${
+            tf.open
+              ? `<div class="wizard-card" style="margin-bottom:14px;">
+                   <h3 style="margin:0 0 10px;">${esc(t("topUpWalletBtn"))}</h3>
+                   <div class="field-group">
+                     <label class="field-label"><span>${esc(t("topUpAmountLabel"))}<span class="req">*</span></span></label>
+                     <div class="preset-amt-row">
+                       ${["200", "500", "1000"]
+                         .map(
+                           (amt) =>
+                             `<button type="button" class="preset-amt-btn${String(tf.amount) === amt ? " active" : ""}" data-topup-preset="${amt}">${Number(amt).toLocaleString("en-US")} ${esc(t("birr"))}</button>`
+                         )
+                         .join("")}
+                     </div>
+                     <input id="topUpAmountInput" class="input" type="number" min="50" max="500000" step="1" value="${esc(tf.amount)}" placeholder="${esc(t("topUpCustomPlaceholder"))}" />
+                   </div>
+                   <div class="field-group">
+                     <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
+                     ${
+                       activePayMethods.length > 0
+                         ? `<div class="action-row">
+                              ${activePayMethods
+                                .map(
+                                  (m) =>
+                                    `<button type="button" class="btn${tf.payMethod === m.key ? " btn-primary" : ""}" data-topup-method="${esc(m.key)}">${esc(m.label)}</button>`
+                                )
+                                .join("")}
+                            </div>`
+                         : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
+                     }
+                   </div>
+                   ${
+                     pm && pm.number && pm.holder
+                       ? `<div class="pay-box" style="margin-bottom:12px;">
+                            <div style="font-size:13px;color:var(--text-muted);">${esc(pm.label)}</div>
+                            <div class="pay-account-row">
+                              <div>
+                                <div style="font-size:12px;color:var(--text-muted);">${esc(numLbl)}</div>
+                                <div style="font-size:17px;font-weight:800;">${esc(pm.number)}</div>
+                              </div>
+                              <button type="button" id="copyTopUpPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
+                            </div>
+                            <div style="font-size:13px;"><span style="color:var(--text-muted);">${esc(holderLbl)}:</span> <strong>${esc(pm.holder)}</strong></div>
+                            ${pm.instructions ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${esc(pm.instructions)}</div>` : ""}
+                          </div>`
+                       : ""
+                   }
+                   <div class="field-group">
+                     <label class="field-label"><span>${esc(t("payRefLabel"))}<span class="req">*</span></span></label>
+                     <input id="topUpRefInput" class="input" type="text" maxlength="60" value="${esc(tf.payRef)}" placeholder="${esc(t("payRefPlaceholder"))}" />
+                   </div>
+                   <div class="field-group">
+                     <label class="field-label"><span>${esc(t("receiptLabel"))}</span></label>
+                     <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${esc(t("receiptOptionalNote"))}</div>
+                     <label class="btn" style="width:100%;">
+                       🧾 ${esc(t("chooseReceipt"))}
+                       <input id="topUpReceiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
+                     </label>
+                     ${
+                       tf.receiptDataUrl
+                         ? `<div style="margin-top:8px;">
+                              <span class="neg-badge">${esc(t("receiptReady"))}</span>
+                              <img src="${esc(tf.receiptDataUrl)}" class="receipt-preview" alt="" />
+                            </div>`
+                         : ""
+                     }
+                   </div>
+                   ${tf.error ? `<div class="field-error" style="margin-bottom:8px;">${esc(tf.error)}</div>` : ""}
+                   <button type="button" id="submitTopUpBtn" class="btn btn-primary" style="width:100%;" ${tf.submitting || !pm ? "disabled" : ""}>
+                     ${esc(tf.submitting ? t("submitting") : t("topUpSubmitBtn"))}
+                   </button>
+                 </div>`
+              : ""
+          }
+          ${
+            topups.length > 0
+              ? `<div style="margin-bottom:14px;">
+                   <h3 style="margin:0 0 8px;font-size:15px;">${esc(t("recentTopupsTitle"))}</h3>
+                   <div class="wallet-tx-list">
+                     ${topups
+                       .map((tp) => {
+                         const stCls = tp.status === "approved" ? "status-approved" : tp.status === "rejected" ? "status-rejected" : "status-pending";
+                         const stTxt = tp.status === "approved" ? t("statusApproved") : tp.status === "rejected" ? t("statusRejected") : t("statusPending");
+                         return `
+                           <div class="wallet-tx-row">
+                             <div style="min-width:0;flex:1;">
+                               <div style="font-weight:800;font-size:13.5px;">+${esc(Number(tp.amount).toLocaleString("en-US"))} ${esc(t("birr"))} · ${esc(tp.pay_method)}</div>
+                               <div style="font-size:11.5px;color:var(--text-muted);">Ref: ${esc(tp.pay_ref)} · ${esc(formatDateTime(tp.created_at))}</div>
+                               ${tp.reject_reason ? `<div style="font-size:11.5px;color:var(--danger);margin-top:2px;">${esc(tp.reject_reason)}</div>` : ""}
+                             </div>
+                             <span class="status-pill ${stCls}">${esc(stTxt)}</span>
+                           </div>
+                         `;
+                       })
+                       .join("")}
+                   </div>
+                 </div>`
+              : ""
+          }
+          <h3 style="margin:0 0 8px;font-size:15px;">${esc(t("txHistoryTitle"))}</h3>
+          ${
+            state.walletLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : txs.length === 0
+              ? `<div class="state-box"><span class="emoji">💳</span>${esc(t("txEmpty"))}</div>`
+              : `<div class="wallet-tx-list">
+                   ${txs
+                     .map((tx) => {
+                       const isPlus = Number(tx.amount) >= 0;
+                       return `
+                         <div class="wallet-tx-row">
+                           <div style="min-width:0;flex:1;">
+                             <div style="font-weight:700;font-size:13.5px;">${esc(tx.title)}</div>
+                             <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · Bal: ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                           </div>
+                           <div class="${isPlus ? "wallet-amt-plus" : "wallet-amt-minus"}">${isPlus ? "+" : ""}${esc(Number(tx.amount).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                         </div>
+                       `;
+                     })
+                     .join("")}
+                 </div>`
+          }
+        `;
+      }
+
+      function renderMyRequestsSection() {
+        const list = Array.isArray(state.myRequests) ? state.myRequests : [];
+        const cats = state.config ? state.config.categories : {};
+        return `
+          <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+            <button type="button" id="myRequestsNewBtn" class="btn btn-sm btn-primary">+ ${esc(t("postChoiceReq"))}</button>
+          </div>
+          ${
+            state.myRequestsLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : list.length === 0
+              ? `<div class="state-box"><span class="emoji">🎯</span>${esc(t("myRequestsEmpty"))}</div>`
+              : `<div class="req-list">
+                   ${list
+                     .map((req) => {
+                       const cat = cats[req.cat];
+                       const subLabel = getSubcategoryLabel(req.cat, req.subcat);
+                       const stCls =
+                         req.status === "approved" || req.status === "fulfilled"
+                           ? "status-approved"
+                           : req.status === "rejected"
+                           ? "status-rejected"
+                           : "status-pending";
+                       const stTxt =
+                         req.status === "approved"
+                           ? t("statusApproved")
+                           : req.status === "fulfilled"
+                           ? t("statusFulfilled")
+                           : req.status === "rejected"
+                           ? t("statusRejected")
+                           : t("statusPending");
+                       const matches = Array.isArray(req.matches) ? req.matches : [];
+                       const offers = Array.isArray(req.offers) ? req.offers : [];
+                       return `
+                         <div class="req-card">
+                           <div class="req-top-badges">
+                             <span class="status-pill ${stCls}">${esc(stTxt)}</span>
+                             <span class="req-slots-pill">${esc(t("offersCountBadge", { count: Number(req.offers_count || 0) }))}</span>
+                           </div>
+                           <div style="font-size:15.5px;font-weight:800;">${esc(req.title)}</div>
+                           <div style="font-size:12px;color:var(--text-muted);">
+                             ${esc(cat ? cat.emoji : "🎯")} ${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""} · 📍 ${esc(formatItemLocation(req))}
+                           </div>
+                           <div class="req-budget-banner">
+                             <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
+                           </div>
+                           ${req.reject_reason ? `<div class="notice-box" style="margin:0;">❌ ${esc(req.reject_reason)}</div>` : ""}
+                           ${
+                             matches.length > 0
+                               ? `<div class="req-matches-box">
+                                    <div style="font-size:12.5px;font-weight:800;color:var(--primary);">${esc(t("matchingListingsHeading"))} (${matches.length})</div>
+                                    ${matches
+                                      .map((m) => {
+                                        const mCover = getCoverImage(m.media);
+                                        return `
+                                          <div class="req-match-row" data-myreq-open-item="${esc(req.id)}" data-item-id="${esc(m.id)}">
+                                            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                                              <div style="width:42px;height:42px;border-radius:6px;overflow:hidden;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+                                                ${mCover ? `<img src="${esc(cloudThumbUrl(mCover.id))}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : "🛍️"}
+                                              </div>
+                                              <div style="min-width:0;flex:1;">
+                                                <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.title)}</div>
+                                                <div style="font-size:12px;color:var(--primary);font-weight:800;">${esc(formatPrice(m.price))} ${m.is_near_budget ? `<span class="req-near-badge">${esc(t("nearBudgetTag"))}</span>` : ""}</div>
+                                              </div>
+                                            </div>
+                                            <span style="font-size:12px;font-weight:800;color:var(--primary);">›</span>
+                                          </div>
+                                        `;
+                                      })
+                                      .join("")}
+                                  </div>`
+                               : ""
+                           }
+                           <div style="margin-top:4px;">
+                             <div style="font-size:13px;font-weight:800;margin-bottom:4px;">${esc(t("receivedOffersHeading", { count: offers.length }))}</div>
+                             ${
+                               offers.length === 0
+                                 ? `<div style="font-size:12.5px;color:var(--text-muted);">${esc(t("noOffersYet"))}</div>`
+                                 : offers
+                                     .map(
+                                       (o) => `
+                                         <div class="req-offer-card">
+                                           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                                             <strong style="font-size:14px;color:var(--primary);">${esc(formatPrice(o.offer_price))}</strong>
+                                             <span style="font-size:12px;color:var(--text-muted);">@${esc(o.seller_tg)} · ${esc(o.seller_name)}</span>
+                                           </div>
+                                           <div style="font-size:13px;margin-bottom:8px;white-space:pre-wrap;">${esc(o.message)}</div>
+                                           <button type="button" class="btn btn-sm btn-primary" style="width:100%;" data-offer-tg="${esc(o.seller_tg)}">${esc(t("chatOnTgBtn"))} (@${esc(o.seller_tg)})</button>
+                                         </div>
+                                       `
+                                     )
+                                     .join("")
+                             }
+                           </div>
+                           ${
+                             req.status === "approved"
+                               ? `<button type="button" class="btn btn-sm" data-fulfill-req="${esc(req.id)}" style="width:100%;margin-top:4px;">${esc(t("markFulfilledBtn"))}</button>`
+                               : ""
+                           }
+                         </div>
+                       `;
+                     })
+                     .join("")}
+                 </div>`
+          }
+        `;
+      }
+
       function renderProfileView() {
         const me = state.me || {};
         const isAdmin = Boolean(me.isAdmin);
@@ -7659,10 +8787,14 @@
 
         const totalNotifUnread = getTotalNotifUnread();
         const notifMeta = totalNotifUnread > 0 ? String(totalNotifUnread) : (me.canDm ? "" : "!");
+        const walletMeta = `${getWalletBalance().toLocaleString("en-US")} ${t("birr")}`;
+        const myReqMeta = state.myRequestsLoadedOnce ? String(state.myRequests.length) : "";
         const menuItems = isAdmin
           ? [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
+              { id: "wallet", label: t("walletMenuTitle"), icon: "💳", meta: walletMeta },
+              { id: "my_requests", label: t("myRequestsTitle"), icon: "🎯", meta: myReqMeta },
               { id: "admin", label: t("profMenuAdminDashboard"), icon: "🛡️", meta: "" },
               { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
               { id: "help_support", label: t("profMenuHelpSupport"), icon: "🎧", meta: "" },
@@ -7672,6 +8804,8 @@
           : [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
+              { id: "wallet", label: t("walletMenuTitle"), icon: "💳", meta: walletMeta },
+              { id: "my_requests", label: t("myRequestsTitle"), icon: "🎯", meta: myReqMeta },
               { id: "mine", label: t("profMenuMyItems"), icon: "📦", meta: state.mineLoadedOnce ? String(state.mine.length) : "" },
               { id: "saved", label: t("profMenuSavedItems"), icon: "💛", meta: String(state.saved.length) },
               { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
@@ -7723,6 +8857,8 @@
         const sectionTitleMap = {
           overview: t("profMenuProfile"),
           notifications: t("profMenuNotifications"),
+          wallet: t("walletMenuTitle"),
+          my_requests: t("myRequestsTitle"),
           mine: t("profMenuMyItems"),
           saved: t("profMenuSavedItems"),
           admin: t("profMenuAdminDashboard"),
@@ -7735,6 +8871,8 @@
         let body = "";
         if (state.profileSection === "overview") body = renderProfileOverviewSection();
         else if (state.profileSection === "notifications") body = renderProfileNotificationsSection();
+        else if (state.profileSection === "wallet") body = renderWalletSection();
+        else if (state.profileSection === "my_requests") body = renderMyRequestsSection();
         else if (state.profileSection === "mine") body = renderMineView();
         else if (state.profileSection === "saved") body = renderSavedView();
         else if (state.profileSection === "admin" && isAdmin) body = renderAdminView();
@@ -9090,10 +10228,143 @@
         `;
       }
 
+      function renderAdminWalletTopupsSection() {
+        const list = Array.isArray(state.adminWalletTopups) ? state.adminWalletTopups : [];
+        const stats = state.adminTopupStats || { pending: 0, approved_total: 0 };
+        return `
+          <div class="stats-grid" style="margin-bottom:10px;">
+            <div class="stat-box"><div class="stat-num">${esc(stats.pending || 0)}</div><div class="stat-lbl">${esc(t("tabPending"))}</div></div>
+            <div class="stat-box"><div class="stat-num">${esc(Number(stats.approved_total || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("birr"))}</div></div>
+          </div>
+          <div class="admin-tabs">
+            <button type="button" class="btn btn-sm${state.adminTopupTab === "pending" ? " btn-primary" : ""}" data-admin-topup-tab="pending">${esc(t("tabPending"))}</button>
+            <button type="button" class="btn btn-sm${state.adminTopupTab === "all" ? " btn-primary" : ""}" data-admin-topup-tab="all">${esc(t("tabAll"))}</button>
+          </div>
+          ${
+            state.adminTopupsLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : list.length === 0
+              ? `<div class="state-box"><span class="emoji">💳</span>${esc(t("noWalletTopups"))}</div>`
+              : list
+                  .map((tp) => {
+                    const stCls = tp.status === "approved" ? "status-approved" : tp.status === "rejected" ? "status-rejected" : "status-pending";
+                    return `
+                      <div class="row-card">
+                        <div class="row-main">
+                          <div class="row-thumb">💳</div>
+                          <div class="row-info">
+                            <span class="status-pill ${stCls}">${esc(tp.status)}</span>
+                            <div class="row-title" style="margin-top:4px;">+${esc(Number(tp.amount).toLocaleString("en-US"))} ${esc(t("birr"))} · ${esc(tp.pay_method)}</div>
+                            <div class="row-sub">User: ${tp.username ? "@" + esc(tp.username) : esc(tp.user_id)} · Ref: ${esc(tp.pay_ref)}</div>
+                            <div class="row-sub">${esc(formatDateTime(tp.created_at))} · Cur Bal: ${esc(Number(tp.wallet_balance_etb || 0).toLocaleString("en-US"))} ETB</div>
+                          </div>
+                        </div>
+                        <div class="row-actions" style="margin-top:8px;">
+                          ${tp.has_receipt ? `<button type="button" class="btn btn-sm" data-admin-topup-receipt="${esc(tp.id)}">${esc(t("btnReceipt"))}</button>` : ""}
+                          ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-topup-approve="${esc(tp.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                          ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-topup-reject="${esc(tp.id)}">${esc(t("btnReject"))}</button>` : ""}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        `;
+      }
+
+      function renderAdminBuyerRequestsSection() {
+        const list = Array.isArray(state.adminBuyerRequests) ? state.adminBuyerRequests : [];
+        const cats = state.config ? state.config.categories : {};
+        return `
+          <div class="admin-tabs">
+            <button type="button" class="btn btn-sm${state.adminReqTab === "pending" ? " btn-primary" : ""}" data-admin-req-tab="pending">${esc(t("tabPending"))}</button>
+            <button type="button" class="btn btn-sm${state.adminReqTab === "all" ? " btn-primary" : ""}" data-admin-req-tab="all">${esc(t("tabAll"))}</button>
+          </div>
+          ${
+            state.adminReqsLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : list.length === 0
+              ? `<div class="state-box"><span class="emoji">🎯</span>${esc(t("noBuyerRequests"))}</div>`
+              : list
+                  .map((req) => {
+                    const cat = cats[req.cat];
+                    const subLabel = getSubcategoryLabel(req.cat, req.subcat);
+                    const cover = getCoverImage(req.media);
+                    const stCls = req.status === "approved" || req.status === "fulfilled" ? "status-approved" : req.status === "rejected" ? "status-rejected" : "status-pending";
+                    return `
+                      <div class="row-card">
+                        <div class="row-main">
+                          <div class="row-thumb">
+                            ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" />` : "🎯"}
+                          </div>
+                          <div class="row-info">
+                            <span class="status-pill ${stCls}">${esc(req.status)}</span>
+                            <div class="row-title" style="margin-top:4px;">${esc(req.title)}</div>
+                            <div class="row-sub">💰 ${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))} · @${esc(req.tg)} · ${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</div>
+                            <div class="row-sub">${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""} · 📍 ${esc(formatItemLocation(req))}</div>
+                            ${req.desc ? `<div class="row-sub" style="margin-top:4px;">${esc(req.desc)}</div>` : ""}
+                          </div>
+                        </div>
+                        <div class="row-actions" style="margin-top:8px;">
+                          ${cover ? `<button type="button" class="btn btn-sm" data-zoom-req-photo="${esc(cover.id)}" data-zoom-req-title="${esc(req.title)}">${esc(t("viewBtn"))}</button>` : ""}
+                          ${req.status !== "approved" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-req-approve="${esc(req.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                          ${req.status !== "rejected" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-req-reject="${esc(req.id)}">${esc(t("btnReject"))}</button>` : ""}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        `;
+      }
+
+      function renderAdminRequestOffersSection() {
+        const list = Array.isArray(state.adminRequestOffers) ? state.adminRequestOffers : [];
+        return `
+          <div class="admin-tabs">
+            <button type="button" class="btn btn-sm${state.adminOfferTab === "pending" ? " btn-primary" : ""}" data-admin-offer-tab="pending">${esc(t("tabPending"))}</button>
+            <button type="button" class="btn btn-sm${state.adminOfferTab === "all" ? " btn-primary" : ""}" data-admin-offer-tab="all">${esc(t("tabAll"))}</button>
+          </div>
+          ${
+            state.adminOffersLoading
+              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+              : list.length === 0
+              ? `<div class="state-box"><span class="emoji">💬</span>${esc(t("noRequestOffers"))}</div>`
+              : list
+                  .map((o) => {
+                    const stCls = o.status === "approved" ? "status-approved" : o.status === "rejected" ? "status-rejected" : "status-pending";
+                    return `
+                      <div class="row-card">
+                        <div class="row-main">
+                          <div class="row-thumb">💬</div>
+                          <div class="row-info">
+                            <span class="status-pill ${stCls}">${esc(o.status)}</span>
+                            <div class="row-title" style="margin-top:4px;">${esc(o.req_title)}</div>
+                            <div class="row-sub">Seller @${esc(o.seller_tg)} offers <strong>${esc(Number(o.offer_price).toLocaleString("en-US"))} ${esc(t("birr"))}</strong></div>
+                            <div class="row-sub">Unlock Fee: ${esc(o.fee)} ${esc(t("birr"))} · ${esc(o.pay_method || o.pay_source)} · Ref: ${esc(o.pay_ref || "-")}</div>
+                            <div class="row-sub" style="margin-top:4px;">${esc(o.message)}</div>
+                          </div>
+                        </div>
+                        <div class="row-actions" style="margin-top:8px;">
+                          ${o.has_receipt ? `<button type="button" class="btn btn-sm" data-admin-offer-receipt="${esc(o.id)}">${esc(t("btnReceipt"))}</button>` : ""}
+                          ${o.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-offer-approve="${esc(o.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                          ${o.status === "pending" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-offer-reject="${esc(o.id)}">${esc(t("btnReject"))}</button>` : ""}
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        `;
+      }
+
       function renderAdminView() {
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [
           { id: "items", label: t("adminTabItems") },
+          { id: "buyer_requests", label: t("adminTabBuyerRequests") },
+          { id: "request_offers", label: t("adminTabRequestOffers") },
+          { id: "wallet_topups", label: t("adminTabWalletTopups") },
           { id: "announcements", label: t("adminTabAnnouncements") },
           { id: "feedback", label: t("adminTabFeedback") },
           { id: "contacts_policy", label: t("adminTabContactsPolicy") },
@@ -9110,6 +10381,9 @@
         const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : "items";
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
+        else if (current === "buyer_requests") body = renderAdminBuyerRequestsSection();
+        else if (current === "request_offers") body = renderAdminRequestOffersSection();
+        else if (current === "wallet_topups") body = renderAdminWalletTopupsSection();
         else if (current === "announcements") body = renderAdminAnnouncementsSection();
         else if (current === "feedback") body = renderAdminFeedbackSection();
         else if (current === "contacts_policy") body = renderAdminContactsPolicySection();
@@ -9265,8 +10539,8 @@
             <main class="content">
               <div class="wizard-card" style="text-align:center;padding:28px 18px;">
                 <div style="font-size:44px;margin-bottom:8px;">✅</div>
-                <h2 style="margin:0 0 8px;">${esc(t("postedTitle"))}</h2>
-                <p style="color:var(--text-muted);margin:0 0 18px;">${esc(t("postedDesc"))}</p>
+                <h2 style="margin:0 0 8px;">${esc(p.paidViaWallet ? t("postedWalletTitle") : t("postedTitle"))}</h2>
+                <p style="color:var(--text-muted);margin:0 0 18px;">${esc(p.paidViaWallet ? t("postedWalletDesc") : t("postedDesc"))}</p>
                 <button type="button" id="postDoneBtn" class="btn btn-primary" style="width:100%;">${esc(t("done"))}</button>
               </div>
             </main>
@@ -9707,6 +10981,9 @@
           `;
         } else if (p.step === 5) {
           const fee = getPlanFee(p.plan);
+          const walletBal = getWalletBalance();
+          const walletEnough = walletBal >= fee;
+          if (!p.paySource) p.paySource = walletEnough ? "wallet" : "manual";
           const activePayMethods = getActivePaymentMethods();
           if (activePayMethods.length > 0 && !activePayMethods.some((m) => m.key === p.payMethod)) {
             p.payMethod = activePayMethods[0].key;
@@ -9715,75 +10992,108 @@
           }
           const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
           const hasPayAccount = Boolean(pm && pm.number && pm.holder);
-          nextDisabled = !hasPayAccount;
+          nextDisabled = p.paySource === "wallet" ? !walletEnough : !hasPayAccount;
           const numLbl = pm && pm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
           const holderLbl = pm && pm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step5Title"))}</h3>
             <div class="field-group">
-              <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
-              ${
-                activePayMethods.length > 0
-                  ? `<div class="action-row">
-                       ${activePayMethods
-                         .map(
-                           (m) => `
-                             <button type="button" class="btn${p.payMethod === m.key ? " btn-primary" : ""}" data-pay-method="${esc(m.key)}">${esc(m.label)}</button>
-                           `
-                         )
-                         .join("")}
-                     </div>`
-                  : ""
-              }
-              ${p.errors.payMethod ? `<div class="field-error">${esc(p.errors.payMethod)}</div>` : ""}
+              <label class="field-label"><span>${esc(t("dualPayTitle"))}</span></label>
+              <div class="dual-pay-list">
+                <button type="button" class="dual-pay-card${p.paySource === "wallet" ? " selected" : ""}" data-pay-source="wallet">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:800;font-size:14px;">${esc(t("dualPayWalletTitle"))}</div>
+                    <div style="font-size:12px;color:${walletEnough ? "var(--primary)" : "var(--danger)"};margin-top:3px;">
+                      ${esc(walletEnough ? t("dualPayWalletDesc", { bal: walletBal.toLocaleString("en-US") }) : t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: fee.toLocaleString("en-US") }))}
+                    </div>
+                  </div>
+                  <div style="font-weight:800;font-size:13px;">${esc(fee)} ${esc(t("birr"))}</div>
+                </button>
+                <button type="button" class="dual-pay-card${p.paySource === "manual" ? " selected" : ""}" data-pay-source="manual">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:800;font-size:14px;">${esc(t("dualPayManualTitle"))}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${esc(t("dualPayManualDesc"))}</div>
+                  </div>
+                  <div style="font-weight:800;font-size:13px;">${esc(fee)} ${esc(t("birr"))}</div>
+                </button>
+              </div>
             </div>
             ${
-              hasPayAccount
-                ? `<div class="pay-box">
-                     <div style="font-weight:800;margin-bottom:6px;">${esc(t("payToAccount", { amount: fee }))}</div>
-                     <div style="font-size:13px;color:var(--text-muted);">${esc(pm.label)}</div>
-                     <div class="pay-account-row">
-                       <div>
-                         <div style="font-size:12px;color:var(--text-muted);">${esc(numLbl)}</div>
-                         <div style="font-size:17px;font-weight:800;">${esc(pm.number)}</div>
-                       </div>
-                       <button type="button" id="copyPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
-                     </div>
-                     <div style="font-size:13px;">
-                       <span style="color:var(--text-muted);">${esc(holderLbl)}:</span>
-                       <strong>${esc(pm.holder)}</strong>
-                     </div>
-                     ${
-                       pm.instructions
-                         ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-                              <strong>${esc(t("payInstructionsLabel"))}:</strong> ${esc(pm.instructions)}
-                            </div>`
-                         : ""
-                     }
-                   </div>`
-                : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
-            }
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("payRefLabel"))}<span class="req">*</span></span></label>
-              <input id="fPayRef" class="input" type="text" maxlength="60" value="${esc(p.payRef)}" placeholder="${esc(t("payRefPlaceholder"))}" />
-              ${p.errors.payRef ? `<div class="field-error">${esc(p.errors.payRef)}</div>` : ""}
-            </div>
-            <div class="field-group">
-              <label class="field-label"><span>${esc(t("receiptLabel"))}<span class="req">*</span></span></label>
-              <label class="btn" style="width:100%;">
-                🧾 ${esc(t("chooseReceipt"))}
-                <input id="receiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
-              </label>
-              ${
-                p.receiptDataUrl
-                  ? `<div style="margin-top:8px;">
-                       <span class="neg-badge">${esc(t("receiptReady"))}</span>
-                       <img src="${esc(p.receiptDataUrl)}" class="receipt-preview" alt="" />
+              p.paySource === "wallet"
+                ? walletEnough
+                  ? `<div class="info-box">💳 ${esc(t("dualPayWalletDesc", { bal: walletBal.toLocaleString("en-US") }))}</div>`
+                  : `<div class="notice-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                       <span>${esc(t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: fee.toLocaleString("en-US") }))}</span>
+                       <button type="button" id="postGoTopUpBtn" class="btn btn-sm btn-primary">${esc(t("topUpNowBtn"))}</button>
                      </div>`
-                  : ""
-              }
-              ${p.errors.receipt ? `<div class="field-error">${esc(p.errors.receipt)}</div>` : ""}
-            </div>
+                : `
+                  <div class="field-group">
+                    <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
+                    ${
+                      activePayMethods.length > 0
+                        ? `<div class="action-row">
+                             ${activePayMethods
+                               .map(
+                                 (m) => `
+                                   <button type="button" class="btn${p.payMethod === m.key ? " btn-primary" : ""}" data-pay-method="${esc(m.key)}">${esc(m.label)}</button>
+                                 `
+                               )
+                               .join("")}
+                           </div>`
+                        : ""
+                    }
+                    ${p.errors.payMethod ? `<div class="field-error">${esc(p.errors.payMethod)}</div>` : ""}
+                  </div>
+                  ${
+                    hasPayAccount
+                      ? `<div class="pay-box">
+                           <div style="font-weight:800;margin-bottom:6px;">${esc(t("payToAccount", { amount: fee }))}</div>
+                           <div style="font-size:13px;color:var(--text-muted);">${esc(pm.label)}</div>
+                           <div class="pay-account-row">
+                             <div>
+                               <div style="font-size:12px;color:var(--text-muted);">${esc(numLbl)}</div>
+                               <div style="font-size:17px;font-weight:800;">${esc(pm.number)}</div>
+                             </div>
+                             <button type="button" id="copyPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
+                           </div>
+                           <div style="font-size:13px;">
+                             <span style="color:var(--text-muted);">${esc(holderLbl)}:</span>
+                             <strong>${esc(pm.holder)}</strong>
+                           </div>
+                           ${
+                             pm.instructions
+                               ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                                    <strong>${esc(t("payInstructionsLabel"))}:</strong> ${esc(pm.instructions)}
+                                  </div>`
+                               : ""
+                           }
+                         </div>`
+                      : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
+                  }
+                  <div class="field-group">
+                    <label class="field-label"><span>${esc(t("payRefLabel"))}<span class="req">*</span></span></label>
+                    <input id="fPayRef" class="input" type="text" maxlength="60" value="${esc(p.payRef)}" placeholder="${esc(t("payRefPlaceholder"))}" />
+                    ${p.errors.payRef ? `<div class="field-error">${esc(p.errors.payRef)}</div>` : ""}
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label"><span>${esc(t("receiptLabel"))}<span class="req">*</span></span></label>
+                    <label class="btn" style="width:100%;">
+                      🧾 ${esc(t("chooseReceipt"))}
+                      <input id="receiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
+                    </label>
+                    ${
+                      p.receiptDataUrl
+                        ? `<div style="margin-top:8px;">
+                             <span class="neg-badge">${esc(t("receiptReady"))}</span>
+                             <img src="${esc(p.receiptDataUrl)}" class="receipt-preview" alt="" />
+                           </div>`
+                        : ""
+                    }
+                    ${p.errors.receipt ? `<div class="field-error">${esc(p.errors.receipt)}</div>` : ""}
+                  </div>
+                `
+            }
+            ${p.errors.wallet ? `<div class="field-error">${esc(p.errors.wallet)}</div>` : ""}
           `;
         } else if (p.step === 6 && cat) {
           const fee = getPlanFee(p.plan);
@@ -9827,7 +11137,13 @@
                     return `<tr><th>Package</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))})</td></tr>`;
                   })()
                 }
-                ${fee > 0 ? `<tr><th>Payment</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>` : ""}
+                ${
+                  fee > 0
+                    ? p.paySource === "wallet"
+                      ? `<tr><th>Payment</th><td>${esc(t("dualPayWalletTitle"))}</td></tr>`
+                      : `<tr><th>Payment</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>`
+                    : ""
+                }
               </table>
             </div>
             <label class="check-pill" style="width:100%;margin-bottom:10px;">
@@ -9862,6 +11178,168 @@
         `;
       }
 
+      function renderPostRequestView() {
+        const pr = state.postRequest;
+        const cats = state.config ? state.config.categories : {};
+        const regions = getRegions();
+        const regionObj = getRegionObj(pr.region);
+        const quickCities = regionObj && Array.isArray(regionObj.quickCities) ? regionObj.quickCities : [];
+        const hasUsername = Boolean(state.me && state.me.username);
+
+        if (pr.submitted) {
+          return `
+            <main class="content">
+              <div class="wizard-card" style="text-align:center;padding:28px 18px;">
+                <div style="font-size:44px;margin-bottom:8px;">🎯</div>
+                <h2 style="margin:0 0 8px;">${esc(t("reqPostedTitle"))}</h2>
+                <p style="color:var(--text-muted);margin:0 0 18px;">${esc(t("reqPostedDesc"))}</p>
+                <div class="action-stack">
+                  <button type="button" id="reqGoMyRequestsBtn" class="btn btn-primary" style="width:100%;">${esc(t("viewMyRequestsBtn"))}</button>
+                  <button type="button" id="reqGoBrowseBtn" class="btn" style="width:100%;">${esc(t("done"))}</button>
+                </div>
+              </div>
+            </main>
+          `;
+        }
+
+        return `
+          <main class="content">
+            <div class="wizard-card">
+              <div class="wizard-top">
+                <button type="button" id="postReqBackBtn" class="btn btn-sm">← ${esc(t("back"))}</button>
+                <span class="step-label">🎯 ${esc(t("tabBuyerRequests"))}</span>
+              </div>
+              <h3 style="margin:0 0 4px;">${esc(t("reqFormHeading"))}</h3>
+              <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;">${esc(t("reqFormSub"))}</p>
+              ${!hasUsername ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("step1Title"))}<span class="req">*</span></span></label>
+                <div class="cat-picker">
+                  ${Object.keys(cats)
+                    .map((key) => {
+                      const c = cats[key];
+                      const isSelected = pr.cat === key;
+                      const subcats = isSelected && Array.isArray(c.subcategories) ? c.subcategories : [];
+                      const isExpanded = isSelected && Boolean(pr.subcatOpen) && subcats.length > 0;
+                      const selectedSubcatLabel = isSelected && pr.subcat ? getSubcategoryLabel(key, pr.subcat) : "";
+                      return `
+                        <div class="cat-group${isExpanded ? " expanded" : ""}">
+                          <button type="button" class="cat-option${isSelected ? " selected" : ""}" data-req-pick-cat="${esc(key)}">
+                            <span class="cat-option-emoji">${esc(c.emoji)}</span>
+                            <div>
+                              <div class="cat-option-title">${esc(lval(c.label))}</div>
+                              ${selectedSubcatLabel ? `<div class="cat-selected-subcat">✓ ${esc(selectedSubcatLabel)}</div>` : ""}
+                            </div>
+                          </button>
+                          ${
+                            isExpanded
+                              ? `<div class="subcat-inline-panel">
+                                   <div class="subcat-inline-list">
+                                     ${subcats
+                                       .map(
+                                         (s) => `
+                                           <button type="button" class="cat-option subcat-option${pr.subcat === s.v ? " selected" : ""}" data-req-pick-cat="${esc(key)}" data-req-pick-subcat="${esc(s.v)}">
+                                             <div class="cat-option-title">${esc(lval(s.label))}</div>
+                                           </button>
+                                         `
+                                       )
+                                       .join("")}
+                                   </div>
+                                 </div>`
+                              : ""
+                          }
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+                ${pr.errors.cat ? `<div class="field-error">${esc(pr.errors.cat)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>${esc(t("reqWhatNeedLabel"))}<span class="req">*</span></span>
+                  <span class="char-count" id="reqTitleCount">${pr.title.length}/80</span>
+                </label>
+                <input id="reqTitleInput" class="input" type="text" maxlength="80" value="${esc(pr.title)}" placeholder="${esc(t("reqWhatNeedPlaceholder"))}" />
+                ${pr.errors.title ? `<div class="field-error">${esc(pr.errors.title)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("reqBudgetLabel"))}<span class="req">*</span></span></label>
+                <input id="reqBudgetInput" class="input" type="number" min="1" max="100000000" step="1" value="${esc(pr.budget)}" placeholder="e.g., 15000" />
+                ${pr.errors.budget ? `<div class="field-error">${esc(pr.errors.budget)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("reqUrgencyLabel"))}<span class="req">*</span></span></label>
+                <div class="action-row">
+                  <button type="button" class="btn${pr.urgency === "urgent_today" ? " btn-primary" : ""}" data-req-urgency="urgent_today">${esc(t("reqUrgencyToday"))}</button>
+                  <button type="button" class="btn${pr.urgency !== "urgent_today" ? " btn-primary" : ""}" data-req-urgency="this_week">${esc(t("reqUrgencyWeek"))}</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("regionLabel"))}<span class="req">*</span></span></label>
+                <select id="reqRegionSelect" class="select">
+                  <option value="">${esc(t("selectOption"))}</option>
+                  ${regions
+                    .map((r) => `<option value="${esc(r.v)}"${pr.region === r.v ? " selected" : ""}>${esc(lval(r))}</option>`)
+                    .join("")}
+                </select>
+                ${pr.errors.region ? `<div class="field-error">${esc(pr.errors.region)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("cityLabel"))}<span class="req">*</span></span></label>
+                <input id="reqCityInput" class="input" type="text" maxlength="40" value="${esc(pr.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
+                ${
+                  quickCities.length
+                    ? `<div class="quick-places">${quickCities.map((c) => `<button type="button" class="quick-place-btn" data-req-quick-city="${esc(c)}">${esc(c)}</button>`).join("")}</div>`
+                    : ""
+                }
+                ${pr.errors.city ? `<div class="field-error">${esc(pr.errors.city)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("placeLabel"))}</span></label>
+                <input id="reqPlaceInput" class="input" type="text" maxlength="40" value="${esc(pr.place)}" placeholder="${esc(t("placePlaceholder"))}" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>${esc(t("reqDetailsLabel"))}<span class="req">*</span></span>
+                  <span class="char-count" id="reqDescCount">${pr.desc.length}/400</span>
+                </label>
+                <textarea id="reqDescInput" class="textarea" maxlength="400" placeholder="${esc(t("reqDetailsPlaceholder"))}">${esc(pr.desc)}</textarea>
+                ${pr.errors.desc ? `<div class="field-error">${esc(pr.errors.desc)}</div>` : ""}
+              </div>
+
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("reqRefPhotoLabel"))}</span></label>
+                ${
+                  pr.photo
+                    ? `<div style="display:flex;align-items:center;gap:10px;">
+                         <img src="${esc(pr.photo.previewUrl)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />
+                         <button type="button" id="reqRemovePhotoBtn" class="btn btn-sm btn-danger">${esc(t("reqRemovePhotoBtn"))}</button>
+                       </div>`
+                    : `<label class="btn" style="width:100%;">
+                         ${esc(pr.photoUploading ? t("uploading") : t("reqUploadPhotoBtn"))}
+                         <input id="reqPhotoPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" ${pr.photoUploading ? "disabled" : ""} />
+                       </label>`
+                }
+              </div>
+
+              ${pr.errors.submit ? `<div class="field-error" style="margin-bottom:8px;">${esc(pr.errors.submit)}</div>` : ""}
+              <button type="button" id="submitBuyerReqBtn" class="btn btn-primary" style="width:100%;" ${pr.submitting || pr.photoUploading ? "disabled" : ""}>
+                ${esc(pr.submitting ? t("submitting") : t("reqSubmitBtn"))}
+              </button>
+            </div>
+          </main>
+        `;
+      }
+
       function renderApp() {
         const root = document.getElementById("root");
         const isAdmin = Boolean(state.me && state.me.isAdmin);
@@ -9871,6 +11349,7 @@
         let mainHtml = "";
         if (state.view === "browse") mainHtml = renderBrowseView();
         else if (state.view === "post") mainHtml = renderPostView();
+        else if (state.view === "post_request") mainHtml = renderPostRequestView();
         else if (state.view === "messages") mainHtml = renderMessagesView();
         else if (state.view === "ai") mainHtml = renderAiView();
         else if (state.view === "profile") mainHtml = renderProfileView();
@@ -11337,6 +12816,408 @@
         }
       }
 
+      async function openGenericReceiptDialog(apiPath, titleText = "") {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        dc.innerHTML = `
+          <div class="sheet-header">
+            <h3 style="margin:0;">${esc(titleText || t("receiptTitle"))}</h3>
+            <button type="button" id="dlgClose" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div id="genericReceiptBody" class="state-box">${esc(t("loading"))}</div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        let objUrl = "";
+        document.getElementById("dlgClose").onclick = () => {
+          if (objUrl) URL.revokeObjectURL(objUrl);
+          closeDialog();
+        };
+        try {
+          const imgRes = await fetch(apiPath, {
+            headers: { "X-Init-Data": initData, "X-Lang": state.lang }
+          });
+          if (!imgRes.ok) throw new Error("Could not load receipt");
+          const blob = await imgRes.blob();
+          objUrl = URL.createObjectURL(blob);
+          const body = document.getElementById("genericReceiptBody");
+          if (body) {
+            body.className = "";
+            body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;" alt="Receipt" />`;
+          }
+        } catch (e) {
+          const body = document.getElementById("genericReceiptBody");
+          if (body) body.textContent = e.message;
+        }
+      }
+
+      function openPostChoiceSheet() {
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">${esc(t("postChoiceTitle"))}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">${esc(t("postChoiceSub"))}</div>
+          <div class="post-choice-list">
+            <button type="button" id="choiceSellItemBtn" class="post-choice-card">
+              <span class="post-choice-emoji">🏷️</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:800;font-size:15px;">${esc(t("postChoiceSell"))}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${esc(t("postChoiceSellDesc"))}</div>
+              </div>
+              <span style="font-size:18px;color:var(--primary);font-weight:800;">›</span>
+            </button>
+            <button type="button" id="choiceBuyerReqBtn" class="post-choice-card">
+              <span class="post-choice-emoji">🎯</span>
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:800;font-size:15px;">${esc(t("postChoiceReq"))}</div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${esc(t("postChoiceReqDesc"))}</div>
+              </div>
+              <span style="font-size:18px;color:var(--primary);font-weight:800;">›</span>
+            </button>
+          </div>
+        `;
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+        document.getElementById("sheetCloseBtn").onclick = closeSheet;
+        document.getElementById("choiceSellItemBtn").onclick = () => {
+          closeSheet();
+          if (state.view !== "post" || state.post.submitted) {
+            state.post = createEmptyPost(state.lang);
+            state.postAiResult = null;
+            state.postAiError = "";
+          }
+          api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
+          state.view = "post";
+          renderApp();
+        };
+        document.getElementById("choiceBuyerReqBtn").onclick = () => {
+          closeSheet();
+          if (state.view !== "post_request" || state.postRequest.submitted) {
+            state.postRequest = createEmptyPostRequest();
+          }
+          api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
+          state.view = "post_request";
+          renderApp();
+        };
+      }
+
+      async function uploadBuyerReqPhoto(file) {
+        const pr = state.postRequest;
+        if (!file) return;
+        pr.photoUploading = true;
+        renderApp();
+        try {
+          const blob = await compressImageFile(file, 1280, 0.82);
+          const sign = await api("/api/upload-sign", {
+            method: "POST",
+            body: JSON.stringify({ type: "image" })
+          });
+          const form = new FormData();
+          form.append("file", blob, "request.jpg");
+          form.append("api_key", String(sign.api_key || "").trim());
+          form.append("timestamp", String(sign.timestamp));
+          form.append("public_id", sign.public_id);
+          form.append("allowed_formats", sign.allowed_formats);
+          form.append("signature", sign.signature);
+
+          const uploadRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloud_name)}/image/upload`,
+            { method: "POST", body: form }
+          );
+          if (!uploadRes.ok) throw new Error(t("errUpload"));
+          const data = await uploadRes.json().catch(() => null);
+          const uploadedId = (data && data.public_id) || sign.public_id;
+          if (pr.photo && pr.photo.previewUrl) {
+            try { URL.revokeObjectURL(pr.photo.previewUrl); } catch {}
+          }
+          pr.photo = {
+            type: "image",
+            id: uploadedId,
+            previewUrl: URL.createObjectURL(blob)
+          };
+        } catch (err) {
+          showToast(err.message || t("errUpload"));
+        } finally {
+          pr.photoUploading = false;
+          renderApp();
+        }
+      }
+
+      function openRequestOfferSheet(req) {
+        if (!req) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+
+        const hasUsername = Boolean(state.me && state.me.username);
+        const unlockFee = getBuyerRequestUnlockFee();
+        const walletBal = getWalletBalance();
+        const activePayMethods = getActivePaymentMethods();
+
+        let offerPrice = String(req.budget_etb || "");
+        let offerMsg = "";
+        let paySource = walletBal >= unlockFee ? "wallet" : "manual";
+        let payMethod = activePayMethods.length > 0 ? activePayMethods[0].key : "";
+        let payRef = "";
+        let receiptDataUrl = "";
+        let submitting = false;
+        let errorMsg = "";
+
+        const renderSheet = () => {
+          const walletEnough = walletBal >= unlockFee;
+          const pm = activePayMethods.find((m) => m.key === payMethod) || null;
+          const numLbl = pm && pm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
+          const holderLbl = pm && pm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
+
+          sheet.innerHTML = `
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+              <h3 style="margin:0;">${esc(t("offerSheetTitle"))}</h3>
+              <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+            </div>
+            <div class="row-card" style="margin-bottom:12px;">
+              <div style="font-weight:800;font-size:14.5px;">${esc(req.title)}</div>
+              <div style="font-size:12.5px;color:var(--primary);font-weight:700;margin-top:3px;">${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</div>
+            </div>
+            ${
+              !hasUsername
+                ? `<div class="notice-box">${esc(t("offerNeedTg"))}</div>`
+                : `
+                  <div class="field-group">
+                    <label class="field-label"><span>${esc(t("offerPriceLabel"))}<span class="req">*</span></span></label>
+                    <input id="offerPriceInp" class="input" type="number" min="1" max="100000000" step="1" value="${esc(offerPrice)}" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">
+                      <span>${esc(t("offerMsgLabel"))}<span class="req">*</span></span>
+                      <span class="char-count" id="offerMsgCount">${offerMsg.length}/300</span>
+                    </label>
+                    <textarea id="offerMsgInp" class="textarea" maxlength="300" placeholder="${esc(t("offerMsgPlaceholder"))}">${esc(offerMsg)}</textarea>
+                  </div>
+                  <div class="info-box">ℹ️ ${esc(t("offerUnlockFeeNote", { fee: unlockFee }))}</div>
+                  <div class="field-group">
+                    <label class="field-label"><span>${esc(t("dualPayTitle"))}</span></label>
+                    <div class="dual-pay-list">
+                      <button type="button" class="dual-pay-card${paySource === "wallet" ? " selected" : ""}" data-offer-pay-source="wallet">
+                        <div style="min-width:0;flex:1;">
+                          <div style="font-weight:800;font-size:13.5px;">${esc(t("dualPayWalletTitle"))}</div>
+                          <div style="font-size:11.5px;color:${walletEnough ? "var(--primary)" : "var(--danger)"};margin-top:2px;">
+                            ${esc(walletEnough ? t("dualPayWalletDesc", { bal: walletBal.toLocaleString("en-US") }) : t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: unlockFee }))}
+                          </div>
+                        </div>
+                        <div style="font-weight:800;font-size:12.5px;">${esc(unlockFee)} ${esc(t("birr"))}</div>
+                      </button>
+                      <button type="button" class="dual-pay-card${paySource === "manual" ? " selected" : ""}" data-offer-pay-source="manual">
+                        <div style="min-width:0;flex:1;">
+                          <div style="font-weight:800;font-size:13.5px;">${esc(t("dualPayManualTitle"))}</div>
+                          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(t("dualPayManualDesc"))}</div>
+                        </div>
+                        <div style="font-weight:800;font-size:12.5px;">${esc(unlockFee)} ${esc(t("birr"))}</div>
+                      </button>
+                    </div>
+                  </div>
+                  ${
+                    paySource === "wallet"
+                      ? !walletEnough
+                        ? `<div class="notice-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                             <span>${esc(t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: unlockFee }))}</span>
+                             <button type="button" id="offerGoTopUpBtn" class="btn btn-sm btn-primary">${esc(t("topUpNowBtn"))}</button>
+                           </div>`
+                        : ""
+                      : `
+                        <div class="field-group">
+                          <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
+                          ${
+                            activePayMethods.length > 0
+                              ? `<div class="action-row">
+                                   ${activePayMethods
+                                     .map((m) => `<button type="button" class="btn${payMethod === m.key ? " btn-primary" : ""}" data-offer-pm="${esc(m.key)}">${esc(m.label)}</button>`)
+                                     .join("")}
+                                 </div>`
+                              : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
+                          }
+                        </div>
+                        ${
+                          pm && pm.number && pm.holder
+                            ? `<div class="pay-box" style="margin-bottom:10px;">
+                                 <div style="font-size:12.5px;font-weight:800;margin-bottom:4px;">${esc(t("payToAccount", { amount: unlockFee }))}</div>
+                                 <div class="pay-account-row">
+                                   <div>
+                                     <div style="font-size:11.5px;color:var(--text-muted);">${esc(numLbl)}</div>
+                                     <div style="font-size:16px;font-weight:800;">${esc(pm.number)}</div>
+                                   </div>
+                                   <button type="button" id="copyOfferPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
+                                 </div>
+                                 <div style="font-size:12.5px;"><span style="color:var(--text-muted);">${esc(holderLbl)}:</span> <strong>${esc(pm.holder)}</strong></div>
+                               </div>`
+                            : ""
+                        }
+                        <div class="field-group">
+                          <label class="field-label"><span>${esc(t("payRefLabel"))}<span class="req">*</span></span></label>
+                          <input id="offerPayRefInp" class="input" type="text" maxlength="60" value="${esc(payRef)}" placeholder="${esc(t("payRefPlaceholder"))}" />
+                        </div>
+                        <div class="field-group">
+                          <label class="field-label"><span>${esc(t("receiptLabel"))}<span class="req">*</span></span></label>
+                          <label class="btn" style="width:100%;">
+                            🧾 ${esc(t("chooseReceipt"))}
+                            <input id="offerReceiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
+                          </label>
+                          ${
+                            receiptDataUrl
+                              ? `<div style="margin-top:8px;">
+                                   <span class="neg-badge">${esc(t("receiptReady"))}</span>
+                                   <img src="${esc(receiptDataUrl)}" class="receipt-preview" alt="" />
+                                 </div>`
+                              : ""
+                          }
+                        </div>
+                      `
+                  }
+                  ${errorMsg ? `<div class="field-error" style="margin-bottom:8px;">${esc(errorMsg)}</div>` : ""}
+                  <button type="button" id="submitOfferSheetBtn" class="btn btn-primary" style="width:100%;" ${submitting || (paySource === "wallet" && !walletEnough) || (paySource === "manual" && !pm) ? "disabled" : ""}>
+                    ${esc(submitting ? t("submitting") : t("offerSubmitBtn", { fee: unlockFee }))}
+                  </button>
+                `
+            }
+          `;
+
+          document.getElementById("sheetCloseBtn").onclick = closeSheet;
+          const pInp = document.getElementById("offerPriceInp");
+          if (pInp) pInp.oninput = () => { offerPrice = pInp.value; };
+          const mInp = document.getElementById("offerMsgInp");
+          if (mInp) {
+            mInp.oninput = () => {
+              offerMsg = mInp.value;
+              const c = document.getElementById("offerMsgCount");
+              if (c) c.textContent = `${offerMsg.length}/300`;
+            };
+          }
+          sheet.querySelectorAll("[data-offer-pay-source]").forEach((btn) => {
+            btn.onclick = () => {
+              paySource = btn.getAttribute("data-offer-pay-source") === "wallet" ? "wallet" : "manual";
+              errorMsg = "";
+              renderSheet();
+            };
+          });
+          sheet.querySelectorAll("[data-offer-pm]").forEach((btn) => {
+            btn.onclick = () => {
+              payMethod = btn.getAttribute("data-offer-pm") || "";
+              renderSheet();
+            };
+          });
+          const copyBtn = document.getElementById("copyOfferPayBtn");
+          if (copyBtn && pm && pm.number) {
+            copyBtn.onclick = async () => {
+              try {
+                await navigator.clipboard.writeText(pm.number);
+                showToast(t("copied"));
+              } catch {
+                showToast(pm.number);
+              }
+            };
+          }
+          const refInp = document.getElementById("offerPayRefInp");
+          if (refInp) refInp.oninput = () => { payRef = refInp.value; };
+          const recPicker = document.getElementById("offerReceiptPicker");
+          if (recPicker) {
+            recPicker.onchange = async (ev) => {
+              const f = ev.target.files && ev.target.files[0];
+              if (!f) return;
+              try {
+                const blob = await compressImageFile(f, 900, 0.7);
+                const dataUrl = await blobToDataUrl(blob);
+                if (dataUrl.length >= 700000) {
+                  showToast(t("errPhotoBig"));
+                  return;
+                }
+                receiptDataUrl = dataUrl;
+                renderSheet();
+              } catch (err2) {
+                showToast(err2.message || t("errPhotoRead"));
+              }
+            };
+          }
+          const topUpBtn = document.getElementById("offerGoTopUpBtn");
+          if (topUpBtn) {
+            topUpBtn.onclick = () => {
+              closeSheet();
+              state.view = "profile";
+              state.profileSection = "wallet";
+              state.topUpForm.open = true;
+              loadWallet();
+            };
+          }
+          const subBtn = document.getElementById("submitOfferSheetBtn");
+          if (subBtn) {
+            subBtn.onclick = async () => {
+              if (submitting) return;
+              const numPrice = Number(offerPrice);
+              if (!Number.isInteger(numPrice) || numPrice < 1 || numPrice > 100000000) {
+                errorMsg = t("offerErrPrice");
+                renderSheet();
+                return;
+              }
+              const cleanMsg = String(offerMsg || "").trim();
+              if (cleanMsg.length < 5 || cleanMsg.length > 300) {
+                errorMsg = t("offerErrMsg");
+                renderSheet();
+                return;
+              }
+              if (paySource === "manual") {
+                if (!pm) {
+                  errorMsg = t("payNotConfigured");
+                  renderSheet();
+                  return;
+                }
+                if (String(payRef || "").trim().length < 3) {
+                  errorMsg = t("payRefErr");
+                  renderSheet();
+                  return;
+                }
+                if (!receiptDataUrl) {
+                  errorMsg = t("receiptErr");
+                  renderSheet();
+                  return;
+                }
+              }
+              submitting = true;
+              errorMsg = "";
+              renderSheet();
+              try {
+                const res = await api(`/api/buyer-requests/${encodeURIComponent(String(req.id))}/offers`, {
+                  method: "POST",
+                  body: JSON.stringify({
+                    offer_price: numPrice,
+                    message: cleanMsg,
+                    pay:
+                      paySource === "wallet"
+                        ? { source: "wallet" }
+                        : { source: "manual", method: payMethod, ref: payRef.trim(), receipt: receiptDataUrl }
+                  })
+                });
+                closeSheet();
+                showToast(res && res.paid_via === "wallet" ? t("offerPaidWalletOk") : t("offerSubmittedManualOk"));
+                api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
+                await loadBuyerRequests();
+              } catch (e) {
+                submitting = false;
+                errorMsg = e.message;
+                renderSheet();
+              }
+            };
+          }
+        };
+
+        renderSheet();
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+      }
+
       function closeDialog() {
         const bd = document.getElementById("dialogBackdrop");
         const dc = document.getElementById("dialogContent");
@@ -11957,18 +13838,26 @@
       function validateStep5() {
         const p = state.post;
         const errors = {};
-        const activePayMethods = getActivePaymentMethods();
-        const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
-        if (activePayMethods.length === 0) {
-          errors.payMethod = t("payNotConfigured");
-        } else if (!pm) {
-          errors.payMethod = t("payMethodErr");
-        }
-        if (p.payRef.trim().length < 3) {
-          errors.payRef = t("payRefErr");
-        }
-        if (!p.receiptDataUrl) {
-          errors.receipt = t("receiptErr");
+        const fee = getPlanFee(p.plan);
+        if (p.paySource === "wallet") {
+          const bal = getWalletBalance();
+          if (bal < fee) {
+            errors.wallet = t("walletInsufficient", { bal: bal.toLocaleString("en-US"), fee: fee.toLocaleString("en-US") });
+          }
+        } else {
+          const activePayMethods = getActivePaymentMethods();
+          const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
+          if (activePayMethods.length === 0) {
+            errors.payMethod = t("payNotConfigured");
+          } else if (!pm) {
+            errors.payMethod = t("payMethodErr");
+          }
+          if (p.payRef.trim().length < 3) {
+            errors.payRef = t("payRefErr");
+          }
+          if (!p.receiptDataUrl) {
+            errors.receipt = t("receiptErr");
+          }
         }
         p.errors = errors;
         return Object.keys(errors).length === 0;
@@ -12023,24 +13912,28 @@
             plan: p.plan,
             pay:
               fee > 0
-                ? {
-                    method: p.payMethod,
-                    ref: p.payRef.trim(),
-                    receipt: p.receiptDataUrl
-                  }
+                ? p.paySource === "wallet"
+                  ? { source: "wallet" }
+                  : {
+                      source: "manual",
+                      method: p.payMethod,
+                      ref: p.payRef.trim(),
+                      receipt: p.receiptDataUrl
+                    }
                 : null
           };
 
-          await api("/api/items", {
+          const createdRes = await api("/api/items", {
             method: "POST",
             body: JSON.stringify(payload)
           });
 
           p.submitted = true;
+          p.paidViaWallet = Boolean(createdRes && createdRes.paid_via === "wallet");
           p.submitting = false;
           state.postAiResult = null;
           state.postAiError = "";
-          api("/api/me").then((me) => { state.me = me; }).catch(() => {});
+          api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
           renderApp();
         } catch (e) {
           p.submitting = false;
@@ -12078,6 +13971,197 @@
           showToast(e.message);
         } finally {
           state.itemsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadBuyerRequests() {
+        state.buyerRequestsLoading = true;
+        renderApp();
+        try {
+          const qs = new URLSearchParams();
+          if (state.regionFilter) qs.set("region", state.regionFilter);
+          if (state.cityFilter.trim()) qs.set("city", state.cityFilter.trim());
+          const qStr = qs.toString();
+          const data = await api(qStr ? `/api/buyer-requests?${qStr}` : "/api/buyer-requests");
+          state.buyerRequests = Array.isArray(data.requests) ? data.requests : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.buyerRequestsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadMyRequests() {
+        state.myRequestsLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/buyer-requests/mine");
+          state.myRequests = Array.isArray(data.requests) ? data.requests : [];
+          state.myRequestsLoadedOnce = true;
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.myRequestsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadWallet() {
+        state.walletLoading = true;
+        renderApp();
+        try {
+          const data = await api("/api/wallet");
+          state.wallet = {
+            balance_etb: Number(data.balance_etb || 0),
+            topups: Array.isArray(data.topups) ? data.topups : [],
+            transactions: Array.isArray(data.transactions) ? data.transactions : []
+          };
+          if (state.me) {
+            state.me.wallet_balance_etb = state.wallet.balance_etb;
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.walletLoading = false;
+          renderApp();
+        }
+      }
+
+      async function submitBuyerRequestForm() {
+        const pr = state.postRequest;
+        const errors = {};
+        if (!pr.cat || !pr.subcat) errors.cat = t("reqErrCat");
+        const title = String(pr.title || "").trim();
+        if (title.length < 3 || title.length > 80) errors.title = t("reqErrTitle");
+        const budget = Number(pr.budget);
+        if (!Number.isInteger(budget) || budget < 1 || budget > 100000000) errors.budget = t("reqErrBudget");
+        if (!getRegionObj(pr.region)) errors.region = t("reqErrRegion");
+        const city = String(pr.city || "").trim();
+        if (city.length < 2 || city.length > 40) errors.city = t("reqErrCity");
+        const desc = String(pr.desc || "").trim();
+        if (desc.length < 10 || desc.length > 400) errors.desc = t("reqErrDetails");
+        pr.errors = errors;
+        if (Object.keys(errors).length > 0) {
+          renderApp();
+          return;
+        }
+
+        pr.submitting = true;
+        renderApp();
+        try {
+          await api("/api/buyer-requests", {
+            method: "POST",
+            body: JSON.stringify({
+              cat: pr.cat,
+              subcat: pr.subcat,
+              title,
+              budget_etb: budget,
+              urgency: pr.urgency === "urgent_today" ? "urgent_today" : "this_week",
+              region: pr.region,
+              city,
+              place: String(pr.place || "").trim(),
+              desc,
+              media: pr.photo && pr.photo.id ? [{ type: "image", id: pr.photo.id }] : []
+            })
+          });
+          pr.submitted = true;
+          pr.submitting = false;
+          renderApp();
+        } catch (e) {
+          pr.submitting = false;
+          pr.errors = { submit: e.message };
+          renderApp();
+        }
+      }
+
+      async function submitTopUpRequestForm() {
+        const tf = state.topUpForm;
+        const amt = Number(tf.amount);
+        if (!Number.isInteger(amt) || amt < 50 || amt > 500000) {
+          tf.error = t("topUpErrAmount");
+          renderApp();
+          return;
+        }
+        const activePayMethods = getActivePaymentMethods();
+        const pm = activePayMethods.find((m) => m.key === tf.payMethod) || null;
+        if (!pm) {
+          tf.error = t("payNotConfigured");
+          renderApp();
+          return;
+        }
+        const ref = String(tf.payRef || "").trim();
+        if (ref.length < 3 || ref.length > 60) {
+          tf.error = t("topUpErrRef");
+          renderApp();
+          return;
+        }
+        tf.submitting = true;
+        tf.error = "";
+        renderApp();
+        try {
+          await api("/api/wallet/topup", {
+            method: "POST",
+            body: JSON.stringify({
+              amount: amt,
+              pay_method: tf.payMethod,
+              pay_ref: ref,
+              receipt: tf.receiptDataUrl || ""
+            })
+          });
+          tf.open = false;
+          tf.payRef = "";
+          tf.receiptDataUrl = "";
+          tf.submitting = false;
+          showToast(t("topUpSubmittedOk"));
+          await loadWallet();
+        } catch (e) {
+          tf.submitting = false;
+          tf.error = e.message;
+          renderApp();
+        }
+      }
+
+      async function loadAdminWalletTopups() {
+        state.adminTopupsLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/wallet-topups?tab=${encodeURIComponent(state.adminTopupTab || "pending")}`);
+          state.adminWalletTopups = Array.isArray(data.topups) ? data.topups : [];
+          state.adminTopupStats = data.stats || { pending: 0, approved_total: 0 };
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminTopupsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminBuyerRequests() {
+        state.adminReqsLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/buyer-requests?tab=${encodeURIComponent(state.adminReqTab || "pending")}`);
+          state.adminBuyerRequests = Array.isArray(data.requests) ? data.requests : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminReqsLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminRequestOffers() {
+        state.adminOffersLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/request-offers?tab=${encodeURIComponent(state.adminOfferTab || "pending")}`);
+          state.adminRequestOffers = Array.isArray(data.offers) ? data.offers : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminOffersLoading = false;
           renderApp();
         }
       }
@@ -12304,6 +14388,9 @@
 
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
+        if (state.adminSection === "wallet_topups") return loadAdminWalletTopups();
+        if (state.adminSection === "buyer_requests") return loadAdminBuyerRequests();
+        if (state.adminSection === "request_offers") return loadAdminRequestOffers();
         if (state.adminSection === "announcements") return loadAdminAnnouncements();
         if (state.adminSection === "feedback") return loadAdminFeedback();
         if (state.adminSection === "contacts_policy") return loadAdminContactsPolicy();
@@ -12376,6 +14463,12 @@
             };
           }
 
+          const buyerReqFee = Number(document.getElementById("setBuyerReqUnlockFee")?.value ?? s.plans.buyer_request_unlock_fee ?? 25);
+          if (!Number.isInteger(buyerReqFee) || buyerReqFee < 0 || buyerReqFee > 10000) {
+            state.settingsErrors.plans = t("settingsErrFee");
+            return null;
+          }
+
           state.settingsErrors.plans = "";
           return {
             campaign: {
@@ -12386,7 +14479,8 @@
               free_duration_days: Number.isInteger(freeDays) && freeDays >= 1 && freeDays <= 365 ? freeDays : camp.free_duration_days,
               notice_message: noticeMsg ? noticeMsg.slice(0, 320) : camp.notice_message
             },
-            packages: cleanPackages
+            packages: cleanPackages,
+            buyer_request_unlock_fee: buyerReqFee
           };
         }
 
@@ -12507,19 +14601,13 @@
           btn.addEventListener("click", () => {
             const target = btn.getAttribute("data-nav");
             if (target === "post") {
-              if (state.view !== "post" || state.post.submitted) {
-                state.post = createEmptyPost(state.lang);
-                state.postAiResult = null;
-                state.postAiError = "";
-              }
-              api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
-              state.view = "post";
-              renderApp();
+              openPostChoiceSheet();
               return;
             }
             if (target === "profile") {
               state.view = "profile";
               state.profileSection = "menu";
+              api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
               renderApp();
               return;
             }
@@ -12532,8 +14620,12 @@
             if (target === "ai") {
               api("/api/me").then((me) => { state.me = me; }).catch(() => {});
             }
-            if (target === "browse") loadBrowseItems();
-            else renderApp();
+            if (target === "browse") {
+              if (state.homeMode === "requests") loadBuyerRequests();
+              else loadBrowseItems();
+            } else {
+              renderApp();
+            }
           });
         });
 
@@ -12547,6 +14639,10 @@
             state.profileSection = sec || "menu";
             if (sec === "mine") {
               loadMineItems();
+            } else if (sec === "wallet") {
+              loadWallet();
+            } else if (sec === "my_requests") {
+              loadMyRequests();
             } else if (sec === "admin") {
               loadCurrentAdminSection();
             } else if (sec === "privacy_safety" || sec === "help_support") {
@@ -12831,7 +14927,7 @@
             }
           });
           searchInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && state.search.trim().length >= 3) {
+            if (e.key === "Enter" && state.homeMode !== "requests" && state.search.trim().length >= 3) {
               e.preventDefault();
               runAiBrowseSearch(state.search);
             }
@@ -12895,7 +14991,8 @@
           regionFilter.addEventListener("change", (e) => {
             state.regionFilter = e.target.value;
             localStorage.setItem("milkii_region", state.regionFilter);
-            loadBrowseItems();
+            if (state.homeMode === "requests") loadBuyerRequests();
+            else loadBrowseItems();
           });
         }
 
@@ -13899,6 +15996,7 @@
           bindSetInput("setCampMaxFree", "plans", (v) => { state.settingsDraft.plans.campaign.max_free_listings = v; });
           bindSetInput("setCampFreeDays", "plans", (v) => { state.settingsDraft.plans.campaign.free_duration_days = v; });
           bindSetInput("setCampNotice", "plans", (v) => { state.settingsDraft.plans.campaign.notice_message = v; });
+          bindSetInput("setBuyerReqUnlockFee", "plans", (v) => { state.settingsDraft.plans.buyer_request_unlock_fee = v; });
 
           document.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -14926,6 +17024,473 @@
             state.post.confirmLegal = fConfirmLegal.checked;
           });
         }
+
+        // Home 2-Tab Switcher & Buyer Request Cards
+        document.querySelectorAll("[data-home-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextMode = btn.getAttribute("data-home-mode") === "requests" ? "requests" : "sale";
+            if (state.homeMode === nextMode) return;
+            state.homeMode = nextMode;
+            state.catFilter = "all";
+            state.subcatFilter = "all";
+            if (nextMode === "requests") {
+              loadBuyerRequests();
+            } else {
+              renderApp();
+            }
+          });
+        });
+
+        const openPostRequestPrefilled = (prefillTitle = "") => {
+          state.postRequest = createEmptyPostRequest();
+          if (prefillTitle) state.postRequest.title = String(prefillTitle).slice(0, 80);
+          state.view = "post_request";
+          renderApp();
+        };
+
+        const emptyBrowsePostReqBtn = document.getElementById("emptyBrowsePostReqBtn");
+        if (emptyBrowsePostReqBtn) {
+          emptyBrowsePostReqBtn.addEventListener("click", () => openPostRequestPrefilled(state.search.trim()));
+        }
+
+        const emptyRequestsPostBtn = document.getElementById("emptyRequestsPostBtn");
+        if (emptyRequestsPostBtn) {
+          emptyRequestsPostBtn.addEventListener("click", () => openPostRequestPrefilled(""));
+        }
+
+        document.querySelectorAll("[data-zoom-req-photo]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-zoom-req-photo");
+            const ptitle = btn.getAttribute("data-zoom-req-title") || "";
+            if (pid) openPhotoLightbox([{ type: "image", id: pid }], 0, ptitle);
+          });
+        });
+
+        document.querySelectorAll("[data-send-req-offer]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reqId = Number(btn.getAttribute("data-send-req-offer"));
+            const req = (state.buyerRequests || []).find((r) => Number(r.id) === reqId);
+            if (req) openRequestOfferSheet(req);
+          });
+        });
+
+        // Listing Step 5 Dual Checkout
+        document.querySelectorAll("[data-pay-source]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.post.paySource = btn.getAttribute("data-pay-source") === "wallet" ? "wallet" : "manual";
+            state.post.errors = {};
+            renderApp();
+          });
+        });
+
+        const postGoTopUpBtn = document.getElementById("postGoTopUpBtn");
+        if (postGoTopUpBtn) {
+          postGoTopUpBtn.addEventListener("click", () => {
+            state.view = "profile";
+            state.profileSection = "wallet";
+            state.topUpForm.open = true;
+            loadWallet();
+          });
+        }
+
+        // Buyer Request Form Handlers
+        const postReqBackBtn = document.getElementById("postReqBackBtn");
+        if (postReqBackBtn) {
+          postReqBackBtn.addEventListener("click", () => {
+            state.view = "browse";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-req-pick-cat]").forEach((btn) => {
+          if (btn.hasAttribute("data-req-pick-subcat")) return;
+          btn.addEventListener("click", () => {
+            const catKey = btn.getAttribute("data-req-pick-cat");
+            const pr = state.postRequest;
+            if (pr.cat !== catKey) {
+              pr.cat = catKey;
+              pr.subcat = "";
+              pr.subcatOpen = true;
+            } else {
+              pr.subcatOpen = !pr.subcatOpen;
+            }
+            pr.errors.cat = "";
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-req-pick-subcat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const catKey = btn.getAttribute("data-req-pick-cat");
+            const subKey = btn.getAttribute("data-req-pick-subcat");
+            state.postRequest.cat = catKey;
+            state.postRequest.subcat = subKey;
+            state.postRequest.subcatOpen = false;
+            state.postRequest.errors.cat = "";
+            renderApp();
+          });
+        });
+
+        const reqTitleInput = document.getElementById("reqTitleInput");
+        if (reqTitleInput) {
+          reqTitleInput.addEventListener("input", () => {
+            state.postRequest.title = reqTitleInput.value;
+            const c = document.getElementById("reqTitleCount");
+            if (c) c.textContent = `${reqTitleInput.value.length}/80`;
+          });
+        }
+
+        const reqBudgetInput = document.getElementById("reqBudgetInput");
+        if (reqBudgetInput) {
+          reqBudgetInput.addEventListener("input", () => {
+            state.postRequest.budget = reqBudgetInput.value;
+          });
+        }
+
+        document.querySelectorAll("[data-req-urgency]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.postRequest.urgency = btn.getAttribute("data-req-urgency") === "urgent_today" ? "urgent_today" : "this_week";
+            renderApp();
+          });
+        });
+
+        const reqRegionSelect = document.getElementById("reqRegionSelect");
+        if (reqRegionSelect) {
+          reqRegionSelect.addEventListener("change", () => {
+            state.postRequest.region = reqRegionSelect.value;
+            renderApp();
+          });
+        }
+
+        const reqCityInput = document.getElementById("reqCityInput");
+        if (reqCityInput) {
+          reqCityInput.addEventListener("input", () => {
+            state.postRequest.city = reqCityInput.value;
+          });
+        }
+
+        document.querySelectorAll("[data-req-quick-city]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.postRequest.city = btn.getAttribute("data-req-quick-city") || "";
+            renderApp();
+          });
+        });
+
+        const reqPlaceInput = document.getElementById("reqPlaceInput");
+        if (reqPlaceInput) {
+          reqPlaceInput.addEventListener("input", () => {
+            state.postRequest.place = reqPlaceInput.value;
+          });
+        }
+
+        const reqDescInput = document.getElementById("reqDescInput");
+        if (reqDescInput) {
+          reqDescInput.addEventListener("input", () => {
+            state.postRequest.desc = reqDescInput.value;
+            const c = document.getElementById("reqDescCount");
+            if (c) c.textContent = `${reqDescInput.value.length}/400`;
+          });
+        }
+
+        const reqPhotoPicker = document.getElementById("reqPhotoPicker");
+        if (reqPhotoPicker) {
+          reqPhotoPicker.addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            e.target.value = "";
+            if (f) uploadBuyerReqPhoto(f);
+          });
+        }
+
+        const reqRemovePhotoBtn = document.getElementById("reqRemovePhotoBtn");
+        if (reqRemovePhotoBtn) {
+          reqRemovePhotoBtn.addEventListener("click", () => {
+            if (state.postRequest.photo && state.postRequest.photo.previewUrl) {
+              try { URL.revokeObjectURL(state.postRequest.photo.previewUrl); } catch {}
+            }
+            state.postRequest.photo = null;
+            renderApp();
+          });
+        }
+
+        const submitBuyerReqBtn = document.getElementById("submitBuyerReqBtn");
+        if (submitBuyerReqBtn) {
+          submitBuyerReqBtn.addEventListener("click", submitBuyerRequestForm);
+        }
+
+        const reqGoMyRequestsBtn = document.getElementById("reqGoMyRequestsBtn");
+        if (reqGoMyRequestsBtn) {
+          reqGoMyRequestsBtn.addEventListener("click", () => {
+            state.view = "profile";
+            state.profileSection = "my_requests";
+            loadMyRequests();
+          });
+        }
+
+        const reqGoBrowseBtn = document.getElementById("reqGoBrowseBtn");
+        if (reqGoBrowseBtn) {
+          reqGoBrowseBtn.addEventListener("click", () => {
+            state.view = "browse";
+            state.homeMode = "requests";
+            loadBuyerRequests();
+          });
+        }
+
+        // My Wallet Handlers
+        const toggleTopUpFormBtn = document.getElementById("toggleTopUpFormBtn");
+        if (toggleTopUpFormBtn) {
+          toggleTopUpFormBtn.addEventListener("click", () => {
+            state.topUpForm.open = !state.topUpForm.open;
+            state.topUpForm.error = "";
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-topup-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.topUpForm.amount = btn.getAttribute("data-topup-preset") || "500";
+            renderApp();
+          });
+        });
+
+        const topUpAmountInput = document.getElementById("topUpAmountInput");
+        if (topUpAmountInput) {
+          topUpAmountInput.addEventListener("input", () => {
+            state.topUpForm.amount = topUpAmountInput.value;
+          });
+        }
+
+        document.querySelectorAll("[data-topup-method]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.topUpForm.payMethod = btn.getAttribute("data-topup-method") || "";
+            renderApp();
+          });
+        });
+
+        const copyTopUpPayBtn = document.getElementById("copyTopUpPayBtn");
+        if (copyTopUpPayBtn) {
+          copyTopUpPayBtn.addEventListener("click", async () => {
+            const pm = (state.config?.payment || {})[state.topUpForm.payMethod] || { number: "" };
+            if (!pm.number) return;
+            try {
+              await navigator.clipboard.writeText(pm.number);
+              showToast(t("copied"));
+            } catch {
+              showToast(pm.number);
+            }
+          });
+        }
+
+        const topUpRefInput = document.getElementById("topUpRefInput");
+        if (topUpRefInput) {
+          topUpRefInput.addEventListener("input", () => {
+            state.topUpForm.payRef = topUpRefInput.value;
+          });
+        }
+
+        const topUpReceiptPicker = document.getElementById("topUpReceiptPicker");
+        if (topUpReceiptPicker) {
+          topUpReceiptPicker.addEventListener("change", async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+              const blob = await compressImageFile(f, 900, 0.7);
+              const dataUrl = await blobToDataUrl(blob);
+              if (dataUrl.length >= 700000) {
+                showToast(t("errPhotoBig"));
+                return;
+              }
+              state.topUpForm.receiptDataUrl = dataUrl;
+              renderApp();
+            } catch (err2) {
+              showToast(err2.message || t("errPhotoRead"));
+            }
+          });
+        }
+
+        const submitTopUpBtn = document.getElementById("submitTopUpBtn");
+        if (submitTopUpBtn) {
+          submitTopUpBtn.addEventListener("click", submitTopUpRequestForm);
+        }
+
+        // My Requests Handlers
+        const myRequestsNewBtn = document.getElementById("myRequestsNewBtn");
+        if (myRequestsNewBtn) {
+          myRequestsNewBtn.addEventListener("click", () => openPostRequestPrefilled(""));
+        }
+
+        document.querySelectorAll("[data-myreq-open-item]").forEach((row) => {
+          row.addEventListener("click", () => {
+            const reqId = Number(row.getAttribute("data-myreq-open-item"));
+            const itemId = Number(row.getAttribute("data-item-id"));
+            const reqObj = (state.myRequests || []).find((r) => Number(r.id) === reqId);
+            const item = reqObj && Array.isArray(reqObj.matches) ? reqObj.matches.find((m) => Number(m.id) === itemId) : null;
+            if (item) openItemSheet(item, false);
+          });
+        });
+
+        document.querySelectorAll("[data-offer-tg]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sellerTg = btn.getAttribute("data-offer-tg");
+            if (sellerTg) openSellerTelegram(sellerTg, null);
+          });
+        });
+
+        document.querySelectorAll("[data-fulfill-req]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reqId = Number(btn.getAttribute("data-fulfill-req"));
+            if (!reqId) return;
+            openConfirmDialog(t("confirmFulfill"), async () => {
+              try {
+                await api(`/api/buyer-requests/${reqId}/fulfill`, { method: "POST" });
+                showToast(t("fulfilledOk"));
+                await loadMyRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        // Admin Wallet Top-Ups, Buyer Requests, Offer Unlocks Handlers
+        document.querySelectorAll("[data-admin-topup-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminTopupTab = btn.getAttribute("data-admin-topup-tab") || "pending";
+            loadAdminWalletTopups();
+          });
+        });
+
+        document.querySelectorAll("[data-admin-topup-receipt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tid = Number(btn.getAttribute("data-admin-topup-receipt"));
+            if (tid) openGenericReceiptDialog(`/api/admin/topup-receipt/${tid}`, t("receiptTitle"));
+          });
+        });
+
+        document.querySelectorAll("[data-admin-topup-approve]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const tid = Number(btn.getAttribute("data-admin-topup-approve"));
+            if (!tid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/wallet-topups/${tid}/approve`, { method: "POST" });
+              showToast(t("topupApprovedOk"));
+              loadAdminWalletTopups();
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-topup-reject]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tid = Number(btn.getAttribute("data-admin-topup-reject"));
+            if (!tid) return;
+            openRejectDialog(async (reason) => {
+              try {
+                await api(`/api/admin/wallet-topups/${tid}/reject`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                showToast(t("topupRejectedOk"));
+                loadAdminWalletTopups();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-req-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminReqTab = btn.getAttribute("data-admin-req-tab") || "pending";
+            loadAdminBuyerRequests();
+          });
+        });
+
+        document.querySelectorAll("[data-admin-req-approve]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const rid = Number(btn.getAttribute("data-admin-req-approve"));
+            if (!rid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/buyer-requests/${rid}/approve`, { method: "POST" });
+              showToast(t("reqApprovedOk"));
+              loadAdminBuyerRequests();
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-req-reject]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = Number(btn.getAttribute("data-admin-req-reject"));
+            if (!rid) return;
+            openRejectDialog(async (reason) => {
+              try {
+                await api(`/api/admin/buyer-requests/${rid}/reject`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                showToast(t("reqRejectedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-offer-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminOfferTab = btn.getAttribute("data-admin-offer-tab") || "pending";
+            loadAdminRequestOffers();
+          });
+        });
+
+        document.querySelectorAll("[data-admin-offer-receipt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const oid = Number(btn.getAttribute("data-admin-offer-receipt"));
+            if (oid) openGenericReceiptDialog(`/api/admin/offer-receipt/${oid}`, t("receiptTitle"));
+          });
+        });
+
+        document.querySelectorAll("[data-admin-offer-approve]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const oid = Number(btn.getAttribute("data-admin-offer-approve"));
+            if (!oid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/request-offers/${oid}/approve`, { method: "POST" });
+              showToast(t("offerApprovedOk"));
+              loadAdminRequestOffers();
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-offer-reject]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const oid = Number(btn.getAttribute("data-admin-offer-reject"));
+            if (!oid) return;
+            openRejectDialog(async (reason) => {
+              try {
+                await api(`/api/admin/request-offers/${oid}/reject`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                showToast(t("offerRejectedOk"));
+                loadAdminRequestOffers();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
       }
 
       function getPopupStorageKey() {
@@ -14973,6 +17538,8 @@
           case "plan_expired":
           case "listing_expired": return { icon: "⏰", tone: "danger" };
           case "listing_expiring_soon": return { icon: "⏳", tone: "warn" };
+          case "buyer_request_match": return { icon: "✨", tone: "ok" };
+          case "buyer_request_offer": return { icon: "💬", tone: "ok" };
           case "new_listing":
           case "new_payment":
           case "new_feedback":
@@ -15056,9 +17623,39 @@
         }
         if (notif.scope === "admin" && isAdmin) {
           state.view = "profile";
+          if (notif.ref_type === "wallet_topup") {
+            state.profileSection = "admin";
+            state.adminSection = "wallet_topups";
+            loadAdminWalletTopups();
+            return;
+          }
+          if (notif.ref_type === "buyer_request") {
+            state.profileSection = "admin";
+            state.adminSection = "buyer_requests";
+            loadAdminBuyerRequests();
+            return;
+          }
+          if (notif.ref_type === "request_offer") {
+            state.profileSection = "admin";
+            state.adminSection = "request_offers";
+            loadAdminRequestOffers();
+            return;
+          }
           state.profileSection = "notifications";
           state.notifScopeTab = "admin";
           loadNotificationsInbox();
+          return;
+        }
+        if (notif.ref_type === "wallet") {
+          state.view = "profile";
+          state.profileSection = "wallet";
+          loadWallet();
+          return;
+        }
+        if (notif.ref_type === "buyer_request") {
+          state.view = "profile";
+          state.profileSection = "my_requests";
+          loadMyRequests();
           return;
         }
         state.view = "profile";
