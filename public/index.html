@@ -3733,12 +3733,10 @@
         catNeedsReviewBadge: "Category review",
         errSelectSubcat: "Please select a subcategory.",
         step1Notice: "Do not post illegal items, weapons, drugs, stolen goods, or fake products.",
-        step2Title: "Photos & video",
-        step2Desc: "Up to 6 photos and one video of 10 seconds. Good, clear photos sell faster.",
+        step2Title: "Photos",
+        step2Desc: "Up to 6 photos. Good, clear photos sell faster.",
         photosCount: "Photos {n}/6",
-        videoCount: "Video {n}/1",
         addPhotos: "Add photos",
-        addVideo: "Add video (<=10s)",
         coverTag: "Cover",
         preparing: "Preparing...",
         finishing: "Finishing...",
@@ -4488,12 +4486,10 @@
         catNeedsReviewBadge: "Ilaalcha ramaddii",
         errSelectSubcat: "Maaloo ramaddii xiqqaa filadhaa.",
         step1Notice: "Meeshaa seeraan alaa, meeshaa waraanaa, qoricha sammuu hadoochu, meeshaa hatame ykn sobaa hin maxxansinaa.",
-        step2Title: "Suuraafi viidiyoo",
-        step2Desc: "Suuraa hanga 6 fi viidiyoo sekondii 10 tokko. Suuraan qulqulluun dafee gurgurama.",
+        step2Title: "Suuraalee",
+        step2Desc: "Suuraa hanga 6. Suuraan qulqulluun dafee gurgurama.",
         photosCount: "Suuraa {n}/6",
-        videoCount: "Viidiyoo {n}/1",
         addPhotos: "Suuraa dabali",
-        addVideo: "Viidiyoo dabali (<=10s)",
         coverTag: "Fuuldura",
         preparing: "Qophaa'aa jira...",
         finishing: "Xumuramaa jira...",
@@ -5243,12 +5239,10 @@
         catNeedsReviewBadge: "ምድብ ማረጋገጫ",
         errSelectSubcat: "እባክዎ ንዑስ ምድብ ይምረጡ።",
         step1Notice: "ህገ-ወጥ እቃዎችን፣ የጦር መሳሪያ፣ አደንዛዥ እጽ፣ የተሰረቀ ወይም ሀሰተኛ እቃ አይለጥፉ።",
-        step2Title: "ፎቶ እና ቪዲዮ",
-        step2Desc: "እስከ 6 ፎቶ እና አንድ የ10 ሰከንድ ቪዲዮ። ጥሩ ፎቶ ፈጥኖ ይሸጣል።",
+        step2Title: "ፎቶዎች",
+        step2Desc: "እስከ 6 ፎቶዎች። ጥሩ እና ግልጽ ፎቶ ፈጥኖ ይሸጣል።",
         photosCount: "ፎቶ {n}/6",
-        videoCount: "ቪዲዮ {n}/1",
         addPhotos: "ፎቶ ጨምር",
-        addVideo: "ቪዲዮ ጨምር (<=10s)",
         coverTag: "ዋና",
         preparing: "በማዘጋጀት ላይ...",
         finishing: "በማጠናቀቅ ላይ...",
@@ -9124,9 +9118,18 @@
             <button type="button" class="chip${state.adminTab === "pending" ? " active" : ""}" data-admin-tab="pending">${esc(t("tabPending"))}</button>
             <button type="button" class="chip${state.adminTab === "reported" ? " active" : ""}" data-admin-tab="reported">${esc(t("tabReported"))}</button>
             <button type="button" class="chip${state.adminTab === "all" ? " active" : ""}" data-admin-tab="all">${esc(t("tabAll"))}</button>
+            <button type="button" class="chip${state.adminTab === "buyer_requests" ? " active" : ""}" data-admin-tab="buyer_requests">${esc(t("adminTabBuyerRequests"))}</button>
+            <button type="button" class="chip${state.adminTab === "request_offers" ? " active" : ""}" data-admin-tab="request_offers">${esc(t("adminTabRequestOffers"))}</button>
+            <button type="button" class="chip${state.adminTab === "wallet_topups" ? " active" : ""}" data-admin-tab="wallet_topups">${esc(t("adminTabWalletTopups"))}</button>
           </div>
           ${
-            state.adminLoading
+            state.adminTab === "buyer_requests"
+              ? renderAdminBuyerRequestsSection()
+              : state.adminTab === "request_offers"
+              ? renderAdminRequestOffersSection()
+              : state.adminTab === "wallet_topups"
+              ? renderAdminWalletTopupsSection()
+              : state.adminLoading
               ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
               : state.adminItems.length === 0
               ? `<div class="state-box"><span class="emoji">✅</span>${esc(t("emptyAdmin"))}</div>`
@@ -10482,9 +10485,6 @@
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [
           { id: "items", label: t("adminTabItems") },
-          { id: "buyer_requests", label: t("adminTabBuyerRequests") },
-          { id: "request_offers", label: t("adminTabRequestOffers") },
-          { id: "wallet_topups", label: t("adminTabWalletTopups") },
           { id: "announcements", label: t("adminTabAnnouncements") },
           { id: "feedback", label: t("adminTabFeedback") },
           { id: "contacts_policy", label: t("adminTabContactsPolicy") },
@@ -10501,9 +10501,6 @@
         const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : "items";
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
-        else if (current === "buyer_requests") body = renderAdminBuyerRequestsSection();
-        else if (current === "request_offers") body = renderAdminRequestOffersSection();
-        else if (current === "wallet_topups") body = renderAdminWalletTopupsSection();
         else if (current === "announcements") body = renderAdminAnnouncementsSection();
         else if (current === "feedback") body = renderAdminFeedbackSection();
         else if (current === "contacts_policy") body = renderAdminContactsPolicySection();
@@ -10724,7 +10721,6 @@
           `;
         } else if (p.step === 2) {
           const photoItems = p.media.filter((m) => m.type === "image");
-          const videoItems = p.media.filter((m) => m.type === "video");
           const hasBusy = p.media.some(
             (m) => m.status === "preparing" || m.status === "queued" || m.status === "uploading"
           );
@@ -10738,16 +10734,11 @@
             <div class="info-box">${esc(t("step2Desc"))}</div>
             <div class="media-counters">
               <span class="media-counter">${esc(t("photosCount", { n: photoItems.length }))}</span>
-              <span class="media-counter">${esc(t("videoCount", { n: videoItems.length }))}</span>
             </div>
             <div class="action-row">
               <label class="btn btn-primary" style="position:relative;overflow:hidden;">
                 📷 ${esc(t("addPhotos"))}
                 <input id="photoPicker" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none;" ${photoItems.length >= 6 ? "disabled" : ""} />
-              </label>
-              <label class="btn" style="position:relative;overflow:hidden;">
-                🎥 ${esc(t("addVideo"))}
-                <input id="videoPicker" type="file" accept="video/mp4,video/quicktime,video/webm" style="display:none;" ${videoItems.length >= 1 ? "disabled" : ""} />
               </label>
             </div>
             ${statusBannerText ? `<div id="uploadStatusBar" class="upload-status-bar">${esc(statusBannerText)}</div>` : ""}
@@ -13546,89 +13537,6 @@
         });
       }
 
-      function getVideoMetadataFast(file) {
-        return new Promise((resolve, reject) => {
-          const url = URL.createObjectURL(file);
-          const video = document.createElement("video");
-          video.preload = "metadata";
-          video.muted = true;
-          video.playsInline = true;
-          let settled = false;
-          const cleanup = () => {
-            try { video.removeAttribute("src"); video.load(); } catch {}
-            try { URL.revokeObjectURL(url); } catch {}
-          };
-          const metaTimer = setTimeout(() => {
-            if (!settled) {
-              settled = true;
-              cleanup();
-              reject(new Error("Could not read video metadata"));
-            }
-          }, 9000);
-
-          video.onloadedmetadata = () => {
-            if (settled) return;
-            const duration = video.duration;
-            if (!Number.isFinite(duration) || duration <= 0 || duration > 10) {
-              settled = true;
-              clearTimeout(metaTimer);
-              cleanup();
-              resolve({ duration, posterUrl: "" });
-              return;
-            }
-            const posterTimer = setTimeout(() => {
-              if (!settled) {
-                settled = true;
-                clearTimeout(metaTimer);
-                cleanup();
-                resolve({ duration, posterUrl: "" });
-              }
-            }, 350);
-
-            video.onseeked = () => {
-              if (settled) return;
-              settled = true;
-              clearTimeout(metaTimer);
-              clearTimeout(posterTimer);
-              let posterUrl = "";
-              try {
-                const vw = video.videoWidth || 240;
-                const vh = video.videoHeight || 240;
-                const maxP = 240;
-                const pw = vw >= vh ? maxP : Math.max(1, Math.round((vw * maxP) / vh));
-                const ph = vh > vw ? maxP : Math.max(1, Math.round((vh * maxP) / vw));
-                const c = document.createElement("canvas");
-                c.width = pw;
-                c.height = ph;
-                c.getContext("2d").drawImage(video, 0, 0, pw, ph);
-                posterUrl = c.toDataURL("image/jpeg", 0.65);
-              } catch {}
-              cleanup();
-              resolve({ duration, posterUrl });
-            };
-            try {
-              video.currentTime = Math.min(0.15, duration / 2);
-            } catch {
-              settled = true;
-              clearTimeout(metaTimer);
-              clearTimeout(posterTimer);
-              cleanup();
-              resolve({ duration, posterUrl: "" });
-            }
-          };
-
-          video.onerror = () => {
-            if (!settled) {
-              settled = true;
-              clearTimeout(metaTimer);
-              cleanup();
-              reject(new Error("Could not read video metadata"));
-            }
-          };
-          video.src = url;
-        });
-      }
-
       async function prefetchUploadSigns(items) {
         const list = (items || []).filter((m) => m && !m.prefetchedSign && !m.aborted);
         if (!list.length) return;
@@ -13898,63 +13806,6 @@
         });
 
         await Promise.all(workers);
-      }
-
-      async function handleVideoFile(file) {
-        if (!file) return;
-        const hasVid = state.post.media.some((m) => m.type === "video");
-        if (hasVid) {
-          showToast(t("errVideoOne"));
-          return;
-        }
-        if (file.size > 30 * 1024 * 1024) {
-          showToast(t("errVideoBig"));
-          return;
-        }
-
-        const item = {
-          uid: "m_" + Math.random().toString(36).slice(2, 10),
-          type: "video",
-          previewUrl: "",
-          posterUrl: "",
-          id: "",
-          status: "preparing",
-          phase: "preparing",
-          progress: 0,
-          speedBps: 0,
-          speedText: "",
-          file,
-          prefetchedSign: null,
-          xhr: null,
-          aborted: false
-        };
-        state.post.media.push(item);
-        renderApp();
-
-        try {
-          const [meta] = await Promise.all([
-            getVideoMetadataFast(file),
-            prefetchUploadSigns([item])
-          ]);
-          if (item.aborted) return;
-          if (!Number.isFinite(meta.duration) || meta.duration > 10) {
-            const idx = state.post.media.indexOf(item);
-            if (idx >= 0) state.post.media.splice(idx, 1);
-            renderApp();
-            showToast(t("errVideoLong"));
-            return;
-          }
-          item.posterUrl = meta.posterUrl || "";
-          item.status = "queued";
-          item.phase = "queued";
-          processUploadQueue();
-        } catch (e) {
-          if (item.aborted) return;
-          const idx = state.post.media.indexOf(item);
-          if (idx >= 0) state.post.media.splice(idx, 1);
-          renderApp();
-          showToast(e.message || t("errVideoLong"));
-        }
       }
 
       function validateStep3() {
@@ -14322,7 +14173,20 @@
         }
       }
 
+      function ensureAdminStatsLoaded() {
+        if (state.adminStats) return;
+        api("/api/admin/items?tab=pending")
+          .then((data) => {
+            if (data && data.stats) {
+              state.adminStats = data.stats;
+              renderApp();
+            }
+          })
+          .catch(() => {});
+      }
+
       async function loadAdminWalletTopups() {
+        ensureAdminStatsLoaded();
         state.adminTopupsLoading = true;
         renderApp();
         try {
@@ -14338,6 +14202,7 @@
       }
 
       async function loadAdminBuyerRequests() {
+        ensureAdminStatsLoaded();
         state.adminReqsLoading = true;
         renderApp();
         try {
@@ -14352,6 +14217,7 @@
       }
 
       async function loadAdminRequestOffers() {
+        ensureAdminStatsLoaded();
         state.adminOffersLoading = true;
         renderApp();
         try {
@@ -14587,9 +14453,6 @@
 
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
-        if (state.adminSection === "wallet_topups") return loadAdminWalletTopups();
-        if (state.adminSection === "buyer_requests") return loadAdminBuyerRequests();
-        if (state.adminSection === "request_offers") return loadAdminRequestOffers();
         if (state.adminSection === "announcements") return loadAdminAnnouncements();
         if (state.adminSection === "feedback") return loadAdminFeedback();
         if (state.adminSection === "contacts_policy") return loadAdminContactsPolicy();
@@ -14599,6 +14462,9 @@
         if (state.adminSection === "analytics") return loadAdminAnalytics();
         if (state.adminSection === "audit" && state.me && state.me.isOwner) return loadAdminAudit(false);
         if (state.adminSection === "settings") return loadAdminSettings();
+        if (state.adminTab === "wallet_topups") return loadAdminWalletTopups();
+        if (state.adminTab === "buyer_requests") return loadAdminBuyerRequests();
+        if (state.adminTab === "request_offers") return loadAdminRequestOffers();
         return loadAdminItems();
       }
 
@@ -15302,7 +15168,10 @@
         document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.adminTab = btn.getAttribute("data-admin-tab");
-            loadAdminItems();
+            if (state.adminTab === "wallet_topups") loadAdminWalletTopups();
+            else if (state.adminTab === "buyer_requests") loadAdminBuyerRequests();
+            else if (state.adminTab === "request_offers") loadAdminRequestOffers();
+            else loadAdminItems();
           });
         });
 
@@ -16997,17 +16866,6 @@
           });
         }
 
-        const videoPicker = document.getElementById("videoPicker");
-        if (videoPicker) {
-          videoPicker.addEventListener("change", (e) => {
-            if (e.target.files && e.target.files[0]) {
-              const picked = e.target.files[0];
-              e.target.value = "";
-              handleVideoFile(picked);
-            }
-          });
-        }
-
         document.querySelectorAll("[data-remove-media]").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -17957,20 +17815,23 @@
           state.view = "profile";
           if (notif.ref_type === "wallet_topup") {
             state.profileSection = "admin";
-            state.adminSection = "wallet_topups";
-            loadAdminWalletTopups();
+            state.adminSection = "items";
+            state.adminTab = "wallet_topups";
+            loadCurrentAdminSection();
             return;
           }
           if (notif.ref_type === "buyer_request") {
             state.profileSection = "admin";
-            state.adminSection = "buyer_requests";
-            loadAdminBuyerRequests();
+            state.adminSection = "items";
+            state.adminTab = "buyer_requests";
+            loadCurrentAdminSection();
             return;
           }
           if (notif.ref_type === "request_offer") {
             state.profileSection = "admin";
-            state.adminSection = "request_offers";
-            loadAdminRequestOffers();
+            state.adminSection = "items";
+            state.adminTab = "request_offers";
+            loadCurrentAdminSection();
             return;
           }
           state.profileSection = "notifications";
