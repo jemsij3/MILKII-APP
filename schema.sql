@@ -33,4 +33,5 @@ CREATE INDEX IF NOT EXISTS idx_req_offers_req ON buyer_request_offers(request_id
 CREATE INDEX IF NOT EXISTS idx_req_offers_status ON buyer_request_offers(status, created_at);
 CREATE TABLE IF NOT EXISTS buyer_request_matches (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, item_id INTEGER NOT NULL, match_score REAL NOT NULL DEFAULT 0, is_near_budget INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, UNIQUE(request_id, item_id));
 CREATE INDEX IF NOT EXISTS idx_req_matches_req ON buyer_request_matches(request_id, created_at);
-
+CREATE TABLE IF NOT EXISTS translation_cache (cache_key TEXT PRIMARY KEY, text_hash TEXT NOT NULL, target_lang TEXT NOT NULL, translated_text TEXT NOT NULL, engine TEXT NOT NULL DEFAULT 'llm', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_tr_cache_lang ON translation_cache(target_lang, created_at);

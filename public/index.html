@@ -1164,6 +1164,23 @@
       font-size: 14px;
     }
 
+    .req-translate-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .req-translate-out {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
     .action-stack {
       display: flex;
       flex-direction: column;
@@ -4366,13 +4383,15 @@
         offerApprovedOk: "Offer approved and delivered to the buyer.",
         offerRejectedOk: "Offer rejected.",
         paidViaWalletBadge: "💳 Wallet Paid",
+        walletBalShort: "Bal:",
+        showOriginalBtn: "Show original",
         viewBtn: "View",
         selectOption: "Select...",
         errUpload: "Upload failed. Please try again."
       },
       om: {
-        openFromTg: "Please open MILKII APP from Telegram.",
-        brandTagline: "Your marketplace. Smarter with AI.",
+        openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
+        brandTagline: "Gabaa keessan. AI waliin caalaatti qaroo.",
         navHome: "Mana",
         navPost: "Maxxansi",
         navMessage: "Ergaa",
@@ -4381,7 +4400,7 @@
         navBrowse: "Sakatta'i",
         navSaved: "Kuufame",
         navMine: "Koo",
-        navAi: "AI",
+        navAi: "AI Gaafadhu",
         navAdmin: "Bulchaa",
         profMenuProfile: "Eenyummaa Koo",
         profMenuNotifications: "Beeksisoota",
@@ -4390,7 +4409,7 @@
         profMenuAdminDashboard: "Bulchiinsa (Admin)",
         profMenuAccountSettings: "Qindaa'ina Herregaa",
         backToProfile: "Eenyummaa Koo",
-        profUserId: "Telegram ID",
+        profUserId: "ID Telegram",
         profUsername: "Maqaa fayyadamaa",
         profUsernameMissing: "Telegram keessatti hin saagamne",
         profRoleLabel: "Gahee",
@@ -4551,9 +4570,9 @@
         planFreeDesc: "Yeroo duulaatti bilisaan maxxansaa.",
         planVipUnlimited: "VIP 👑 Maxxansa Daangaa Malee",
         planVipUnlimitedDesc: "Miseensummaa VIP keessaniin bilisaan daangaa malee maxxansaa.",
-        planStandard: "Basic Boost",
+        planStandard: "Beeksisa Ol-ka'aa (Starter)",
         planStandardDesc: "Daangaa ifaa + Mataa tarree ramaddii.",
-        planFeatured: "Premium Boost",
+        planFeatured: "Beeksisa Addaa (Premium)",
         planFeaturedDesc: "Sadarkaa barbaachaa ol'aanaa + Asxaa Featured ✨.",
         freeAllowanceText: "Maxxansa duula bilisaa {allowed} keessaa {remaining} hafeera",
         freeAllowanceZero: "Daangaan bilisaa ({allowed}) xumurameera. Paakeejii kaffaltii ykn VIP filadhaa.",
@@ -4663,7 +4682,7 @@
         actSettingsUpdate: "Qindaa'ina jijjiire",
         actReceiptView: "Nagahee ilaale",
         actVipActivate: "Miseensummaa VIP bane",
-        settingsPlansTitle: "Marketplace Pricing & Campaign Control",
+        settingsPlansTitle: "Gatii Gabaa fi To'annoo Duulaa",
         settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
@@ -4678,15 +4697,15 @@
         settingsPayInstructionsPlaceholder: "Qajeelfama ykn yaadannoo kaffaltii (dirqama miti)",
         settingsPayEnabled: "Banaadha",
         settingsPayDisabled: "Cufa",
-        settingsPayToggleLabel: "ON",
+        settingsPayToggleLabel: "Banaa",
         settingsMaxPending: "Max meeshaa eegaa gurguraa tokkotti",
         settingsAiDaily: "Gaaffii AI guyyaatti fayyadamaaf",
         settingsUploadDaily: "Ol-baasii guyyaatti fayyadamaaf",
         settingsSaveBtn: "Qindaa'ina ol-kaayi",
-        settingsSavePlansBtn: "Save Pricing & Campaign",
-        settingsSavePaymentBtn: "Save Payment Details",
-        settingsSaveLimitsBtn: "Save Limits",
-        settingsSaveAiBtn: "Save AI Settings",
+        settingsSavePlansBtn: "Gatii & Duula Ol-kaayi",
+        settingsSavePaymentBtn: "Odeeffannoo Kaffaltii Ol-kaayi",
+        settingsSaveLimitsBtn: "Daangaawwan Ol-kaayi",
+        settingsSaveAiBtn: "Qindaa'ina AI Ol-kaayi",
         settingsSaving: "Ol-kaa'amaa jira...",
         settingsSaveConfirm: "Gurgurtoonni karaalee kaffaltii haaromfaman battalumatti argu. Ol-kaa'uu?",
         settingsSavedOk: "Qindaa'inni ol-kaa'ameera.",
@@ -4698,11 +4717,11 @@
         settingsOwnerOnlyNote: "Abbaa qabeenyaa qofatu qindaa'ina jijjiiruu danda'a.",
         settingsErrFee: "Guyyoota duulaa, baay'ina maxxansaa fi gatii ETB sirrii galchaa.",
         settingsErrLimit: "Daangaan lakkoofsa guutuu 1 hanga 1000 ta'uu qaba.",
-        limitsGroupPending: "Max Pending Items in Queue",
-        limitsGroupPosts: "Max New Listings Per Day",
-        limitsGroupAi: "Daily AI Requests",
-        limitsLabelStandard: "Standard Account (Free / Starter / Premium)",
-        limitsLabelVip: "VIP Elite Account (Monthly Subscriber)",
+        limitsGroupPending: "Max Meeshaalee Eegumsaa Tarree Keessaa",
+        limitsGroupPosts: "Max Maxxansa Haaraa Guyyaatti",
+        limitsGroupAi: "Gaaffii AI Guyyaatti",
+        limitsLabelStandard: "Herrega Idilee (Free / Starter / Premium)",
+        limitsLabelVip: "Herrega VIP Elite (Miseensa Ji'aa)",
         limitNoticePendingStd: "Meeshaalee {count} mirkaneessaa eeggatan qabdu. Mee eegaa ykn gara VIP Elite ol-guddisaa.",
         limitNoticePendingVip: "Meeshaalee {count} mirkaneessaa eeggatan qabdu. Mee eegaa.",
         limitNoticeDailyPostsStd: "Daangaan maxxansa guyyaa ga'eera ({count} guyyaatti). Mee bor eegaa ykn gara VIP Elite ol-guddisaa.",
@@ -4714,7 +4733,7 @@
         vipActiveUntil: "Miseensummaa VIP hanga {date} hojjeta",
         aiTyping: "Yaadaa jira...",
         aiClearChat: "Haasaa haqi",
-        aiAssistantTitle: "MILKII APP AI",
+        aiAssistantTitle: "Gargaaraa AI MILKII APP",
         aiQuick1: "Meeshaa akkamitti maxxansa?",
         aiQuick2: "Karoorri kaffaltii akkamitti hojjeta?",
         aiQuick3: "Gurgurtaa akkamitti qunnama?",
@@ -4870,9 +4889,9 @@
         actAnnouncementUpdate: "Beeksisa fooyyesse",
         actAnnouncementDelete: "Beeksisa haqe",
         actIncomeDelete: "Galmee galii haqe",
-        profMenuPrivacySafety: "Privacy & Safety",
-        profMenuHelpSupport: "Help & Support",
-        profMenuFeedback: "Feedback",
+        profMenuPrivacySafety: "Iccitii fi Nageenya",
+        profMenuHelpSupport: "Gargaarsa fi Deeggarsa",
+        profMenuFeedback: "Yaada Keessan",
         privacyPolicyHeading: "Imaammata Iccitii",
         contactUsHeading: "Nu Qunnamaa",
         contactUsEmpty: "Tooftaan quunnamtii qindaa'e amma hin jiru.",
@@ -4884,9 +4903,9 @@
         contactOpenAction: "Bani",
         helpSupportHeading: "Akkaataa gargaarsa argattan",
         helpSupportDesc: "Meeshaa maxxansuu, sakatta'uu, ergaa, yaada maamiltootaa, tajaajilootaa fi seerota MILKII APP irratti deeggarsa argachuuf gargaaraa AI fayyadamaa.",
-        helpChatAiBtn: "Chat with AI Assistant",
+        helpChatAiBtn: "Gargaaraa AI Waliin Haasa'i",
         helpActiveServicesHeading: "Tajaajilootaa fi Qajeelfamoota",
-        helpNoServices: "Tajaajiloonni gabaa hojii irra jiru. Gargaarsaaf Chat with AI Assistant tuqaa.",
+        helpNoServices: "Tajaajiloonni gabaa hojii irra jiru. Gargaarsaaf 'Gargaaraa AI Waliin Haasa'i' tuqaa.",
         feedbackHeading: "Yaada Keessan Ergaa",
         feedbackDesc: "Yaada fooyya'insaa, rakkoo argame ykn muuxannoo keessan bulchitoota MILKII APP tiif ergaa.",
         feedbackTypeLabel: "Gosa yaadaa",
@@ -5119,13 +5138,15 @@
         offerApprovedOk: "Dhiyeessiin hayyamamee ergameera.",
         offerRejectedOk: "Dhiyeessiin haqameera.",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
+        walletBalShort: "Haftee:",
+        showOriginalBtn: "Kan jalqabaa agarsiisi",
         viewBtn: "Ilaali",
         selectOption: "Filadhu...",
         errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali."
       },
       am: {
-        openFromTg: "Please open MILKII APP from Telegram.",
-        brandTagline: "Your marketplace. Smarter with AI.",
+        openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
+        brandTagline: "የእርስዎ ገበያ። በ AI የበለጠ ብልህ።",
         navHome: "መነሻ",
         navPost: "እቃ ለጥፍ",
         navMessage: "መልዕክት",
@@ -5134,7 +5155,7 @@
         navBrowse: "ገበያ",
         navSaved: "የተቀመጡ",
         navMine: "የእኔ",
-        navAi: "AI",
+        navAi: "AI ጠይቅ",
         navAdmin: "አስተዳዳሪ",
         profMenuProfile: "መገለጫዬ",
         profMenuNotifications: "ማሳወቂያዎች",
@@ -5143,8 +5164,8 @@
         profMenuAdminDashboard: "የአስተዳዳሪ ዳሽቦርድ",
         profMenuAccountSettings: "የመለያ ቅንብሮች",
         backToProfile: "መገለጫዬ",
-        profUserId: "Telegram ID",
-        profUsername: "Username",
+        profUserId: "የ Telegram መለያ (ID)",
+        profUsername: "የተጠቃሚ ስም (Username)",
         profUsernameMissing: "በ Telegram አልተዘጋጀም",
         profRoleLabel: "ሚና",
         profRoleOwner: "ባለቤት",
@@ -5304,9 +5325,9 @@
         planFreeDesc: "በነጻ የዘመቻ ጊዜ ውስጥ በነጻ ይለጥፉ።",
         planVipUnlimited: "VIP 👑 ያልተገደበ ነጻ ማስታወቂያ",
         planVipUnlimitedDesc: "በ VIP አባልነትዎ ያልተገደቡ ማስታወቂያዎችን በ 0 ብር ይለጥፉ።",
-        planStandard: "Basic Boost",
+        planStandard: "መደበኛ ማበልጸጊያ (Starter)",
         planStandardDesc: "ጎላ ያለ ጠርዝ + በምድቡ አናት ላይ።",
-        planFeatured: "Premium Boost",
+        planFeatured: "ልዩ ማበልጸጊያ (Premium)",
         planFeaturedDesc: "ከፍተኛ የፍለጋ ደረጃ + Featured ባጅ ✨።",
         freeAllowanceText: "ከ{allowed} ነጻ ማስታወቂያዎች {remaining} ቀርተዋል",
         freeAllowanceZero: "ነጻ የማስታወቂያ ገደብ ({allowed}) አልቋል። ከታች ያለውን የክፍያ እቅድ ይምረጡ።",
@@ -5416,7 +5437,7 @@
         actSettingsUpdate: "ቅንብሮችን አሻሻለ",
         actReceiptView: "ደረሰኝ አየ",
         actVipActivate: "የ VIP አባልነትን አነቃ",
-        settingsPlansTitle: "Marketplace Pricing & Campaign Control",
+        settingsPlansTitle: "የገበያ ዋጋ እና የዘመቻ ቁጥጥር",
         settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
@@ -5431,15 +5452,15 @@
         settingsPayInstructionsPlaceholder: "ተጨማሪ የክፍያ መመሪያ (አማራጭ)",
         settingsPayEnabled: "በርቷል",
         settingsPayDisabled: "ጠፍቷል",
-        settingsPayToggleLabel: "ON",
+        settingsPayToggleLabel: "በርቷል",
         settingsMaxPending: "ለአንድ ሻጭ ከፍተኛው በመጠባበቅ ላይ ያሉ እቃዎች",
         settingsAiDaily: "በቀን የ AI ጥያቄ ገደብ",
         settingsUploadDaily: "በቀን የፋይል መጫኛ ገደብ",
         settingsSaveBtn: "ቅንብሮችን አስቀምጥ",
-        settingsSavePlansBtn: "Save Pricing & Campaign",
-        settingsSavePaymentBtn: "Save Payment Details",
-        settingsSaveLimitsBtn: "Save Limits",
-        settingsSaveAiBtn: "Save AI Settings",
+        settingsSavePlansBtn: "ዋጋ እና ዘመቻ አስቀምጥ",
+        settingsSavePaymentBtn: "የክፍያ ዝርዝር አስቀምጥ",
+        settingsSaveLimitsBtn: "ገደቦችን አስቀምጥ",
+        settingsSaveAiBtn: "የ AI ቅንብር አስቀምጥ",
         settingsSaving: "በማስቀመጥ ላይ...",
         settingsSaveConfirm: "ሻጮች የዘመነውን የክፍያ ዘዴ ወዲያውኑ ያያሉ። የክፍያ ዝርዝሮች ይቀመጡ?",
         settingsSavedOk: "ቅንብሮች ተቀምጠዋል።",
@@ -5451,11 +5472,11 @@
         settingsOwnerOnlyNote: "ቅንብሮችን መቀየር የሚችለው ባለቤቱ ብቻ ነው።",
         settingsErrFee: "ትክክለኛ የዘመቻ ቀናት፣ ገደቦች እና የብር ዋጋዎችን ያስገቡ።",
         settingsErrLimit: "ገደቦች ከ1 እስከ 1000 ሙሉ ቁጥር መሆን አለባቸው።",
-        limitsGroupPending: "Max Pending Items in Queue",
-        limitsGroupPosts: "Max New Listings Per Day",
-        limitsGroupAi: "Daily AI Requests",
-        limitsLabelStandard: "Standard Account (Free / Starter / Premium)",
-        limitsLabelVip: "VIP Elite Account (Monthly Subscriber)",
+        limitsGroupPending: "በወረፋ ውስጥ የሚጠብቁ ከፍተኛ እቃዎች",
+        limitsGroupPosts: "በቀን ከፍተኛ አዲስ ማስታወቂያዎች",
+        limitsGroupAi: "በቀን የ AI ጥያቄዎች",
+        limitsLabelStandard: "መደበኛ መለያ (Free / Starter / Premium)",
+        limitsLabelVip: "VIP Elite መለያ (ወርሃዊ ተመዝጋቢ)",
         limitNoticePendingStd: "እስከ አሁን {count} እቃዎች ማረጋገጫ በመጠባበቅ ላይ ናቸው። እባክዎ እስኪገመገም ይጠብቁ ወይም ወደ VIP Elite ያሻሽሉ።",
         limitNoticePendingVip: "እስከ አሁን {count} እቃዎች ማረጋገጫ በመጠባበቅ ላይ ናቸው። እባክዎ እስኪገመገም ይጠብቁ።",
         limitNoticeDailyPostsStd: "የቀን የልጥፍ ገደብ ደርሷል (በቀን {count} እቃዎች)። እባክዎ ነገ እንደገና ይሞክሩ ወይም ወደ VIP Elite ያሻሽሉ።",
@@ -5467,7 +5488,7 @@
         vipActiveUntil: "VIP አባልነት እስከ {date} ንቁ ነው",
         aiTyping: "በማሰብ ላይ...",
         aiClearChat: "ውይይቱን አጽዳ",
-        aiAssistantTitle: "MILKII APP AI",
+        aiAssistantTitle: "የ MILKII APP AI ረዳት",
         aiQuick1: "እቃ እንዴት እለጥፋለሁ?",
         aiQuick2: "የክፍያ እቅዶች እንዴት ይሰራሉ?",
         aiQuick3: "ሻጩን እንዴት አገኛለሁ?",
@@ -5623,9 +5644,9 @@
         actAnnouncementUpdate: "ማስታወቂያ አሻሻለ",
         actAnnouncementDelete: "ማስታወቂያ ሰረዘ",
         actIncomeDelete: "የገቢ መዝገብ ሰረዘ",
-        profMenuPrivacySafety: "Privacy & Safety",
-        profMenuHelpSupport: "Help & Support",
-        profMenuFeedback: "Feedback",
+        profMenuPrivacySafety: "ግላዊነት እና ደህንነት",
+        profMenuHelpSupport: "እርዳታ እና ድጋፍ",
+        profMenuFeedback: "ግብረመልስ",
         privacyPolicyHeading: "የግላዊነት ፖሊሲ",
         contactUsHeading: "ያግኙን",
         contactUsEmpty: "እስካሁን የተዋቀረ ኦፊሴላዊ የመገናኛ ዘዴ የለም።",
@@ -5637,9 +5658,9 @@
         contactOpenAction: "ክፈት",
         helpSupportHeading: "እርዳታ እንዴት ማግኘት ይቻላል",
         helpSupportDesc: "እቃ መለጠፍ፣ መፈለግ፣ መልዕክት፣ ግምገማ፣ ንቁ አገልግሎቶች እና የ MILKII APP ደንቦች ላይ ደረጃ በደረጃ መመሪያ ለማግኘት ከ AI ረዳት ጋር ይወያዩ።",
-        helpChatAiBtn: "Chat with AI Assistant",
+        helpChatAiBtn: "ከ AI ረዳት ጋር ይወያዩ",
         helpActiveServicesHeading: "ንቁ አገልግሎቶች እና መመሪያዎች",
-        helpNoServices: "ዋና የገበያ አገልግሎቶች ንቁ ናቸው። መመሪያ ከፈለጉ ከላይ ያለውን Chat with AI Assistant ይጫኑ።",
+        helpNoServices: "ዋና የገበያ አገልግሎቶች ንቁ ናቸው። መመሪያ ከፈለጉ ከላይ ያለውን 'ከ AI ረዳት ጋር ይወያዩ' ይጫኑ።",
         feedbackHeading: "ግብረመልስዎን ያጋሩ",
         feedbackDesc: "ሀሳብ፣ የችግር ሪፖርት ወይም ልምድዎን ለ MILKII APP አስተዳዳሪዎች ይላኩ።",
         feedbackTypeLabel: "የግብረመልስ አይነት",
@@ -5872,6 +5893,8 @@
         offerApprovedOk: "ዋጋው ጸድቆ ለገዢው ተልኳል።",
         offerRejectedOk: "ዋጋው ውድቅ ተደርጓል።",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
+        walletBalShort: "ቀሪ:",
+        showOriginalBtn: "የመጀመሪያውን አሳይ",
         viewBtn: "ይመልከቱ",
         selectOption: "ይምረጡ...",
         errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።"
@@ -6072,6 +6095,8 @@
         adminRequestOffers: [],
         adminOfferTab: "pending",
         adminOffersLoading: false,
+        translationCache: new Map(),
+        reqTranslations: {},
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
 
@@ -7693,6 +7718,28 @@
         return (Array.isArray(req?.media) ? req.media : []).filter((m) => m && m.type === "image" && m.id);
       }
 
+      async function translateTextsWithCache(texts, fromLang, toLang) {
+        const cleanTexts = (Array.isArray(texts) ? texts : []).map((s) => String(s || "").trim());
+        const cacheKey = `${toLang}::${JSON.stringify(cleanTexts)}`;
+        if (state.translationCache && state.translationCache.has(cacheKey)) {
+          return { texts: state.translationCache.get(cacheKey), cached: true };
+        }
+        const res = await api("/api/ai", {
+          method: "POST",
+          body: JSON.stringify({
+            task: "translate",
+            texts: cleanTexts,
+            from: fromLang || "auto",
+            to: toLang
+          })
+        });
+        const trList = Array.isArray(res.texts) ? res.texts : [];
+        if (state.translationCache) {
+          state.translationCache.set(cacheKey, trList);
+        }
+        return { texts: trList, cached: Boolean(res.cached) };
+      }
+
       function renderBuyerRequestCard(req) {
         const cats = state.config ? state.config.categories : {};
         const cat = cats[req.cat];
@@ -7706,6 +7753,7 @@
         const urgencyHtml = req.urgency === "urgent_today"
           ? `<span class="req-urgency-urgent">${esc(t("urgentTodayBadge"))}</span>`
           : `<span class="req-urgency-week">${esc(t("thisWeekBadge"))}</span>`;
+        const reqTr = state.reqTranslations && state.reqTranslations[req.id] ? state.reqTranslations[req.id] : null;
 
         let actionHtml = "";
         if (isOwn) {
@@ -7765,6 +7813,26 @@
               <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
             </div>
             ${req.desc ? `<div class="req-desc">${esc(req.desc)}</div>` : ""}
+            <div class="req-translate-bar">
+              <span style="font-size:11.5px;color:var(--text-muted);font-weight:700;">🌐 ${esc(t("translateHeading"))}:</span>
+              <button type="button" class="btn btn-sm" data-req-tr="${esc(req.id)}" data-req-tr-lang="en"${reqTr && reqTr.lang === "en" && !reqTr.error ? " disabled" : ""} style="padding:3px 8px;font-size:11px;">English</button>
+              <button type="button" class="btn btn-sm" data-req-tr="${esc(req.id)}" data-req-tr-lang="om"${reqTr && reqTr.lang === "om" && !reqTr.error ? " disabled" : ""} style="padding:3px 8px;font-size:11px;">Afaan Oromoo</button>
+              <button type="button" class="btn btn-sm" data-req-tr="${esc(req.id)}" data-req-tr-lang="am"${reqTr && reqTr.lang === "am" && !reqTr.error ? " disabled" : ""} style="padding:3px 8px;font-size:11px;">አማርኛ</button>
+              ${reqTr && !reqTr.loading ? `<button type="button" class="btn btn-sm" data-req-tr-clear="${esc(req.id)}" style="padding:3px 8px;font-size:11px;">✕ ${esc(t("showOriginalBtn"))}</button>` : ""}
+            </div>
+            ${
+              reqTr
+                ? reqTr.loading
+                  ? `<div class="req-translate-out" style="color:var(--text-muted);">${esc(t("translating"))}</div>`
+                  : reqTr.error
+                  ? `<div class="req-translate-out" style="color:var(--danger);">${esc(reqTr.error)}</div>`
+                  : `<div class="req-translate-out">
+                       ${reqTr.title ? `<div style="font-weight:800;margin-bottom:2px;">${esc(reqTr.title)}</div>` : ""}
+                       ${reqTr.desc ? `<div>${esc(reqTr.desc)}</div>` : ""}
+                       <div style="margin-top:4px;font-size:10.5px;color:var(--text-muted);">${esc(t("machineTranslationNote"))}</div>
+                     </div>`
+                : ""
+            }
             <div>${actionHtml}</div>
           </article>
         `;
@@ -8746,7 +8814,7 @@
                          <div class="wallet-tx-row">
                            <div style="min-width:0;flex:1;">
                              <div style="font-weight:700;font-size:13.5px;">${esc(tx.title)}</div>
-                             <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · Bal: ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                             <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · ${esc(t("walletBalShort"))} ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                            </div>
                            <div class="${isPlus ? "wallet-amt-plus" : "wallet-amt-minus"}">${isPlus ? "+" : ""}${esc(Number(tx.amount).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                          </div>
@@ -9831,8 +9899,8 @@
           <div class="field-group" style="margin-bottom:${isOwner ? "12px" : "0"};">
             <label class="field-label"><span>${esc(t("settingsAiTranslateEngine"))}</span></label>
             <select id="setAiEngine" class="select" ${dis}>
-              <option value="m2m100"${s.ai?.translate_engine !== "llm" ? " selected" : ""}>${esc(t("settingsAiEngineM2m"))}</option>
-              <option value="llm"${s.ai?.translate_engine === "llm" ? " selected" : ""}>${esc(t("settingsAiEngineLlm"))}</option>
+              <option value="llm"${s.ai?.translate_engine !== "m2m100" ? " selected" : ""}>${esc(t("settingsAiEngineLlm"))}</option>
+              <option value="m2m100"${s.ai?.translate_engine === "m2m100" ? " selected" : ""}>${esc(t("settingsAiEngineM2m"))}</option>
             </select>
           </div>
           ${
@@ -12524,15 +12592,7 @@
             out.style.display = "block";
             out.textContent = t("translating");
             try {
-              const res = await api("/api/ai", {
-                method: "POST",
-                body: JSON.stringify({
-                  task: "translate",
-                  texts: [String(item.title || ""), String(item.desc || "")],
-                  from: itemLang,
-                  to
-                })
-              });
+              const res = await translateTextsWithCache([String(item.title || ""), String(item.desc || "")], itemLang, to);
               const trList = Array.isArray(res.texts) ? res.texts : [];
               const trTitle = typeof trList[0] === "string" ? trList[0] : "";
               const trDesc = typeof trList[1] === "string" ? trList[1] : "";
@@ -14771,7 +14831,7 @@
             state.settingsErrors.ai = t("settingsErrAiModels");
             return null;
           }
-          const translateEngine = aiCfg.translate_engine === "llm" ? "llm" : "m2m100";
+          const translateEngine = aiCfg.translate_engine === "m2m100" ? "m2m100" : "llm";
           state.settingsErrors.ai = "";
           return {
             models: cleanModels,
@@ -16243,14 +16303,14 @@
           bindSetInput("setLimVipAi", "limits", (v) => { state.settingsDraft.limits.vip_ai_daily = v; });
 
           if (!state.settingsDraft.ai) {
-            state.settingsDraft.ai = { models: [], translate_engine: "m2m100", support_username: "" };
+            state.settingsDraft.ai = { models: [], translate_engine: "llm", support_username: "" };
           }
           bindSetInput("setAiNewModel", "ai", (v) => { state.aiNewModelInput = v; });
           const setAiEngine = document.getElementById("setAiEngine");
           if (setAiEngine) {
             setAiEngine.addEventListener("change", () => {
               clearSavedTag("ai");
-              state.settingsDraft.ai.translate_engine = setAiEngine.value === "llm" ? "llm" : "m2m100";
+              state.settingsDraft.ai.translate_engine = setAiEngine.value === "m2m100" ? "m2m100" : "llm";
             });
           }
           document.querySelectorAll("[data-ai-up]").forEach((btn) => {
@@ -17281,6 +17341,57 @@
             const reqId = Number(btn.getAttribute("data-send-req-offer"));
             const req = (state.buyerRequests || []).find((r) => Number(r.id) === reqId);
             if (req) openRequestOfferSheet(req);
+          });
+        });
+
+        document.querySelectorAll("[data-req-tr]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const reqId = Number(btn.getAttribute("data-req-tr"));
+            const to = btn.getAttribute("data-req-tr-lang");
+            const req = (state.buyerRequests || []).find((r) => Number(r.id) === reqId);
+            if (!req || !to) return;
+            const cleanTexts = [String(req.title || "").trim(), String(req.desc || "").trim()];
+            const cacheKey = `${to}::${JSON.stringify(cleanTexts)}`;
+            if (state.translationCache && state.translationCache.has(cacheKey)) {
+              const cachedList = state.translationCache.get(cacheKey);
+              state.reqTranslations[reqId] = {
+                lang: to,
+                title: typeof cachedList[0] === "string" ? cachedList[0] : "",
+                desc: typeof cachedList[1] === "string" ? cachedList[1] : "",
+                loading: false
+              };
+              renderApp();
+              return;
+            }
+            state.reqTranslations[reqId] = { lang: to, loading: true };
+            renderApp();
+            try {
+              const res = await translateTextsWithCache(cleanTexts, "auto", to);
+              const trList = Array.isArray(res.texts) ? res.texts : [];
+              state.reqTranslations[reqId] = {
+                lang: to,
+                title: typeof trList[0] === "string" ? trList[0] : "",
+                desc: typeof trList[1] === "string" ? trList[1] : "",
+                loading: false
+              };
+            } catch (e) {
+              state.reqTranslations[reqId] = {
+                lang: to,
+                error: e.message || "Translation failed.",
+                loading: false
+              };
+            }
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-req-tr-clear]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reqId = Number(btn.getAttribute("data-req-tr-clear"));
+            if (state.reqTranslations && state.reqTranslations[reqId]) {
+              delete state.reqTranslations[reqId];
+              renderApp();
+            }
           });
         });
 
