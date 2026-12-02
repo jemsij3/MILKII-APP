@@ -3440,6 +3440,11 @@ function normalizePlansConfig(rawPlans) {
     ? unlockFeeRaw
     : DEFAULT_BUYER_REQUEST_UNLOCK_FEE;
 
+  const maxOffersRaw = Number(rawPlans?.max_offers);
+  const maxOffers = Number.isInteger(maxOffersRaw) && maxOffersRaw >= 1 && maxOffersRaw <= 50
+    ? maxOffersRaw
+    : 5;
+
   return {
     campaign: {
       enabled: rawCamp.enabled !== undefined ? Boolean(rawCamp.enabled) : DEFAULT_CAMPAIGN.enabled,
@@ -3454,7 +3459,8 @@ function normalizePlansConfig(rawPlans) {
       premium: normPkg("premium"),
       vip_elite: normPkg("vip_elite")
     },
-    buyer_request_unlock_fee: buyerRequestUnlockFee
+    buyer_request_unlock_fee: buyerRequestUnlockFee,
+    max_offers: maxOffers
   };
 }
 
@@ -4038,6 +4044,13 @@ function validatePlansSection(p, existingPlans = null) {
     return { error: "Buyer Request lead unlock fee must be an integer between 1 and 10000 ETB." };
   }
 
+  const rawMaxOffers = p.max_offers !== undefined && p.max_offers !== ""
+    ? Number(p.max_offers)
+    : Number(existingPlans?.max_offers ?? 5);
+  if (!Number.isInteger(rawMaxOffers) || rawMaxOffers < 1 || rawMaxOffers > 50) {
+    return { error: "Maximum offers limit must be an integer between 1 and 50." };
+  }
+
   return {
     data: {
       campaign: {
@@ -4049,7 +4062,8 @@ function validatePlansSection(p, existingPlans = null) {
         notice_message: noticeMsg
       },
       packages: cleanPackages,
-      buyer_request_unlock_fee: rawUnlockFee
+      buyer_request_unlock_fee: rawUnlockFee,
+      max_offers: rawMaxOffers
     }
   };
 }
@@ -5652,7 +5666,7 @@ function extractMatchTokens(str) {
   return Array.from(new Set(raw));
 }
 
-function serializeBuyerRequest(row) {
+function serializeBuyerRequest(row, maxOffers = 5) {
   const fullName = [row.u_first_name, row.u_last_name].filter(Boolean).join(" ").trim();
   const urgency = row.urgency === "urgent_today" ? "urgent_today" : "this_week";
   const offersCount = Math.max(0, Number(row.offers_count || 0));
@@ -5673,7 +5687,7 @@ function serializeBuyerRequest(row) {
     status: row.status || "pending",
     reject_reason: row.reject_reason || null,
     offers_count: offersCount,
-    slots_left: Math.max(0, 5 - offersCount),
+    slots_left: Math.max(0, maxOffers - offersCount),
     auto_match_count: Number(row.auto_match_count || 0),
     created_at: Number(row.created_at || 0),
     approved_at: row.approved_at ? Number(row.approved_at) : null,
@@ -11075,7 +11089,7 @@ export async function onRequest(context) {
         return err("Invalid Buyer Request ID.");
       }
       const existing = await env.DB.prepare("SELECT id, owner_id, status FROM buyer_requests WHERE id = ?")
-        .bind(reqId).first();
+        .bind(reqId, maxOffers).first();
       if (!existing) {
         return err("Buyer Request not found.", 404);
       }
@@ -11109,7 +11123,7 @@ export async function onRequest(context) {
       const reqRow = await env.DB.prepare(
         `SELECT id, owner_id, tg, title, budget_etb, status, offers_count
          FROM buyer_requests WHERE id = ?`
-      ).bind(reqId).first();
+      ).bind(reqId, maxOffers).first();
       if (!reqRow || reqRow.status !== "approved") {
         return err("This Buyer Request is no longer active.", 404);
       }
@@ -11162,8 +11176,8 @@ export async function onRequest(context) {
         const slotRes = await env.DB.prepare(
           `UPDATE buyer_requests
            SET offers_count = COALESCE(offers_count, 0) + 1
-           WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < 5`
-        ).bind(reqId).run();
+           WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?`
+        ).bind(reqId, maxOffers).run();
 
         if (!slotRes.meta || slotRes.meta.changes === 0) {
           await env.DB.prepare("UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?")
@@ -13210,7 +13224,9 @@ export async function onRequest(context) {
            ORDER BY r.created_at DESC, r.id DESC
            LIMIT 200`
         ).all();
-        return json({ requests: (results || []).map(serializeBuyerRequest) });
+        const settings = await getSettings(env.DB);
+       const maxOffers = Number(settings?.plans?.max_offers ?? 5);
+       return json({ requests: (results || []).map((row) => serializeBuyerRequest(row, maxOffers)) });
       }
 
       // POST /api/admin/buyer-requests/:id/(approve|reject)
@@ -13364,7 +13380,7 @@ export async function onRequest(context) {
             return err("Cannot approve: This Buyer Request is already closed or has reached 5 offers.", 409);
           }
           const slotRes = await env.DB.prepare(
-            "UPDATE buyer_requests SET offers_count = COALESCE(offers_count, 0) + 1 WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < 5"
+            "UPDATE buyer_requests SET offers_count = COALESCE(offers_count, 0) + 1 WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?"
           ).bind(o.request_id).run();
           if (!slotRes.meta || slotRes.meta.changes === 0) {
             return err("All 5 offer slots for this request are already filled.", 409);

@@ -4224,7 +4224,7 @@
         wantedBadge: "🎯 WANTED",
         urgentTodayBadge: "🔥 Urgent Today",
         thisWeekBadge: "⏳ This Week",
-        offersCountBadge: "{count}/5 Offers",
+        offersCountBadge: "{count}/{max} Offers",
         slotsLeftLabel: "💬 Send Offer ({left}/5 slots left)",
         slotsFilledLabel: "🔒 5/5 Offer Slots Filled",
         offerSentBadge: "✓ Offer Sent",
@@ -4301,7 +4301,7 @@
         myRequestsEmpty: "You have not posted any Buyer Requests yet.",
         matchingListingsHeading: "✨ Matching Listings Found",
         nearBudgetTag: "Near your budget",
-        receivedOffersHeading: "💬 Received Offers ({count}/5)",
+        receivedOffersHeading: "💬 Received Offers ({count}/{max})",
         noOffersYet: "No seller offers yet. Matching listings or sellers will appear here.",
         chatOnTgBtn: "✈️ Chat on Telegram",
         markFulfilledBtn: "✅ Mark as Fulfilled / Close Request",
@@ -4977,7 +4977,7 @@
         wantedBadge: "🎯 BARBAADAMA",
         urgentTodayBadge: "🔥 Har'a Ariifataa",
         thisWeekBadge: "⏳ Torban Kana",
-        offersCountBadge: "Dhiyeessii {count}/5",
+        offersCountBadge: "Dhiyeessii {count}/{max}",
         slotsLeftLabel: "💬 Dhiyeessii Ergi ({left}/5 hafe)",
         slotsFilledLabel: "🔒 Carraan 5/5 Guutameera",
         offerSentBadge: "✓ Dhiyeessiin Ergameera",
@@ -5054,7 +5054,7 @@
         myRequestsEmpty: "Gaaffii bitaa tokkollee hin maxxansine.",
         matchingListingsHeading: "✨ Meeshaalee Walfakkaatan Argaman",
         nearBudgetTag: "Baajata keetti dhiyaata",
-        receivedOffersHeading: "💬 Dhiyeessiiwwan Dhufan ({count}/5)",
+        receivedOffersHeading: "💬 Dhiyeessiiwwan Dhufan ({count}/{max})",
         noOffersYet: "Hanga ammaatti dhiyeessiin hin jiru.",
         chatOnTgBtn: "✈️ Telegram irratti Haasa'i",
         markFulfilledBtn: "✅ Argameera / Gaaffii Cufi",
@@ -5730,7 +5730,7 @@
         wantedBadge: "🎯 ተፈላጊ",
         urgentTodayBadge: "🔥 ዛሬ አስቸኳይ",
         thisWeekBadge: "⏳ በዚህ ሳምንት",
-        offersCountBadge: "{count}/5 ቅናሾች",
+        offersCountBadge: "{count}/{max} ቅናሾች",
         slotsLeftLabel: "💬 ዋጋ ላክ ({left}/5 ቦታ ቀረ)",
         slotsFilledLabel: "🔒 5/5 ቦታዎች ሞልተዋል",
         offerSentBadge: "✓ ዋጋ ተልኳል",
@@ -5807,7 +5807,7 @@
         myRequestsEmpty: "እስካሁን ምንም የገዢ ጥያቄ አልለጠፉም።",
         matchingListingsHeading: "✨ ተዛማጅ እቃዎች ተገኝተዋል",
         nearBudgetTag: "ለበጀትዎ የቀረበ",
-        receivedOffersHeading: "💬 የመጡ ዋጋዎች ({count}/5)",
+        receivedOffersHeading: "💬 የመጡ ዋጋዎች ({count}/{max})",
         noOffersYet: "እስካሁን ምንም የሻጭ ዋጋ አልተላከም።",
         chatOnTgBtn: "✈️ በ Telegram አውራ",
         markFulfilledBtn: "✅ አግኝቻለሁ / ጥያቄውን ዝጋ",
@@ -7712,7 +7712,7 @@
                 <span class="req-badge-wanted">${esc(t("wantedBadge"))}</span>
                 ${urgencyHtml}
               </div>
-              <span class="req-slots-pill${slotsLeft <= 0 ? " full" : ""}">${esc(t("offersCountBadge", { count: offersCount }))}</span>
+              <span class="req-slots-pill${slotsLeft <= 0 ? " full" : ""}">${esc(t("offersCountBadge", { count: offersCount, max: Number(state.config?.plans?.max_offers ?? 5) }))}</span>
             </div>
             <div class="req-main">
               ${
@@ -8801,7 +8801,7 @@
                          <div class="req-card">
                            <div class="req-top-badges">
                              <span class="status-pill ${stCls}">${esc(stTxt)}</span>
-                             <span class="req-slots-pill">${esc(t("offersCountBadge", { count: Number(req.offers_count || 0) }))}</span>
+                             <span class="req-slots-pill">${esc(t("offersCountBadge", { count: Number(req.offers_count || 0), max: Number(state.config?.plans?.max_offers ?? 5) }))}</span>
                            </div>
                            <div style="font-size:15.5px;font-weight:800;">${esc(req.title)}</div>
                            <div style="font-size:12px;color:var(--text-muted);">
@@ -8853,7 +8853,7 @@
                                : ""
                            }
                            <div style="margin-top:4px;">
-                             <div style="font-size:13px;font-weight:800;margin-bottom:4px;">${esc(t("receivedOffersHeading", { count: offers.length }))}</div>
+                             <div style="font-size:13px;font-weight:800;margin-bottom:4px;">${esc(t("receivedOffersHeading", { count: offers.length, max: Number(state.config?.plans?.max_offers ?? 5) }))}</div>
                              ${
                                offers.length === 0
                                  ? `<div style="font-size:12.5px;color:var(--text-muted);">${esc(t("noOffersYet"))}</div>`
@@ -15155,7 +15155,49 @@
             state.adminTab = btn.getAttribute("data-admin-tab");
             if (state.adminTab === "wallet_topups") loadAdminWalletTopups();
             else if (state.adminTab === "buyer_requests") loadAdminBuyerRequests();
-            else if (state.adminTab === "request_offers") loadAdminRequestOffers();
+            else 
+         const decMaxOffersBtn = document.getElementById("decMaxOffersBtn");
+         const incMaxOffersBtn = document.getElementById("incMaxOffersBtn");
+         const saveMaxOffersBtn = document.getElementById("saveMaxOffersBtn");
+         if (decMaxOffersBtn) {
+           decMaxOffersBtn.addEventListener("click", () => {
+             let cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+             if (cur > 1) {
+               state.adminMaxOffers = cur - 1;
+               renderApp();
+             }
+           });
+         }
+         if (incMaxOffersBtn) {
+           incMaxOffersBtn.addEventListener("click", () => {
+             let cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+             if (cur < 50) {
+               state.adminMaxOffers = cur + 1;
+               renderApp();
+             }
+           });
+         }
+         if (saveMaxOffersBtn) {
+           saveMaxOffersBtn.addEventListener("click", async () => {
+             const cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+             try {
+               const currentPlans = state.config?.plans || {};
+               await api("/api/admin/settings", {
+                 method: "PUT",
+                 body: JSON.stringify({
+                   section: "plans",
+                   data: { ...currentPlans, max_offers: cur }
+                 })
+               });
+               state.config = await api("/api/config");
+               showToast("Max offers limit saved successfully.");
+               renderApp();
+             } catch (e) {
+               showToast(e.message || "Failed to save max offers limit.");
+             }
+           });
+         }
+         if (state.adminTab === "request_offers") loadAdminRequestOffers();
             else loadAdminItems();
           });
         });
