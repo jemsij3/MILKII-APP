@@ -3,19 +3,87 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import React from 'react';
 import {milkiiHtml} from 'virtual:milkii-app';
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  errorMessage: string;
+}
+
+class AppErrorBoundary extends React.Component<
+  {children: React.ReactNode},
+  ErrorBoundaryState
+> {
+  constructor(props: {children: React.ReactNode}) {
+    super(props);
+    this.state = {hasError: false, errorMessage: ''};
+  }
+
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    const msg =
+      error instanceof Error && error.message
+        ? error.message
+        : 'Unexpected startup error';
+    return {hasError: true, errorMessage: msg};
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('MILKII APP ErrorBoundary caught error:', error);
+  }
+
+  handleReload = () => {
+    this.setState({hasError: false, errorMessage: ''});
+    try {
+      window.location.reload();
+    } catch {
+      // Fallback handled by state reset
+    }
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#0f1a14] text-[#eef3ef] flex items-center justify-center p-6">
+          <div className="w-full max-w-[420px] rounded-2xl bg-[#1b221e] border border-[#2e3933] p-6 text-center shadow-2xl">
+            <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-[#1a3527] border border-[#2ca368]/40 flex items-center justify-center text-2xl">
+              ⚠️
+            </div>
+            <h1 className="text-lg font-extrabold text-[#eef3ef] mb-2">
+              MILKII APP hit a snag
+            </h1>
+            <p className="text-sm text-[#9eb0a3] mb-5 leading-relaxed">
+              {this.state.errorMessage ||
+                'Something went wrong while loading the marketplace.'}
+            </p>
+            <button
+              type="button"
+              onClick={this.handleReload}
+              className="w-full py-3 px-4 rounded-xl bg-[#2ca368] hover:bg-[#35b977] text-white font-bold text-sm transition-colors cursor-pointer"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-stone-950 flex flex-col items-center">
-      <div className="w-full max-w-[560px] flex-1">
-        <iframe
-          title="MILKII APP"
-          srcDoc={milkiiHtml}
-          className="w-full h-screen border-0 block bg-white"
-          sandbox="allow-scripts allow-forms allow-same-origin"
-        />
+    <AppErrorBoundary>
+      <div className="min-h-screen bg-[#0f1a14] flex flex-col items-center">
+        <div className="w-full max-w-[560px] flex-1 bg-[#0f1a14]">
+          <iframe
+            title="MILKII APP"
+            srcDoc={milkiiHtml}
+            className="w-full h-screen border-0 block bg-[#0f1a14]"
+            sandbox="allow-scripts allow-forms allow-same-origin"
+          />
+        </div>
       </div>
-    </div>
+    </AppErrorBoundary>
   );
 }

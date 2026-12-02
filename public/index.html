@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MILKII APP</title>
   <link rel="icon" type="image/png" href="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__milkiiOnTgSdkReady && window.__milkiiOnTgSdkReady()" onerror="window.__milkiiOnTgSdkError && window.__milkiiOnTgSdkError()"></script>
   <style>
     :root,
     html[data-theme="dark"] {
@@ -3551,6 +3551,114 @@
       font-size: 14px;
       white-space: nowrap;
     }
+
+    .offline-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-sm);
+      background: #162920;
+      border: 1px solid rgba(44, 163, 104, 0.45);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .offline-banner-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warn);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+    }
+
+    .offline-banner-text {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .offline-retry-btn {
+      min-height: 32px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .offline-retry-btn:disabled {
+      opacity: 0.65;
+    }
+
+    @keyframes milkiiPulseShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #1b221e 25%, #242f29 50%, #1b221e 75%);
+      background-size: 200% 100%;
+      animation: milkiiPulseShimmer 1.4s ease-in-out infinite;
+    }
+
+    .skeleton-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .skeleton-media {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .skeleton-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .skeleton-line {
+      height: 12px;
+      border-radius: 6px;
+    }
+
+    .skeleton-req-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skeleton-chip {
+      height: 32px;
+      width: 78px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -4328,7 +4436,11 @@
         showOriginalBtn: "Show original",
         viewBtn: "View",
         selectOption: "Select...",
-        errUpload: "Upload failed. Please try again."
+        errUpload: "Upload failed. Please try again.",
+        offlineSavedBanner: "No internet connection — showing saved items",
+        offlineEmptyBanner: "No internet connection — please check your signal and retry",
+        offlineRetryBtn: "Retry",
+        retryingLabel: "Retrying..."
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -5081,7 +5193,11 @@
         showOriginalBtn: "Kan jalqabaa agarsiisi",
         viewBtn: "Ilaali",
         selectOption: "Filadhu...",
-        errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali."
+        errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali.",
+        offlineSavedBanner: "Intarneetiin hin jiru — meeshaalee kuufaman agarsiisaa jira",
+        offlineEmptyBanner: "Intarneetiin hin jiru — maaloo siignaala keessan ilaalaa irra deebi'aa yaalaa",
+        offlineRetryBtn: "Irra deebi'i",
+        retryingLabel: "Yaalaa jira..."
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -5834,30 +5950,145 @@
         showOriginalBtn: "የመጀመሪያውን አሳይ",
         viewBtn: "ይመልከቱ",
         selectOption: "ይምረጡ...",
-        errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።"
+        errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+        offlineSavedBanner: "የኢንተርኔት ግንኙነት የለም — የተቀመጡ እቃዎች እየታዩ ነው",
+        offlineEmptyBanner: "የኢንተርኔት ግንኙነት የለም — እባክዎ ሲግናልዎን ያረጋግጡና እንደገና ይሞክሩ",
+        offlineRetryBtn: "እንደገና ሞክር",
+        retryingLabel: "በመሞከር ላይ..."
       }
     };
 
     const applyLockedDarkTheme = () => {
-      document.documentElement.setAttribute("data-theme", "dark");
+      try { document.documentElement.setAttribute("data-theme", "dark"); } catch {}
       try { window.Telegram?.WebApp?.setHeaderColor?.("#0f1a14"); } catch {}
       try { window.Telegram?.WebApp?.setBackgroundColor?.("#0f1a14"); } catch {}
     };
     applyLockedDarkTheme();
 
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      try { tg.ready(); } catch {}
-      try { tg.expand(); } catch {}
-      applyLockedDarkTheme();
-      if (tg.onEvent) tg.onEvent("themeChanged", applyLockedDarkTheme);
+    function getTg() {
+      return window.Telegram?.WebApp || null;
     }
-    const initData = tg && tg.initData ? tg.initData : "";
 
-    if (!initData) {
-      document.getElementById("root").innerHTML =
-        '<div class="gate-message">Please open MILKII APP from Telegram.</div>';
-    } else {
+    function resolveInitData() {
+      try {
+        const sdkData = window.Telegram?.WebApp?.initData;
+        if (sdkData && typeof sdkData === "string" && sdkData.trim()) {
+          try { sessionStorage.setItem("milkii_tg_init_data", sdkData); } catch {}
+          return sdkData;
+        }
+      } catch {}
+      try {
+        if (window.location.hash && window.location.hash.length > 1) {
+          const hp = new URLSearchParams(window.location.hash.slice(1));
+          const hd = hp.get("tgWebAppData");
+          if (hd && hd.trim()) {
+            try { sessionStorage.setItem("milkii_tg_init_data", hd); } catch {}
+            return hd;
+          }
+        }
+      } catch {}
+      try {
+        if (window.location.search && window.location.search.length > 1) {
+          const sp = new URLSearchParams(window.location.search);
+          const sd = sp.get("tgWebAppData");
+          if (sd && sd.trim()) {
+            try { sessionStorage.setItem("milkii_tg_init_data", sd); } catch {}
+            return sd;
+          }
+        }
+      } catch {}
+      try {
+        const rawTgParams = sessionStorage.getItem("__telegram__initParams");
+        if (rawTgParams) {
+          const parsed = JSON.parse(rawTgParams);
+          if (parsed && typeof parsed.tgWebAppData === "string" && parsed.tgWebAppData.trim()) {
+            return parsed.tgWebAppData;
+          }
+        }
+      } catch {}
+      try {
+        const cached = sessionStorage.getItem("milkii_tg_init_data");
+        if (cached && cached.trim()) return cached;
+      } catch {}
+      return "";
+    }
+
+    let tg = getTg();
+    let initData = resolveInitData();
+    let tgEventsBound = false;
+    let tgSdkSettled = Boolean(window.Telegram?.WebApp);
+    let appBooted = false;
+
+    function initTelegramSdk() {
+      tg = getTg();
+      const freshInit = resolveInitData();
+      if (freshInit) initData = freshInit;
+      if (!tg) return;
+      try { tg?.ready?.(); } catch {}
+      try { tg?.expand?.(); } catch {}
+      applyLockedDarkTheme();
+      if (!tgEventsBound && typeof tg?.onEvent === "function") {
+        tgEventsBound = true;
+        try { tg.onEvent("themeChanged", applyLockedDarkTheme); } catch {}
+        try {
+          tg.onEvent("activated", () => {
+            if (typeof window.__milkiiRecoverConnectivity === "function") {
+              window.__milkiiRecoverConnectivity("tg_activated");
+            }
+          });
+        } catch {}
+      }
+    }
+
+    initTelegramSdk();
+
+    window.__milkiiOnTgSdkReady = () => {
+      tgSdkSettled = true;
+      initTelegramSdk();
+      if (!appBooted && initData && typeof window.__milkiiStartBoot === "function") {
+        window.__milkiiStartBoot();
+      } else if (appBooted && typeof window.__milkiiRecoverConnectivity === "function") {
+        window.__milkiiRecoverConnectivity("tg_sdk_ready");
+      }
+    };
+
+    window.__milkiiOnTgSdkError = () => {
+      tgSdkSettled = true;
+      initTelegramSdk();
+      if (!appBooted && !initData && typeof window.__milkiiShowGateFallback === "function") {
+        window.__milkiiShowGateFallback();
+      }
+    };
+
+    function renderFatalFallback(message) {
+      try {
+        const rootEl = document.getElementById("root");
+        if (!rootEl) return;
+        const safeMsg = String(message || "Unexpected error while loading MILKII APP.")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        rootEl.innerHTML =
+          '<div class="gate-message" style="background:#0f1a14;color:#eef3ef;">' +
+            '<div style="max-width:380px;width:100%;background:#1b221e;border:1px solid #2e3933;border-radius:16px;padding:24px;">' +
+              '<div style="font-size:28px;margin-bottom:10px;">⚠️</div>' +
+              '<div style="font-size:17px;font-weight:800;margin-bottom:8px;">MILKII APP hit a snag</div>' +
+              '<div style="font-size:13.5px;font-weight:500;color:#9eb0a3;margin-bottom:16px;">' + safeMsg + '</div>' +
+              '<button type="button" id="fatalReloadBtn" class="btn btn-primary" style="width:100%;">Reload App</button>' +
+            '</div>' +
+          '</div>';
+        const btn = document.getElementById("fatalReloadBtn");
+        if (btn) btn.addEventListener("click", () => window.location.reload());
+      } catch {}
+    }
+
+    window.addEventListener("error", (ev) => {
+      if (!appBooted) {
+        renderFatalFallback(ev && ev.message ? ev.message : "Startup error");
+      }
+    });
+
+    {
       applyLockedDarkTheme();
 
       const savedLang = localStorage.getItem("milkii_lang");
@@ -5870,6 +6101,9 @@
         me: null,
         items: [],
         itemsLoading: true,
+        offlineBanner: false,
+        offlineRetrying: false,
+        hasSyncedLive: false,
         mine: [],
         mineLoading: false,
         adminItems: [],
@@ -6616,9 +6850,9 @@
         recordRecentChat(safeTg, item);
         recordDealSilently(item);
         const url = `https://t.me/${encodeURIComponent(safeTg)}`;
-        if (tg && typeof tg.openTelegramLink === "function") {
+        if (getTg()?.openTelegramLink) {
           try {
-            tg.openTelegramLink(url);
+            getTg()?.openTelegramLink?.(url);
             return;
           } catch {}
         }
@@ -6643,9 +6877,9 @@
             .replace(/[^a-zA-Z0-9_]/g, "");
           href = `https://t.me/${encodeURIComponent(supUser || "MILKII_SUPPORT")}`;
         }
-        if (tg && typeof tg.openTelegramLink === "function") {
+        if (getTg()?.openTelegramLink) {
           try {
-            tg.openTelegramLink(href);
+            getTg()?.openTelegramLink?.(href);
             return;
           } catch {}
         }
@@ -6714,7 +6948,7 @@
           let shareUrl = getShareUrl(item);
           let prep = null;
 
-          if (tg && typeof tg.shareMessage === "function") {
+          if (getTg()?.shareMessage) {
             try {
               prep = await api(`/api/items/${encodeURIComponent(String(item.id))}/share-prepare`, {
                 method: "POST"
@@ -6726,7 +6960,7 @@
                 shareUrl = prep.deep_link;
               }
               if (prep && prep.ok && prep.prepared_id) {
-                tg.shareMessage(prep.prepared_id);
+                getTg()?.shareMessage?.(prep.prepared_id);
                 return;
               }
             } catch {}
@@ -6750,9 +6984,9 @@
           const shareText = buildShareText(item);
           const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
 
-          if (tg && typeof tg.openTelegramLink === "function") {
+          if (getTg()?.openTelegramLink) {
             try {
-              tg.openTelegramLink(tgShareUrl);
+              getTg()?.openTelegramLink?.(tgShareUrl);
               return;
             } catch {}
           }
@@ -6799,11 +7033,11 @@
         const s = String(rawUrl || "").trim();
         if (!/^https:\/\//i.test(s)) return;
         if (isTelegram && /^https:\/\/(?:t\.me|telegram\.me)\//i.test(s)) {
-          if (tg && typeof tg.openTelegramLink === "function") {
-            try { tg.openTelegramLink(s); return; } catch {}
+          if (getTg()?.openTelegramLink) {
+            try { getTg()?.openTelegramLink?.(s); return; } catch {}
           }
-        } else if (tg && typeof tg.openLink === "function") {
-          try { tg.openLink(s); return; } catch {}
+        } else if (getTg()?.openLink) {
+          try { getTg()?.openLink?.(s); return; } catch {}
         }
         window.open(s, "_blank", "noopener,noreferrer");
       }
@@ -6822,7 +7056,7 @@
         shareInFlight = true;
         try {
           let shareUrl = getShopShareUrl(sellerId);
-          if (tg && typeof tg.shareMessage === "function") {
+          if (getTg()?.shareMessage) {
             try {
               const prep = await api(`/api/shops/${encodeURIComponent(sellerId)}/share-prepare`, {
                 method: "POST"
@@ -6834,7 +7068,7 @@
                 shareUrl = prep.deep_link;
               }
               if (prep && prep.ok && prep.prepared_id) {
-                tg.shareMessage(prep.prepared_id);
+                getTg()?.shareMessage?.(prep.prepared_id);
                 return;
               }
             } catch {}
@@ -6862,9 +7096,9 @@
           const shareText = `🏬 ${shopName} — ${t("vipShopOfficialBadge")}${tagline ? "\n✨ " + tagline : ""}\n🛍️ MILKII APP`;
           const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
 
-          if (tg && typeof tg.openTelegramLink === "function") {
+          if (getTg()?.openTelegramLink) {
             try {
-              tg.openTelegramLink(tgShareUrl);
+              getTg()?.openTelegramLink?.(tgShareUrl);
               return;
             } catch {}
           }
@@ -7267,20 +7501,114 @@
         toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
       }
 
+
+      const OFFLINE_CACHE_KEYS = {
+        config: "milkii_cache_config_v1",
+        items: "milkii_cache_items_v1",
+        buyerRequests: "milkii_cache_buyer_requests_v1",
+        announcements: "milkii_cache_announcements_v1",
+        me: "milkii_cache_me_v1"
+      };
+
+      function readOfflineCache(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch {
+          return null;
+        }
+      }
+
+      function writeOfflineCache(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {}
+      }
+
+      function hydrateOfflineCache() {
+        const cachedCfg = readOfflineCache(OFFLINE_CACHE_KEYS.config);
+        if (cachedCfg && typeof cachedCfg === "object" && cachedCfg.categories) {
+          state.config = cachedCfg;
+        }
+        const cachedMe = readOfflineCache(OFFLINE_CACHE_KEYS.me);
+        if (cachedMe && typeof cachedMe === "object" && cachedMe.id) {
+          state.me = cachedMe;
+          try { hydrateUserScopedStores(); } catch {}
+        }
+        const cachedItems = readOfflineCache(OFFLINE_CACHE_KEYS.items);
+        if (cachedItems && Array.isArray(cachedItems.items) && cachedItems.items.length > 0) {
+          const cachedReg = String(cachedItems.region || "");
+          if (!state.regionFilter || state.regionFilter === cachedReg || !cachedReg) {
+            state.items = cachedItems.items;
+            state.itemsLoading = false;
+          }
+        }
+        const cachedReqs = readOfflineCache(OFFLINE_CACHE_KEYS.buyerRequests);
+        if (cachedReqs && Array.isArray(cachedReqs.requests) && cachedReqs.requests.length > 0) {
+          const cachedReg = String(cachedReqs.region || "");
+          if (!state.regionFilter || state.regionFilter === cachedReg || !cachedReg) {
+            state.buyerRequests = cachedReqs.requests;
+          }
+        }
+        const cachedAnn = readOfflineCache(OFFLINE_CACHE_KEYS.announcements);
+        if (Array.isArray(cachedAnn)) {
+          state.announcements = cachedAnn;
+        }
+      }
+
+      function isLikelyNetworkError(err) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+        if (!err) return false;
+        if (err.isNetworkError || err.isTimeout) return true;
+        if (err.name === "AbortError" || err.name === "TypeError") return true;
+        const msg = String(err.message || "").toLowerCase();
+        return (
+          msg.includes("failed to fetch") ||
+          msg.includes("networkerror") ||
+          msg.includes("network request failed") ||
+          msg.includes("timed out") ||
+          msg.includes("timeout") ||
+          msg.includes("load failed")
+        );
+      }
+
       async function api(path, options = {}) {
+        const activeInitData = resolveInitData() || initData || "";
+        if (activeInitData && !initData) initData = activeInitData;
         const headers = Object.assign({}, options.headers || {}, {
-          "X-Init-Data": initData,
+          "X-Init-Data": activeInitData,
           "X-Lang": state.lang
         });
         if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
           headers["Content-Type"] = "application/json";
         }
         const method = String(options.method || "GET").toUpperCase();
-        const maxAttempts = method === "GET" ? 2 : 1;
+        const maxAttempts = method === "GET" && (typeof navigator === "undefined" || navigator.onLine !== false) ? 2 : 1;
+        const timeoutMs = Number(options.timeoutMs) > 0
+          ? Number(options.timeoutMs)
+          : options.body instanceof FormData
+          ? 30000
+          : 8000;
         let lastErr = null;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+          let timeoutId = null;
+          let timedOut = false;
+          if (controller) {
+            if (options.signal && typeof options.signal.addEventListener === "function") {
+              if (options.signal.aborted) controller.abort();
+              else options.signal.addEventListener("abort", () => controller.abort(), { once: true });
+            }
+            timeoutId = setTimeout(() => {
+              timedOut = true;
+              try { controller.abort(); } catch {}
+            }, timeoutMs);
+          }
           try {
-            const res = await fetch(path, Object.assign({}, options, { headers }));
+            const fetchOpts = Object.assign({}, options, { headers });
+            if (controller) fetchOpts.signal = controller.signal;
+            const res = await fetch(path, fetchOpts);
             const ct = res.headers.get("content-type") || "";
             if (ct.includes("application/json")) {
               const data = await res.json();
@@ -7306,12 +7634,28 @@
             }
             return res;
           } catch (fetchErr) {
+            if (timedOut || (fetchErr && fetchErr.name === "AbortError")) {
+              const timeoutErr = new Error("Connection timed out. Please check your internet connection.");
+              timeoutErr.isTimeout = true;
+              timeoutErr.isNetworkError = true;
+              throw timeoutErr;
+            }
+            if (fetchErr && fetchErr.name === "TypeError") {
+              fetchErr.isNetworkError = true;
+            }
             lastErr = fetchErr;
-            if (attempt + 1 < maxAttempts && fetchErr && fetchErr.name === "TypeError") {
+            if (
+              attempt + 1 < maxAttempts &&
+              fetchErr &&
+              fetchErr.name === "TypeError" &&
+              (typeof navigator === "undefined" || navigator.onLine !== false)
+            ) {
               await new Promise((r) => setTimeout(r, 350));
               continue;
             }
             throw fetchErr;
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
           }
         }
         throw lastErr || new Error("Request failed");
@@ -7775,6 +8119,57 @@
         `;
       }
 
+      function renderSkeletonGrid(count = 6) {
+        const cards = [];
+        for (let i = 0; i < count; i++) {
+          cards.push(`
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-media skeleton-shimmer"></div>
+              <div class="skeleton-body">
+                <div class="skeleton-line skeleton-shimmer" style="width:48%;height:18px;"></div>
+                <div class="skeleton-line skeleton-shimmer" style="width:88%;"></div>
+                <div class="skeleton-line skeleton-shimmer" style="width:62%;"></div>
+              </div>
+            </div>
+          `);
+        }
+        return `<div class="grid" aria-busy="true" aria-label="Loading items">${cards.join("")}</div>`;
+      }
+
+      function renderSkeletonRequests(count = 4) {
+        const rows = [];
+        for (let i = 0; i < count; i++) {
+          rows.push(`
+            <div class="skeleton-req-card" aria-hidden="true">
+              <div style="display:flex;justify-content:space-between;gap:8px;">
+                <div class="skeleton-line skeleton-shimmer" style="width:36%;height:18px;"></div>
+                <div class="skeleton-line skeleton-shimmer" style="width:24%;height:18px;"></div>
+              </div>
+              <div class="skeleton-line skeleton-shimmer" style="width:80%;height:16px;"></div>
+              <div class="skeleton-line skeleton-shimmer" style="width:55%;"></div>
+              <div class="skeleton-line skeleton-shimmer" style="width:100%;height:34px;border-radius:10px;"></div>
+            </div>
+          `);
+        }
+        return `<div class="req-list" aria-busy="true" aria-label="Loading requests">${rows.join("")}</div>`;
+      }
+
+      function renderOfflineBanner(hasSavedItems) {
+        if (!state.offlineBanner) return "";
+        const msg = hasSavedItems ? t("offlineSavedBanner") : t("offlineEmptyBanner");
+        return `
+          <div class="offline-banner" role="status" aria-live="polite">
+            <div class="offline-banner-main">
+              <span class="offline-dot" aria-hidden="true"></span>
+              <span class="offline-banner-text">${esc(msg)}</span>
+            </div>
+            <button type="button" id="offlineRetryBtn" class="btn btn-sm offline-retry-btn" ${state.offlineRetrying ? "disabled" : ""}>
+              ${esc(state.offlineRetrying ? t("retryingLabel") : t("offlineRetryBtn"))}
+            </button>
+          </div>
+        `;
+      }
+
       function renderBrowseView() {
         const cats = state.config ? state.config.categories : {};
         const regions = getRegions();
@@ -7848,7 +8243,9 @@
           </div>
           <div class="chips-wrap" role="tablist" aria-label="Categories">
             <button type="button" class="chip${state.catFilter === "all" ? " active" : ""}" data-cat="all">${esc(t("allCats"))}</button>
-            ${visibleCatKeys
+            ${visibleCatKeys.length === 0 && !state.config && state.itemsLoading
+              ? '<div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div><div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div><div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div>'
+              : visibleCatKeys
               .map(
                 (key) => `
                   <button type="button" class="chip${state.catFilter === key ? " active" : ""}" data-cat="${esc(key)}">
@@ -7874,6 +8271,7 @@
               : ""
           }
           <main class="content">
+            ${renderOfflineBanner(isRequestsMode ? state.buyerRequests.length > 0 : state.items.length > 0)}
             ${
               (() => {
                 const camp = getCampaignConfigClient();
@@ -7906,23 +8304,35 @@
             }
             ${
               isRequestsMode
-                ? state.buyerRequestsLoading
-                  ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                ? state.buyerRequestsLoading && filteredRequests.length === 0
+                  ? renderSkeletonRequests(4)
                   : filteredRequests.length === 0
-                  ? `<div class="state-box">
-                       <span class="emoji">🎯</span>
-                       <div style="margin-bottom:12px;">${esc(t("emptyRequests"))}</div>
-                       <button type="button" id="emptyRequestsPostBtn" class="btn btn-primary">${esc(t("postChoiceReq"))}</button>
-                     </div>`
+                  ? state.offlineBanner
+                    ? `<div class="state-box">
+                         <span class="emoji">📡</span>
+                         <div style="margin-bottom:12px;">${esc(t("offlineEmptyBanner"))}</div>
+                         <button type="button" id="emptyOfflineRetryBtn" class="btn btn-primary">${esc(state.offlineRetrying ? t("retryingLabel") : t("offlineRetryBtn"))}</button>
+                       </div>`
+                    : `<div class="state-box">
+                         <span class="emoji">🎯</span>
+                         <div style="margin-bottom:12px;">${esc(t("emptyRequests"))}</div>
+                         <button type="button" id="emptyRequestsPostBtn" class="btn btn-primary">${esc(t("postChoiceReq"))}</button>
+                       </div>`
                   : `<div class="req-list">${filteredRequests.map(renderBuyerRequestCard).join("")}</div>`
-                : state.itemsLoading
-                ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                : state.itemsLoading && filtered.length === 0
+                ? renderSkeletonGrid(6)
                 : filtered.length === 0
-                ? `<div class="state-box">
-                     <span class="emoji">🔍</span>
-                     <div style="margin-bottom:12px;">${esc(t("emptyBrowse"))}</div>
-                     <button type="button" id="emptyBrowsePostReqBtn" class="btn btn-primary">${esc(t("emptySearchRequestCta"))}</button>
-                   </div>`
+                ? state.offlineBanner
+                  ? `<div class="state-box">
+                       <span class="emoji">📡</span>
+                       <div style="margin-bottom:12px;">${esc(t("offlineEmptyBanner"))}</div>
+                       <button type="button" id="emptyOfflineRetryBtn" class="btn btn-primary">${esc(state.offlineRetrying ? t("retryingLabel") : t("offlineRetryBtn"))}</button>
+                     </div>`
+                  : `<div class="state-box">
+                       <span class="emoji">🔍</span>
+                       <div style="margin-bottom:12px;">${esc(t("emptyBrowse"))}</div>
+                       <button type="button" id="emptyBrowsePostReqBtn" class="btn btn-primary">${esc(t("emptySearchRequestCta"))}</button>
+                     </div>`
                 : `<div class="grid">${filtered.map(renderCard).join("")}</div>`
             }
           </main>
@@ -8323,7 +8733,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <span class="status-badge ${canDm ? "st-approved" : "st-pending"}" style="margin-top:0;">${esc(canDm ? t("notifEnabled") : t("notifDisabled"))}</span>
               ${
-                !canDm && tg && typeof tg.requestWriteAccess === "function"
+                !canDm && typeof getTg()?.requestWriteAccess === "function"
                   ? `<button type="button" id="enableNotifsBtn" class="btn btn-sm btn-primary">${esc(t("notifEnableBtn"))}</button>`
                   : ""
               }
@@ -10428,7 +10838,20 @@
 
       function renderAdminRequestOffersSection() {
         const list = Array.isArray(state.adminRequestOffers) ? state.adminRequestOffers : [];
+        const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         return `
+          <div class="row-card" style="margin-bottom:12px;background:rgba(15,26,20,0.6);border:1px solid rgba(44,163,104,0.35);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;font-size:13.5px;color:var(--text);">Max Offers Limit per Buyer Request</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Controls how many seller offers each approved Buyer Request can receive.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-sm" id="decMaxOffersBtn" style="width:34px;min-height:34px;padding:0;font-weight:800;">-</button>
+              <span id="maxOffersDisplay" style="font-size:15px;font-weight:800;min-width:28px;text-align:center;color:var(--primary);">${esc(maxOffers)}</span>
+              <button type="button" class="btn btn-sm" id="incMaxOffersBtn" style="width:34px;min-height:34px;padding:0;font-weight:800;">+</button>
+              <button type="button" class="btn btn-sm btn-primary" id="saveMaxOffersBtn" style="min-height:34px;padding:6px 12px;margin-left:4px;">Save</button>
+            </div>
+          </div>
           <div class="admin-tabs">
             <button type="button" class="btn btn-sm${state.adminOfferTab === "pending" ? " btn-primary" : ""}" data-admin-offer-tab="pending">${esc(t("tabPending"))}</button>
             <button type="button" class="btn btn-sm${state.adminOfferTab === "all" ? " btn-primary" : ""}" data-admin-offer-tab="all">${esc(t("tabAll"))}</button>
@@ -11480,29 +11903,35 @@
       }
 
       function renderApp() {
-        const root = document.getElementById("root");
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        if (!isAdmin && state.view === "profile" && state.profileSection === "admin") {
-          state.profileSection = "menu";
-        }
-        let mainHtml = "";
-        if (state.view === "browse") mainHtml = renderBrowseView();
-        else if (state.view === "post") mainHtml = renderPostView();
-        else if (state.view === "post_request") mainHtml = renderPostRequestView();
-        else if (state.view === "messages") mainHtml = renderMessagesView();
-        else if (state.view === "ai") mainHtml = renderAiView();
-        else if (state.view === "profile") mainHtml = renderProfileView();
-        else {
-          state.view = "browse";
-          mainHtml = renderBrowseView();
-        }
+        try {
+          const root = document.getElementById("root");
+          if (!root) return;
+          const isAdmin = Boolean(state.me && state.me.isAdmin);
+          if (!isAdmin && state.view === "profile" && state.profileSection === "admin") {
+            state.profileSection = "menu";
+          }
+          let mainHtml = "";
+          if (state.view === "browse") mainHtml = renderBrowseView();
+          else if (state.view === "post") mainHtml = renderPostView();
+          else if (state.view === "post_request") mainHtml = renderPostRequestView();
+          else if (state.view === "messages") mainHtml = renderMessagesView();
+          else if (state.view === "ai") mainHtml = renderAiView();
+          else if (state.view === "profile") mainHtml = renderProfileView();
+          else {
+            state.view = "browse";
+            mainHtml = renderBrowseView();
+          }
 
-        root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
-        bindEvents();
+          root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
+          bindEvents();
 
-        if (state.view === "ai") {
-          const log = document.getElementById("chatLog");
-          if (log) log.scrollTop = log.scrollHeight;
+          if (state.view === "ai") {
+            const log = document.getElementById("chatLog");
+            if (log) log.scrollTop = log.scrollHeight;
+          }
+        } catch (renderErr) {
+          console.error("renderApp error:", renderErr);
+          renderFatalFallback(renderErr && renderErr.message ? renderErr.message : "Failed to render view.");
         }
       }
 
@@ -13974,10 +14403,14 @@
         } catch {}
       }
 
-      async function loadBrowseItems() {
+      async function loadBrowseItems(opts = {}) {
+        const background = Boolean(opts && opts.background);
+        const quiet = Boolean(opts && opts.quiet);
         state.browseAiQuery = "";
-        state.itemsLoading = true;
-        renderApp();
+        if (!background && state.items.length === 0) {
+          state.itemsLoading = true;
+          renderApp();
+        }
         try {
           const qs = new URLSearchParams();
           if (state.regionFilter) qs.set("region", state.regionFilter);
@@ -13988,21 +14421,41 @@
             api("/api/announcements").catch(() => null)
           ]);
           state.items = Array.isArray(data.items) ? data.items : [];
+          state.offlineBanner = false;
+          if (!state.cityFilter.trim()) {
+            writeOfflineCache(OFFLINE_CACHE_KEYS.items, {
+              region: state.regionFilter || "",
+              items: state.items.slice(0, 80),
+              savedAt: Date.now()
+            });
+          }
           if (annRes && Array.isArray(annRes.announcements)) {
             state.announcements = annRes.announcements;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.announcements, state.announcements);
           }
           syncSavedWithLive();
+          return true;
         } catch (e) {
-          showToast(e.message);
+          if (isLikelyNetworkError(e)) {
+            state.offlineBanner = true;
+            if (!quiet && state.items.length === 0) showToast(e.message);
+          } else if (!quiet) {
+            showToast(e.message);
+          }
+          return false;
         } finally {
           state.itemsLoading = false;
           renderApp();
         }
       }
 
-      async function loadBuyerRequests() {
-        state.buyerRequestsLoading = true;
-        renderApp();
+      async function loadBuyerRequests(opts = {}) {
+        const background = Boolean(opts && opts.background);
+        const quiet = Boolean(opts && opts.quiet);
+        if (!background && state.buyerRequests.length === 0) {
+          state.buyerRequestsLoading = true;
+          renderApp();
+        }
         try {
           const qs = new URLSearchParams();
           if (state.regionFilter) qs.set("region", state.regionFilter);
@@ -14010,8 +14463,23 @@
           const qStr = qs.toString();
           const data = await api(qStr ? `/api/buyer-requests?${qStr}` : "/api/buyer-requests");
           state.buyerRequests = Array.isArray(data.requests) ? data.requests : [];
+          state.offlineBanner = false;
+          if (!state.cityFilter.trim()) {
+            writeOfflineCache(OFFLINE_CACHE_KEYS.buyerRequests, {
+              region: state.regionFilter || "",
+              requests: state.buyerRequests.slice(0, 80),
+              savedAt: Date.now()
+            });
+          }
+          return true;
         } catch (e) {
-          showToast(e.message);
+          if (isLikelyNetworkError(e)) {
+            state.offlineBanner = true;
+            if (!quiet && state.buyerRequests.length === 0) showToast(e.message);
+          } else if (!quiet) {
+            showToast(e.message);
+          }
+          return false;
         } finally {
           state.buyerRequestsLoading = false;
           renderApp();
@@ -14637,6 +15105,23 @@
       }
 
       function bindEvents() {
+        const offlineRetryBtn = document.getElementById("offlineRetryBtn");
+        if (offlineRetryBtn) {
+          offlineRetryBtn.addEventListener("click", () => {
+            if (typeof window.__milkiiRecoverConnectivity === "function") {
+              window.__milkiiRecoverConnectivity("manual_retry");
+            }
+          });
+        }
+        const emptyOfflineRetryBtn = document.getElementById("emptyOfflineRetryBtn");
+        if (emptyOfflineRetryBtn) {
+          emptyOfflineRetryBtn.addEventListener("click", () => {
+            if (typeof window.__milkiiRecoverConnectivity === "function") {
+              window.__milkiiRecoverConnectivity("manual_retry");
+            }
+          });
+        }
+
         const langSelect = document.getElementById("langSelect");
         if (langSelect) {
           langSelect.addEventListener("change", (e) => {
@@ -14715,8 +15200,8 @@
           btn.addEventListener("click", () => {
             const href = btn.getAttribute("data-open-tg-contact");
             if (!href || !/^https:\/\/t\.me\/[A-Za-z0-9_]{3,64}$/i.test(href)) return;
-            if (tg && typeof tg.openTelegramLink === "function") {
-              try { tg.openTelegramLink(href); return; } catch {}
+            if (getTg()?.openTelegramLink) {
+              try { getTg()?.openTelegramLink?.(href); return; } catch {}
             }
             window.open(href, "_blank", "noopener,noreferrer");
           });
@@ -14816,9 +15301,9 @@
         const enableNotifsBtn = document.getElementById("enableNotifsBtn");
         if (enableNotifsBtn) {
           enableNotifsBtn.addEventListener("click", () => {
-            if (tg && typeof tg.requestWriteAccess === "function") {
+            if (getTg()?.requestWriteAccess) {
               try {
-                tg.requestWriteAccess((allowed) => {
+                getTg()?.requestWriteAccess?.((allowed) => {
                   if (allowed) {
                     api("/api/me")
                       .then((me) => {
@@ -15155,52 +15640,54 @@
             state.adminTab = btn.getAttribute("data-admin-tab");
             if (state.adminTab === "wallet_topups") loadAdminWalletTopups();
             else if (state.adminTab === "buyer_requests") loadAdminBuyerRequests();
-            else 
-         const decMaxOffersBtn = document.getElementById("decMaxOffersBtn");
-         const incMaxOffersBtn = document.getElementById("incMaxOffersBtn");
-         const saveMaxOffersBtn = document.getElementById("saveMaxOffersBtn");
-         if (decMaxOffersBtn) {
-           decMaxOffersBtn.addEventListener("click", () => {
-             let cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
-             if (cur > 1) {
-               state.adminMaxOffers = cur - 1;
-               renderApp();
-             }
-           });
-         }
-         if (incMaxOffersBtn) {
-           incMaxOffersBtn.addEventListener("click", () => {
-             let cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
-             if (cur < 50) {
-               state.adminMaxOffers = cur + 1;
-               renderApp();
-             }
-           });
-         }
-         if (saveMaxOffersBtn) {
-           saveMaxOffersBtn.addEventListener("click", async () => {
-             const cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
-             try {
-               const currentPlans = state.config?.plans || {};
-               await api("/api/admin/settings", {
-                 method: "PUT",
-                 body: JSON.stringify({
-                   section: "plans",
-                   data: { ...currentPlans, max_offers: cur }
-                 })
-               });
-               state.config = await api("/api/config");
-               showToast("Max offers limit saved successfully.");
-               renderApp();
-             } catch (e) {
-               showToast(e.message || "Failed to save max offers limit.");
-             }
-           });
-         }
-         if (state.adminTab === "request_offers") loadAdminRequestOffers();
+            else if (state.adminTab === "request_offers") loadAdminRequestOffers();
             else loadAdminItems();
           });
         });
+
+        const decMaxOffersBtn = document.getElementById("decMaxOffersBtn");
+        const incMaxOffersBtn = document.getElementById("incMaxOffersBtn");
+        const saveMaxOffersBtn = document.getElementById("saveMaxOffersBtn");
+        if (decMaxOffersBtn) {
+          decMaxOffersBtn.addEventListener("click", () => {
+            const cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+            if (cur > 1) {
+              state.adminMaxOffers = cur - 1;
+              renderApp();
+            }
+          });
+        }
+        if (incMaxOffersBtn) {
+          incMaxOffersBtn.addEventListener("click", () => {
+            const cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+            if (cur < 50) {
+              state.adminMaxOffers = cur + 1;
+              renderApp();
+            }
+          });
+        }
+        if (saveMaxOffersBtn) {
+          saveMaxOffersBtn.addEventListener("click", async () => {
+            const cur = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
+            try {
+              const currentPlans = state.config?.plans || {};
+              await api("/api/admin/settings", {
+                method: "PUT",
+                body: JSON.stringify({
+                  section: "plans",
+                  data: { ...currentPlans, max_offers: cur }
+                })
+              });
+              state.config = await api("/api/config");
+              writeOfflineCache(OFFLINE_CACHE_KEYS.config, state.config);
+              state.adminMaxOffers = cur;
+              showToast("Max offers limit saved successfully.");
+              renderApp();
+            } catch (e) {
+              showToast(e.message || "Failed to save max offers limit.");
+            }
+          });
+        }
 
         document.querySelectorAll("[data-admin-view]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -17995,18 +18482,17 @@
       }
 
       let eventPollTimer = null;
+      let eventPollStarted = false;
       function startEventPolling() {
+        if (eventPollStarted) return;
+        eventPollStarted = true;
         if (eventPollTimer) clearInterval(eventPollTimer);
         pollUnreadAndNotifications(true);
         eventPollTimer = setInterval(() => {
-          if (document.visibilityState === "visible") {
+          if (document.visibilityState === "visible" && (typeof navigator === "undefined" || navigator.onLine !== false)) {
             pollUnreadAndNotifications(false);
           }
         }, 12000);
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") pollUnreadAndNotifications(false);
-        });
-        window.addEventListener("focus", () => pollUnreadAndNotifications(false));
       }
 
       async function loadNotificationsInbox() {
@@ -18127,7 +18613,7 @@
           return Number.isSafeInteger(id) && id > 0 ? id : null;
         };
 
-        const fromStart = parsePositiveId(tg?.initDataUnsafe?.start_param, false);
+        const fromStart = parsePositiveId(getTg()?.initDataUnsafe?.start_param, false);
         if (fromStart) return fromStart;
 
         try {
@@ -18154,7 +18640,7 @@
           return m ? m[1] : null;
         };
 
-        const fromStart = parseShopOwnerId(tg?.initDataUnsafe?.start_param, false);
+        const fromStart = parseShopOwnerId(getTg()?.initDataUnsafe?.start_param, false);
         if (fromStart) return fromStart;
 
         try {
@@ -18237,76 +18723,238 @@
         }
       }
 
-      async function boot() {
-        state.showSplash = true;
-        renderApp();
-        setTimeout(() => {
-          if (state.showSplash) {
-            state.showSplash = false;
+      let connectivityBound = false;
+      let syncInFlight = null;
+      let lastSyncAt = 0;
+      let deepLinkHandled = false;
+      let writeAccessChecked = false;
+
+      function registerConnectivityListeners() {
+        if (connectivityBound) return;
+        connectivityBound = true;
+
+        window.addEventListener("online", () => {
+          handleConnectivityRecovery("online");
+        });
+
+        window.addEventListener("offline", () => {
+          state.offlineBanner = true;
+          renderApp();
+        });
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            handleConnectivityRecovery("visibility");
+          }
+        });
+
+        window.addEventListener("focus", () => {
+          handleConnectivityRecovery("focus");
+        });
+      }
+
+      async function syncStartupData(opts = {}) {
+        if (syncInFlight) return syncInFlight;
+        const isManualRetry = Boolean(opts.isManualRetry);
+        const handleDeepLink = Boolean(opts.handleDeepLink);
+
+        syncInFlight = (async () => {
+          if (isManualRetry) {
+            state.offlineRetrying = true;
             renderApp();
           }
-        }, 1500);
 
-        const requestedShopId = extractRequestedShopId();
-        const requestedItemId = requestedShopId ? null : extractRequestedItemId();
-        const mePath = requestedShopId
-          ? `/api/me?invited_by=${encodeURIComponent(requestedShopId)}`
-          : "/api/me";
-        try {
-          const cfg = await api("/api/config");
-          const me = await api(mePath);
-          state.config = cfg;
-          state.me = me;
-          hydrateUserScopedStores();
-          if (state.regionFilter && !getRegionObj(state.regionFilter)) {
+          const requestedShopId = extractRequestedShopId();
+          const requestedItemId = requestedShopId ? null : extractRequestedItemId();
+          const mePath = requestedShopId
+            ? `/api/me?invited_by=${encodeURIComponent(requestedShopId)}`
+            : "/api/me";
+
+          let anyNetworkFailure = false;
+          let coreSuccess = false;
+
+          const [cfgRes, meRes, browseOk, reqOk] = await Promise.all([
+            api("/api/config").catch((err) => {
+              if (isLikelyNetworkError(err)) anyNetworkFailure = true;
+              return null;
+            }),
+            api(mePath).catch((err) => {
+              if (isLikelyNetworkError(err)) anyNetworkFailure = true;
+              return null;
+            }),
+            loadBrowseItems({ background: state.items.length > 0, quiet: true }),
+            state.homeMode === "requests"
+              ? loadBuyerRequests({ background: state.buyerRequests.length > 0, quiet: true })
+              : Promise.resolve(true)
+          ]);
+
+          if (cfgRes && typeof cfgRes === "object") {
+            state.config = cfgRes;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.config, cfgRes);
+          }
+
+          if (meRes && typeof meRes === "object") {
+            state.me = meRes;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, meRes);
+            try { hydrateUserScopedStores(); } catch {}
+          }
+
+          if (state.config && state.regionFilter && !getRegionObj(state.regionFilter)) {
             state.regionFilter = "";
-            localStorage.removeItem("milkii_region");
+            try { localStorage.removeItem("milkii_region"); } catch {}
           }
-          await loadBrowseItems();
+
+          if (cfgRes && meRes && browseOk && reqOk && !anyNetworkFailure) {
+            coreSuccess = true;
+            state.offlineBanner = false;
+            state.hasSyncedLive = true;
+            lastSyncAt = Date.now();
+          } else if (anyNetworkFailure || !browseOk || !reqOk || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+            state.offlineBanner = true;
+          }
+
           state.showSplash = false;
+          state.itemsLoading = false;
+          state.buyerRequestsLoading = false;
+          state.offlineRetrying = false;
           renderApp();
-          startEventPolling();
 
-          if (requestedShopId) {
-            try {
-              const url = new URL(window.location.href);
-              if (url.searchParams.has("shop") || url.searchParams.has("tgWebAppStartParam")) {
-                url.searchParams.delete("shop");
-                url.searchParams.delete("tgWebAppStartParam");
-                window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
-              }
-            } catch {}
-            await openSellerProfile(requestedShopId, null);
-          } else if (requestedItemId) {
-            await openDeepLinkedItem(requestedItemId);
+          if (meRes) {
+            startEventPolling();
+            pollUnreadAndNotifications(false);
           }
 
-          const canAskWrite =
-            !requestedItemId &&
-            !requestedShopId &&
-            me &&
-            !me.canDm &&
-            !localStorage.getItem("milkii_asked_write") &&
-            tg &&
-            typeof tg.requestWriteAccess === "function";
-          if (canAskWrite) {
-            localStorage.setItem("milkii_asked_write", "1");
-            openPromptDialog(t("allowDmPrompt"), t("allowBtn"), () => {
+          if ((handleDeepLink || !deepLinkHandled) && coreSuccess) {
+            deepLinkHandled = true;
+            if (requestedShopId) {
               try {
-                tg.requestWriteAccess();
+                const url = new URL(window.location.href);
+                if (url.searchParams.has("shop") || url.searchParams.has("tgWebAppStartParam")) {
+                  url.searchParams.delete("shop");
+                  url.searchParams.delete("tgWebAppStartParam");
+                  window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
+                }
               } catch {}
-            });
+              try { await openSellerProfile(requestedShopId, null); } catch {}
+            } else if (requestedItemId) {
+              try { await openDeepLinkedItem(requestedItemId); } catch {}
+            }
           }
-        } catch (e) {
-          state.showSplash = false;
-          const rootEl = document.getElementById("root");
-          rootEl.innerHTML = `<div class="gate-message"><div>${esc(e && e.message ? e.message : "Request failed")}</div><button type="button" id="bootRetryBtn" class="btn btn-primary">Retry</button></div>`;
-          const retryBtn = document.getElementById("bootRetryBtn");
-          if (retryBtn) retryBtn.addEventListener("click", () => boot());
+
+          if (!writeAccessChecked && meRes) {
+            writeAccessChecked = true;
+            const activeTg = getTg();
+            const canAskWrite =
+              !requestedItemId &&
+              !requestedShopId &&
+              meRes &&
+              !meRes.canDm &&
+              !localStorage.getItem("milkii_asked_write") &&
+              activeTg &&
+              typeof activeTg.requestWriteAccess === "function";
+            if (canAskWrite) {
+              localStorage.setItem("milkii_asked_write", "1");
+              openPromptDialog(t("allowDmPrompt"), t("allowBtn"), () => {
+                try {
+                  getTg()?.requestWriteAccess?.();
+                } catch {}
+              });
+            }
+          }
+
+          if (isManualRetry && coreSuccess) {
+            showToast("Connected!");
+          }
+        })().finally(() => {
+          state.offlineRetrying = false;
+          syncInFlight = null;
+        });
+
+        return syncInFlight;
+      }
+
+      async function handleConnectivityRecovery(reason = "auto") {
+        if (!appBooted) return;
+        const freshInit = resolveInitData();
+        if (freshInit) initData = freshInit;
+        if (!initData) return;
+
+        const isManualRetry = reason === "manual_retry";
+        if (!isManualRetry && typeof navigator !== "undefined" && navigator.onLine === false) {
+          return;
+        }
+
+        const needsRecovery =
+          isManualRetry ||
+          reason === "online" ||
+          state.offlineBanner ||
+          !state.hasSyncedLive ||
+          !state.config ||
+          !state.me ||
+          Date.now() - lastSyncAt > 20000;
+
+        if (needsRecovery) {
+          await syncStartupData({ isManualRetry, handleDeepLink: !deepLinkHandled });
+        } else {
+          pollUnreadAndNotifications(false);
         }
       }
 
-      boot();
+      window.__milkiiRecoverConnectivity = handleConnectivityRecovery;
+
+      async function boot() {
+        if (appBooted) return;
+        appBooted = true;
+        initTelegramSdk();
+        hydrateOfflineCache();
+        state.showSplash = false;
+        state.itemsLoading = state.items.length === 0;
+        state.offlineBanner = typeof navigator !== "undefined" && navigator.onLine === false;
+
+        // Render main app shell immediately before waiting for any backend/API calls
+        renderApp();
+        registerConnectivityListeners();
+
+        // Non-blocking background sync with 8s timeout & offline fallback
+        syncStartupData({ handleDeepLink: true }).catch(() => {
+          state.offlineBanner = true;
+          state.itemsLoading = false;
+          renderApp();
+        });
+      }
+
+      window.__milkiiStartBoot = boot;
+
+      window.__milkiiShowGateFallback = () => {
+        if (appBooted || initData) return;
+        const rootEl = document.getElementById("root");
+        if (rootEl) {
+          rootEl.innerHTML = '<div class="gate-message">Please open MILKII APP from Telegram.</div>';
+        }
+      };
+
+      if (initData) {
+        boot();
+      } else if (tgSdkSettled) {
+        window.__milkiiShowGateFallback();
+      } else {
+        // SDK is loading asynchronously: render dark-emerald shell & skeleton immediately without blocking
+        hydrateOfflineCache();
+        state.showSplash = false;
+        state.itemsLoading = state.items.length === 0;
+        renderApp();
+        setTimeout(() => {
+          if (!appBooted && !initData) {
+            const lateInit = resolveInitData();
+            if (lateInit) {
+              initData = lateInit;
+              boot();
+            } else {
+              window.__milkiiShowGateFallback();
+            }
+          }
+        }, 2500);
+      }
     }
   </script>
 </body>
