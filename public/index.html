@@ -7560,6 +7560,7 @@
       function isLikelyNetworkError(err) {
         if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
         if (!err) return false;
+        if (err.isHttpError || err.isAiTimeout) return false;
         if (err.isNetworkError || err.isTimeout) return true;
         if (err.name === "AbortError" || err.name === "TypeError") return true;
         const msg = String(err.message || "").toLowerCase();
@@ -7567,8 +7568,6 @@
           msg.includes("failed to fetch") ||
           msg.includes("networkerror") ||
           msg.includes("network request failed") ||
-          msg.includes("timed out") ||
-          msg.includes("timeout") ||
           msg.includes("load failed")
         );
       }
@@ -7584,9 +7583,14 @@
           headers["Content-Type"] = "application/json";
         }
         const method = String(options.method || "GET").toUpperCase();
-        const maxAttempts = method === "GET" && (typeof navigator === "undefined" || navigator.onLine !== false) ? 2 : 1;
+        const isAiEndpoint = typeof path === "string" && (path.startsWith("/api/ai") || path.startsWith("/api/admin/ai-test"));
+        const maxAttempts = !isAiEndpoint && method === "GET" && (typeof navigator === "undefined" || navigator.onLine !== false) ? 2 : 1;
         const timeoutMs = Number(options.timeoutMs) > 0
           ? Number(options.timeoutMs)
+          : typeof path === "string" && path.startsWith("/api/admin/ai-test")
+          ? 60000
+          : isAiEndpoint
+          ? 45000
           : options.body instanceof FormData
           ? 30000
           : 8000;
@@ -7614,41 +7618,61 @@
               const data = await res.json();
               if (!res.ok) {
                 const msg = data.error || `Request failed (HTTP ${res.status})`;
+                const httpErr = new Error(msg);
+                httpErr.isHttpError = true;
+                httpErr.status = res.status;
                 if (attempt + 1 < maxAttempts && res.status >= 500) {
-                  lastErr = new Error(msg);
+                  lastErr = httpErr;
                   await new Promise((r) => setTimeout(r, 350));
                   continue;
                 }
-                throw new Error(msg);
+                throw httpErr;
               }
               return data;
             }
             if (!res.ok) {
               const msg = `Request failed (HTTP ${res.status})`;
+              const httpErr = new Error(msg);
+              httpErr.isHttpError = true;
+              httpErr.status = res.status;
               if (attempt + 1 < maxAttempts && res.status >= 500) {
-                lastErr = new Error(msg);
+                lastErr = httpErr;
                 await new Promise((r) => setTimeout(r, 350));
                 continue;
               }
-              throw new Error(msg);
+              throw httpErr;
             }
             return res;
           } catch (fetchErr) {
+            const offline = typeof navigator !== "undefined" && navigator.onLine === false;
             if (timedOut || (fetchErr && fetchErr.name === "AbortError")) {
-              const timeoutErr = new Error("Connection timed out. Please check your internet connection.");
+              if (offline) {
+                const netErr = new Error("No internet connection. Please check your connection and try again.");
+                netErr.isNetworkError = true;
+                throw netErr;
+              }
+              if (isAiEndpoint) {
+                const aiErr = new Error("The AI model took too long to respond (45s). Please try again.");
+                aiErr.isAiTimeout = true;
+                throw aiErr;
+              }
+              const timeoutErr = new Error("Server response timed out. Please try again.");
               timeoutErr.isTimeout = true;
               timeoutErr.isNetworkError = true;
               throw timeoutErr;
             }
             if (fetchErr && fetchErr.name === "TypeError") {
               fetchErr.isNetworkError = true;
+              if (offline) {
+                fetchErr.message = "No internet connection. Please check your connection and try again.";
+              }
             }
             lastErr = fetchErr;
             if (
               attempt + 1 < maxAttempts &&
               fetchErr &&
               fetchErr.name === "TypeError" &&
-              (typeof navigator === "undefined" || navigator.onLine !== false)
+              !offline
             ) {
               await new Promise((r) => setTimeout(r, 350));
               continue;
@@ -8007,6 +8031,7 @@
         }
         const res = await api("/api/ai", {
           method: "POST",
+          timeoutMs: 45000,
           body: JSON.stringify({
             task: "translate",
             texts: cleanTexts,
@@ -16702,7 +16727,7 @@
               state.aiTestResults = null;
               renderApp();
               try {
-                const res = await api("/api/admin/ai-test", { method: "POST" });
+                const res = await api("/api/admin/ai-test", { method: "POST", timeoutMs: 60000 });
                 state.aiTestResults = Array.isArray(res) ? res : (Array.isArray(res?.results) ? res.results : []);
               } catch (e) {
                 state.aiTestError = e.message || "Request failed";
@@ -16999,6 +17024,7 @@
             }));
             const res = await api("/api/ai", {
               method: "POST",
+              timeoutMs: 45000,
               body: JSON.stringify({
                 task: "chat",
                 messages: payloadMsgs,
@@ -17153,6 +17179,7 @@
               }
               const res = await api("/api/ai", {
                 method: "POST",
+                timeoutMs: 45000,
                 body: JSON.stringify({
                   task: "analyze_image",
                   image: dataUrl,
@@ -17181,6 +17208,7 @@
             try {
               const res = await api("/api/ai", {
                 method: "POST",
+                timeoutMs: 45000,
                 body: JSON.stringify({
                   task: "price_estimate",
                   cat: state.post.cat || "",

@@ -5802,8 +5802,9 @@ async function runAutoMatchForApprovedListing(context, env, itemRow) {
   }
 }
 
-const AI_MODEL_TIMEOUT_MS = 20000;
-const AI_CHAT_TIMEOUT_MS = 45000;
+const AI_MODEL_TIMEOUT_MS = 15000;
+const AI_CHAT_TIMEOUT_MS = 15000;
+const AI_CHAT_TOTAL_BUDGET_MS = 42000;
 const AI_CHAT_MAX_TOKENS = 2048;
 const AI_CHAT_MAX_CHARS = 12000;
 const AI_MAX_CONTINUATIONS = 2;
@@ -5968,16 +5969,15 @@ async function invokeSingleModelDetailed(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  timeoutMs = AI_CHAT_TIMEOUT_MS,
+  timeoutMs = AI_MODEL_TIMEOUT_MS,
   maxChars = AI_CHAT_MAX_CHARS
 ) {
   if (typeof model !== "string" || !model.trim()) {
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false };
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false, error: "Invalid AI model name." };
   }
   const modelId = model.trim();
-
   if (!env || !env.AI || typeof env.AI.run !== "function") {
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false };
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false, error: "AI service unavailable (Workers AI binding missing)." };
   }
   try {
     const payload = {
@@ -5992,11 +5992,13 @@ async function invokeSingleModelDetailed(
       text: parsed.text,
       finishReason: parsed.finishReason,
       truncatedByLength: parsed.truncatedByLength,
-      timedOut: false
+      timedOut: false,
+      error: parsed.text ? "" : `Model ${model} returned an empty response.`
     };
   } catch (e) {
-    const timedOut = String(e?.message || "").toLowerCase().includes("timeout");
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut };
+    const msg = String(e?.message || "Model execution error");
+    const timedOut = msg.toLowerCase().includes("timeout");
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut, error: timedOut ? `Model ${model} timed out.` : `${model}: ${msg}` };
   }
 }
 
@@ -6006,7 +6008,7 @@ async function invokeSingleModel(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  timeoutMs = AI_CHAT_TIMEOUT_MS,
+  timeoutMs = AI_MODEL_TIMEOUT_MS,
   maxChars = AI_CHAT_MAX_CHARS
 ) {
   const res = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, timeoutMs, maxChars);
@@ -6021,8 +6023,19 @@ async function runChat(
   includeDefaultFallback = true,
   options = {}
 ) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") {
+    return {
+      ok: false,
+      text: "",
+      model: "",
+      incomplete: false,
+      error: "AI service is unavailable on this server (Workers AI binding not configured)."
+    };
+  }
+
   const maxTokens = Number(options.maxTokens) > 0 ? Number(options.maxTokens) : AI_CHAT_MAX_TOKENS;
-  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : AI_CHAT_TIMEOUT_MS;
+  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : AI_MODEL_TIMEOUT_MS;
+  const totalBudgetMs = Number(options.totalTimeoutMs) > 0 ? Number(options.totalTimeoutMs) : AI_CHAT_TOTAL_BUDGET_MS;
   const maxChars = Number(options.maxChars) > 0 ? Number(options.maxChars) : AI_CHAT_MAX_CHARS;
   const allowContinuation = options.allowContinuation !== false;
   const lang = options.lang === "am" || options.lang === "om" ? options.lang : "en";
@@ -6048,9 +6061,20 @@ async function runChat(
     }
   }
 
+  const startedAt = Date.now();
+  let lastError = "";
+
   for (const model of candidates) {
-    const first = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, timeoutMs, maxChars);
-    if (!first.ok || !first.text) continue;
+    const elapsedMs = Date.now() - startedAt;
+    const remainingMs = totalBudgetMs - elapsedMs;
+    if (remainingMs < 2000) break;
+    const effectiveTimeout = Math.min(timeoutMs, remainingMs);
+
+    const first = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, effectiveTimeout, maxChars);
+    if (!first.ok || !first.text) {
+      if (first.error) lastError = first.error;
+      continue;
+    }
 
     let combined = first.text;
     let stillIncomplete = Boolean(first.truncatedByLength);
@@ -6058,6 +6082,11 @@ async function runChat(
     if (allowContinuation && stillIncomplete) {
       const continuePrompt = getAiContinuationPrompt(lang);
       for (let step = 0; step < AI_MAX_CONTINUATIONS && stillIncomplete; step++) {
+        const contRemaining = totalBudgetMs - (Date.now() - startedAt);
+        if (contRemaining < 2500) {
+          stillIncomplete = true;
+          break;
+        }
         const contMessages = [
           ...messages,
           { role: "assistant", content: combined.slice(-3000) },
@@ -6069,7 +6098,7 @@ async function runChat(
           system,
           contMessages,
           maxTokens,
-          timeoutMs,
+          Math.min(timeoutMs, contRemaining),
           maxChars
         );
         if (!next.ok || !next.text) {
@@ -6092,7 +6121,13 @@ async function runChat(
 
     return { ok: true, text: combined, model, incomplete: stillIncomplete };
   }
-  return { ok: false, text: "", model: "", incomplete: false };
+  return {
+    ok: false,
+    text: "",
+    model: "",
+    incomplete: false,
+    error: lastError || "All configured AI models failed or timed out. Please try again."
+  };
 }
 
 const AI_SEARCH_STOPWORDS = new Set([
@@ -7799,7 +7834,7 @@ async function handleAi(request, env, user) {
       }
 
       if (!out) {
-        return err(FRIENDLY_AI_ERR, 503);
+        return err("AI translation models are currently busy or unavailable. Please try again.", 503);
       }
 
       await setCachedTranslation(env, hashes[i], to, out, engineUsed);
@@ -8136,12 +8171,13 @@ async function handleAi(request, env, user) {
 
     const aiRes = await runChat(env, systemPrompt, cleaned, settings?.ai?.models, true, {
       maxTokens: AI_CHAT_MAX_TOKENS,
-      timeoutMs: AI_CHAT_TIMEOUT_MS,
+      timeoutMs: AI_MODEL_TIMEOUT_MS,
+      totalTimeoutMs: AI_CHAT_TOTAL_BUDGET_MS,
       allowContinuation: true,
       lang: detectedLang
     });
     if (!aiRes.ok || !aiRes.text) {
-      return err(FRIENDLY_AI_ERR, 503);
+      return err(aiRes.error || FRIENDLY_AI_ERR, 503);
     }
 
     // Build optional structured draft for seller confirmation if seller asked for draft or uploaded listing photo
