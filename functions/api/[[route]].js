@@ -9407,53 +9407,18 @@ export async function onRequest(context) {
 
     // GET /api/unread-counts
     if (method === "GET" && route.length === 1 && route[0] === "unread-counts") {
-      const [msgRow, notifRow] = await Promise.all([
-        env.DB.prepare(
-          `SELECT COUNT(*) AS unread
-           FROM messages m
-           JOIN conversations c ON c.id = m.conversation_id
-           LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
-           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
-           WHERE (c.user_a = ? OR c.user_b = ?)
-             AND NOT (c.kind = 'admin_support' AND c.user_a != ?)
-             AND m.sender_id != ?
-             AND COALESCE(ms.is_read, 0) = 0
-             AND COALESCE(ms.is_deleted, 0) = 0
-             AND COALESCE(cs.is_deleted, 0) = 0
-             AND m.id > COALESCE(cs.deleted_msg_id, 0)`
-        ).bind(user.id, user.id, user.id, user.id, user.id, user.id).first(),
-        env.DB.prepare(
-          `SELECT
-             COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
-             COALESCE(SUM(CASE WHEN scope = 'admin' THEN 1 ELSE 0 END), 0) AS admin_notifs
-           FROM notifications
-           WHERE user_id = ? AND is_read = 0 AND is_deleted = 0`
-        ).bind(user.id).first()
-      ]);
-
-      let adminMsgUnread = 0;
-      if (user.isAdmin) {
-        const admMsgRow = await env.DB.prepare(
-          `SELECT COUNT(*) AS unread
-           FROM messages m
-           JOIN conversations c ON c.id = m.conversation_id
-           LEFT JOIN message_states ms ON ms.message_id = m.id AND ms.user_id = ?
-           LEFT JOIN conversation_states cs ON cs.conversation_id = c.id AND cs.user_id = ?
-           WHERE c.kind = 'admin_support'
-             AND m.sender_id = c.user_a
-             AND m.sender_id != ?
-             AND COALESCE(ms.is_read, 0) = 0
-             AND COALESCE(ms.is_deleted, 0) = 0
-             AND COALESCE(cs.is_deleted, 0) = 0
-             AND m.id > COALESCE(cs.deleted_msg_id, 0)`
-        ).bind(user.id, user.id, user.id).first();
-        adminMsgUnread = Number(admMsgRow?.unread || 0);
-      }
+      const notifRow = await env.DB.prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
+           COALESCE(SUM(CASE WHEN scope = 'admin' THEN 1 ELSE 0 END), 0) AS admin_notifs
+         FROM notifications
+         WHERE user_id = ? AND is_read = 0 AND is_deleted = 0`
+      ).bind(user.id).first();
 
       return json({
-        messages_unread: Number(msgRow?.unread || 0),
+        messages_unread: 0,
         notifications_unread: Number(notifRow?.user_notifs || 0),
-        admin_messages_unread: adminMsgUnread,
+        admin_messages_unread: 0,
         admin_notifications_unread: Number(notifRow?.admin_notifs || 0)
       });
     }

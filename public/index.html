@@ -5233,10 +5233,6 @@
         postAiBusy: false,
         postAiResult: null,
         postAiError: "",
-        msgAiOpen: false,
-        msgAiBusy: false,
-        msgAiResult: null,
-        msgAiError: "",
         browseAiQuery: "",
         viewedIds: new Set(),
         sellerProfile: null,
@@ -5305,9 +5301,7 @@
         svcSaving: false,
         svcError: "",
         unreadCounts: {
-          messages_unread: 0,
           notifications_unread: 0,
-          admin_messages_unread: 0,
           admin_notifications_unread: 0
         },
         notifications: [],
@@ -5315,19 +5309,6 @@
         notificationsLoading: false,
         notifScopeTab: "user",
         hiddenListingUpdateIds: [],
-        conversations: [],
-        adminConversations: [],
-        conversationsLoading: false,
-        msgScopeTab: "user",
-        activeConvId: null,
-        activeConv: null,
-        activeConvMessages: [],
-        activeConvLoading: false,
-        pendingRecipientKey: "",
-        pendingItemId: null,
-        pendingPeerLabel: "",
-        msgDraftText: "",
-        msgSending: false,
         popupQueue: [],
         popupBaselineReady: false,
         popupMaxNotifId: 0,
@@ -5666,22 +5647,6 @@
         return `${safeTg}#${Number.isInteger(numId) && numId > 0 ? numId : 0}`;
       }
 
-      function loadDeletedConvMap() {
-        try {
-          const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_convs"));
-          const parsed = JSON.parse(raw || "{}");
-          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-        } catch {
-          return {};
-        }
-      }
-
-      function saveDeletedConvMap(map) {
-        try {
-          localStorage.setItem(getScopedStorageKey("milkii_deleted_convs"), JSON.stringify(map || {}));
-        } catch {}
-      }
-
       function loadDeletedRecentChatKeys() {
         try {
           const raw = localStorage.getItem(getScopedStorageKey("milkii_deleted_recent_chats"));
@@ -5733,18 +5698,6 @@
         } catch {}
       }
 
-      function filterVisibleConversations(list) {
-        const deletedMap = loadDeletedConvMap();
-        return (Array.isArray(list) ? list : []).filter((c) => {
-          const cid = String(c && c.id ? c.id : "");
-          if (!cid) return false;
-          if (!Object.prototype.hasOwnProperty.call(deletedMap, cid)) return true;
-          const delMsgId = Number(deletedMap[cid] || 0);
-          const lastMsgId = Number(c.last_message?.id || 0);
-          return lastMsgId > delMsgId;
-        });
-      }
-
       function filterVisibleNotifications(list) {
         const deletedSet = new Set(loadDeletedNotifIds());
         return (Array.isArray(list) ? list : []).filter((n) => !deletedSet.has(Number(n && n.id)));
@@ -5794,6 +5747,10 @@
       }
 
       function hydrateUserScopedStores() {
+        try {
+          localStorage.removeItem(getScopedStorageKey("milkii_deleted_convs"));
+          localStorage.removeItem("milkii_deleted_convs");
+        } catch {}
         state.recentChats = loadRecentChats();
         state.hiddenListingUpdateIds = loadDeletedListingUpdateIds();
       }
@@ -6778,10 +6735,6 @@
         `;
       }
 
-      function getTotalMsgUnread() {
-        return 0;
-      }
-
       function getTotalNotifUnread() {
         const u = state.unreadCounts || {};
         const isAdmin = Boolean(state.me && state.me.isAdmin);
@@ -6789,7 +6742,6 @@
       }
 
       function renderBottomNav() {
-        const msgUnread = getTotalMsgUnread();
         const notifUnread = getTotalNotifUnread();
         const items = [
           {
@@ -6810,8 +6762,8 @@
             id: "messages",
             label: t("navMessage"),
             cls: "",
-            badge: msgUnread,
-            icon: `<span class="bnav-icon-wrap"><span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>${msgUnread > 0 ? `<span class="bnav-badge" data-nav-badge="messages">${esc(msgUnread > 99 ? "99+" : msgUnread)}</span>` : ""}</span>`
+            badge: 0,
+            icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>`
           },
           {
             id: "ai",
@@ -15116,26 +15068,22 @@
       }
 
       function updateNavBadgesInDom() {
-        const msgUnread = getTotalMsgUnread();
         const notifUnread = getTotalNotifUnread();
-        const applyBadge = (navId, count) => {
-          const btn = document.querySelector(`.bnav-btn[data-nav="${navId}"] .bnav-icon-wrap`);
-          if (!btn) return;
-          let badgeEl = btn.querySelector(`[data-nav-badge="${navId}"]`);
-          if (count > 0) {
-            if (!badgeEl) {
-              badgeEl = document.createElement("span");
-              badgeEl.className = "bnav-badge";
-              badgeEl.setAttribute("data-nav-badge", navId);
-              btn.appendChild(badgeEl);
-            }
-            badgeEl.textContent = count > 99 ? "99+" : String(count);
-          } else if (badgeEl) {
-            badgeEl.remove();
+        document.querySelectorAll('[data-nav-badge="messages"]').forEach((el) => el.remove());
+        const btn = document.querySelector('.bnav-btn[data-nav="profile"] .bnav-icon-wrap');
+        if (!btn) return;
+        let badgeEl = btn.querySelector('[data-nav-badge="profile"]');
+        if (notifUnread > 0) {
+          if (!badgeEl) {
+            badgeEl = document.createElement("span");
+            badgeEl.className = "bnav-badge";
+            badgeEl.setAttribute("data-nav-badge", "profile");
+            btn.appendChild(badgeEl);
           }
-        };
-        applyBadge("messages", msgUnread);
-        applyBadge("profile", notifUnread);
+          badgeEl.textContent = notifUnread > 99 ? "99+" : String(notifUnread);
+        } else if (badgeEl) {
+          badgeEl.remove();
+        }
       }
 
       async function pollUnreadAndNotifications(isInitial = false) {
@@ -15145,15 +15093,11 @@
           const prevUnread = state.unreadCounts || {};
           const counts = await api("/api/unread-counts");
           const nextCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
             notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
           const unreadChanged =
-            nextCounts.messages_unread !== Number(prevUnread.messages_unread || 0) ||
             nextCounts.notifications_unread !== Number(prevUnread.notifications_unread || 0) ||
-            nextCounts.admin_messages_unread !== Number(prevUnread.admin_messages_unread || 0) ||
             nextCounts.admin_notifications_unread !== Number(prevUnread.admin_notifications_unread || 0);
 
           state.unreadCounts = nextCounts;
@@ -15260,9 +15204,7 @@
           if (isAdmin) state.adminNotifications = filterVisibleNotifications(Array.isArray(aRes?.notifications) ? aRes.notifications : []);
           const counts = await api("/api/unread-counts");
           state.unreadCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
             notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
           updateNavBadgesInDom();
@@ -15303,9 +15245,7 @@
           const counts = await api("/api/unread-counts");
           const isAdmin = Boolean(state.me && state.me.isAdmin);
           state.unreadCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
             notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
             admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
           };
           updateNavBadgesInDom();
@@ -15340,53 +15280,6 @@
         if (!quiet) renderApp();
       }
 
-      async function deleteConversationItem(convId) {
-        const numId = Number(convId);
-        if (!numId) return;
-        const existingConv =
-          (state.conversations || []).find((c) => Number(c.id) === numId) ||
-          (state.adminConversations || []).find((c) => Number(c.id) === numId) ||
-          null;
-        const lastMsgId = Number(existingConv?.last_message?.id || 0);
-        const delMap = loadDeletedConvMap();
-        delMap[String(numId)] = Math.max(Number(delMap[String(numId)] || 0), lastMsgId);
-        saveDeletedConvMap(delMap);
-
-        state.conversations = (state.conversations || []).filter((c) => Number(c.id) !== numId);
-        state.adminConversations = (state.adminConversations || []).filter((c) => Number(c.id) !== numId);
-        if (Number(state.activeConvId) === numId) {
-          state.activeConvId = null;
-          state.activeConv = null;
-          state.activeConvMessages = [];
-          state.msgAiOpen = false;
-          state.msgAiResult = null;
-          state.msgAiError = "";
-        }
-        renderApp();
-
-        try {
-          const res = await api(`/api/messages/conversations/${numId}`, { method: "DELETE" });
-          if (res && res.deleted_msg_id !== undefined) {
-            const nextMap = loadDeletedConvMap();
-            nextMap[String(numId)] = Math.max(Number(nextMap[String(numId)] || 0), Number(res.deleted_msg_id || 0));
-            saveDeletedConvMap(nextMap);
-          }
-          showToast(t("convDeleted"));
-          const counts = await api("/api/unread-counts");
-          const isAdmin = Boolean(state.me && state.me.isAdmin);
-          state.unreadCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
-            notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
-            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
-          };
-          updateNavBadgesInDom();
-          renderApp();
-        } catch (e) {
-          showToast(e.message);
-        }
-      }
-
       async function deleteRecentChatItem(chatKey) {
         const cleanKey = String(chatKey || "").trim().toLowerCase();
         if (!cleanKey) return;
@@ -15403,122 +15296,6 @@
             body: JSON.stringify({ chat_key: cleanKey })
           });
           showToast(t("recentChatDeleted"));
-        } catch (e) {
-          showToast(e.message);
-        }
-      }
-
-      async function openConversation(convId, quiet = false) {
-        const switching = Number(state.activeConvId || 0) !== Number(convId);
-        state.activeConvId = Number(convId);
-        state.pendingRecipientKey = "";
-        state.pendingItemId = null;
-        if (switching && !quiet) {
-          state.msgAiOpen = false;
-          state.msgAiResult = null;
-          state.msgAiError = "";
-        }
-        if (!quiet) {
-          state.activeConvLoading = true;
-          renderApp();
-        }
-        try {
-          const data = await api(`/api/messages/conversations/${convId}`);
-          state.activeConv = data.conversation || null;
-          state.activeConvMessages = Array.isArray(data.messages) ? data.messages : [];
-          const counts = await api("/api/unread-counts");
-          const isAdmin = Boolean(state.me && state.me.isAdmin);
-          state.unreadCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
-            notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
-            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
-          };
-          updateNavBadgesInDom();
-          for (const c of state.conversations || []) {
-            if (Number(c.id) === Number(convId)) c.unread_count = 0;
-          }
-          for (const c of state.adminConversations || []) {
-            if (Number(c.id) === Number(convId)) c.unread_count = 0;
-          }
-        } catch (e) {
-          if (!quiet) showToast(e.message);
-        } finally {
-          state.activeConvLoading = false;
-          renderApp();
-          const box = document.getElementById("inboxThreadBox");
-          if (box) box.scrollTop = box.scrollHeight;
-        }
-      }
-
-      function openInAppChatWith(recipientKey, itemId = null, peerLabel = "") {
-        const cleanKey = String(recipientKey || "");
-        if (cleanKey === "support" || cleanKey === "admin") {
-          openAdminSupportTelegram();
-          return;
-        }
-        if (itemId) {
-          const item =
-            state.items.find((x) => Number(x.id) === Number(itemId)) ||
-            state.saved.find((x) => Number(x.id) === Number(itemId));
-          if (item && item.tg) {
-            openSellerTelegram(item.tg, item);
-            return;
-          }
-        }
-        openAdminSupportTelegram();
-      }
-
-      async function sendInAppMessage() {
-        if (state.msgSending) return;
-        const body = String(state.msgDraftText || "").trim();
-        if (!body) return;
-        state.msgSending = true;
-        renderApp();
-        try {
-          const payload = { body };
-          if (state.activeConvId) {
-            payload.conversation_id = state.activeConvId;
-          } else if (state.pendingRecipientKey) {
-            payload.recipient_key = state.pendingRecipientKey;
-            if (state.pendingItemId) payload.item_id = state.pendingItemId;
-          } else {
-            return;
-          }
-          const res = await api("/api/messages", {
-            method: "POST",
-            body: JSON.stringify(payload)
-          });
-          state.msgDraftText = "";
-          showToast(t("msgSentOk"));
-          const convId = res?.message?.conversation_id || state.activeConvId;
-          if (convId) {
-            await loadConversations(true);
-            await openConversation(convId);
-          }
-        } catch (e) {
-          showToast(e.message);
-        } finally {
-          state.msgSending = false;
-          renderApp();
-        }
-      }
-
-      async function deleteInAppMessage(msgId) {
-        try {
-          await api(`/api/messages/${msgId}`, { method: "DELETE" });
-          state.activeConvMessages = (state.activeConvMessages || []).filter((m) => Number(m.id) !== Number(msgId));
-          showToast(t("msgDeleted"));
-          const counts = await api("/api/unread-counts");
-          const isAdmin = Boolean(state.me && state.me.isAdmin);
-          state.unreadCounts = {
-            messages_unread: Number(counts.messages_unread || 0),
-            notifications_unread: Number(counts.notifications_unread || 0),
-            admin_messages_unread: isAdmin ? Number(counts.admin_messages_unread || 0) : 0,
-            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
-          };
-          updateNavBadgesInDom();
-          await loadConversations(true);
         } catch (e) {
           showToast(e.message);
         }
