@@ -11891,7 +11891,8 @@ export async function onRequest(context) {
                COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-               COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected
+               COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
+               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported
              FROM items`
           ).first(),
           env.DB.prepare(
@@ -12044,6 +12045,7 @@ export async function onRequest(context) {
             approved: approvedTotal,
             pending: Number(itemTotalsRow?.pending || 0),
             sold: Number(itemTotalsRow?.sold || 0),
+            reported: Number(itemTotalsRow?.reported || 0),
             income: Number(incomeTotalRow?.income || 0)
           },
           daily,

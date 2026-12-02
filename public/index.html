@@ -9096,24 +9096,8 @@
       }
 
       function renderAdminItemsSection() {
-        const stats = state.adminStats || {
-          total: 0,
-          pending: 0,
-          approved: 0,
-          sold: 0,
-          reported: 0,
-          income: 0
-        };
         const cats = state.config ? state.config.categories : {};
         return `
-          <div class="stats-grid">
-            <div class="stat-box"><div class="stat-val">${esc(stats.total)}</div><div class="stat-lbl">${esc(t("statTotal"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(stats.pending)}</div><div class="stat-lbl">${esc(t("statWaiting"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(stats.approved)}</div><div class="stat-lbl">${esc(t("statLive"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(stats.sold)}</div><div class="stat-lbl">${esc(t("statSold"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(stats.reported)}</div><div class="stat-lbl">${esc(t("statReported"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(Number(stats.income || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statIncome"))}</div></div>
-          </div>
           <div class="chips-wrap" style="padding:4px 0 12px;">
             <button type="button" class="chip${state.adminTab === "pending" ? " active" : ""}" data-admin-tab="pending">${esc(t("tabPending"))}</button>
             <button type="button" class="chip${state.adminTab === "reported" ? " active" : ""}" data-admin-tab="reported">${esc(t("tabReported"))}</button>
@@ -9379,6 +9363,7 @@
             <div class="stat-box"><div class="stat-val">${esc(tot.approved || 0)}</div><div class="stat-lbl">${esc(t("statLive"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(tot.pending || 0)}</div><div class="stat-lbl">${esc(t("statWaiting"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(tot.sold || 0)}</div><div class="stat-lbl">${esc(t("statSold"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(tot.reported || 0)}</div><div class="stat-lbl">${esc(t("statReported"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(tot.income || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statIncome"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(ratePct)}%</div><div class="stat-lbl">${esc(t("statApprovalRate"))}</div></div>
           </div>
