@@ -1404,14 +1404,22 @@
     }
 
     .quick-place-btn {
-      min-height: 44px;
-      padding: 6px 10px;
+      min-height: 36px;
+      padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-2);
+      color: var(--text);
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+    }
+
+    .quick-place-btn.active {
+      border-color: var(--primary);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--primary);
+      font-weight: 700;
     }
 
     .multi-checks {
@@ -3311,6 +3319,7 @@
     }
 
     .req-thumb {
+      position: relative;
       width: 68px;
       height: 68px;
       border-radius: var(--radius-sm);
@@ -3323,6 +3332,44 @@
     }
 
     .req-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .req-thumb-count {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .req-mini-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .req-mini-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .req-mini-thumb img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -4244,9 +4291,12 @@
         reqUrgencyWeek: "⏳ This Week",
         reqDetailsLabel: "Details & Preferences",
         reqDetailsPlaceholder: "Describe color, specs, condition, or preferred area...",
-        reqRefPhotoLabel: "Optional Reference Photo (Max 1)",
-        reqUploadPhotoBtn: "📷 Add Reference Photo (Optional)",
+        reqRefPhotoLabel: "Optional Reference Photos (Up to 6)",
+        reqUploadPhotoBtn: "📷 Add Reference Photos (Optional)",
         reqRemovePhotoBtn: "Remove Photo",
+        reqSelectCityOption: "Select city / town...",
+        reqOtherCityOption: "Other (type custom city or town)",
+        reqSelectRegionFirstHint: "Select a Region above to see its cities/towns, or type your city/town.",
         reqSubmitBtn: "Submit Buyer Request",
         reqPostedTitle: "Buyer Request Submitted!",
         reqPostedDesc: "Your request is awaiting Admin review. Once approved, sellers can send offers and matching listings will alert you.",
@@ -4994,9 +5044,12 @@
         reqUrgencyWeek: "⏳ Torban Kana",
         reqDetailsLabel: "Ibsa Bal'aa",
         reqDetailsPlaceholder: "Haala, bifa, bakka ykn wantoota barbaachisan ibsi...",
-        reqRefPhotoLabel: "Suuraa Fakkeenyaa (Filannoo, 1 qofa)",
-        reqUploadPhotoBtn: "📷 Suuraa Dabali (Filannoo)",
+        reqRefPhotoLabel: "Suuraalee Fakkeenyaa (Filannoo, hanga 6)",
+        reqUploadPhotoBtn: "📷 Suuraalee Dabali (Filannoo)",
         reqRemovePhotoBtn: "Suuraa Haqi",
+        reqSelectCityOption: "Magaalaa / aanaa filadhu...",
+        reqOtherCityOption: "Kan biraa (maqaa magaalaa barreessi)",
+        reqSelectRegionFirstHint: "Magaalaawwan arguuf jalqaba Naannoo filadhu, ykn maqaa magaalaa barreessi.",
         reqSubmitBtn: "Gaaffii Ergi",
         reqPostedTitle: "Gaaffiin Bitaa Ergameera!",
         reqPostedDesc: "Gaaffiin kee hayyama Admin eegaa jira. Erga hayyamamee gurgurtoonni siif ergu.",
@@ -5744,9 +5797,12 @@
         reqUrgencyWeek: "⏳ በዚህ ሳምንት",
         reqDetailsLabel: "ዝርዝር መግለጫ",
         reqDetailsPlaceholder: "ሁኔታውን፣ ቀለም ወይም ተመራጭ አካባቢ ይግለጹ...",
-        reqRefPhotoLabel: "ተጨማሪ ፎቶ (አማራጭ፣ ቢበዛ 1)",
-        reqUploadPhotoBtn: "📷 ፎቶ ያክሉ (አማራጭ)",
+        reqRefPhotoLabel: "አማራጭ ማጣቀሻ ፎቶዎች (እስከ 6)",
+        reqUploadPhotoBtn: "📷 ፎቶዎች ያክሉ (አማራጭ)",
         reqRemovePhotoBtn: "ፎቶ አስወግድ",
+        reqSelectCityOption: "ከተማ / ወረዳ ይምረጡ...",
+        reqOtherCityOption: "ሌላ (የከተማ ስም ይጻፉ)",
+        reqSelectRegionFirstHint: "ከተሞችን ለማየት መጀመሪያ ክልል ይምረጡ ወይም ከተማዎን ይጻፉ።",
         reqSubmitBtn: "ጥያቄውን ላክ",
         reqPostedTitle: "የገዢ ጥያቄ ተልኳል!",
         reqPostedDesc: "ጥያቄዎ በአስተዳዳሪ እስኪጸድቅ በመጠባበቅ ላይ ነው። ሲጸድቅ ሻጮች ዋጋ ይልኩልዎታል።",
@@ -6059,13 +6115,28 @@
           urgency: "this_week",
           region: "",
           city: "",
+          customCityMode: false,
           place: "",
           desc: "",
-          photo: null,
+          media: [],
           errors: {},
           submitting: false,
           submitted: false
         };
+      }
+
+      function resetPostRequest(prefillTitle = "") {
+        const cur = state.postRequest;
+        if (cur && Array.isArray(cur.media)) {
+          for (const m of cur.media) {
+            m.aborted = true;
+            if (m.previewUrl) {
+              try { URL.revokeObjectURL(m.previewUrl); } catch {}
+            }
+          }
+        }
+        state.postRequest = createEmptyPostRequest();
+        if (prefillTitle) state.postRequest.title = String(prefillTitle).slice(0, 80);
       }
 
       const PAYMENT_METHOD_CATALOG = [
@@ -7618,11 +7689,16 @@
         return hay.includes(q);
       }
 
+      function getBuyerRequestPhotos(req) {
+        return (Array.isArray(req?.media) ? req.media : []).filter((m) => m && m.type === "image" && m.id);
+      }
+
       function renderBuyerRequestCard(req) {
         const cats = state.config ? state.config.categories : {};
         const cat = cats[req.cat];
         const subLabel = getSubcategoryLabel(req.cat, req.subcat);
-        const cover = getCoverImage(req.media);
+        const photos = getBuyerRequestPhotos(req);
+        const cover = photos[0] || null;
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
         const offersCount = Math.max(0, Number(req.offers_count || 0));
@@ -7656,8 +7732,9 @@
             <div class="req-main">
               ${
                 cover
-                  ? `<button type="button" class="req-thumb" data-zoom-req-photo="${esc(cover.id)}" data-zoom-req-title="${esc(req.title)}" aria-label="${esc(t("viewBtn"))}">
+                  ? `<button type="button" class="req-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="0" aria-label="${esc(t("viewBtn"))}">
                        <img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(req.title)}" loading="lazy" />
+                       ${photos.length > 1 ? `<span class="req-thumb-count">1/${photos.length}</span>` : ""}
                      </button>`
                   : ""
               }
@@ -7669,6 +7746,21 @@
                 <div style="font-size:12.5px;color:var(--text-muted);">📍 ${esc(formatItemLocation(req))} · ${esc(formatListedDays(Math.max(0, Math.floor((Date.now() / 1000 - Number(req.approved_at || req.created_at || 0)) / 86400))))}</div>
               </div>
             </div>
+            ${
+              photos.length > 1
+                ? `<div class="req-mini-strip">
+                     ${photos
+                       .map(
+                         (ph, idx) => `
+                           <button type="button" class="req-mini-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="${idx}" aria-label="${esc(t("viewBtn"))} ${idx + 1}">
+                             <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(req.title)}" loading="lazy" />
+                           </button>
+                         `
+                       )
+                       .join("")}
+                   </div>`
+                : ""
+            }
             <div class="req-budget-banner">
               <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
             </div>
@@ -8697,6 +8789,7 @@
                            : req.status === "rejected"
                            ? t("statusRejected")
                            : t("statusPending");
+                       const photos = getBuyerRequestPhotos(req);
                        const matches = Array.isArray(req.matches) ? req.matches : [];
                        const offers = Array.isArray(req.offers) ? req.offers : [];
                        return `
@@ -8709,6 +8802,21 @@
                            <div style="font-size:12px;color:var(--text-muted);">
                              ${esc(cat ? cat.emoji : "🎯")} ${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""} · 📍 ${esc(formatItemLocation(req))}
                            </div>
+                           ${
+                             photos.length > 0
+                               ? `<div class="req-mini-strip">
+                                    ${photos
+                                      .map(
+                                        (ph, idx) => `
+                                          <button type="button" class="req-mini-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="${idx}" aria-label="${esc(t("viewBtn"))} ${idx + 1}">
+                                            <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(req.title)}" loading="lazy" />
+                                          </button>
+                                        `
+                                      )
+                                      .join("")}
+                                  </div>`
+                               : ""
+                           }
                            <div class="req-budget-banner">
                              <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
                            </div>
@@ -10289,13 +10397,14 @@
                   .map((req) => {
                     const cat = cats[req.cat];
                     const subLabel = getSubcategoryLabel(req.cat, req.subcat);
-                    const cover = getCoverImage(req.media);
+                    const photos = getBuyerRequestPhotos(req);
+                    const cover = photos[0] || null;
                     const stCls = req.status === "approved" || req.status === "fulfilled" ? "status-approved" : req.status === "rejected" ? "status-rejected" : "status-pending";
                     return `
                       <div class="row-card">
                         <div class="row-main">
-                          <div class="row-thumb">
-                            ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" />` : "🎯"}
+                          <div class="row-thumb" style="position:relative;">
+                            ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" />${photos.length > 1 ? `<span class="req-thumb-count">${photos.length}</span>` : ""}` : "🎯"}
                           </div>
                           <div class="row-info">
                             <span class="status-pill ${stCls}">${esc(req.status)}</span>
@@ -10306,7 +10415,7 @@
                           </div>
                         </div>
                         <div class="row-actions" style="margin-top:8px;">
-                          ${cover ? `<button type="button" class="btn btn-sm" data-zoom-req-photo="${esc(cover.id)}" data-zoom-req-title="${esc(req.title)}">${esc(t("viewBtn"))}</button>` : ""}
+                          ${cover ? `<button type="button" class="btn btn-sm" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="0">${esc(t("viewBtn"))}${photos.length > 1 ? ` (${photos.length})` : ""}</button>` : ""}
                           ${req.status !== "approved" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-req-approve="${esc(req.id)}">${esc(t("btnApprove"))}</button>` : ""}
                           ${req.status !== "rejected" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-req-reject="${esc(req.id)}">${esc(t("btnReject"))}</button>` : ""}
                         </div>
@@ -11183,7 +11292,10 @@
         const cats = state.config ? state.config.categories : {};
         const regions = getRegions();
         const regionObj = getRegionObj(pr.region);
-        const quickCities = regionObj && Array.isArray(regionObj.quickCities) ? regionObj.quickCities : [];
+        const regionCities = regionObj && Array.isArray(regionObj.cities) ? regionObj.cities : [];
+        const photos = Array.isArray(pr.media) ? pr.media : [];
+        const hasUploading = photos.some((m) => m.status === "uploading");
+        const isCustomCity = Boolean(pr.customCityMode || (pr.city && regionCities.length > 0 && !regionCities.includes(pr.city)));
         const hasUsername = Boolean(state.me && state.me.username);
 
         if (pr.submitted) {
@@ -11293,11 +11405,27 @@
 
               <div class="field-group">
                 <label class="field-label"><span>${esc(t("cityLabel"))}<span class="req">*</span></span></label>
+                ${
+                  pr.region && regionCities.length > 0
+                    ? `<select id="reqCitySelect" class="select" style="margin-bottom:8px;">
+                         <option value="">${esc(t("reqSelectCityOption"))}</option>
+                         ${regionCities
+                           .map((c) => `<option value="${esc(c)}"${pr.city === c ? " selected" : ""}>${esc(c)}</option>`)
+                           .join("")}
+                         <option value="__custom__"${isCustomCity ? " selected" : ""}>${esc(t("reqOtherCityOption"))}</option>
+                       </select>`
+                    : ""
+                }
                 <input id="reqCityInput" class="input" type="text" maxlength="40" value="${esc(pr.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
                 ${
-                  quickCities.length
-                    ? `<div class="quick-places">${quickCities.map((c) => `<button type="button" class="quick-place-btn" data-req-quick-city="${esc(c)}">${esc(c)}</button>`).join("")}</div>`
-                    : ""
+                  pr.region && regionCities.length > 0
+                    ? `<div class="quick-places">${regionCities
+                        .map(
+                          (c) =>
+                            `<button type="button" class="quick-place-btn${pr.city === c ? " active" : ""}" data-req-quick-city="${esc(c)}">${esc(c)}</button>`
+                        )
+                        .join("")}</div>`
+                    : `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${esc(t("reqSelectRegionFirstHint"))}</div>`
                 }
                 ${pr.errors.city ? `<div class="field-error">${esc(pr.errors.city)}</div>` : ""}
               </div>
@@ -11317,22 +11445,46 @@
               </div>
 
               <div class="field-group">
-                <label class="field-label"><span>${esc(t("reqRefPhotoLabel"))}</span></label>
+                <label class="field-label">
+                  <span>${esc(t("reqRefPhotoLabel"))}</span>
+                  <span class="char-count">${photos.length}/6</span>
+                </label>
+                <label class="btn${photos.length >= 6 ? " disabled" : ""}" style="width:100%;">
+                  ${esc(hasUploading ? t("uploading") : t("reqUploadPhotoBtn"))}
+                  <input id="reqPhotoPicker" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none;" ${photos.length >= 6 ? "disabled" : ""} />
+                </label>
                 ${
-                  pr.photo
-                    ? `<div style="display:flex;align-items:center;gap:10px;">
-                         <img src="${esc(pr.photo.previewUrl)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />
-                         <button type="button" id="reqRemovePhotoBtn" class="btn btn-sm btn-danger">${esc(t("reqRemovePhotoBtn"))}</button>
+                  photos.length > 0
+                    ? `<div class="media-grid">
+                         ${photos
+                           .map((m) => {
+                             const isDone = m.status === "done" && Boolean(m.id);
+                             return `
+                               <div class="media-tile"${isDone ? ` data-zoom-req-draft="${esc(m.uid)}"` : ""}>
+                                 ${
+                                   m.previewUrl || m.id
+                                     ? `<img src="${esc(m.previewUrl || cloudThumbUrl(m.id))}" alt="" />`
+                                     : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:24px;">🖼️</div>`
+                                 }
+                                 <button type="button" class="media-remove" data-remove-req-photo="${esc(m.uid)}" aria-label="${esc(t("reqRemovePhotoBtn"))}">✕</button>
+                                 ${
+                                   m.status === "uploading"
+                                     ? `<div class="media-progress"><div class="media-progress-text">${esc(t("uploading"))}</div></div>`
+                                     : m.status === "error"
+                                     ? `<div class="media-progress" style="background:rgba(198,40,40,0.92);">${esc(t("errUpload"))}</div>`
+                                     : ""
+                                 }
+                               </div>
+                             `;
+                           })
+                           .join("")}
                        </div>`
-                    : `<label class="btn" style="width:100%;">
-                         ${esc(pr.photoUploading ? t("uploading") : t("reqUploadPhotoBtn"))}
-                         <input id="reqPhotoPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" ${pr.photoUploading ? "disabled" : ""} />
-                       </label>`
+                    : ""
                 }
               </div>
 
               ${pr.errors.submit ? `<div class="field-error" style="margin-bottom:8px;">${esc(pr.errors.submit)}</div>` : ""}
-              <button type="button" id="submitBuyerReqBtn" class="btn btn-primary" style="width:100%;" ${pr.submitting || pr.photoUploading ? "disabled" : ""}>
+              <button type="button" id="submitBuyerReqBtn" class="btn btn-primary" style="width:100%;" ${pr.submitting || hasUploading ? "disabled" : ""}>
                 ${esc(pr.submitting ? t("submitting") : t("reqSubmitBtn"))}
               </button>
             </div>
@@ -12898,7 +13050,7 @@
         document.getElementById("choiceBuyerReqBtn").onclick = () => {
           closeSheet();
           if (state.view !== "post_request" || state.postRequest.submitted) {
-            state.postRequest = createEmptyPostRequest();
+            resetPostRequest("");
           }
           api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
           state.view = "post_request";
@@ -12906,46 +13058,80 @@
         };
       }
 
-      async function uploadBuyerReqPhoto(file) {
+      async function uploadBuyerReqPhotos(files) {
         const pr = state.postRequest;
-        if (!file) return;
-        pr.photoUploading = true;
-        renderApp();
-        try {
-          const blob = await compressImageFile(file, 1280, 0.82);
-          const sign = await api("/api/upload-sign", {
-            method: "POST",
-            body: JSON.stringify({ type: "image" })
-          });
-          const form = new FormData();
-          form.append("file", blob, "request.jpg");
-          form.append("api_key", String(sign.api_key || "").trim());
-          form.append("timestamp", String(sign.timestamp));
-          form.append("public_id", sign.public_id);
-          form.append("allowed_formats", sign.allowed_formats);
-          form.append("signature", sign.signature);
+        if (!Array.isArray(pr.media)) pr.media = [];
+        const pickedList = Array.from(files || []).filter(Boolean);
+        if (!pickedList.length) return;
 
-          const uploadRes = await fetch(
-            `https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloud_name)}/image/upload`,
-            { method: "POST", body: form }
-          );
-          if (!uploadRes.ok) throw new Error(t("errUpload"));
-          const data = await uploadRes.json().catch(() => null);
-          const uploadedId = (data && data.public_id) || sign.public_id;
-          if (pr.photo && pr.photo.previewUrl) {
-            try { URL.revokeObjectURL(pr.photo.previewUrl); } catch {}
-          }
-          pr.photo = {
-            type: "image",
-            id: uploadedId,
-            previewUrl: URL.createObjectURL(blob)
-          };
-        } catch (err) {
-          showToast(err.message || t("errUpload"));
-        } finally {
-          pr.photoUploading = false;
-          renderApp();
+        const room = 6 - pr.media.length;
+        if (room <= 0) {
+          showToast(t("errPhotoMax"));
+          return;
         }
+        const slice = pickedList.slice(0, room);
+        if (pickedList.length > room) {
+          showToast(t("errPhotoMax"));
+        }
+
+        const created = slice.map((rawFile) => {
+          const entry = {
+            uid: "reqm_" + Math.random().toString(36).slice(2, 10),
+            type: "image",
+            id: "",
+            previewUrl: "",
+            status: "uploading",
+            aborted: false
+          };
+          pr.media.push(entry);
+          return { entry, rawFile };
+        });
+        renderApp();
+
+        await Promise.all(
+          created.map(async ({ entry, rawFile }) => {
+            if (entry.aborted) return;
+            try {
+              const blob = await compressImageFile(rawFile, 1280, 0.82);
+              if (entry.aborted) return;
+              if (blob.size > 10 * 1024 * 1024) {
+                throw new Error(t("errPhotoBig"));
+              }
+              entry.previewUrl = URL.createObjectURL(blob);
+              renderApp();
+
+              const sign = await api("/api/upload-sign", {
+                method: "POST",
+                body: JSON.stringify({ type: "image" })
+              });
+              if (entry.aborted) return;
+
+              const form = new FormData();
+              form.append("file", blob, "request.jpg");
+              form.append("api_key", String(sign.api_key || "").trim());
+              form.append("timestamp", String(sign.timestamp));
+              form.append("public_id", sign.public_id);
+              form.append("allowed_formats", sign.allowed_formats);
+              form.append("signature", sign.signature);
+
+              const uploadRes = await fetch(
+                `https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloud_name)}/image/upload`,
+                { method: "POST", body: form }
+              );
+              if (!uploadRes.ok) throw new Error(t("errUpload"));
+              const data = await uploadRes.json().catch(() => null);
+              if (entry.aborted) return;
+              entry.id = (data && data.public_id) || sign.public_id;
+              entry.status = "done";
+            } catch (err) {
+              if (entry.aborted) return;
+              entry.status = "error";
+              showToast((err && err.message) || t("errUpload"));
+            } finally {
+              if (!entry.aborted) renderApp();
+            }
+          })
+        );
       }
 
       function openRequestOfferSheet(req) {
@@ -14048,9 +14234,19 @@
           return;
         }
 
+        const media = (Array.isArray(pr.media) ? pr.media : []);
+        if (media.some((m) => m.status === "uploading")) {
+          showToast(t("uploading"));
+          return;
+        }
+
         pr.submitting = true;
         renderApp();
         try {
+          const verifiedMedia = media
+            .filter((m) => m.status === "done" && m.id)
+            .slice(0, 6)
+            .map((m) => ({ type: "image", id: m.id }));
           await api("/api/buyer-requests", {
             method: "POST",
             body: JSON.stringify({
@@ -14063,7 +14259,7 @@
               city,
               place: String(pr.place || "").trim(),
               desc,
-              media: pr.photo && pr.photo.id ? [{ type: "image", id: pr.photo.id }] : []
+              media: verifiedMedia
             })
           });
           pr.submitted = true;
@@ -17042,8 +17238,7 @@
         });
 
         const openPostRequestPrefilled = (prefillTitle = "") => {
-          state.postRequest = createEmptyPostRequest();
-          if (prefillTitle) state.postRequest.title = String(prefillTitle).slice(0, 80);
+          resetPostRequest(prefillTitle);
           state.view = "post_request";
           renderApp();
         };
@@ -17057,6 +17252,21 @@
         if (emptyRequestsPostBtn) {
           emptyRequestsPostBtn.addEventListener("click", () => openPostRequestPrefilled(""));
         }
+
+        document.querySelectorAll("[data-zoom-req-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reqId = Number(btn.getAttribute("data-zoom-req-id"));
+            const idx = Number(btn.getAttribute("data-zoom-req-idx") || 0);
+            const allReqs = [
+              ...(Array.isArray(state.buyerRequests) ? state.buyerRequests : []),
+              ...(Array.isArray(state.myRequests) ? state.myRequests : []),
+              ...(Array.isArray(state.adminBuyerRequests) ? state.adminBuyerRequests : [])
+            ];
+            const found = allReqs.find((r) => Number(r.id) === reqId);
+            const photos = getBuyerRequestPhotos(found);
+            if (photos.length) openPhotoLightbox(photos, idx, found?.title || "");
+          });
+        });
 
         document.querySelectorAll("[data-zoom-req-photo]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -17157,8 +17367,38 @@
         const reqRegionSelect = document.getElementById("reqRegionSelect");
         if (reqRegionSelect) {
           reqRegionSelect.addEventListener("change", () => {
-            state.postRequest.region = reqRegionSelect.value;
+            const nextRegion = reqRegionSelect.value;
+            if (state.postRequest.region !== nextRegion) {
+              state.postRequest.region = nextRegion;
+              state.postRequest.city = "";
+              state.postRequest.customCityMode = false;
+              delete state.postRequest.errors.region;
+              delete state.postRequest.errors.city;
+            }
             renderApp();
+          });
+        }
+
+        const reqCitySelect = document.getElementById("reqCitySelect");
+        if (reqCitySelect) {
+          reqCitySelect.addEventListener("change", () => {
+            const val = reqCitySelect.value;
+            const regObj = getRegionObj(state.postRequest.region);
+            const regionCities = regObj && Array.isArray(regObj.cities) ? regObj.cities : [];
+            if (val === "__custom__") {
+              state.postRequest.customCityMode = true;
+              if (regionCities.includes(state.postRequest.city)) {
+                state.postRequest.city = "";
+              }
+              renderApp();
+              const inputEl = document.getElementById("reqCityInput");
+              if (inputEl) inputEl.focus();
+            } else {
+              state.postRequest.city = val;
+              state.postRequest.customCityMode = false;
+              delete state.postRequest.errors.city;
+              renderApp();
+            }
           });
         }
 
@@ -17166,12 +17406,27 @@
         if (reqCityInput) {
           reqCityInput.addEventListener("input", () => {
             state.postRequest.city = reqCityInput.value;
+            const trimmed = reqCityInput.value.trim();
+            const regObj = getRegionObj(state.postRequest.region);
+            const regionCities = regObj && Array.isArray(regObj.cities) ? regObj.cities : [];
+            const matchedCity = regionCities.find((c) => c.toLowerCase() === trimmed.toLowerCase()) || "";
+            state.postRequest.customCityMode = Boolean(trimmed && !matchedCity);
+            const selEl = document.getElementById("reqCitySelect");
+            if (selEl) {
+              selEl.value = matchedCity ? matchedCity : (trimmed ? "__custom__" : "");
+            }
+            document.querySelectorAll("[data-req-quick-city]").forEach((chip) => {
+              const chipVal = chip.getAttribute("data-req-quick-city") || "";
+              chip.classList.toggle("active", Boolean(matchedCity && chipVal === matchedCity));
+            });
           });
         }
 
         document.querySelectorAll("[data-req-quick-city]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.postRequest.city = btn.getAttribute("data-req-quick-city") || "";
+            state.postRequest.customCityMode = false;
+            delete state.postRequest.errors.city;
             renderApp();
           });
         });
@@ -17195,22 +17450,45 @@
         const reqPhotoPicker = document.getElementById("reqPhotoPicker");
         if (reqPhotoPicker) {
           reqPhotoPicker.addEventListener("change", (e) => {
-            const f = e.target.files && e.target.files[0];
+            const picked = e.target.files ? Array.from(e.target.files) : [];
             e.target.value = "";
-            if (f) uploadBuyerReqPhoto(f);
+            if (picked.length) uploadBuyerReqPhotos(picked);
           });
         }
 
-        const reqRemovePhotoBtn = document.getElementById("reqRemovePhotoBtn");
-        if (reqRemovePhotoBtn) {
-          reqRemovePhotoBtn.addEventListener("click", () => {
-            if (state.postRequest.photo && state.postRequest.photo.previewUrl) {
-              try { URL.revokeObjectURL(state.postRequest.photo.previewUrl); } catch {}
+        document.querySelectorAll("[data-remove-req-photo]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const uid = btn.getAttribute("data-remove-req-photo");
+            const media = state.postRequest.media;
+            if (!Array.isArray(media)) return;
+            const idx = media.findIndex((m) => m.uid === uid);
+            if (idx >= 0) {
+              const removed = media[idx];
+              removed.aborted = true;
+              if (removed.previewUrl) {
+                try { URL.revokeObjectURL(removed.previewUrl); } catch {}
+              }
+              media.splice(idx, 1);
+              renderApp();
             }
-            state.postRequest.photo = null;
-            renderApp();
           });
-        }
+        });
+
+        document.querySelectorAll("[data-zoom-req-draft]").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            const uid = tile.getAttribute("data-zoom-req-draft");
+            const donePhotos = (state.postRequest.media || []).filter((m) => m.status === "done" && m.id);
+            const idx = donePhotos.findIndex((m) => m.uid === uid);
+            if (idx >= 0) {
+              openPhotoLightbox(
+                donePhotos.map((m) => ({ type: "image", id: m.id })),
+                idx,
+                state.postRequest.title || t("reqRefPhotoLabel")
+              );
+            }
+          });
+        });
 
         const submitBuyerReqBtn = document.getElementById("submitBuyerReqBtn");
         if (submitBuyerReqBtn) {

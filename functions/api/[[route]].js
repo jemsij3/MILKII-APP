@@ -127,98 +127,98 @@ const REGIONS = [
     en: "Addis Ababa",
     om: "Addis Ababa (Finfinnee)",
     am: "አዲስ አበባ",
-    cities: ["Addis Ababa"]
+    cities: ["Addis Ababa", "Bole", "Yeka", "Kirkos", "Arada", "Lideta", "Kolfe Keranio", "Nifas Silk-Lafto", "Akaki Kaliti", "Gullele", "Lemi Kura"]
   },
   {
     v: "Dire Dawa",
     en: "Dire Dawa",
     om: "Dirree Dhawaa",
     am: "ድሬዳዋ",
-    cities: ["Dire Dawa"]
+    cities: ["Dire Dawa", "Melka Jebdu", "Gende Kore"]
   },
   {
     v: "Afar",
     en: "Afar",
     om: "Afaar",
     am: "አፋር",
-    cities: ["Semera", "Logiya", "Awash", "Asaita"]
+    cities: ["Semera", "Logiya", "Awash", "Asaita", "Dubti", "Chifra", "Abala"]
   },
   {
     v: "Amhara",
     en: "Amhara",
     om: "Amaaraa",
     am: "አማራ",
-    cities: ["Bahir Dar", "Gondar", "Dessie", "Debre Markos", "Debre Birhan", "Kombolcha"]
+    cities: ["Bahir Dar", "Gondar", "Dessie", "Debre Markos", "Debre Birhan", "Kombolcha", "Woldiya", "Debre Tabor", "Lalibela", "Injibara", "Finote Selam"]
   },
   {
     v: "Benishangul-Gumuz",
     en: "Benishangul-Gumuz",
     om: "Beniishaangul-Gumuuz",
     am: "ቤኒሻንጉል ጉሙዝ",
-    cities: ["Assosa", "Gilgel Beles", "Metekel"]
+    cities: ["Assosa", "Gilgel Beles", "Metekel", "Bambasi", "Kamashi"]
   },
   {
     v: "Gambela",
     en: "Gambela",
     om: "Gaambeellaa",
     am: "ጋምቤላ",
-    cities: ["Gambela", "Itang", "Abobo"]
+    cities: ["Gambela", "Itang", "Abobo", "Jikawo", "Lare"]
   },
   {
     v: "Harari",
     en: "Harari",
     om: "Hararii",
     am: "ሐረሪ",
-    cities: ["Harar"]
+    cities: ["Harar", "Jugol", "Aboker", "Shenkor", "Jinela"]
   },
   {
     v: "Oromia",
     en: "Oromia",
     om: "Oromiyaa",
     am: "ኦሮሚያ",
-    cities: ["Adama", "Jimma", "Bishoftu", "Shashemene", "Nekemte", "Ambo", "Bale Robe", "Assela"]
+    cities: ["Adama", "Bishoftu", "Jimma", "Nekemte", "Shashamane", "Batu / Ziway", "Sebeta", "Mojo", "Asella", "Ambo", "Bale Robe", "Mettu", "Sululta", "Burayu", "Dukem", "Chiro", "Haramaya", "Waliso", "Dembi Dolo"]
   },
   {
     v: "Sidama",
     en: "Sidama",
     om: "Sidaamaa",
     am: "ሲዳማ",
-    cities: ["Hawassa", "Yirgalem", "Aleta Wendo"]
+    cities: ["Hawassa", "Yirgalem", "Aleta Wendo", "Bensa (Daye)", "Leku", "Wondo Genet"]
   },
   {
     v: "Somali",
     en: "Somali",
     om: "Somaalee",
     am: "ሶማሌ",
-    cities: ["Jijiga", "Gode", "Degehabur", "Kebri Dehar"]
+    cities: ["Jijiga", "Gode", "Degehabur", "Kebri Dehar", "Warder", "Shilabo", "Tog Wajaale"]
   },
   {
     v: "South Ethiopia",
     en: "South Ethiopia",
     om: "Itoophiyaa Kibbaa",
     am: "ደቡብ ኢትዮጵያ",
-    cities: ["Arba Minch", "Dilla", "Wolaita Sodo", "Jinka"]
+    cities: ["Arba Minch", "Dilla", "Wolaita Sodo", "Jinka", "Sawla", "Konso", "Boditi"]
   },
   {
     v: "South West Ethiopia",
     en: "South West Ethiopia",
     om: "Itoophiyaa Kibba Lixaa",
     am: "ደቡብ ምዕራብ ኢትዮጵያ",
-    cities: ["Bonga", "Mizan Aman", "Tepi", "Tercha"]
+    cities: ["Bonga", "Mizan Aman", "Tepi", "Tercha", "Masha", "Waka"]
   },
   {
     v: "Central Ethiopia",
     en: "Central Ethiopia",
     om: "Itoophiyaa Giddugaleessaa",
     am: "ማዕከላዊ ኢትዮጵያ",
-    cities: ["Hossana", "Wolkite", "Worabe", "Halaba Kulito", "Butajira"]
+    cities: ["Hossana", "Wolkite", "Worabe", "Halaba Kulito", "Butajira", "Durame", "Shinshicho"]
   },
   {
     v: "Tigray",
     en: "Tigray",
     om: "Tigraay",
     am: "ትግራይ",
-    cities: ["Mekelle", "Axum", "Adigrat", "Shire", "Adwa"]
+    cities: ["Mekelle", "Axum", "Adigrat", "Shire", "Adwa", "Alamata", "Humera", "Wukro"]
   }
 ];
 
@@ -10799,13 +10799,13 @@ export async function onRequest(context) {
       }
 
       const rawMedia = Array.isArray(body.media) ? body.media : [];
-      if (rawMedia.length > 1) {
-        return err("At most 1 reference photo is allowed on a Buyer Request.");
+      if (rawMedia.length > 6) {
+        return err("At most 6 reference photos are allowed on a Buyer Request.");
       }
       const verifiedMedia = [];
       for (const m of rawMedia) {
         if (!m || typeof m !== "object" || m.type !== "image") {
-          return err("Only 1 photo is allowed on a Buyer Request.");
+          return err("Only image photos are allowed on a Buyer Request.");
         }
         const check = await verifyCloudinaryAsset(env, m, user.id);
         if (!check.ok) {
