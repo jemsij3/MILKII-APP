@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -7,69 +7,9 @@
   <link rel="icon" type="image/png" href="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg: #f6f7f4;
-      --surface: #ffffff;
-      --surface-2: #eef1eb;
-      --text: #18211b;
-      --text-muted: #5a685e;
-      --border: #dce2da;
-      --primary: #1f7a4d;
-      --primary-hover: #18623d;
-      --primary-soft: #e3f2ea;
-      --yellow: #ffd54a;
-      --yellow-text: #1c1906;
-      --danger: #c62828;
-      --danger-soft: #fdecea;
-      --warn: #b45309;
-      --warn-soft: #fef3c7;
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      --radius: 14px;
-      --radius-sm: 10px;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #121714;
-        --surface: #1b221e;
-        --surface-2: #242d28;
-        --text: #eef3ef;
-        --text-muted: #9eb0a3;
-        --border: #2e3933;
-        --primary: #2ca368;
-        --primary-hover: #35b977;
-        --primary-soft: #1a3527;
-        --yellow: #ffd54a;
-        --yellow-text: #191605;
-        --danger: #ef5350;
-        --danger-soft: #3a1a1a;
-        --warn: #fbbf24;
-        --warn-soft: #3a2d12;
-        --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-      }
-    }
-
-    html[data-theme="light"] {
-      --bg: #f6f7f4;
-      --surface: #ffffff;
-      --surface-2: #eef1eb;
-      --text: #18211b;
-      --text-muted: #5a685e;
-      --border: #dce2da;
-      --primary: #1f7a4d;
-      --primary-hover: #18623d;
-      --primary-soft: #e3f2ea;
-      --yellow: #ffd54a;
-      --yellow-text: #1c1906;
-      --danger: #c62828;
-      --danger-soft: #fdecea;
-      --warn: #b45309;
-      --warn-soft: #fef3c7;
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-    }
-
+    :root,
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg: #121714;
       --surface: #1b221e;
       --surface-2: #242d28;
@@ -86,6 +26,9 @@
       --warn: #fbbf24;
       --warn-soft: #3a2d12;
       --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     * {
@@ -5901,10 +5844,19 @@
       }
     };
 
+    const applyLockedDarkTheme = () => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      try { window.Telegram?.WebApp?.setHeaderColor?.("#0f1a14"); } catch {}
+      try { window.Telegram?.WebApp?.setBackgroundColor?.("#0f1a14"); } catch {}
+    };
+    applyLockedDarkTheme();
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       try { tg.ready(); } catch {}
       try { tg.expand(); } catch {}
+      applyLockedDarkTheme();
+      if (tg.onEvent) tg.onEvent("themeChanged", applyLockedDarkTheme);
     }
     const initData = tg && tg.initData ? tg.initData : "";
 
@@ -5912,16 +5864,7 @@
       document.getElementById("root").innerHTML =
         '<div class="gate-message">Please open MILKII APP from Telegram.</div>';
     } else {
-
-      const applyTgTheme = () => {
-        if (tg.colorScheme === "dark") {
-          document.documentElement.setAttribute("data-theme", "dark");
-        } else if (tg.colorScheme === "light") {
-          document.documentElement.setAttribute("data-theme", "light");
-        }
-      };
-      applyTgTheme();
-      if (tg.onEvent) tg.onEvent("themeChanged", applyTgTheme);
+      applyLockedDarkTheme();
 
       const savedLang = localStorage.getItem("milkii_lang");
       const savedRegion = localStorage.getItem("milkii_region") || "";
