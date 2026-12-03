@@ -4807,7 +4807,14 @@
         channelPinPost: "Pin",
         channelUnpinPost: "Unpin",
         channelDeleteConfirm: "Delete this channel post permanently?",
-        channelCommentDeleteConfirm: "Delete this comment?"
+        channelCommentDeleteConfirm: "Delete this comment?",
+        channelMemeBadge: "Meme",
+        channelAdminAuthor: "MILKII Admin",
+        channelDeleteTitle: "Delete",
+        channelJustNow: "Just now",
+        channelMinAgo: "m ago",
+        channelHourAgo: "h ago",
+        channelDayAgo: "d ago"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -5597,12 +5604,19 @@
         channelTranslatedLabel: "Hiikame",
         channelOriginalLabel: "Kan Jalqabaa",
         channelNewPost: "+ Maxxansa Haaraa",
-        channelManageFolders: "Folders",
+        channelManageFolders: "Fooldaroota",
         channelQuickMemeMode: "Haala Miimii Saffisaa (suuraa ykn barruu gabaabaa)",
         channelPinPost: "Hidhi",
         channelUnpinPost: "Hiiki",
         channelDeleteConfirm: "Barreeffama kana haquu barbaaddaa?",
-        channelCommentDeleteConfirm: "Yaada kana haquu?"
+        channelCommentDeleteConfirm: "Yaada kana haquu?",
+        channelMemeBadge: "Miimii",
+        channelAdminAuthor: "Bulchaa MILKII",
+        channelDeleteTitle: "Haqi",
+        channelJustNow: "Amma",
+        channelMinAgo: "d dura",
+        channelHourAgo: "s dura",
+        channelDayAgo: "g dura"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -6397,7 +6411,14 @@
         channelPinPost: "ሰካ",
         channelUnpinPost: "ንቀል",
         channelDeleteConfirm: "ይህን የቻናል ልጥፍ በቋሚነት ይሰረዝ?",
-        channelCommentDeleteConfirm: "ይህ አስተያየት ይሰረዝ?"
+        channelCommentDeleteConfirm: "ይህ አስተያየት ይሰረዝ?",
+        channelMemeBadge: "ሚም",
+        channelAdminAuthor: "MILKII አስተዳዳሪ",
+        channelDeleteTitle: "ሰርዝ",
+        channelJustNow: "አሁን",
+        channelMinAgo: "ደ በፊት",
+        channelHourAgo: "ሰ በፊት",
+        channelDayAgo: "ቀ በፊት"
       }
     };
 
@@ -12435,13 +12456,87 @@
         `;
       }
 
+      function detectChannelLangClient(text, fallback = "en") {
+        const raw = String(text || "").trim();
+        if (!raw) return fallback;
+        if (/[\u1200-\u137f]/.test(raw)) return "am";
+        const low = raw.toLowerCase();
+        const omTokens = [
+          "akkam", "akkamitti", "meeshaa", "maal", "barbaada", "maxxans", "birrii", "kaffaltii", "kaffaluu", "magaalaa",
+          "gatiin", "meeqa", "finfinnee", "oromiyaa", "gadi", "hanga", "keessatti", "fidi", "naaf", "baajata",
+          "gaaffii", "bitaa", "dhiyeessii", "hayyama", "suuraa", "maallaqa", "erguu", "argachuu", "fayyadamuu",
+          "galatoomi", "gaarii", "eessaa", "maalif", "barbaachisa", "qaba", "waletii",
+          "tajaajila", "konkolaataa", "bilbila", "haaraa", "gurgur", "bituu", "fayyadamaa",
+          "nagahee", "bulchaa", "qaamaan", "irraa", "keessaa", "kami", "eessa",
+          "baga", "nagaan", "hubachiisa", "odeeffannoo", "barnoota", "gorsa", "seera", "daldala",
+          "hojii", "carraa", "dabalataa", "hordofaa", "dubbisaa", "hubadhaa", "jalqaba", "xumura",
+          "rakkoo", "furmaata", "beeksisaa", "chaanaalii", "milkii", "maaloo", "eeyyee", "lakki",
+          "yeroo", "guyyaa", "har'a", "boruu", "torban", "mana", "biyya", "namoota", "hunda",
+          "tokko", "lama", "sadii", "kana", "isaan", "koottaa", "ilaalaa", "argattu", "kennina",
+          "barbaaddan", "akkasumas", "garuu", "yookaan", "malee", "wajjin", "hunduma", "qajeelfama"
+        ];
+        let omHits = 0;
+        for (const tok of omTokens) {
+          if (low.includes(tok)) omHits++;
+        }
+        const qubeeVowelHits = (low.match(/\b[a-z']*(?:aa|ii|uu)[a-z']*\b/g) || []).length;
+        const glottalHits = (low.match(/[bcdfghjklmnpqrstvwxyz]'[aeiou]/g) || []).length;
+        if (
+          omHits >= 2 ||
+          (omHits >= 1 && (qubeeVowelHits >= 1 || glottalHits >= 1)) ||
+          qubeeVowelHits >= 3 ||
+          glottalHits >= 2 ||
+          /\b(akkam|akkamitti|barbaada|meeshaa|maxxansa|kaffaltii|gatiin|birrii|keessatti|finfinnee|baajata|gaaffii|dhiyeessii|odeeffannoo|qajeelfama|chaanaalii|hubachiisa)\b/i.test(low)
+        ) {
+          return "om";
+        }
+        if (raw.length <= 4 && (fallback === "om" || fallback === "am")) return fallback;
+        return "en";
+      }
+
+      function needsChannelPostTranslation(post, targetLang) {
+        if (!post) return false;
+        const combined = `${post.title || ""} ${post.body || ""}`.trim();
+        if (!combined) return false;
+        const detected = detectChannelLangClient(combined, post.source_lang || "en");
+        if (targetLang === "am") return detected !== "am";
+        if (targetLang === "om") return detected !== "om" && post.source_lang !== "om";
+        return detected !== "en" && post.source_lang !== "om" && post.source_lang !== "am";
+      }
+
+      function getChannelSharedCacheKey(post, lang) {
+        return `${lang}::${JSON.stringify([String(post?.title || "").trim(), String(post?.body || "").trim()])}`;
+      }
+
+      function syncChannelTranslationToCaches(post, lang, titleTr, bodyTr, persist = true) {
+        if (!post || !lang) return;
+        const key = getChannelTrCacheKey(post, lang);
+        const cleanTitleTr = String(titleTr || "");
+        const cleanBodyTr = String(bodyTr || "");
+        if (key && state.channel?.translations) {
+          state.channel.translations[key] = { title_tr: cleanTitleTr, body_tr: cleanBodyTr };
+          if (persist) saveChannelClientTranslationCache(state.channel.translations);
+        }
+        if (state.translationCache) {
+          state.translationCache.set(getChannelSharedCacheKey(post, lang), [cleanTitleTr, cleanBodyTr]);
+        }
+      }
+
       function getChannelFolderLabel(folder) {
         if (!folder) return "";
+        const lang = state.lang || "en";
         const map = t("channelFolderNames");
         if (!folder.is_custom_name && map && typeof map === "object" && folder.slug && map[folder.slug]) {
           return map[folder.slug];
         }
-        return folder.name_tr || folder.name || "";
+        if (state.translationCache && folder.name) {
+          const cached = state.translationCache.get(`${lang}::${JSON.stringify([String(folder.name).trim()])}`);
+          if (Array.isArray(cached) && cached[0]) return cached[0];
+        }
+        if (folder.tr_lang === lang && folder.name_tr) {
+          return folder.name_tr;
+        }
+        return folder.name || "";
       }
 
       function getChannelTrCacheKey(post, lang) {
@@ -12451,15 +12546,31 @@
         return `${post.id}:${lang}:${post.updated_at || 0}:${titleStr.length}:${bodyStr.length}`;
       }
 
+      function getChannelCachedTranslation(post, lang) {
+        if (!post || !lang) return null;
+        const key = getChannelTrCacheKey(post, lang);
+        const clientCached = state.channel.translations && state.channel.translations[key];
+        if (clientCached) return clientCached;
+        if (post.tr_lang === lang && (post.title_tr || post.body_tr)) {
+          return { title_tr: post.title_tr || "", body_tr: post.body_tr || "" };
+        }
+        if (state.translationCache) {
+          const shared = state.translationCache.get(getChannelSharedCacheKey(post, lang));
+          if (Array.isArray(shared) && (shared[0] || shared[1])) {
+            const obj = { title_tr: String(shared[0] || ""), body_tr: String(shared[1] || "") };
+            if (key && state.channel?.translations) {
+              state.channel.translations[key] = obj;
+            }
+            return obj;
+          }
+        }
+        return null;
+      }
+
       function getChannelPostDisplay(post) {
         const lang = state.lang || "en";
         const key = getChannelTrCacheKey(post, lang);
-        const clientCached = state.channel.translations && state.channel.translations[key];
-        const serverCached =
-          post && post.tr_lang === lang && (post.title_tr || post.body_tr)
-            ? { title_tr: post.title_tr || "", body_tr: post.body_tr || "" }
-            : null;
-        const trObj = clientCached || serverCached;
+        const trObj = getChannelCachedTranslation(post, lang);
         const hasDiffTranslation = Boolean(
           trObj &&
             ((trObj.title_tr && trObj.title_tr !== post.title) ||
@@ -12493,10 +12604,10 @@
         const sec = Number(ts || 0);
         if (!sec) return "";
         const diff = Math.max(0, Math.floor(Date.now() / 1000) - sec);
-        if (diff < 60) return "Just now";
-        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-        if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+        if (diff < 60) return t("channelJustNow");
+        if (diff < 3600) return `${Math.floor(diff / 60)}${t("channelMinAgo")}`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)}${t("channelHourAgo")}`;
+        if (diff < 604800) return `${Math.floor(diff / 86400)}${t("channelDayAgo")}`;
         return formatDateTime(sec);
       }
 
@@ -12543,7 +12654,7 @@
               ${filteredPosts
                 .map((p) => {
                   const fObj = folderById.get(Number(p.folder_id));
-                  const folderLabel = fObj ? getChannelFolderLabel(fObj) : p.folder_name_tr || p.folder_name || "Channel";
+                  const folderLabel = fObj ? getChannelFolderLabel(fObj) : (p.tr_lang === (state.lang || "en") ? p.folder_name_tr || p.folder_name : p.folder_name) || t("navChannel");
                   const disp = getChannelPostDisplay(p);
                   const photos = Array.isArray(p.media) ? p.media.filter((m) => m && m.type === "image" && m.id) : [];
                   const rx = p.reactions || { helpful: 0, fire: 0, funny: 0 };
@@ -12619,7 +12730,7 @@
                                           <span>${esc(formatChannelTime(c.created_at))}</span>
                                           ${
                                             c.can_delete
-                                              ? `<button type="button" class="channel-icon-btn is-danger" style="height:22px;min-width:24px;font-size:11px;padding:0 5px;" data-ch-del-comment="${esc(c.id)}" data-ch-del-post="${esc(p.id)}" aria-label="Delete comment">🗑️</button>`
+                                              ? `<button type="button" class="channel-icon-btn is-danger" style="height:22px;min-width:24px;font-size:11px;padding:0 5px;" data-ch-del-comment="${esc(c.id)}" data-ch-del-post="${esc(p.id)}" aria-label="${esc(t("channelDeleteTitle"))}">🗑️</button>`
                                               : ""
                                           }
                                         </div>
@@ -12644,14 +12755,14 @@
                         <div class="channel-badges">
                           <span class="channel-folder-badge">${esc(folderLabel)}</span>
                           ${p.is_pinned ? `<span class="channel-pin-badge">📌 ${esc(t("channelPinned"))}</span>` : ""}
-                          ${p.is_meme ? `<span class="channel-meme-badge">😂 Meme</span>` : ""}
+                          ${p.is_meme ? `<span class="channel-meme-badge">😂 ${esc(t("channelMemeBadge"))}</span>` : ""}
                         </div>
                         ${
                           isAdmin
                             ? `<div class="channel-post-admin-btns">
                                  <button type="button" class="channel-icon-btn${p.is_pinned ? " is-active" : ""}" data-ch-admin-pin="${esc(p.id)}" title="${esc(p.is_pinned ? t("channelUnpinPost") : t("channelPinPost"))}">📌</button>
                                  <button type="button" class="channel-icon-btn" data-ch-admin-edit="${esc(p.id)}" title="${esc(t("editBtn") || "Edit")}">✏️</button>
-                                 <button type="button" class="channel-icon-btn is-danger" data-ch-admin-del="${esc(p.id)}" title="Delete">🗑️</button>
+                                 <button type="button" class="channel-icon-btn is-danger" data-ch-admin-del="${esc(p.id)}" title="${esc(t("channelDeleteTitle"))}">🗑️</button>
                                </div>`
                             : ""
                         }
@@ -12661,7 +12772,7 @@
                       ${disp.body ? `<div class="channel-post-body">${esc(disp.body)}</div>` : ""}
                       ${trBarHtml}
                       <div class="channel-meta-row">
-                        <span>${esc(p.author_name || "MILKII Admin")} · ${esc(formatChannelTime(p.created_at))}</span>
+                        <span>${esc(p.author_name || t("channelAdminAuthor"))} · ${esc(formatChannelTime(p.created_at))}</span>
                         <div style="display:flex;align-items:center;gap:8px;">
                           <span>👁️ <span data-ch-views="${esc(p.id)}">${esc(Number(p.views_count || 0))}</span></span>
                           <button type="button" class="channel-icon-btn" style="height:24px;padding:0 8px;font-size:11px;" data-ch-share="${esc(p.id)}">↗ ${esc(t("channelShareBtn"))}</button>
@@ -12731,27 +12842,45 @@
       async function loadChannelFeed(opts = {}) {
         const background = Boolean(opts && opts.background);
         const ch = state.channel;
+        const reqLang = state.lang || "en";
         if (!background && ch.posts.length === 0) {
           ch.loading = true;
           renderApp();
         }
         try {
           const qs = new URLSearchParams();
-          qs.set("lang", state.lang || "en");
+          qs.set("lang", reqLang);
           const data = await api(`/api/channel/feed?${qs.toString()}`);
           ch.folders = Array.isArray(data.folders) ? data.folders : [];
           ch.posts = Array.isArray(data.posts) ? data.posts : [];
           ch.loadedOnce = true;
 
-          // Sync any pre-cached server translations into client cache
+          // Sync custom folder translations into shared translationCache
+          if (state.translationCache) {
+            for (const f of ch.folders) {
+              if (f && f.is_custom_name && f.tr_lang === reqLang && f.name_tr && f.name) {
+                state.translationCache.set(`${reqLang}::${JSON.stringify([String(f.name).trim()])}`, [f.name_tr]);
+              }
+            }
+          }
+
+          // Sync any pre-cached server translations into client + shared caches, and restore active lang cache onto fresh rows
           let trUpdated = false;
+          const activeLang = state.lang || "en";
           for (const p of ch.posts) {
             if (p.tr_lang && (p.title_tr || p.body_tr)) {
               const key = getChannelTrCacheKey(p, p.tr_lang);
-              if (key && !ch.translations[key]) {
-                ch.translations[key] = { title_tr: p.title_tr || "", body_tr: p.body_tr || "" };
+              const existing = key && ch.translations[key];
+              if (key && !existing) {
+                syncChannelTranslationToCaches(p, p.tr_lang, p.title_tr || "", p.body_tr || "", false);
                 trUpdated = true;
               }
+            }
+            const activeTr = getChannelCachedTranslation(p, activeLang);
+            if (activeTr && (activeTr.title_tr || activeTr.body_tr)) {
+              p.title_tr = activeTr.title_tr;
+              p.body_tr = activeTr.body_tr;
+              p.tr_lang = activeLang;
             }
           }
           if (trUpdated) saveChannelClientTranslationCache(ch.translations);
@@ -12769,7 +12898,11 @@
           }
         } finally {
           ch.loading = false;
-          renderApp();
+          if ((state.lang || "en") !== reqLang && state.view === "channel") {
+            loadChannelFeed({ background: true });
+          } else {
+            renderApp();
+          }
         }
       }
 
@@ -12817,29 +12950,35 @@
       }
 
       let channelAutoTrRunning = false;
+      let channelAutoTrPendingRerun = false;
       async function queueChannelAutoTranslations() {
-        if (channelAutoTrRunning || state.view !== "channel") return;
+        if (state.view !== "channel") return;
+        if (channelAutoTrRunning) {
+          channelAutoTrPendingRerun = true;
+          return;
+        }
         const targetLang = state.lang || "en";
         const ch = state.channel;
         const visible = getFilteredChannelPosts();
         const pending = visible.filter((p) => {
-          const combined = `${p.title || ""} ${p.body || ""}`.trim();
-          if (!combined) return false;
-          if (p.source_lang && p.source_lang === targetLang) return false;
+          if (!needsChannelPostTranslation(p, targetLang)) return false;
           const key = getChannelTrCacheKey(p, targetLang);
-          if (ch.translations[key]) return false;
-          if (p.tr_lang === targetLang && (p.title_tr || p.body_tr)) return false;
+          if (getChannelCachedTranslation(p, targetLang)) return false;
           if (ch.failedTrKeys[key]) return false;
           return true;
         });
         if (pending.length === 0) return;
 
         channelAutoTrRunning = true;
+        channelAutoTrPendingRerun = false;
         try {
-          for (const post of pending.slice(0, 8)) {
-            if (state.view !== "channel" || state.lang !== targetLang) break;
+          for (const post of pending) {
+            if (state.view !== "channel" || (state.lang || "en") !== targetLang) {
+              channelAutoTrPendingRerun = state.view === "channel";
+              break;
+            }
             const key = getChannelTrCacheKey(post, targetLang);
-            if (ch.translations[key] || ch.failedTrKeys[key]) continue;
+            if (getChannelCachedTranslation(post, targetLang) || ch.failedTrKeys[key]) continue;
             ch.translatingPostIds[post.id] = true;
             renderApp();
             try {
@@ -12848,14 +12987,12 @@
                 body: JSON.stringify({ lang: targetLang })
               });
               if (res && res.ok) {
-                ch.translations[key] = {
-                  title_tr: res.title_tr || "",
-                  body_tr: res.body_tr || ""
-                };
-                post.title_tr = res.title_tr || "";
-                post.body_tr = res.body_tr || "";
+                const trTitle = res.title_tr || "";
+                const trBody = res.body_tr || "";
+                syncChannelTranslationToCaches(post, targetLang, trTitle, trBody, true);
+                post.title_tr = trTitle;
+                post.body_tr = trBody;
                 post.tr_lang = targetLang;
-                saveChannelClientTranslationCache(ch.translations);
               }
             } catch (e) {
               ch.failedTrKeys[key] = (e && e.message) || "Translation paused";
@@ -12866,6 +13003,10 @@
           }
         } finally {
           channelAutoTrRunning = false;
+          if ((channelAutoTrPendingRerun || (state.lang || "en") !== targetLang) && state.view === "channel") {
+            channelAutoTrPendingRerun = false;
+            queueChannelAutoTranslations();
+          }
         }
       }
 
@@ -16655,11 +16796,12 @@
           langSelect.addEventListener("change", (e) => {
             state.lang = e.target.value;
             localStorage.setItem("milkii_lang", state.lang);
+            state.channel.showOriginalByPost = {};
+            state.channel.failedTrKeys = {};
             api("/api/me").catch(() => {});
+            renderApp();
             if (state.view === "channel") {
-              loadChannelFeed({ background: state.channel.posts.length > 0 });
-            } else {
-              renderApp();
+              loadChannelFeed({ background: true });
             }
           });
         }
@@ -16685,6 +16827,7 @@
             }
             if (target === "channel") {
               state.view = "channel";
+              renderApp();
               loadChannelFeed({ background: state.channel.posts.length > 0 });
               return;
             }
@@ -16860,6 +17003,8 @@
           acctLangSelect.addEventListener("change", (e) => {
             state.lang = e.target.value;
             localStorage.setItem("milkii_lang", state.lang);
+            state.channel.showOriginalByPost = {};
+            state.channel.failedTrKeys = {};
             api("/api/me").catch(() => {});
             renderApp();
           });

@@ -4011,7 +4011,7 @@ async function translateChannelTextCached(env, settings, srcText, targetLang, de
   return out || "";
 }
 
-function serializeChannelFolder(row, trRow = null) {
+function serializeChannelFolder(row, trRow = null, targetLang = "") {
   const defaultMeta = DEFAULT_CHANNEL_FOLDERS.find((d) => d.slug === row.slug);
   const isCustomName = !defaultMeta || defaultMeta.name !== row.name;
   return {
@@ -4019,6 +4019,7 @@ function serializeChannelFolder(row, trRow = null) {
     slug: row.slug,
     name: row.name,
     name_tr: trRow && trRow.name_tr ? trRow.name_tr : "",
+    tr_lang: trRow && trRow.name_tr && targetLang ? targetLang : "",
     sort_order: Number(row.sort_order || 0),
     is_default: Number(row.is_default || 0) === 1,
     is_custom_name: isCustomName,
@@ -6294,14 +6295,28 @@ function detectMessageLang(text, fallback = "en") {
     "gatiin", "meeqa", "finfinnee", "oromiyaa", "gadi", "hanga", "keessatti", "fidi", "naaf", "baajata",
     "gaaffii", "bitaa", "dhiyeessii", "hayyama", "suuraa", "maallaqa", "erguu", "argachuu", "fayyadamuu",
     "galatoomi", "gaarii", "eessaa", "maalif", "barbaachisa", "qaba", "waletii",
-    "dha", "tajaajila", "konkolaataa", "bilbila", "haaraa", "gurgur", "bituu", "fayyadamaa",
-    "nagahee", "bulchaa", "qaamaan", "wal", "irraa", "keessaa", "kami", "eessa"
+    "tajaajila", "konkolaataa", "bilbila", "haaraa", "gurgur", "bituu", "fayyadamaa",
+    "nagahee", "bulchaa", "qaamaan", "irraa", "keessaa", "kami", "eessa",
+    "baga", "nagaan", "hubachiisa", "odeeffannoo", "barnoota", "gorsa", "seera", "daldala",
+    "hojii", "carraa", "dabalataa", "hordofaa", "dubbisaa", "hubadhaa", "jalqaba", "xumura",
+    "rakkoo", "furmaata", "beeksisaa", "chaanaalii", "milkii", "maaloo", "eeyyee", "lakki",
+    "yeroo", "guyyaa", "har'a", "boruu", "torban", "mana", "biyya", "namoota", "hunda",
+    "tokko", "lama", "sadii", "kana", "isaan", "koottaa", "ilaalaa", "argattu", "kennina",
+    "barbaaddan", "akkasumas", "garuu", "yookaan", "malee", "wajjin", "hunduma", "qajeelfama"
   ];
   let omHits = 0;
   for (const tok of omTokens) {
     if (low.includes(tok)) omHits++;
   }
-  if (omHits >= 2 || /\b(akkam|akkamitti|barbaada|meeshaa|maxxansa|kaffaltii|gatiin|birrii|keessatti|finfinnee|baajata|gaaffii|dhiyeessii)\b/i.test(low)) {
+  const qubeeVowelHits = (low.match(/\b[a-z']*(?:aa|ii|uu)[a-z']*\b/g) || []).length;
+  const glottalHits = (low.match(/[bcdfghjklmnpqrstvwxyz]'[aeiou]/g) || []).length;
+  if (
+    omHits >= 2 ||
+    (omHits >= 1 && (qubeeVowelHits >= 1 || glottalHits >= 1)) ||
+    qubeeVowelHits >= 3 ||
+    glottalHits >= 2 ||
+    /\b(akkam|akkamitti|barbaada|meeshaa|maxxansa|kaffaltii|gatiin|birrii|keessatti|finfinnee|baajata|gaaffii|dhiyeessii|odeeffannoo|qajeelfama|chaanaalii|hubachiisa)\b/i.test(low)
+  ) {
     return "om";
   }
   if (raw.length <= 4 && (fallback === "om" || fallback === "am")) {
@@ -7726,16 +7741,17 @@ async function translateWithLlm(env, srcText, from, to, settings) {
   };
   const targetLangLabel = PROMPT_LANG_NAMES[to] || "English";
   const system =
-    `Translate the following marketplace text accurately into ${targetLangLabel}. ` +
+    `Translate the following text accurately into ${targetLangLabel}. ` +
     "Keep brand names, numbers, ETB prices, and Ethiopian city/region names natural. " +
-    "Return ONLY the translated text with no extra commentary.";
+    "Preserve formatting and line breaks. Return ONLY the translated text with no extra commentary.";
+  const isLong = String(srcText || "").length > 600;
   const res = await runChat(
     env,
     system,
     [{ role: "user", content: srcText }],
     settings?.ai?.models,
     true,
-    { maxTokens: 1024, allowContinuation: false, lang: to }
+    { maxTokens: isLong ? 2048 : 1024, allowContinuation: isLong, lang: to }
   );
   return res.ok ? res.text : "";
 }
@@ -11536,13 +11552,38 @@ export async function onRequest(context) {
           (foldersRes.results || []).map((f) => sha256Hex(encoder.encode(String(f.name || ""))))
         );
         const folderMap = new Map();
-        const folders = (foldersRes.results || []).map((f, idx) => {
+        const folders = [];
+        let feedSettingsCache = null;
+        for (let idx = 0; idx < (foldersRes.results || []).length; idx++) {
+          const f = foldersRes.results[idx];
           const cached = folderTrById.get(Number(f.id));
-          const validTr = cached && cached.source_hash === folderHashes[idx] ? cached : null;
-          const obj = serializeChannelFolder(f, validTr);
+          let validTr = cached && cached.source_hash === folderHashes[idx] ? cached : null;
+          const preliminary = serializeChannelFolder(f, validTr, validTr ? reqLang : "");
+          if (preliminary.is_custom_name && !validTr && f.name) {
+            const detFolderLang = detectMessageLang(f.name, "en");
+            if (detFolderLang !== reqLang) {
+              try {
+                if (!feedSettingsCache) feedSettingsCache = await getSettings(env.DB);
+                const trName = await translateChannelTextCached(env, feedSettingsCache, f.name, reqLang, detFolderLang);
+                if (trName) {
+                  const nowSec = Math.floor(Date.now() / 1000);
+                  await env.DB.prepare(
+                    `INSERT INTO channel_folder_translations (folder_id, target_lang, source_hash, name_tr, updated_at)
+                     VALUES (?, ?, ?, ?, ?)
+                     ON CONFLICT(folder_id, target_lang) DO UPDATE SET
+                       source_hash = excluded.source_hash,
+                       name_tr = excluded.name_tr,
+                       updated_at = excluded.updated_at`
+                  ).bind(Number(f.id), reqLang, folderHashes[idx], trName, nowSec).run().catch(() => {});
+                  validTr = { name_tr: trName, source_hash: folderHashes[idx] };
+                }
+              } catch {}
+            }
+          }
+          const obj = serializeChannelFolder(f, validTr, validTr ? reqLang : "");
           folderMap.set(obj.id, obj);
-          return obj;
-        });
+          folders.push(obj);
+        }
 
         const whereParts = [];
         const binds = [];
@@ -11697,11 +11738,11 @@ export async function onRequest(context) {
             cleanBody ? translateChannelTextCached(env, settings, cleanBody, to, detectedSrcLang) : Promise.resolve("")
           ]);
 
-          const finalTitleTr = titleTr || cleanTitle;
-          const finalBodyTr = bodyTr || cleanBody;
-          if ((cleanTitle && !titleTr) && (cleanBody && !bodyTr)) {
+          if ((cleanTitle && !titleTr) || (cleanBody && !bodyTr)) {
             throw new Error("AI translation models are currently busy. Please try again.");
           }
+          const finalTitleTr = titleTr || cleanTitle;
+          const finalBodyTr = bodyTr || cleanBody;
 
           const nowSec = Math.floor(Date.now() / 1000);
           await env.DB.prepare(
