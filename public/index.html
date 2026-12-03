@@ -13121,85 +13121,6 @@
         return folder.name || "";
       }
 
-      function getChannelCachedTranslation(post, lang) {
-        return appTranslator.getCached("channel", post, lang, { bodyField: "body", langField: "source_lang" });
-      }
-
-      function renderChannelPostTrBarHtml(postId, disp) {
-        if (!disp) return "";
-        if (disp.isTranslating) {
-          return `
-            <div class="channel-tr-row">
-              <span>🌐 ${esc(t("channelTranslating"))}</span>
-            </div>
-          `;
-        }
-        if (disp.hasTranslation) {
-          return `
-            <div class="channel-tr-row">
-              <span>🌐 ${esc(disp.showingTranslated ? t("channelTranslatedLabel") : t("channelOriginalLabel"))}</span>
-              <button type="button" class="channel-tr-toggle" data-ch-toggle-tr="${esc(postId)}">
-                ${esc(disp.showingTranslated ? t("channelShowOriginal") : t("channelShowTranslated"))}
-              </button>
-            </div>
-          `;
-        }
-        if (disp.trError) {
-          return `
-            <div class="channel-tr-row">
-              <span>🌐 ${esc(disp.trError)}</span>
-              <button type="button" class="channel-tr-toggle" data-ch-retry-tr="${esc(postId)}">${esc(t("offlineRetryBtn"))}</button>
-            </div>
-          `;
-        }
-        return "";
-      }
-
-      function getChannelPostDisplay(post) {
-        const activeLang = normalizeAppLang(state.lang);
-        const postLang = getChannelPostSourceLang(post);
-
-        // Explicit language branches matching Marketplace translation rules:
-        // When selected language matches the post's original language (e.g. English post + English selected),
-        // ALWAYS render the original text directly with NO translation and NO "Translated" badge.
-        if (activeLang === postLang) {
-          return {
-            title: post.title || "",
-            body: post.body || "",
-            hasTranslation: false,
-            showingTranslated: false,
-            isTranslating: false,
-            trError: ""
-          };
-        }
-
-        const key = getChannelTrCacheKey(post, activeLang);
-        const trObj = getChannelCachedTranslation(post, activeLang);
-        const hasDiffTranslation = Boolean(trObj && isValidChannelTranslationForLang(post, trObj, activeLang));
-        const showOrig = Boolean(state.channel.showOriginalByPost && state.channel.showOriginalByPost[post.id]);
-        const isTranslating = Boolean(state.channel.translatingPostIds && state.channel.translatingPostIds[post.id]);
-        const trError = state.channel.failedTrKeys ? state.channel.failedTrKeys[key] || "" : "";
-
-        if (hasDiffTranslation && !showOrig) {
-          return {
-            title: trObj.title_tr || post.title || "",
-            body: trObj.body_tr || post.body || "",
-            hasTranslation: true,
-            showingTranslated: true,
-            isTranslating,
-            trError
-          };
-        }
-        return {
-          title: post.title || "",
-          body: post.body || "",
-          hasTranslation: hasDiffTranslation,
-          showingTranslated: false,
-          isTranslating,
-          trError
-        };
-      }
-
       function formatChannelTime(ts) {
         const sec = Number(ts || 0);
         if (!sec) return "";
@@ -13220,10 +13141,9 @@
             return false;
           }
           if (!q) return true;
-          const disp = getChannelPostDisplay(p);
           const fObj = (ch.folders || []).find((f) => Number(f.id) === Number(p.folder_id));
           const fLbl = getChannelFolderLabel(fObj) || p.folder_name || "";
-          const hay = `${p.title} ${p.body} ${disp.title} ${disp.body} ${fLbl}`.toLowerCase();
+          const hay = `${p.title || ""} ${p.body || ""} ${fLbl}`.toLowerCase();
           return hay.includes(q);
         });
       }
@@ -13464,22 +13384,8 @@
             }
           }
 
-          // Hydrate any valid pre-cached server translations strictly into the ${postId}_${lang} dictionary
-          let trUpdated = false;
-          const activeLang = normalizeAppLang(state.lang);
           ch.posts = incomingPosts.map((p) => {
             if (!p || typeof p !== "object") return p;
-            if (needsChannelPostTranslation(p, activeLang) && p.tr_lang === activeLang && (p.title_tr || p.body_tr)) {
-              const serverTr = { title_tr: p.title_tr || "", body_tr: p.body_tr || "" };
-              if (isValidChannelTranslationForLang(p, serverTr, activeLang)) {
-                const key = getChannelTrCacheKey(p, activeLang);
-                const existing = key && ch.translations[key];
-                if (key && (!existing || existing.source_sig !== getChannelSourceSig(p))) {
-                  syncChannelTranslationToCaches(p, activeLang, p.title_tr || "", p.body_tr || "", false);
-                  trUpdated = true;
-                }
-              }
-            }
             const cleanPost = Object.assign({}, p);
             delete cleanPost.title_tr;
             delete cleanPost.body_tr;
@@ -13487,7 +13393,6 @@
             return cleanPost;
           });
           ch.loadedOnce = true;
-          if (trUpdated) saveChannelClientTranslationCache(ch.translations);
 
           writeOfflineCache(OFFLINE_CACHE_KEYS.channel, {
             folders: ch.folders,
@@ -13694,15 +13599,7 @@
         if (msgEl && disp.body) msgEl.textContent = disp.body;
       }
 
-      appTranslator.registerScope({
-        scope: "channel",
-        entityType: "channel_post",
-        bodyField: "body",
-        langField: "source_lang",
-        isActive: () => state.view === "channel",
-        getEntities: () => getFilteredChannelPosts(),
-        onEntityUpdated: (pid) => syncChannelPostCardInDom(pid)
-      });
+
 
       appTranslator.registerScope({
         scope: "items",
