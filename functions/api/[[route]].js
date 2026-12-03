@@ -3513,9 +3513,9 @@ async function getSettings(db) {
 
   const rawAi = map.get("ai");
   let aiModels = [...DEFAULT_AI_MODELS];
-  if (Array.isArray(rawAi?.models) && rawAi.models.length >= 1 && rawAi.models.length <= 6) {
+  if (Array.isArray(rawAi?.models) && rawAi.models.length === 6) {
     const valid = rawAi.models.filter((m) => isValidAiModelName(m));
-    if (valid.length >= 1) {
+    if (valid.length === 6) {
       aiModels = valid.map((m) => m.trim());
     }
   }
@@ -3944,6 +3944,35 @@ async function seedSupportAndKnowledgeDefaults(db) {
       .prepare(
         `INSERT INTO settings (key, value, updated_by, updated_at)
          VALUES ('ai_defaults_v3_migrated', '1', 'system', ?)
+         ON CONFLICT(key) DO UPDATE SET value = '1'`
+      )
+      .bind(nowSec)
+      .run();
+  }
+
+  const aiMigratedV4Marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'ai_defaults_v4_migrated'")
+    .first();
+  if (!aiMigratedV4Marker || aiMigratedV4Marker.value !== "1") {
+    const aiRow = await db.prepare("SELECT value FROM settings WHERE key = 'ai'").first();
+    const parsedAi = aiRow ? safeJsonParse(aiRow.value, null) : null;
+    const restoredAi = {
+      models: [...DEFAULT_AI_MODELS],
+      translate_engine: parsedAi?.translate_engine === "m2m100" ? "m2m100" : "llm",
+      support_username: normalizeSupportUsername(parsedAi?.support_username).value
+    };
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_by, updated_at)
+         VALUES ('ai', ?, 'system', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .bind(JSON.stringify(restoredAi), nowSec)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_by, updated_at)
+         VALUES ('ai_defaults_v4_migrated', '1', 'system', ?)
          ON CONFLICT(key) DO UPDATE SET value = '1'`
       )
       .bind(nowSec)
