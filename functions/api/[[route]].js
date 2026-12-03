@@ -7909,10 +7909,18 @@ async function handleAi(request, env, user) {
   };
 
   if (body.task === "translate") {
-    const rawFrom = typeof body.from === "string" ? body.from.trim().toLowerCase() : "auto";
-    const from = rawFrom || "auto";
-    const to = typeof body.to === "string" ? body.to.trim().toLowerCase() : "";
-    if ((from !== "auto" && !FULL_LANG_NAMES[from]) || !FULL_LANG_NAMES[to]) {
+    const normalizeTrLang = (val, allowAuto = false) => {
+      const s = typeof val === "string" ? val.trim().toLowerCase() : "";
+      if (!s) return allowAuto ? "auto" : "";
+      if (allowAuto && s === "auto") return "auto";
+      if (s === "en" || s === "english") return "en";
+      if (s === "om" || s === "oromo" || s === "afaan oromoo" || s === "afaan oromo") return "om";
+      if (s === "am" || s === "amharic" || s === "አማርኛ") return "am";
+      return "";
+    };
+    const from = normalizeTrLang(body.from, true);
+    const to = normalizeTrLang(body.to, false);
+    if (!from || !to || (from !== "auto" && !FULL_LANG_NAMES[from]) || !FULL_LANG_NAMES[to]) {
       return err("Invalid language.");
     }
     if (!Array.isArray(body.texts) || body.texts.length < 1 || body.texts.length > 2) {
@@ -7925,14 +7933,55 @@ async function handleAi(request, env, user) {
         return err("Each text to translate must be a string.");
       }
       const trimmed = rawItem.trim();
-      if (trimmed.length > 800) {
-        return err("Each text must be at most 800 characters.");
+      if (trimmed.length > 4000) {
+        return err("Each text must be at most 4000 characters.");
       }
       cleanTexts.push(trimmed);
     }
 
     if ((from !== "auto" && from === to) || cleanTexts.every((s) => s.length === 0)) {
       return json({ texts: cleanTexts, cached: true });
+    }
+
+    // Verify optional channel_post_id (used by Channel feed auto-translation via translateTextsWithCache)
+    let channelPostRow = null;
+    let channelSourceHash = "";
+    const reqChannelPostId = Number(body.channel_post_id);
+    if (Number.isInteger(reqChannelPostId) && reqChannelPostId > 0) {
+      const cpRow = await env.DB.prepare(
+        "SELECT id, title, body, source_lang FROM channel_posts WHERE id = ?"
+      ).bind(reqChannelPostId).first();
+      if (
+        cpRow &&
+        String(cpRow.title || "").trim() === (cleanTexts[0] || "") &&
+        String(cpRow.body || "").trim() === (cleanTexts[1] || "")
+      ) {
+        channelPostRow = cpRow;
+        channelSourceHash = await computeChannelPostHash(cpRow.title, cpRow.body);
+      }
+    }
+
+    const combinedText = cleanTexts.filter(Boolean).join(" ").trim();
+    const detectedCombinedLang = combinedText
+      ? detectMessageLang(combinedText, from !== "auto" ? from : (channelPostRow?.source_lang || "en"))
+      : to;
+    if (detectedCombinedLang === to && (from === "auto" || from === to)) {
+      return json({ texts: cleanTexts, cached: true, same_lang: true });
+    }
+
+    if (channelPostRow && channelSourceHash) {
+      const existingChannelTr = await env.DB.prepare(
+        "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
+      ).bind(Number(channelPostRow.id), to).first();
+      if (
+        existingChannelTr &&
+        existingChannelTr.source_hash === channelSourceHash &&
+        (!cleanTexts[0] || isTranslationValidForTarget(cleanTexts[0], existingChannelTr.title_tr, to, detectedCombinedLang)) &&
+        (!cleanTexts[1] || isTranslationValidForTarget(cleanTexts[1], existingChannelTr.body_tr, to, detectedCombinedLang))
+      ) {
+        const outArr = cleanTexts.length === 1 ? [existingChannelTr.title_tr || ""] : [existingChannelTr.title_tr || "", existingChannelTr.body_tr || ""];
+        return json({ texts: outArr, cached: true });
+      }
     }
 
     // Check translation cache (memory / KV / D1 keyed by text_hash + target_language) BEFORE consuming AI quota
@@ -7942,26 +7991,45 @@ async function handleAi(request, env, user) {
     const cachedResults = await Promise.all(
       cleanTexts.map(async (s, i) => {
         if (!s) return "";
-        if (from !== "auto" && from === to) return s;
-        return await getCachedTranslation(env, hashes[i], to);
+        const effFrom = from !== "auto" ? from : detectMessageLang(s, detectedCombinedLang || "en");
+        if (effFrom === to) return s;
+        const c = await getCachedTranslation(env, hashes[i], to);
+        return c && isTranslationValidForTarget(s, c, to, effFrom) ? c : "";
       })
     );
 
     const hasMiss = cleanTexts.some((s, i) => Boolean(s) && !cachedResults[i]);
     if (!hasMiss) {
+      if (channelPostRow && channelSourceHash && cleanTexts.length === 2) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        await env.DB.prepare(
+          `INSERT INTO channel_post_translations (post_id, target_lang, source_hash, title_tr, body_tr, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(post_id, target_lang) DO UPDATE SET
+             source_hash = excluded.source_hash,
+             title_tr = excluded.title_tr,
+             body_tr = excluded.body_tr,
+             updated_at = excluded.updated_at`
+        ).bind(Number(channelPostRow.id), to, channelSourceHash, cachedResults[0] || "", cachedResults[1] || "", nowSec).run().catch(() => {});
+      }
       return json({ texts: cachedResults, cached: true });
     }
 
-    const coolOk = await checkAiCooldown(env.DB, user.id);
-    if (!coolOk) {
-      return err("Please wait 2 seconds before sending another request.", 429);
-    }
+    let settings = null;
+    if (channelPostRow) {
+      settings = await getSettings(env.DB);
+    } else {
+      const coolOk = await checkAiCooldown(env.DB, user.id);
+      if (!coolOk) {
+        return err("Please wait 2 seconds before sending another request.", 429);
+      }
 
-    const aiLimitRes = await enforceAiDailyLimit();
-    if (!aiLimitRes.ok) {
-      return err(aiLimitRes.error, 429);
+      const aiLimitRes = await enforceAiDailyLimit();
+      if (!aiLimitRes.ok) {
+        return err(aiLimitRes.error, 429);
+      }
+      settings = aiLimitRes.settings;
     }
-    const settings = aiLimitRes.settings;
 
     const preferredEngine = settings?.ai?.translate_engine === "m2m100" ? "m2m100" : "llm";
     const translatedTexts = [];
@@ -7977,32 +8045,49 @@ async function handleAi(request, env, user) {
         continue;
       }
 
-      const effectiveFrom = from !== "auto" ? from : detectMessageLang(srcText, "en");
+      const effectiveFrom = from !== "auto" ? from : detectMessageLang(srcText, detectedCombinedLang || "en");
+      if (effectiveFrom === to) {
+        translatedTexts.push(srcText);
+        continue;
+      }
       let out = "";
       let engineUsed = preferredEngine;
 
       if (preferredEngine === "llm" || effectiveFrom === "om" || to === "om") {
         engineUsed = "llm";
         out = await translateWithLlm(env, srcText, effectiveFrom, to, settings);
-        if (!out && effectiveFrom !== "om" && to !== "om") {
+        if ((!out || !isTranslationValidForTarget(srcText, out, to, effectiveFrom)) && effectiveFrom !== "om" && to !== "om") {
           engineUsed = "m2m100";
           out = await translateWithM2M100(env, srcText, effectiveFrom, to);
         }
       } else {
         engineUsed = "m2m100";
         out = await translateWithM2M100(env, srcText, effectiveFrom, to);
-        if (!out) {
+        if (!out || !isTranslationValidForTarget(srcText, out, to, effectiveFrom)) {
           engineUsed = "llm";
           out = await translateWithLlm(env, srcText, effectiveFrom, to, settings);
         }
       }
 
-      if (!out) {
+      if (!out || !isTranslationValidForTarget(srcText, out, to, effectiveFrom)) {
         return err("AI translation models are currently busy or unavailable. Please try again.", 503);
       }
 
       await setCachedTranslation(env, hashes[i], to, out, engineUsed);
       translatedTexts.push(out);
+    }
+
+    if (channelPostRow && channelSourceHash && cleanTexts.length === 2) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `INSERT INTO channel_post_translations (post_id, target_lang, source_hash, title_tr, body_tr, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(post_id, target_lang) DO UPDATE SET
+           source_hash = excluded.source_hash,
+           title_tr = excluded.title_tr,
+           body_tr = excluded.body_tr,
+           updated_at = excluded.updated_at`
+      ).bind(Number(channelPostRow.id), to, channelSourceHash, translatedTexts[0] || "", translatedTexts[1] || "", nowSec).run().catch(() => {});
     }
 
     return json({ texts: translatedTexts, cached: false });
