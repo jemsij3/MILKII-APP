@@ -473,14 +473,14 @@
       width: 100%;
       max-width: 560px;
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       align-items: end;
-      gap: 2px;
+      gap: 1px;
     }
 
     .bnav-btn {
       min-height: 48px;
-      padding: 4px 2px 2px;
+      padding: 4px 1px 2px;
       border: 0;
       background: transparent;
       color: var(--text-muted);
@@ -511,7 +511,7 @@
     }
 
     .bnav-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
       line-height: 1.1;
       max-width: 100%;
@@ -3659,6 +3659,335 @@
       border-radius: 999px;
       flex-shrink: 0;
     }
+
+    /* Educational Channel */
+    .channel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .channel-head-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .channel-head-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .channel-admin-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .channel-search-row {
+      margin-bottom: 10px;
+    }
+
+    .channel-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 16px;
+    }
+
+    .channel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .channel-card.is-pinned {
+      border-color: rgba(44, 163, 104, 0.58);
+      background: linear-gradient(180deg, rgba(44, 163, 104, 0.1), var(--surface) 64px);
+    }
+
+    .channel-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .channel-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .channel-folder-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(44, 163, 104, 0.34);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .channel-pin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .channel-meme-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.14);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.32);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .channel-post-admin-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .channel-icon-btn {
+      min-width: 30px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .channel-icon-btn.is-active {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .channel-icon-btn.is-danger {
+      color: #f87171;
+    }
+
+    .channel-post-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.32;
+      word-break: break-word;
+    }
+
+    .channel-post-body {
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .channel-media-single {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0b110d;
+      cursor: zoom-in;
+    }
+
+    .channel-media-single img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .channel-media-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .channel-media-thumb {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0b110d;
+      aspect-ratio: 4 / 3;
+      padding: 0;
+      cursor: zoom-in;
+    }
+
+    .channel-media-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .channel-tr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .channel-tr-toggle {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .channel-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .channel-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .channel-react-btn {
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .channel-react-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(44, 163, 104, 0.55);
+    }
+
+    .channel-comments-panel {
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .channel-comment-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .channel-comment-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .channel-comment-author {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .channel-comment-body {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .channel-comment-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .channel-comment-input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .channel-folder-mgr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
   </style>
 </head>
 <body>
@@ -4440,7 +4769,45 @@
         offlineSavedBanner: "No internet connection — showing saved items",
         offlineEmptyBanner: "No internet connection — please check your signal and retry",
         offlineRetryBtn: "Retry",
-        retryingLabel: "Retrying..."
+        retryingLabel: "Retrying...",
+        navChannel: "Channel",
+        channelTitle: "MILKII Channel",
+        channelSubtitle: "Guides, business tips, tech, AI & community fun",
+        channelSearchPlaceholder: "Search channel posts...",
+        channelAllFolder: "All",
+        channelFolderNames: {
+          milkii_guides: "MILKII Guides",
+          business_finance: "Business & Finance",
+          tech: "Tech",
+          ai: "AI",
+          marketing: "Marketing",
+          creativity: "Creativity",
+          cryptocurrency: "Cryptocurrency",
+          meme_funny: "Meme / Funny Time"
+        },
+        channelPinned: "Pinned",
+        channelEmpty: "No posts in this folder yet.",
+        channelReactHelpful: "Helpful",
+        channelReactFire: "Fire",
+        channelReactFunny: "Funny",
+        channelCommentsBtn: "Comments",
+        channelCommentPlaceholder: "Write a comment...",
+        channelCommentSend: "Post",
+        channelNoComments: "No comments yet. Be the first to comment!",
+        channelShareBtn: "Share",
+        channelShareCopied: "Post copied to clipboard.",
+        channelShowOriginal: "Show Original",
+        channelShowTranslated: "Show Translated",
+        channelTranslating: "Translating...",
+        channelTranslatedLabel: "Translated",
+        channelOriginalLabel: "Original",
+        channelNewPost: "+ New Post",
+        channelManageFolders: "Folders",
+        channelQuickMemeMode: "Quick Meme Mode (optional title/caption)",
+        channelPinPost: "Pin",
+        channelUnpinPost: "Unpin",
+        channelDeleteConfirm: "Delete this channel post permanently?",
+        channelCommentDeleteConfirm: "Delete this comment?"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -5197,7 +5564,45 @@
         offlineSavedBanner: "Intarneetiin hin jiru — meeshaalee kuufaman agarsiisaa jira",
         offlineEmptyBanner: "Intarneetiin hin jiru — maaloo siignaala keessan ilaalaa irra deebi'aa yaalaa",
         offlineRetryBtn: "Irra deebi'i",
-        retryingLabel: "Yaalaa jira..."
+        retryingLabel: "Yaalaa jira...",
+        navChannel: "Chaanaalii",
+        channelTitle: "Chaanaalii MILKII",
+        channelSubtitle: "Qajeelfama, gorsa daldalaa, teeknoolojii, AI fi bashannana",
+        channelSearchPlaceholder: "Barreeffamoota chaanaalii barbaadi...",
+        channelAllFolder: "Hunda",
+        channelFolderNames: {
+          milkii_guides: "Qajeelfama MILKII",
+          business_finance: "Daldalaa fi Faayinaansii",
+          tech: "Teeknoolojii",
+          ai: "AI",
+          marketing: "Gabaa fi Beeksisa",
+          creativity: "Kalaqa",
+          cryptocurrency: "Kiriiptookareensii",
+          meme_funny: "Miimii / Yeroo Kolfuu"
+        },
+        channelPinned: "Maxxanfame",
+        channelEmpty: "Kana keessa barreeffamni hin jiru.",
+        channelReactHelpful: "Fayyadaa",
+        channelReactFire: "Cimaa",
+        channelReactFunny: "Kolfisiisaa",
+        channelCommentsBtn: "Yaada",
+        channelCommentPlaceholder: "Yaada barreessi...",
+        channelCommentSend: "Ergi",
+        channelNoComments: "Hanga ammaatti yaadni hin jiru.",
+        channelShareBtn: "Qoodi",
+        channelShareCopied: "Barreeffamni garagalfameera.",
+        channelShowOriginal: "Kan Jalqabaa",
+        channelShowTranslated: "Hiika Agarsiisi",
+        channelTranslating: "Hiikaa jira...",
+        channelTranslatedLabel: "Hiikame",
+        channelOriginalLabel: "Kan Jalqabaa",
+        channelNewPost: "+ Maxxansa Haaraa",
+        channelManageFolders: "Folders",
+        channelQuickMemeMode: "Haala Miimii Saffisaa (suuraa ykn barruu gabaabaa)",
+        channelPinPost: "Hidhi",
+        channelUnpinPost: "Hiiki",
+        channelDeleteConfirm: "Barreeffama kana haquu barbaaddaa?",
+        channelCommentDeleteConfirm: "Yaada kana haquu?"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -5954,7 +6359,45 @@
         offlineSavedBanner: "የኢንተርኔት ግንኙነት የለም — የተቀመጡ እቃዎች እየታዩ ነው",
         offlineEmptyBanner: "የኢንተርኔት ግንኙነት የለም — እባክዎ ሲግናልዎን ያረጋግጡና እንደገና ይሞክሩ",
         offlineRetryBtn: "እንደገና ሞክር",
-        retryingLabel: "በመሞከር ላይ..."
+        retryingLabel: "በመሞከር ላይ...",
+        navChannel: "ቻናል",
+        channelTitle: "MILKII ቻናል",
+        channelSubtitle: "መመሪያዎች፣ የንግድ ምክሮች፣ ቴክ፣ AI እና መዝናኛ",
+        channelSearchPlaceholder: "የቻናል ጽሁፎችን ይፈልጉ...",
+        channelAllFolder: "ሁሉም",
+        channelFolderNames: {
+          milkii_guides: "የMILKII መመሪያዎች",
+          business_finance: "ንግድ እና ፋይናንስ",
+          tech: "ቴክኖሎጂ",
+          ai: "AI",
+          marketing: "ማርኬቲንግ",
+          creativity: "ፈጠራ",
+          cryptocurrency: "ክሪፕቶከረንሲ",
+          meme_funny: "ሚም / ፈገግታ"
+        },
+        channelPinned: "የተሰካ",
+        channelEmpty: "በዚህ አቃፊ ውስጥ ጽሁፍ የለም።",
+        channelReactHelpful: "ጠቃሚ",
+        channelReactFire: "ድንቅ",
+        channelReactFunny: "አስቂኝ",
+        channelCommentsBtn: "አስተያየቶች",
+        channelCommentPlaceholder: "አስተያየት ይጻፉ...",
+        channelCommentSend: "ላክ",
+        channelNoComments: "እስካሁን ምንም አስተያየት የለም።",
+        channelShareBtn: "አጋራ",
+        channelShareCopied: "ጽሁፉ ተቀድቷል።",
+        channelShowOriginal: "ዋናውን አሳይ",
+        channelShowTranslated: "ትርጉሙን አሳይ",
+        channelTranslating: "በመተርጎም ላይ...",
+        channelTranslatedLabel: "ተተርጉሟል",
+        channelOriginalLabel: "ዋናው",
+        channelNewPost: "+ አዲስ ልጥፍ",
+        channelManageFolders: "አቃፊዎች",
+        channelQuickMemeMode: "ፈጣን ሚም ሁነታ (አጭር ጽሁፍ/ፎቶ)",
+        channelPinPost: "ሰካ",
+        channelUnpinPost: "ንቀል",
+        channelDeleteConfirm: "ይህን የቻናል ልጥፍ በቋሚነት ይሰረዝ?",
+        channelCommentDeleteConfirm: "ይህ አስተያየት ይሰረዝ?"
       }
     };
 
@@ -6268,8 +6711,43 @@
         adminOffersLoading: false,
         translationCache: new Map(),
         reqTranslations: {},
+        channelViewedIds: new Set(),
+        channel: createEmptyChannelState(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
       };
+
+      function createEmptyChannelState() {
+        return {
+          folders: [],
+          posts: [],
+          loading: false,
+          loadedOnce: false,
+          activeFolder: "all",
+          search: "",
+          openCommentsPostId: null,
+          commentsByPost: {},
+          showOriginalByPost: {},
+          translations: loadChannelClientTranslationCache(),
+          translatingPostIds: {},
+          failedTrKeys: {},
+          form: {
+            editPostId: null,
+            folderId: "",
+            title: "",
+            body: "",
+            isMeme: false,
+            isPinned: false,
+            media: [],
+            submitting: false,
+            error: ""
+          },
+          folderDraftName: "",
+          folderEditId: null,
+          folderEditName: "",
+          folderSaving: false,
+          folderError: ""
+        };
+      }
 
       function createEmptyPost(defaultLang = "en") {
         const cleanLang = defaultLang === "om" || defaultLang === "am" ? defaultLang : "en";
@@ -7507,8 +7985,30 @@
         items: "milkii_cache_items_v1",
         buyerRequests: "milkii_cache_buyer_requests_v1",
         announcements: "milkii_cache_announcements_v1",
-        me: "milkii_cache_me_v1"
+        me: "milkii_cache_me_v1",
+        channel: "milkii_cache_channel_v1"
       };
+
+      const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v1";
+
+      function loadChannelClientTranslationCache() {
+        try {
+          const raw = localStorage.getItem(CHANNEL_TR_STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveChannelClientTranslationCache(mapObj) {
+        try {
+          const entries = Object.entries(mapObj || {});
+          const trimmed = entries.length > 250 ? Object.fromEntries(entries.slice(-250)) : mapObj;
+          localStorage.setItem(CHANNEL_TR_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch {}
+      }
 
       function readOfflineCache(key) {
         try {
@@ -7554,6 +8054,11 @@
         const cachedAnn = readOfflineCache(OFFLINE_CACHE_KEYS.announcements);
         if (Array.isArray(cachedAnn)) {
           state.announcements = cachedAnn;
+        }
+        const cachedChannel = readOfflineCache(OFFLINE_CACHE_KEYS.channel);
+        if (cachedChannel && typeof cachedChannel === "object") {
+          if (Array.isArray(cachedChannel.folders)) state.channel.folders = cachedChannel.folders;
+          if (Array.isArray(cachedChannel.posts)) state.channel.posts = cachedChannel.posts;
         }
       }
 
@@ -7884,6 +8389,13 @@
             cls: "",
             badge: 0,
             icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>`
+          },
+          {
+            id: "channel",
+            label: t("navChannel"),
+            cls: "",
+            badge: 0,
+            icon: `<span class="bnav-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg></span>`
           },
           {
             id: "post",
@@ -11927,16 +12439,1001 @@
         `;
       }
 
+      function getChannelFolderLabel(folder) {
+        if (!folder) return "";
+        const map = t("channelFolderNames");
+        if (!folder.is_custom_name && map && typeof map === "object" && folder.slug && map[folder.slug]) {
+          return map[folder.slug];
+        }
+        return folder.name_tr || folder.name || "";
+      }
+
+      function getChannelTrCacheKey(post, lang) {
+        if (!post) return "";
+        const titleStr = String(post.title || "");
+        const bodyStr = String(post.body || "");
+        return `${post.id}:${lang}:${post.updated_at || 0}:${titleStr.length}:${bodyStr.length}`;
+      }
+
+      function getChannelPostDisplay(post) {
+        const lang = state.lang || "en";
+        const key = getChannelTrCacheKey(post, lang);
+        const clientCached = state.channel.translations && state.channel.translations[key];
+        const serverCached =
+          post && post.tr_lang === lang && (post.title_tr || post.body_tr)
+            ? { title_tr: post.title_tr || "", body_tr: post.body_tr || "" }
+            : null;
+        const trObj = clientCached || serverCached;
+        const hasDiffTranslation = Boolean(
+          trObj &&
+            ((trObj.title_tr && trObj.title_tr !== post.title) ||
+              (trObj.body_tr && trObj.body_tr !== post.body))
+        );
+        const showOrig = Boolean(state.channel.showOriginalByPost && state.channel.showOriginalByPost[post.id]);
+        const isTranslating = Boolean(state.channel.translatingPostIds && state.channel.translatingPostIds[post.id]);
+        const trError = state.channel.failedTrKeys ? state.channel.failedTrKeys[key] || "" : "";
+
+        if (hasDiffTranslation && !showOrig) {
+          return {
+            title: trObj.title_tr || post.title || "",
+            body: trObj.body_tr || post.body || "",
+            hasTranslation: true,
+            showingTranslated: true,
+            isTranslating,
+            trError
+          };
+        }
+        return {
+          title: post.title || "",
+          body: post.body || "",
+          hasTranslation: hasDiffTranslation,
+          showingTranslated: false,
+          isTranslating,
+          trError
+        };
+      }
+
+      function formatChannelTime(ts) {
+        const sec = Number(ts || 0);
+        if (!sec) return "";
+        const diff = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+        if (diff < 60) return "Just now";
+        if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+        if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+        if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+        return formatDateTime(sec);
+      }
+
+      function getFilteredChannelPosts() {
+        const ch = state.channel;
+        const activeFolder = String(ch.activeFolder || "all");
+        const q = String(ch.search || "").trim().toLowerCase();
+        return (ch.posts || []).filter((p) => {
+          if (activeFolder !== "all" && String(p.folder_id) !== activeFolder) {
+            return false;
+          }
+          if (!q) return true;
+          const disp = getChannelPostDisplay(p);
+          const fObj = (ch.folders || []).find((f) => Number(f.id) === Number(p.folder_id));
+          const fLbl = getChannelFolderLabel(fObj) || p.folder_name || "";
+          const hay = `${p.title} ${p.body} ${disp.title} ${disp.body} ${fLbl}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      let channelFolderScrollLeft = 0;
+
+      function renderChannelView() {
+        const ch = state.channel;
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const folders = Array.isArray(ch.folders) ? ch.folders : [];
+        const activeFolder = String(ch.activeFolder || "all");
+        const filteredPosts = getFilteredChannelPosts();
+        const folderById = new Map(folders.map((f) => [Number(f.id), f]));
+
+        let bodyHtml = "";
+        if (ch.loading && (!ch.posts || ch.posts.length === 0)) {
+          bodyHtml = renderSkeletonRequests(4);
+        } else if (filteredPosts.length === 0) {
+          bodyHtml = `
+            <div class="state-box">
+              <span class="emoji">📢</span>
+              <div>${esc(t("channelEmpty"))}</div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="channel-feed">
+              ${filteredPosts
+                .map((p) => {
+                  const fObj = folderById.get(Number(p.folder_id));
+                  const folderLabel = fObj ? getChannelFolderLabel(fObj) : p.folder_name_tr || p.folder_name || "Channel";
+                  const disp = getChannelPostDisplay(p);
+                  const photos = Array.isArray(p.media) ? p.media.filter((m) => m && m.type === "image" && m.id) : [];
+                  const rx = p.reactions || { helpful: 0, fire: 0, funny: 0 };
+                  const myRx = new Set(Array.isArray(p.my_reactions) ? p.my_reactions : []);
+                  const commentsOpen = Number(ch.openCommentsPostId) === Number(p.id);
+                  const cState = (ch.commentsByPost && ch.commentsByPost[p.id]) || { loading: false, items: [], draft: "", submitting: false };
+
+                  let mediaHtml = "";
+                  if (photos.length === 1) {
+                    mediaHtml = `
+                      <div class="channel-media-single" data-ch-zoom-post="${esc(p.id)}" data-ch-zoom-idx="0" role="button" tabindex="0">
+                        <img src="${esc(cloudFullUrl(photos[0].id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
+                      </div>
+                    `;
+                  } else if (photos.length > 1) {
+                    mediaHtml = `
+                      <div class="channel-media-grid">
+                        ${photos
+                          .map(
+                            (ph, idx) => `
+                              <button type="button" class="channel-media-thumb" data-ch-zoom-post="${esc(p.id)}" data-ch-zoom-idx="${idx}">
+                                <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
+                              </button>
+                            `
+                          )
+                          .join("")}
+                      </div>
+                    `;
+                  }
+
+                  let trBarHtml = "";
+                  if (disp.isTranslating) {
+                    trBarHtml = `
+                      <div class="channel-tr-row">
+                        <span>🌐 ${esc(t("channelTranslating"))}</span>
+                      </div>
+                    `;
+                  } else if (disp.hasTranslation) {
+                    trBarHtml = `
+                      <div class="channel-tr-row">
+                        <span>🌐 ${esc(disp.showingTranslated ? t("channelTranslatedLabel") : t("channelOriginalLabel"))}</span>
+                        <button type="button" class="channel-tr-toggle" data-ch-toggle-tr="${esc(p.id)}">
+                          ${esc(disp.showingTranslated ? t("channelShowOriginal") : t("channelShowTranslated"))}
+                        </button>
+                      </div>
+                    `;
+                  } else if (disp.trError) {
+                    trBarHtml = `
+                      <div class="channel-tr-row">
+                        <span>🌐 ${esc(disp.trError)}</span>
+                        <button type="button" class="channel-tr-toggle" data-ch-retry-tr="${esc(p.id)}">${esc(t("offlineRetryBtn"))}</button>
+                      </div>
+                    `;
+                  }
+
+                  let commentsPanelHtml = "";
+                  if (commentsOpen) {
+                    const cItems = Array.isArray(cState.items) ? cState.items : [];
+                    commentsPanelHtml = `
+                      <div class="channel-comments-panel">
+                        ${
+                          cState.loading
+                            ? `<div style="font-size:12px;color:var(--text-muted);">${esc(t("loading"))}</div>`
+                            : cItems.length === 0
+                            ? `<div style="font-size:12px;color:var(--text-muted);">${esc(t("channelNoComments"))}</div>`
+                            : cItems
+                                .map(
+                                  (c) => `
+                                    <div class="channel-comment-item">
+                                      <div class="channel-comment-head">
+                                        <span class="channel-comment-author">${esc(c.display_name || (c.username ? "@" + c.username : "User"))}</span>
+                                        <div style="display:flex;align-items:center;gap:6px;">
+                                          <span>${esc(formatChannelTime(c.created_at))}</span>
+                                          ${
+                                            c.can_delete
+                                              ? `<button type="button" class="channel-icon-btn is-danger" style="height:22px;min-width:24px;font-size:11px;padding:0 5px;" data-ch-del-comment="${esc(c.id)}" data-ch-del-post="${esc(p.id)}" aria-label="Delete comment">🗑️</button>`
+                                              : ""
+                                          }
+                                        </div>
+                                      </div>
+                                      <div class="channel-comment-body">${esc(c.body)}</div>
+                                    </div>
+                                  `
+                                )
+                                .join("")
+                        }
+                        <form class="channel-comment-form" data-ch-comment-form="${esc(p.id)}">
+                          <input type="text" class="channel-comment-input" maxlength="500" data-ch-comment-input="${esc(p.id)}" value="${esc(cState.draft || "")}" placeholder="${esc(t("channelCommentPlaceholder"))}" />
+                          <button type="submit" class="btn btn-primary btn-sm" ${cState.submitting ? "disabled" : ""}>${esc(t("channelCommentSend"))}</button>
+                        </form>
+                      </div>
+                    `;
+                  }
+
+                  return `
+                    <article class="channel-card${p.is_pinned ? " is-pinned" : ""}" data-ch-post-card="${esc(p.id)}">
+                      <div class="channel-card-top">
+                        <div class="channel-badges">
+                          <span class="channel-folder-badge">${esc(folderLabel)}</span>
+                          ${p.is_pinned ? `<span class="channel-pin-badge">📌 ${esc(t("channelPinned"))}</span>` : ""}
+                          ${p.is_meme ? `<span class="channel-meme-badge">😂 Meme</span>` : ""}
+                        </div>
+                        ${
+                          isAdmin
+                            ? `<div class="channel-post-admin-btns">
+                                 <button type="button" class="channel-icon-btn${p.is_pinned ? " is-active" : ""}" data-ch-admin-pin="${esc(p.id)}" title="${esc(p.is_pinned ? t("channelUnpinPost") : t("channelPinPost"))}">📌</button>
+                                 <button type="button" class="channel-icon-btn" data-ch-admin-edit="${esc(p.id)}" title="${esc(t("editBtn") || "Edit")}">✏️</button>
+                                 <button type="button" class="channel-icon-btn is-danger" data-ch-admin-del="${esc(p.id)}" title="Delete">🗑️</button>
+                               </div>`
+                            : ""
+                        }
+                      </div>
+                      ${disp.title ? `<h3 class="channel-post-title">${esc(disp.title)}</h3>` : ""}
+                      ${mediaHtml}
+                      ${disp.body ? `<div class="channel-post-body">${esc(disp.body)}</div>` : ""}
+                      ${trBarHtml}
+                      <div class="channel-meta-row">
+                        <span>${esc(p.author_name || "MILKII Admin")} · ${esc(formatChannelTime(p.created_at))}</span>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <span>👁️ <span data-ch-views="${esc(p.id)}">${esc(Number(p.views_count || 0))}</span></span>
+                          <button type="button" class="channel-icon-btn" style="height:24px;padding:0 8px;font-size:11px;" data-ch-share="${esc(p.id)}">↗ ${esc(t("channelShareBtn"))}</button>
+                        </div>
+                      </div>
+                      <div class="channel-actions-row">
+                        <button type="button" class="channel-react-btn${myRx.has("helpful") ? " active" : ""}" data-ch-react="helpful" data-ch-react-post="${esc(p.id)}">
+                          👍 <span>${esc(t("channelReactHelpful"))}</span> <span>(${esc(Number(rx.helpful || 0))})</span>
+                        </button>
+                        <button type="button" class="channel-react-btn${myRx.has("fire") ? " active" : ""}" data-ch-react="fire" data-ch-react-post="${esc(p.id)}">
+                          🔥 <span>${esc(t("channelReactFire"))}</span> <span>(${esc(Number(rx.fire || 0))})</span>
+                        </button>
+                        <button type="button" class="channel-react-btn${myRx.has("funny") ? " active" : ""}" data-ch-react="funny" data-ch-react-post="${esc(p.id)}">
+                          😂 <span>${esc(t("channelReactFunny"))}</span> <span>(${esc(Number(rx.funny || 0))})</span>
+                        </button>
+                        <button type="button" class="channel-react-btn${commentsOpen ? " active" : ""}" style="margin-left:auto;" data-ch-toggle-comments="${esc(p.id)}">
+                          💬 <span data-ch-comments-cnt="${esc(p.id)}">${esc(Number(p.comments_count || 0))}</span>
+                        </button>
+                      </div>
+                      ${commentsPanelHtml}
+                    </article>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        return `
+          <main class="main">
+            ${renderOfflineBanner(ch.posts.length > 0)}
+            <div class="channel-head">
+              <div>
+                <h2 class="channel-head-title">📢 ${esc(t("channelTitle"))}</h2>
+                <p class="channel-head-sub">${esc(t("channelSubtitle"))}</p>
+              </div>
+              ${
+                isAdmin
+                  ? `<div class="channel-admin-actions">
+                       <button type="button" id="chAdminFoldersBtn" class="btn btn-sm">📁 ${esc(t("channelManageFolders"))}</button>
+                       <button type="button" id="chAdminNewPostBtn" class="btn btn-primary btn-sm">${esc(t("channelNewPost"))}</button>
+                     </div>`
+                  : ""
+              }
+            </div>
+            <div class="channel-search-row">
+              <div class="search-box" style="display:flex;align-items:center;gap:6px;">
+                <span style="padding-left:6px;color:var(--text-muted);">🔍</span>
+                <input id="channelSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(ch.search || "")}" placeholder="${esc(t("channelSearchPlaceholder"))}" />
+                ${ch.search ? `<button type="button" id="channelClearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+              </div>
+            </div>
+            <div id="channelFolderBar" class="chips-wrap" role="tablist" aria-label="Channel folders">
+              <button type="button" class="chip${activeFolder === "all" ? " active" : ""}" data-ch-folder="all">${esc(t("channelAllFolder"))}</button>
+              ${folders
+                .map(
+                  (f) =>
+                    `<button type="button" class="chip${activeFolder === String(f.id) ? " active" : ""}" data-ch-folder="${esc(f.id)}">${esc(getChannelFolderLabel(f))}</button>`
+                )
+                .join("")}
+            </div>
+            ${bodyHtml}
+          </main>
+        `;
+      }
+
+      async function loadChannelFeed(opts = {}) {
+        const background = Boolean(opts && opts.background);
+        const ch = state.channel;
+        if (!background && ch.posts.length === 0) {
+          ch.loading = true;
+          renderApp();
+        }
+        try {
+          const qs = new URLSearchParams();
+          qs.set("lang", state.lang || "en");
+          const data = await api(`/api/channel/feed?${qs.toString()}`);
+          ch.folders = Array.isArray(data.folders) ? data.folders : [];
+          ch.posts = Array.isArray(data.posts) ? data.posts : [];
+          ch.loadedOnce = true;
+
+          // Sync any pre-cached server translations into client cache
+          let trUpdated = false;
+          for (const p of ch.posts) {
+            if (p.tr_lang && (p.title_tr || p.body_tr)) {
+              const key = getChannelTrCacheKey(p, p.tr_lang);
+              if (key && !ch.translations[key]) {
+                ch.translations[key] = { title_tr: p.title_tr || "", body_tr: p.body_tr || "" };
+                trUpdated = true;
+              }
+            }
+          }
+          if (trUpdated) saveChannelClientTranslationCache(ch.translations);
+
+          writeOfflineCache(OFFLINE_CACHE_KEYS.channel, {
+            folders: ch.folders,
+            posts: ch.posts.slice(0, 60),
+            savedAt: Date.now()
+          });
+        } catch (e) {
+          if (isLikelyNetworkError(e)) {
+            state.offlineBanner = true;
+          } else if (!background) {
+            showToast(e.message);
+          }
+        } finally {
+          ch.loading = false;
+          renderApp();
+        }
+      }
+
+      let channelViewObserver = null;
+      function observeChannelPostViews() {
+        if (channelViewObserver) {
+          try { channelViewObserver.disconnect(); } catch {}
+          channelViewObserver = null;
+        }
+        if (state.view !== "channel") return;
+        const cards = Array.from(document.querySelectorAll("[data-ch-post-card]"));
+        if (cards.length === 0) return;
+
+        const recordPostView = async (postId) => {
+          if (!postId || state.channelViewedIds.has(postId)) return;
+          state.channelViewedIds.add(postId);
+          try {
+            const res = await api(`/api/channel/posts/${postId}/view`, { method: "POST" });
+            if (res && typeof res.views_count === "number") {
+              const post = (state.channel.posts || []).find((x) => Number(x.id) === Number(postId));
+              if (post) post.views_count = res.views_count;
+              const el = document.querySelector(`[data-ch-views="${postId}"]`);
+              if (el) el.textContent = String(res.views_count);
+            }
+          } catch {}
+        };
+
+        if (typeof IntersectionObserver !== "function") {
+          cards.slice(0, 5).forEach((el) => recordPostView(Number(el.getAttribute("data-ch-post-card"))));
+          return;
+        }
+        channelViewObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                const pid = Number(entry.target.getAttribute("data-ch-post-card"));
+                if (pid) recordPostView(pid);
+                try { channelViewObserver.unobserve(entry.target); } catch {}
+              }
+            }
+          },
+          { threshold: 0.25 }
+        );
+        cards.forEach((el) => channelViewObserver.observe(el));
+      }
+
+      let channelAutoTrRunning = false;
+      async function queueChannelAutoTranslations() {
+        if (channelAutoTrRunning || state.view !== "channel") return;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+        const targetLang = state.lang || "en";
+        const ch = state.channel;
+        const visible = getFilteredChannelPosts();
+        const pending = visible.filter((p) => {
+          const combined = `${p.title || ""} ${p.body || ""}`.trim();
+          if (!combined) return false;
+          if (p.source_lang && p.source_lang === targetLang) return false;
+          const key = getChannelTrCacheKey(p, targetLang);
+          if (ch.translations[key]) return false;
+          if (p.tr_lang === targetLang && (p.title_tr || p.body_tr)) return false;
+          if (ch.failedTrKeys[key]) return false;
+          return true;
+        });
+        if (pending.length === 0) return;
+
+        channelAutoTrRunning = true;
+        try {
+          for (const post of pending.slice(0, 8)) {
+            if (state.view !== "channel" || state.lang !== targetLang) break;
+            const key = getChannelTrCacheKey(post, targetLang);
+            if (ch.translations[key] || ch.failedTrKeys[key]) continue;
+            ch.translatingPostIds[post.id] = true;
+            renderApp();
+            try {
+              const res = await api(`/api/channel/posts/${post.id}/translate`, {
+                method: "POST",
+                body: JSON.stringify({ lang: targetLang }),
+                timeoutMs: 45000
+              });
+              if (res && res.ok) {
+                ch.translations[key] = {
+                  title_tr: res.title_tr || "",
+                  body_tr: res.body_tr || ""
+                };
+                post.title_tr = res.title_tr || "";
+                post.body_tr = res.body_tr || "";
+                post.tr_lang = targetLang;
+                saveChannelClientTranslationCache(ch.translations);
+              }
+            } catch (e) {
+              ch.failedTrKeys[key] = (e && e.message) || "Translation paused";
+            } finally {
+              delete ch.translatingPostIds[post.id];
+              if (state.view === "channel") renderApp();
+            }
+          }
+        } finally {
+          channelAutoTrRunning = false;
+        }
+      }
+
+      async function toggleChannelReaction(postId, reaction) {
+        try {
+          const res = await api(`/api/channel/posts/${postId}/react`, {
+            method: "POST",
+            body: JSON.stringify({ reaction })
+          });
+          const post = (state.channel.posts || []).find((x) => Number(x.id) === Number(postId));
+          if (post && res) {
+            post.reactions = res.reactions || post.reactions;
+            post.my_reactions = Array.isArray(res.my_reactions) ? res.my_reactions : [];
+            renderApp();
+          }
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function loadChannelComments(postId) {
+        const ch = state.channel;
+        if (!ch.commentsByPost[postId]) {
+          ch.commentsByPost[postId] = { loading: true, items: [], draft: "", submitting: false };
+        } else {
+          ch.commentsByPost[postId].loading = true;
+        }
+        renderApp();
+        try {
+          const res = await api(`/api/channel/posts/${postId}/comments`);
+          ch.commentsByPost[postId].items = Array.isArray(res.comments) ? res.comments : [];
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          ch.commentsByPost[postId].loading = false;
+          renderApp();
+        }
+      }
+
+      async function submitChannelComment(postId) {
+        const ch = state.channel;
+        const cState = ch.commentsByPost[postId];
+        if (!cState || cState.submitting) return;
+        const text = String(cState.draft || "").trim();
+        if (!text) return;
+        cState.submitting = true;
+        renderApp();
+        try {
+          const res = await api(`/api/channel/posts/${postId}/comments`, {
+            method: "POST",
+            body: JSON.stringify({ body: text })
+          });
+          if (res && res.comment) {
+            cState.items = [...(cState.items || []), res.comment];
+            cState.draft = "";
+            const post = (ch.posts || []).find((x) => Number(x.id) === Number(postId));
+            if (post && typeof res.comments_count === "number") {
+              post.comments_count = res.comments_count;
+            }
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          cState.submitting = false;
+          renderApp();
+        }
+      }
+
+      async function deleteChannelComment(commentId, postId) {
+        openConfirmDialog(t("channelCommentDeleteConfirm"), async () => {
+          try {
+            const res = await api(`/api/channel/comments/${commentId}`, { method: "DELETE" });
+            const cState = state.channel.commentsByPost[postId];
+            if (cState) {
+              cState.items = (cState.items || []).filter((c) => Number(c.id) !== Number(commentId));
+            }
+            const post = (state.channel.posts || []).find((x) => Number(x.id) === Number(postId));
+            if (post && res && typeof res.comments_count === "number") {
+              post.comments_count = res.comments_count;
+            }
+            renderApp();
+          } catch (e) {
+            showToast(e.message);
+          }
+        });
+      }
+
+      async function shareChannelPost(post) {
+        if (!post) return;
+        const disp = getChannelPostDisplay(post);
+        const fObj = (state.channel.folders || []).find((f) => Number(f.id) === Number(post.folder_id));
+        const folderLabel = fObj ? getChannelFolderLabel(fObj) : post.folder_name || "MILKII Channel";
+        const lines = [`📢 MILKII Channel · ${folderLabel}`];
+        if (disp.title) lines.push(disp.title);
+        if (disp.body) lines.push(disp.body);
+        const shareText = lines.join("\n\n");
+
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          try {
+            await navigator.share({
+              title: disp.title || "MILKII Channel",
+              text: shareText
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(shareText);
+          showToast(t("channelShareCopied"));
+        } catch {
+          showToast(t("channelShareCopied"));
+        }
+      }
+
+      function openChannelPostSheet(existingPost = null) {
+        if (!state.me || !state.me.isAdmin) return;
+        const folders = state.channel.folders || [];
+        const defaultFolderId = existingPost
+          ? String(existingPost.folder_id)
+          : state.channel.activeFolder !== "all"
+          ? String(state.channel.activeFolder)
+          : folders[0]
+          ? String(folders[0].id)
+          : "";
+        const selectedF = folders.find((f) => String(f.id) === defaultFolderId);
+        const isMemeDefault = existingPost
+          ? Boolean(existingPost.is_meme)
+          : Boolean(selectedF && selectedF.slug === "meme_funny");
+
+        state.channel.form = {
+          editPostId: existingPost ? Number(existingPost.id) : null,
+          folderId: defaultFolderId,
+          title: existingPost ? String(existingPost.title || "") : "",
+          body: existingPost ? String(existingPost.body || "") : "",
+          isMeme: isMemeDefault,
+          isPinned: existingPost ? Boolean(existingPost.is_pinned) : false,
+          media: existingPost && Array.isArray(existingPost.media)
+            ? existingPost.media.map((m) => ({ type: "image", id: m.id, status: "done" }))
+            : [],
+          submitting: false,
+          error: ""
+        };
+        renderChannelPostSheet();
+      }
+
+      function renderChannelPostSheet() {
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+        const f = state.channel.form;
+        const folders = state.channel.folders || [];
+        const isEditing = Boolean(f.editPostId);
+        const uploadingAny = f.media.some((m) => m.status === "uploading");
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">${esc(isEditing ? "Edit Channel Post" : "New Channel Post")}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="field-group">
+              <label class="field-label" for="chPostFolderSel">Category Folder</label>
+              <select id="chPostFolderSel" class="select-input">
+                ${folders
+                  .map(
+                    (fld) =>
+                      `<option value="${esc(fld.id)}"${String(f.folderId) === String(fld.id) ? " selected" : ""}>${esc(getChannelFolderLabel(fld))}</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;">
+              <input type="checkbox" id="chPostMemeChk" ${f.isMeme ? "checked" : ""} />
+              <span>😂 ${esc(t("channelQuickMemeMode"))}</span>
+            </label>
+            <div class="field-group">
+              <label class="field-label" for="chPostTitleInp">${esc(f.isMeme ? "Title / Caption (optional)" : "Title")}</label>
+              <input id="chPostTitleInp" class="text-input" maxlength="120" value="${esc(f.title)}" placeholder="${esc(f.isMeme ? "Optional funny title..." : "Enter post title...")}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="chPostBodyInp">${esc(f.isMeme ? "Meme Caption (optional)" : "Post Content")}</label>
+              <textarea id="chPostBodyInp" class="textarea-input" rows="${f.isMeme ? 3 : 6}" maxlength="${f.isMeme ? 2000 : 4000}" placeholder="${esc(f.isMeme ? "Optional short caption..." : "Write educational guide, tips, or update...")}">${esc(f.body)}</textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Photos (optional, up to 4)</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                ${f.media
+                  .map(
+                    (m, idx) => `
+                      <div style="position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface-alt);">
+                        ${
+                          m.previewUrl || m.id
+                            ? `<img src="${esc(m.previewUrl || cloudThumbUrl(m.id))}" alt="" style="width:100%;height:100%;object-fit:cover;" />`
+                            : ""
+                        }
+                        ${
+                          m.status === "uploading"
+                            ? `<div style="position:absolute;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;">⏳</div>`
+                            : ""
+                        }
+                        <button type="button" data-ch-remove-media="${idx}" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,0.75);color:#fff;font-size:11px;cursor:pointer;">✕</button>
+                      </div>
+                    `
+                  )
+                  .join("")}
+                ${
+                  f.media.length < 4
+                    ? `<label style="width:72px;height:72px;border-radius:10px;border:1px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:var(--primary);background:var(--surface-alt);">
+                         <span>📷</span>
+                         <span style="font-size:10px;font-weight:700;">Add</span>
+                         <input type="file" id="chPostPhotoInput" accept="image/*" multiple style="display:none;" />
+                       </label>`
+                    : ""
+                }
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;">
+              <input type="checkbox" id="chPostPinChk" ${f.isPinned ? "checked" : ""} />
+              <span>📌 Pin post to top</span>
+            </label>
+            ${f.error ? `<div class="field-error">${esc(f.error)}</div>` : ""}
+            <button type="button" id="chPostSubmitBtn" class="btn btn-primary" ${f.submitting || uploadingAny ? "disabled" : ""}>
+              ${esc(f.submitting ? "Saving..." : uploadingAny ? "Uploading photo..." : isEditing ? "Save Changes" : "Publish Post")}
+            </button>
+          </div>
+        `;
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+
+        document.getElementById("sheetCloseBtn")?.addEventListener("click", closeSheet);
+        document.getElementById("chPostFolderSel")?.addEventListener("change", (e) => {
+          f.folderId = e.target.value;
+          const sel = folders.find((fld) => String(fld.id) === String(f.folderId));
+          if (sel && sel.slug === "meme_funny") {
+            f.isMeme = true;
+            renderChannelPostSheet();
+          }
+        });
+        document.getElementById("chPostMemeChk")?.addEventListener("change", (e) => {
+          f.isMeme = Boolean(e.target.checked);
+          renderChannelPostSheet();
+        });
+        document.getElementById("chPostTitleInp")?.addEventListener("input", (e) => {
+          f.title = e.target.value;
+        });
+        document.getElementById("chPostBodyInp")?.addEventListener("input", (e) => {
+          f.body = e.target.value;
+        });
+        document.getElementById("chPostPinChk")?.addEventListener("change", (e) => {
+          f.isPinned = Boolean(e.target.checked);
+        });
+        sheet.querySelectorAll("[data-ch-remove-media]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-ch-remove-media"));
+            if (!Number.isNaN(idx)) {
+              f.media.splice(idx, 1);
+              renderChannelPostSheet();
+            }
+          });
+        });
+        document.getElementById("chPostPhotoInput")?.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []).slice(0, Math.max(0, 4 - f.media.length));
+          if (!files.length) return;
+          for (const rawFile of files) {
+            const entry = { type: "image", id: "", previewUrl: "", status: "uploading" };
+            f.media.push(entry);
+            renderChannelPostSheet();
+            try {
+              const blob = await compressImageFile(rawFile, 1280, 0.84);
+              entry.previewUrl = URL.createObjectURL(blob);
+              renderChannelPostSheet();
+              const sign = await api("/api/upload-sign", {
+                method: "POST",
+                body: JSON.stringify({ type: "image" })
+              });
+              const form = new FormData();
+              form.append("file", blob, "channel.jpg");
+              form.append("api_key", String(sign.api_key || "").trim());
+              form.append("timestamp", String(sign.timestamp));
+              form.append("public_id", sign.public_id);
+              form.append("allowed_formats", sign.allowed_formats);
+              form.append("signature", sign.signature);
+              const upRes = await fetch(
+                `https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloud_name)}/image/upload`,
+                { method: "POST", body: form }
+              );
+              if (!upRes.ok) throw new Error(t("errUpload"));
+              const upData = await upRes.json().catch(() => null);
+              entry.id = (upData && upData.public_id) || sign.public_id;
+              entry.status = "done";
+            } catch (err) {
+              f.media = f.media.filter((x) => x !== entry);
+              f.error = (err && err.message) || t("errUpload");
+            }
+            renderChannelPostSheet();
+          }
+        });
+        document.getElementById("chPostSubmitBtn")?.addEventListener("click", async () => {
+          if (f.submitting) return;
+          f.error = "";
+          const readyMedia = f.media.filter((m) => m.status === "done" && m.id).map((m) => ({ type: "image", id: m.id }));
+          const payload = {
+            folder_id: Number(f.folderId),
+            title: String(f.title || "").trim(),
+            body: String(f.body || "").trim(),
+            is_meme: Boolean(f.isMeme),
+            is_pinned: Boolean(f.isPinned),
+            media: readyMedia
+          };
+          if (!payload.folder_id) {
+            f.error = "Please select a category folder.";
+            renderChannelPostSheet();
+            return;
+          }
+          if (payload.is_meme) {
+            if (!payload.title && !payload.body && readyMedia.length === 0) {
+              f.error = "Add a photo, title, or caption.";
+              renderChannelPostSheet();
+              return;
+            }
+          } else {
+            if (payload.title.length < 3) {
+              f.error = "Title must be at least 3 characters.";
+              renderChannelPostSheet();
+              return;
+            }
+            if (payload.body.length < 5) {
+              f.error = "Post content must be at least 5 characters.";
+              renderChannelPostSheet();
+              return;
+            }
+          }
+          f.submitting = true;
+          renderChannelPostSheet();
+          try {
+            if (isEditing) {
+              await api(`/api/admin/channel/posts/${f.editPostId}`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+              });
+              showToast("Channel post updated.");
+            } else {
+              await api("/api/admin/channel/posts", {
+                method: "POST",
+                body: JSON.stringify(payload)
+              });
+              showToast("Channel post published!");
+            }
+            closeSheet();
+            await loadChannelFeed({ background: true });
+          } catch (err) {
+            f.error = (err && err.message) || "Failed to save post.";
+            f.submitting = false;
+            renderChannelPostSheet();
+          }
+        });
+      }
+
+      function openChannelFoldersSheet() {
+        if (!state.me || !state.me.isAdmin) return;
+        state.channel.folderDraftName = "";
+        state.channel.folderEditId = null;
+        state.channel.folderEditName = "";
+        state.channel.folderError = "";
+        renderChannelFoldersSheet();
+      }
+
+      function renderChannelFoldersSheet() {
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+        const ch = state.channel;
+        const folders = ch.folders || [];
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">📁 Manage Channel Folders</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <form id="chAddFolderForm" style="display:flex;gap:6px;">
+              <input id="chNewFolderInput" class="text-input" style="flex:1;" maxlength="40" value="${esc(ch.folderDraftName || "")}" placeholder="New folder name..." />
+              <button type="submit" class="btn btn-primary btn-sm" ${ch.folderSaving ? "disabled" : ""}>+ Add</button>
+            </form>
+            ${ch.folderError ? `<div class="field-error">${esc(ch.folderError)}</div>` : ""}
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${folders
+                .map((fld, idx) => {
+                  const isEditing = Number(ch.folderEditId) === Number(fld.id);
+                  return `
+                    <div class="channel-folder-mgr-row">
+                      ${
+                        isEditing
+                          ? `<input type="text" id="chRenameFolderInp" class="text-input" style="flex:1;height:34px;" maxlength="40" value="${esc(ch.folderEditName || "")}" />
+                             <button type="button" class="btn btn-primary btn-sm" data-ch-fld-save="${esc(fld.id)}">Save</button>
+                             <button type="button" class="btn btn-sm" id="chFldCancelEdit">✕</button>`
+                          : `<div style="flex:1;min-width:0;">
+                               <div style="font-size:13.5px;font-weight:700;color:var(--text);">${esc(fld.name)}</div>
+                               <div style="font-size:11px;color:var(--text-muted);">${esc(getChannelFolderLabel(fld) !== fld.name ? getChannelFolderLabel(fld) : "")}</div>
+                             </div>
+                             <div style="display:flex;align-items:center;gap:4px;">
+                               <button type="button" class="channel-icon-btn" data-ch-fld-up="${esc(fld.id)}" ${idx === 0 || ch.folderSaving ? "disabled" : ""} aria-label="Move up">↑</button>
+                               <button type="button" class="channel-icon-btn" data-ch-fld-down="${esc(fld.id)}" ${idx === folders.length - 1 || ch.folderSaving ? "disabled" : ""} aria-label="Move down">↓</button>
+                               <button type="button" class="channel-icon-btn" data-ch-fld-edit="${esc(fld.id)}" aria-label="Rename">✏️</button>
+                               <button type="button" class="channel-icon-btn is-danger" data-ch-fld-del="${esc(fld.id)}" ${folders.length <= 1 || ch.folderSaving ? "disabled" : ""} aria-label="Delete">🗑️</button>
+                             </div>`
+                      }
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        `;
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+
+        document.getElementById("sheetCloseBtn")?.addEventListener("click", closeSheet);
+        document.getElementById("chNewFolderInput")?.addEventListener("input", (e) => {
+          ch.folderDraftName = e.target.value;
+        });
+        document.getElementById("chAddFolderForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (ch.folderSaving) return;
+          const name = String(ch.folderDraftName || "").trim();
+          if (name.length < 2) {
+            ch.folderError = "Folder name must be at least 2 characters.";
+            renderChannelFoldersSheet();
+            return;
+          }
+          ch.folderSaving = true;
+          ch.folderError = "";
+          renderChannelFoldersSheet();
+          try {
+            await api("/api/admin/channel/folders", {
+              method: "POST",
+              body: JSON.stringify({ name })
+            });
+            ch.folderDraftName = "";
+            await loadChannelFeed({ background: true });
+          } catch (err) {
+            ch.folderError = err.message || "Failed to add folder.";
+          } finally {
+            ch.folderSaving = false;
+            renderChannelFoldersSheet();
+          }
+        });
+        document.getElementById("chRenameFolderInp")?.addEventListener("input", (e) => {
+          ch.folderEditName = e.target.value;
+        });
+        document.getElementById("chFldCancelEdit")?.addEventListener("click", () => {
+          ch.folderEditId = null;
+          ch.folderEditName = "";
+          renderChannelFoldersSheet();
+        });
+        sheet.querySelectorAll("[data-ch-fld-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-ch-fld-edit"));
+            const fld = folders.find((x) => Number(x.id) === id);
+            if (!fld) return;
+            ch.folderEditId = id;
+            ch.folderEditName = fld.name;
+            ch.folderError = "";
+            renderChannelFoldersSheet();
+          });
+        });
+        sheet.querySelectorAll("[data-ch-fld-save]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-ch-fld-save"));
+            const name = String(ch.folderEditName || "").trim();
+            if (name.length < 2) {
+              ch.folderError = "Folder name must be at least 2 characters.";
+              renderChannelFoldersSheet();
+              return;
+            }
+            ch.folderSaving = true;
+            ch.folderError = "";
+            renderChannelFoldersSheet();
+            try {
+              await api(`/api/admin/channel/folders/${id}`, {
+                method: "PUT",
+                body: JSON.stringify({ name })
+              });
+              ch.folderEditId = null;
+              ch.folderEditName = "";
+              await loadChannelFeed({ background: true });
+            } catch (err) {
+              ch.folderError = err.message || "Failed to rename folder.";
+            } finally {
+              ch.folderSaving = false;
+              renderChannelFoldersSheet();
+            }
+          });
+        });
+        const moveFolder = async (id, delta) => {
+          const idx = folders.findIndex((x) => Number(x.id) === Number(id));
+          const targetIdx = idx + delta;
+          if (idx < 0 || targetIdx < 0 || targetIdx >= folders.length) return;
+          const next = folders.slice();
+          const [moved] = next.splice(idx, 1);
+          next.splice(targetIdx, 0, moved);
+          ch.folderSaving = true;
+          renderChannelFoldersSheet();
+          try {
+            await api("/api/admin/channel/folders/reorder", {
+              method: "POST",
+              body: JSON.stringify({ order: next.map((x) => Number(x.id)) })
+            });
+            await loadChannelFeed({ background: true });
+          } catch (err) {
+            ch.folderError = err.message || "Reorder failed.";
+          } finally {
+            ch.folderSaving = false;
+            renderChannelFoldersSheet();
+          }
+        };
+        sheet.querySelectorAll("[data-ch-fld-up]").forEach((btn) => {
+          btn.addEventListener("click", () => moveFolder(Number(btn.getAttribute("data-ch-fld-up")), -1));
+        });
+        sheet.querySelectorAll("[data-ch-fld-down]").forEach((btn) => {
+          btn.addEventListener("click", () => moveFolder(Number(btn.getAttribute("data-ch-fld-down")), 1));
+        });
+        sheet.querySelectorAll("[data-ch-fld-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-ch-fld-del"));
+            ch.folderSaving = true;
+            ch.folderError = "";
+            renderChannelFoldersSheet();
+            try {
+              await api(`/api/admin/channel/folders/${id}`, { method: "DELETE" });
+              if (String(ch.activeFolder) === String(id)) ch.activeFolder = "all";
+              await loadChannelFeed({ background: true });
+            } catch (err) {
+              ch.folderError = err.message || "Cannot delete folder.";
+            } finally {
+              ch.folderSaving = false;
+              renderChannelFoldersSheet();
+            }
+          });
+        });
+      }
+
       function renderApp() {
         try {
           const root = document.getElementById("root");
           if (!root) return;
+          const prevFolderBar = document.getElementById("channelFolderBar");
+          if (prevFolderBar) channelFolderScrollLeft = prevFolderBar.scrollLeft;
+
           const isAdmin = Boolean(state.me && state.me.isAdmin);
           if (!isAdmin && state.view === "profile" && state.profileSection === "admin") {
             state.profileSection = "menu";
           }
           let mainHtml = "";
           if (state.view === "browse") mainHtml = renderBrowseView();
+          else if (state.view === "channel") mainHtml = renderChannelView();
           else if (state.view === "post") mainHtml = renderPostView();
           else if (state.view === "post_request") mainHtml = renderPostRequestView();
           else if (state.view === "messages") mainHtml = renderMessagesView();
@@ -11949,6 +13446,18 @@
 
           root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
           bindEvents();
+
+          if (state.view === "channel") {
+            const nextFolderBar = document.getElementById("channelFolderBar");
+            if (nextFolderBar && channelFolderScrollLeft > 0) {
+              nextFolderBar.scrollLeft = channelFolderScrollLeft;
+            }
+            observeChannelPostViews();
+            queueChannelAutoTranslations();
+          } else if (channelViewObserver) {
+            try { channelViewObserver.disconnect(); } catch {}
+            channelViewObserver = null;
+          }
 
           if (state.view === "ai") {
             const log = document.getElementById("chatLog");
@@ -15153,7 +16662,11 @@
             state.lang = e.target.value;
             localStorage.setItem("milkii_lang", state.lang);
             api("/api/me").catch(() => {});
-            renderApp();
+            if (state.view === "channel") {
+              loadChannelFeed({ background: state.channel.posts.length > 0 });
+            } else {
+              renderApp();
+            }
           });
         }
 
@@ -15174,6 +16687,11 @@
             if (target === "messages") {
               state.view = "messages";
               loadConversations();
+              return;
+            }
+            if (target === "channel") {
+              state.view = "channel";
+              loadChannelFeed({ background: state.channel.posts.length > 0 });
               return;
             }
             state.view = target;
@@ -18223,6 +19741,175 @@
             });
           });
         });
+
+        // Educational Channel event bindings
+        const chSearchInp = document.getElementById("channelSearchInput");
+        if (chSearchInp) {
+          chSearchInp.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart;
+            state.channel.search = e.target.value;
+            renderApp();
+            const again = document.getElementById("channelSearchInput");
+            if (again) {
+              again.focus();
+              try { again.setSelectionRange(pos, pos); } catch {}
+            }
+          });
+        }
+
+        document.getElementById("channelClearSearchBtn")?.addEventListener("click", () => {
+          state.channel.search = "";
+          renderApp();
+        });
+
+        document.querySelectorAll("[data-ch-folder]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.channel.activeFolder = btn.getAttribute("data-ch-folder") || "all";
+            renderApp();
+          });
+        });
+
+        document.getElementById("chAdminNewPostBtn")?.addEventListener("click", () => {
+          openChannelPostSheet(null);
+        });
+
+        document.getElementById("chAdminFoldersBtn")?.addEventListener("click", () => {
+          openChannelFoldersSheet();
+        });
+
+        document.querySelectorAll("[data-ch-zoom-post]").forEach((el) => {
+          const openZoom = () => {
+            const pid = Number(el.getAttribute("data-ch-zoom-post"));
+            const idx = Number(el.getAttribute("data-ch-zoom-idx") || 0);
+            const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
+            if (!post) return;
+            const photos = (post.media || []).filter((m) => m && m.type === "image" && m.id);
+            const disp = getChannelPostDisplay(post);
+            openPhotoLightbox(photos, idx, disp.title || "MILKII Channel");
+          };
+          el.addEventListener("click", openZoom);
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openZoom();
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ch-toggle-tr]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-toggle-tr"));
+            if (!pid) return;
+            state.channel.showOriginalByPost[pid] = !state.channel.showOriginalByPost[pid];
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-ch-retry-tr]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-retry-tr"));
+            const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
+            if (!post) return;
+            const key = getChannelTrCacheKey(post, state.lang || "en");
+            delete state.channel.failedTrKeys[key];
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-ch-react]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reaction = btn.getAttribute("data-ch-react");
+            const pid = Number(btn.getAttribute("data-ch-react-post"));
+            if (pid && reaction) toggleChannelReaction(pid, reaction);
+          });
+        });
+
+        document.querySelectorAll("[data-ch-share]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-share"));
+            const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
+            if (post) shareChannelPost(post);
+          });
+        });
+
+        document.querySelectorAll("[data-ch-toggle-comments]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-toggle-comments"));
+            if (!pid) return;
+            if (Number(state.channel.openCommentsPostId) === pid) {
+              state.channel.openCommentsPostId = null;
+              renderApp();
+            } else {
+              state.channel.openCommentsPostId = pid;
+              loadChannelComments(pid);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ch-comment-input]").forEach((inp) => {
+          inp.addEventListener("input", (e) => {
+            const pid = Number(inp.getAttribute("data-ch-comment-input"));
+            if (!pid) return;
+            if (!state.channel.commentsByPost[pid]) {
+              state.channel.commentsByPost[pid] = { loading: false, items: [], draft: "", submitting: false };
+            }
+            state.channel.commentsByPost[pid].draft = e.target.value;
+          });
+        });
+
+        document.querySelectorAll("[data-ch-comment-form]").forEach((form) => {
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const pid = Number(form.getAttribute("data-ch-comment-form"));
+            if (pid) submitChannelComment(pid);
+          });
+        });
+
+        document.querySelectorAll("[data-ch-del-comment]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cid = Number(btn.getAttribute("data-ch-del-comment"));
+            const pid = Number(btn.getAttribute("data-ch-del-post"));
+            if (cid && pid) deleteChannelComment(cid, pid);
+          });
+        });
+
+        document.querySelectorAll("[data-ch-admin-pin]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const pid = Number(btn.getAttribute("data-ch-admin-pin"));
+            if (!pid) return;
+            try {
+              const res = await api(`/api/admin/channel/posts/${pid}/pin`, { method: "POST" });
+              showToast(res && res.is_pinned ? "Pinned to top." : "Unpinned.");
+              await loadChannelFeed({ background: true });
+            } catch (e) {
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ch-admin-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-admin-edit"));
+            const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
+            if (post) openChannelPostSheet(post);
+          });
+        });
+
+        document.querySelectorAll("[data-ch-admin-del]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-admin-del"));
+            if (!pid) return;
+            openConfirmDialog(t("channelDeleteConfirm"), async () => {
+              try {
+                await api(`/api/admin/channel/posts/${pid}`, { method: "DELETE" });
+                showToast("Post deleted.");
+                await loadChannelFeed({ background: true });
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
       }
 
       function getPopupStorageKey() {
@@ -18813,6 +20500,8 @@
             loadBrowseItems({ background: state.items.length > 0, quiet: true }),
             state.homeMode === "requests"
               ? loadBuyerRequests({ background: state.buyerRequests.length > 0, quiet: true })
+              : state.view === "channel"
+              ? loadChannelFeed({ background: state.channel.posts.length > 0 })
               : Promise.resolve(true)
           ]);
 

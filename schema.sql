@@ -35,3 +35,15 @@ CREATE TABLE IF NOT EXISTS buyer_request_matches (id INTEGER PRIMARY KEY AUTOINC
 CREATE INDEX IF NOT EXISTS idx_req_matches_req ON buyer_request_matches(request_id, created_at);
 CREATE TABLE IF NOT EXISTS translation_cache (cache_key TEXT PRIMARY KEY, text_hash TEXT NOT NULL, target_lang TEXT NOT NULL, translated_text TEXT NOT NULL, engine TEXT NOT NULL DEFAULT 'llm', created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_tr_cache_lang ON translation_cache(target_lang, created_at);
+CREATE TABLE IF NOT EXISTS channel_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, is_default INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_folders_sort ON channel_folders(sort_order, id);
+CREATE TABLE IF NOT EXISTS channel_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, folder_id INTEGER NOT NULL, author_id TEXT NOT NULL, author_name TEXT, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', source_lang TEXT NOT NULL DEFAULT 'en', media TEXT NOT NULL DEFAULT '[]', is_meme INTEGER NOT NULL DEFAULT 0, is_pinned INTEGER NOT NULL DEFAULT 0, views_count INTEGER NOT NULL DEFAULT 0, helpful_count INTEGER NOT NULL DEFAULT 0, fire_count INTEGER NOT NULL DEFAULT 0, funny_count INTEGER NOT NULL DEFAULT 0, comments_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_posts_feed ON channel_posts(is_pinned, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_channel_posts_folder ON channel_posts(folder_id, is_pinned, created_at);
+CREATE TABLE IF NOT EXISTS channel_post_translations (post_id INTEGER NOT NULL, target_lang TEXT NOT NULL, source_hash TEXT NOT NULL, title_tr TEXT NOT NULL DEFAULT '', body_tr TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (post_id, target_lang));
+CREATE TABLE IF NOT EXISTS channel_folder_translations (folder_id INTEGER NOT NULL, target_lang TEXT NOT NULL, source_hash TEXT NOT NULL, name_tr TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (folder_id, target_lang));
+CREATE TABLE IF NOT EXISTS channel_post_reactions (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, reaction TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id, reaction));
+CREATE TABLE IF NOT EXISTS channel_post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id TEXT NOT NULL, username TEXT, display_name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_channel_comments_post ON channel_post_comments(post_id, created_at, id);
+CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id));
+

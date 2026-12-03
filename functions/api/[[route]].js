@@ -2027,7 +2027,18 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS buyer_request_matches (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, item_id INTEGER NOT NULL, match_score REAL NOT NULL DEFAULT 0, is_near_budget INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, UNIQUE(request_id, item_id))`,
   `CREATE INDEX IF NOT EXISTS idx_req_matches_req ON buyer_request_matches(request_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS translation_cache (cache_key TEXT PRIMARY KEY, text_hash TEXT NOT NULL, target_lang TEXT NOT NULL, translated_text TEXT NOT NULL, engine TEXT NOT NULL DEFAULT 'llm', created_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS idx_tr_cache_lang ON translation_cache(target_lang, created_at)`
+  `CREATE INDEX IF NOT EXISTS idx_tr_cache_lang ON translation_cache(target_lang, created_at)`,
+  `CREATE TABLE IF NOT EXISTS channel_folders (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, is_default INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_channel_folders_sort ON channel_folders(sort_order, id)`,
+  `CREATE TABLE IF NOT EXISTS channel_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, folder_id INTEGER NOT NULL, author_id TEXT NOT NULL, author_name TEXT, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', source_lang TEXT NOT NULL DEFAULT 'en', media TEXT NOT NULL DEFAULT '[]', is_meme INTEGER NOT NULL DEFAULT 0, is_pinned INTEGER NOT NULL DEFAULT 0, views_count INTEGER NOT NULL DEFAULT 0, helpful_count INTEGER NOT NULL DEFAULT 0, fire_count INTEGER NOT NULL DEFAULT 0, funny_count INTEGER NOT NULL DEFAULT 0, comments_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_channel_posts_feed ON channel_posts(is_pinned, created_at, id)`,
+  `CREATE INDEX IF NOT EXISTS idx_channel_posts_folder ON channel_posts(folder_id, is_pinned, created_at)`,
+  `CREATE TABLE IF NOT EXISTS channel_post_translations (post_id INTEGER NOT NULL, target_lang TEXT NOT NULL, source_hash TEXT NOT NULL, title_tr TEXT NOT NULL DEFAULT '', body_tr TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (post_id, target_lang))`,
+  `CREATE TABLE IF NOT EXISTS channel_folder_translations (folder_id INTEGER NOT NULL, target_lang TEXT NOT NULL, source_hash TEXT NOT NULL, name_tr TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (folder_id, target_lang))`,
+  `CREATE TABLE IF NOT EXISTS channel_post_reactions (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, reaction TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id, reaction))`,
+  `CREATE TABLE IF NOT EXISTS channel_post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id TEXT NOT NULL, username TEXT, display_name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_channel_comments_post ON channel_post_comments(post_id, created_at, id)`,
+  `CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))`
 ];
 
 let schemaReady = false;
@@ -2292,7 +2303,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "reverse_wallet_v1";
+const SCHEMA_REV = "channel_v1";
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
@@ -2456,6 +2467,10 @@ async function ensureSchema(env) {
 
       try {
         await seedSupportAndKnowledgeDefaults(env.DB);
+      } catch {}
+
+      try {
+        await seedChannelDefaults(env.DB);
       } catch {}
 
       if (criticalSchemaOk) {
@@ -3904,6 +3919,146 @@ async function seedSupportAndKnowledgeDefaults(db) {
   }
 }
 
+const DEFAULT_CHANNEL_FOLDERS = [
+  { slug: "milkii_guides", name: "MILKII Guides", sort_order: 1 },
+  { slug: "business_finance", name: "Business & Finance", sort_order: 2 },
+  { slug: "tech", name: "Tech", sort_order: 3 },
+  { slug: "ai", name: "AI", sort_order: 4 },
+  { slug: "marketing", name: "Marketing", sort_order: 5 },
+  { slug: "creativity", name: "Creativity", sort_order: 6 },
+  { slug: "cryptocurrency", name: "Cryptocurrency", sort_order: 7 },
+  { slug: "meme_funny", name: "Meme / Funny Time", sort_order: 8 }
+];
+
+const CHANNEL_TR_INFLIGHT = new Map();
+
+async function seedChannelDefaults(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'channel_defaults_v1_seeded'")
+    .first();
+  if (marker && marker.value === "1") return;
+
+  const existingCnt = await db.prepare("SELECT COUNT(*) AS cnt FROM channel_folders").first();
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Number(existingCnt?.cnt || 0) === 0) {
+    await db.batch(
+      DEFAULT_CHANNEL_FOLDERS.map((f) =>
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO channel_folders (slug, name, sort_order, is_default, created_at, updated_at)
+             VALUES (?, ?, ?, 1, ?, ?)`
+          )
+          .bind(f.slug, f.name, f.sort_order, nowSec, nowSec)
+      )
+    );
+  }
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('channel_defaults_v1_seeded', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run();
+}
+
+function makeChannelFolderSlug(name) {
+  const base = String(name || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+  const rand = crypto.randomUUID().slice(0, 6);
+  return (base || "folder") + "_" + rand;
+}
+
+async function computeChannelPostHash(title, body) {
+  const raw = `${String(title || "").trim()}\n::\n${String(body || "").trim()}`;
+  return sha256Hex(encoder.encode(raw));
+}
+
+async function translateChannelTextCached(env, settings, srcText, targetLang, detectedFrom = "auto") {
+  const clean = String(srcText || "").trim();
+  if (!clean) return "";
+  const effectiveFrom = detectedFrom !== "auto" ? detectedFrom : detectMessageLang(clean, "en");
+  if (effectiveFrom === targetLang) return clean;
+
+  const hash = await sha256Hex(encoder.encode(clean));
+  const cached = await getCachedTranslation(env, hash, targetLang);
+  if (cached) return cached;
+
+  const preferredEngine = settings?.ai?.translate_engine === "m2m100" ? "m2m100" : "llm";
+  let out = "";
+  let engineUsed = preferredEngine;
+  if (preferredEngine === "llm" || effectiveFrom === "om" || targetLang === "om") {
+    engineUsed = "llm";
+    out = await translateWithLlm(env, clean, effectiveFrom, targetLang, settings);
+    if (!out && effectiveFrom !== "om" && targetLang !== "om") {
+      engineUsed = "m2m100";
+      out = await translateWithM2M100(env, clean, effectiveFrom, targetLang);
+    }
+  } else {
+    engineUsed = "m2m100";
+    out = await translateWithM2M100(env, clean, effectiveFrom, targetLang);
+    if (!out) {
+      engineUsed = "llm";
+      out = await translateWithLlm(env, clean, effectiveFrom, targetLang, settings);
+    }
+  }
+  if (out) {
+    await setCachedTranslation(env, hash, targetLang, out, engineUsed);
+  }
+  return out || "";
+}
+
+function serializeChannelFolder(row, trRow = null) {
+  const defaultMeta = DEFAULT_CHANNEL_FOLDERS.find((d) => d.slug === row.slug);
+  const isCustomName = !defaultMeta || defaultMeta.name !== row.name;
+  return {
+    id: Number(row.id),
+    slug: row.slug,
+    name: row.name,
+    name_tr: trRow && trRow.name_tr ? trRow.name_tr : "",
+    sort_order: Number(row.sort_order || 0),
+    is_default: Number(row.is_default || 0) === 1,
+    is_custom_name: isCustomName,
+    created_at: Number(row.created_at || 0),
+    updated_at: Number(row.updated_at || 0)
+  };
+}
+
+function serializeChannelPost(row, myReactions = [], trRow = null, folderObj = null, targetLang = "") {
+  const mediaList = safeJsonParse(row.media, []);
+  return {
+    id: Number(row.id),
+    folder_id: Number(row.folder_id),
+    folder_slug: folderObj ? folderObj.slug : row.folder_slug || "",
+    folder_name: folderObj ? folderObj.name : row.folder_name || "",
+    folder_name_tr: folderObj ? folderObj.name_tr || "" : "",
+    author_id: String(row.author_id || ""),
+    author_name: row.author_name || "MILKII Admin",
+    title: String(row.title || ""),
+    body: String(row.body || ""),
+    title_tr: trRow ? String(trRow.title_tr || "") : "",
+    body_tr: trRow ? String(trRow.body_tr || "") : "",
+    tr_lang: trRow ? targetLang : "",
+    source_lang: row.source_lang || "en",
+    media: Array.isArray(mediaList) ? mediaList : [],
+    is_meme: Number(row.is_meme || 0) === 1,
+    is_pinned: Number(row.is_pinned || 0) === 1,
+    views_count: Number(row.views_count || 0),
+    reactions: {
+      helpful: Number(row.helpful_count || 0),
+      fire: Number(row.fire_count || 0),
+      funny: Number(row.funny_count || 0)
+    },
+    my_reactions: Array.isArray(myReactions) ? myReactions : [],
+    comments_count: Number(row.comments_count || 0),
+    created_at: Number(row.created_at || 0),
+    updated_at: Number(row.updated_at || 0)
+  };
+}
+
 async function getSupportInfo(db) {
   const [privacyPolicy, contactsRes, servicesRes, meta] = await Promise.all([
     getPrivacyPolicy(db),
@@ -4958,7 +5113,7 @@ async function handleUploadSign(request, env, user) {
   if (sec.isBlocked) {
     return err("Your account is blocked pending security review.", 403);
   }
-  if (!user.username) {
+  if (!user.username && !user.isAdmin) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
   }
   const body = await readJsonBody(request);
@@ -5038,7 +5193,7 @@ async function handleUploadProxy(request, env, user) {
   if (sec.isBlocked) {
     return err("Your account is blocked pending security review.", 403);
   }
-  if (!user.username) {
+  if (!user.username && !user.isAdmin) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
   }
   const cloud = getCloudinaryConfig(env);
@@ -11383,6 +11538,399 @@ export async function onRequest(context) {
       return json({ ok: true, id: offerId, status: "pending" }, 201);
     }
 
+    // Channel routes (Educational Channel feed, view tracking, cached translation, reactions, instant comments)
+    if (route[0] === "channel") {
+      // GET /api/channel/feed?folder=all|<id>&q=...&lang=en|om|am
+      if (method === "GET" && route.length === 2 && route[1] === "feed") {
+        const url = new URL(request.url);
+        const folderParam = (url.searchParams.get("folder") || "all").trim();
+        const qParam = (url.searchParams.get("q") || "").trim().toLowerCase();
+        const rawLang = (url.searchParams.get("lang") || parseHeaderLang(request) || "en").trim().toLowerCase();
+        const reqLang = rawLang === "om" || rawLang === "am" ? rawLang : "en";
+
+        const [foldersRes, folderTrRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT id, slug, name, sort_order, is_default, created_at, updated_at
+             FROM channel_folders
+             ORDER BY sort_order ASC, id ASC`
+          ).all(),
+          env.DB.prepare(
+            `SELECT folder_id, source_hash, name_tr
+             FROM channel_folder_translations
+             WHERE target_lang = ?`
+          ).bind(reqLang).all()
+        ]);
+
+        const folderTrById = new Map();
+        for (const r of folderTrRes.results || []) {
+          folderTrById.set(Number(r.folder_id), r);
+        }
+
+        const folderHashes = await Promise.all(
+          (foldersRes.results || []).map((f) => sha256Hex(encoder.encode(String(f.name || ""))))
+        );
+        const folderMap = new Map();
+        const folders = (foldersRes.results || []).map((f, idx) => {
+          const cached = folderTrById.get(Number(f.id));
+          const validTr = cached && cached.source_hash === folderHashes[idx] ? cached : null;
+          const obj = serializeChannelFolder(f, validTr);
+          folderMap.set(obj.id, obj);
+          return obj;
+        });
+
+        const whereParts = [];
+        const binds = [];
+        if (folderParam !== "all" && /^\d+$/.test(folderParam)) {
+          whereParts.push("folder_id = ?");
+          binds.push(Number(folderParam));
+        }
+        const whereSql = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
+        const postsSql = `SELECT id, folder_id, author_id, author_name, title, body, source_lang, media, is_meme, is_pinned,
+                                 views_count, helpful_count, fire_count, funny_count, comments_count, created_at, updated_at
+                          FROM channel_posts
+                          ${whereSql}
+                          ORDER BY is_pinned DESC, created_at DESC, id DESC
+                          LIMIT 120`;
+        const postsStmt = binds.length ? env.DB.prepare(postsSql).bind(...binds) : env.DB.prepare(postsSql);
+        const postsRes = await postsStmt.all();
+        const rawPosts = postsRes.results || [];
+
+        const postIds = rawPosts.map((p) => Number(p.id));
+        const myReactionsMap = new Map();
+        const postTrMap = new Map();
+
+        if (postIds.length > 0) {
+          const placeholders = postIds.map(() => "?").join(", ");
+          const [rxRes, trRes] = await Promise.all([
+            env.DB.prepare(
+              `SELECT post_id, reaction
+               FROM channel_post_reactions
+               WHERE user_id = ? AND post_id IN (${placeholders})`
+            ).bind(user.id, ...postIds).all(),
+            env.DB.prepare(
+              `SELECT post_id, source_hash, title_tr, body_tr
+               FROM channel_post_translations
+               WHERE target_lang = ? AND post_id IN (${placeholders})`
+            ).bind(reqLang, ...postIds).all()
+          ]);
+          for (const rx of rxRes.results || []) {
+            const pid = Number(rx.post_id);
+            if (!myReactionsMap.has(pid)) myReactionsMap.set(pid, []);
+            myReactionsMap.get(pid).push(rx.reaction);
+          }
+          for (const tr of trRes.results || []) {
+            postTrMap.set(Number(tr.post_id), tr);
+          }
+        }
+
+        const postHashes = await Promise.all(
+          rawPosts.map((p) => computeChannelPostHash(p.title, p.body))
+        );
+
+        let posts = rawPosts.map((p, idx) => {
+          const pid = Number(p.id);
+          const cachedTr = postTrMap.get(pid);
+          const validTr = cachedTr && cachedTr.source_hash === postHashes[idx] ? cachedTr : null;
+          const fObj = folderMap.get(Number(p.folder_id)) || null;
+          return serializeChannelPost(
+            p,
+            myReactionsMap.get(pid) || [],
+            validTr,
+            fObj,
+            validTr ? reqLang : ""
+          );
+        });
+
+        if (qParam) {
+          posts = posts.filter((p) => {
+            const hay = `${p.title} ${p.body} ${p.title_tr} ${p.body_tr} ${p.folder_name} ${p.folder_name_tr}`.toLowerCase();
+            return hay.includes(qParam);
+          });
+        }
+
+        return json({ folders, posts, lang: reqLang });
+      }
+
+      // POST /api/channel/posts/:id/view
+      if (method === "POST" && route.length === 4 && route[1] === "posts" && route[3] === "view") {
+        const postId = Number(route[2]);
+        if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+        const nowSec = Math.floor(Date.now() / 1000);
+        const ins = await env.DB.prepare(
+          `INSERT OR IGNORE INTO channel_post_views (post_id, user_id, viewed_at)
+           VALUES (?, ?, ?)`
+        ).bind(postId, user.id, nowSec).run();
+        if (ins?.meta?.changes > 0) {
+          await env.DB.prepare(
+            "UPDATE channel_posts SET views_count = COALESCE(views_count, 0) + 1 WHERE id = ?"
+          ).bind(postId).run();
+        }
+        const row = await env.DB.prepare("SELECT views_count FROM channel_posts WHERE id = ?").bind(postId).first();
+        return json({ ok: true, views_count: Number(row?.views_count || 0) });
+      }
+
+      // POST /api/channel/posts/:id/translate (DB + memory cached per post + content hash + language; never drains AI quota on repeat views)
+      if (method === "POST" && route.length === 4 && route[1] === "posts" && route[3] === "translate") {
+        const postId = Number(route[2]);
+        if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+        const body = await readJsonBody(request);
+        const to = typeof body?.lang === "string" ? body.lang.trim().toLowerCase() : "en";
+        if (to !== "en" && to !== "om" && to !== "am") {
+          return err("Invalid target language.");
+        }
+
+        const post = await env.DB.prepare(
+          "SELECT id, folder_id, title, body, source_lang FROM channel_posts WHERE id = ?"
+        ).bind(postId).first();
+        if (!post) return err("Post not found.", 404);
+
+        const sourceHash = await computeChannelPostHash(post.title, post.body);
+        const existingTr = await env.DB.prepare(
+          "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
+        ).bind(postId, to).first();
+
+        if (existingTr && existingTr.source_hash === sourceHash) {
+          return json({
+            ok: true,
+            post_id: postId,
+            lang: to,
+            title_tr: existingTr.title_tr || "",
+            body_tr: existingTr.body_tr || "",
+            cached: true
+          });
+        }
+
+        const combinedSrc = `${String(post.title || "").trim()} ${String(post.body || "").trim()}`.trim();
+        const detectedSrcLang = combinedSrc ? detectMessageLang(combinedSrc, post.source_lang || "en") : (post.source_lang || "en");
+
+        if (!combinedSrc || detectedSrcLang === to) {
+          return json({
+            ok: true,
+            post_id: postId,
+            lang: to,
+            title_tr: String(post.title || ""),
+            body_tr: String(post.body || ""),
+            cached: true,
+            same_lang: true
+          });
+        }
+
+        const inflightKey = `${postId}:${to}:${sourceHash}`;
+        if (CHANNEL_TR_INFLIGHT.has(inflightKey)) {
+          const shared = await CHANNEL_TR_INFLIGHT.get(inflightKey);
+          return json(shared);
+        }
+
+        const workPromise = (async () => {
+          const settings = await getSettings(env.DB);
+          const cleanTitle = String(post.title || "").trim();
+          const cleanBody = String(post.body || "").trim();
+
+          const [titleTr, bodyTr] = await Promise.all([
+            cleanTitle ? translateChannelTextCached(env, settings, cleanTitle, to, detectedSrcLang) : Promise.resolve(""),
+            cleanBody ? translateChannelTextCached(env, settings, cleanBody, to, detectedSrcLang) : Promise.resolve("")
+          ]);
+
+          const finalTitleTr = titleTr || cleanTitle;
+          const finalBodyTr = bodyTr || cleanBody;
+          if ((cleanTitle && !titleTr) && (cleanBody && !bodyTr)) {
+            throw new Error("AI translation models are currently busy. Please try again.");
+          }
+
+          const nowSec = Math.floor(Date.now() / 1000);
+          await env.DB.prepare(
+            `INSERT INTO channel_post_translations (post_id, target_lang, source_hash, title_tr, body_tr, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(post_id, target_lang) DO UPDATE SET
+               source_hash = excluded.source_hash,
+               title_tr = excluded.title_tr,
+               body_tr = excluded.body_tr,
+               updated_at = excluded.updated_at`
+          ).bind(postId, to, sourceHash, finalTitleTr, finalBodyTr, nowSec).run();
+
+          return {
+            ok: true,
+            post_id: postId,
+            lang: to,
+            title_tr: finalTitleTr,
+            body_tr: finalBodyTr,
+            cached: false
+          };
+        })();
+
+        CHANNEL_TR_INFLIGHT.set(inflightKey, workPromise);
+        try {
+          const result = await workPromise;
+          return json(result);
+        } catch (e) {
+          return err(e && e.message ? e.message : "Translation unavailable right now.", 503);
+        } finally {
+          CHANNEL_TR_INFLIGHT.delete(inflightKey);
+        }
+      }
+
+      // POST /api/channel/posts/:id/react
+      if (method === "POST" && route.length === 4 && route[1] === "posts" && route[3] === "react") {
+        if (await isUserBanned(env.DB, user.id)) {
+          return err("Your account has been banned.", 403);
+        }
+        const postId = Number(route[2]);
+        if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+        const body = await readJsonBody(request);
+        const reaction = typeof body?.reaction === "string" ? body.reaction.trim().toLowerCase() : "";
+        const colMap = { helpful: "helpful_count", fire: "fire_count", funny: "funny_count" };
+        const countCol = colMap[reaction];
+        if (!countCol) return err("Invalid reaction type.");
+
+        const postExists = await env.DB.prepare("SELECT id FROM channel_posts WHERE id = ?").bind(postId).first();
+        if (!postExists) return err("Post not found.", 404);
+
+        const existing = await env.DB.prepare(
+          "SELECT 1 AS ok FROM channel_post_reactions WHERE post_id = ? AND user_id = ? AND reaction = ?"
+        ).bind(postId, user.id, reaction).first();
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (existing) {
+          await env.DB.batch([
+            env.DB.prepare(
+              "DELETE FROM channel_post_reactions WHERE post_id = ? AND user_id = ? AND reaction = ?"
+            ).bind(postId, user.id, reaction),
+            env.DB.prepare(
+              `UPDATE channel_posts SET ${countCol} = MAX(0, COALESCE(${countCol}, 0) - 1) WHERE id = ?`
+            ).bind(postId),
+            env.DB.prepare("UPDATE users SET last_seen = ? WHERE user_id = ?").bind(nowSec, user.id)
+          ]);
+        } else {
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO channel_post_reactions (post_id, user_id, reaction, created_at)
+               VALUES (?, ?, ?, ?)`
+            ).bind(postId, user.id, reaction, nowSec),
+            env.DB.prepare(
+              `UPDATE channel_posts SET ${countCol} = COALESCE(${countCol}, 0) + 1 WHERE id = ?`
+            ).bind(postId),
+            env.DB.prepare("UPDATE users SET last_seen = ? WHERE user_id = ?").bind(nowSec, user.id)
+          ]);
+        }
+
+        const [countsRow, myRxRes] = await Promise.all([
+          env.DB.prepare(
+            "SELECT helpful_count, fire_count, funny_count FROM channel_posts WHERE id = ?"
+          ).bind(postId).first(),
+          env.DB.prepare(
+            "SELECT reaction FROM channel_post_reactions WHERE post_id = ? AND user_id = ?"
+          ).bind(postId, user.id).all()
+        ]);
+
+        return json({
+          ok: true,
+          post_id: postId,
+          reactions: {
+            helpful: Number(countsRow?.helpful_count || 0),
+            fire: Number(countsRow?.fire_count || 0),
+            funny: Number(countsRow?.funny_count || 0)
+          },
+          my_reactions: (myRxRes.results || []).map((r) => r.reaction)
+        });
+      }
+
+      // GET /api/channel/posts/:id/comments
+      if (method === "GET" && route.length === 4 && route[1] === "posts" && route[3] === "comments") {
+        const postId = Number(route[2]);
+        if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+        const { results } = await env.DB.prepare(
+          `SELECT id, post_id, user_id, username, display_name, body, created_at
+           FROM channel_post_comments
+           WHERE post_id = ?
+           ORDER BY created_at ASC, id ASC
+           LIMIT 200`
+        ).bind(postId).all();
+
+        const comments = (results || []).map((c) => ({
+          id: Number(c.id),
+          post_id: Number(c.post_id),
+          user_id: String(c.user_id),
+          username: c.username || "",
+          display_name: c.display_name || (c.username ? `@${c.username}` : "User"),
+          body: String(c.body || ""),
+          created_at: Number(c.created_at || 0),
+          can_delete: Boolean(user.isAdmin || String(c.user_id) === String(user.id))
+        }));
+        return json({ comments });
+      }
+
+      // POST /api/channel/posts/:id/comments (instant publish, no approval required)
+      if (method === "POST" && route.length === 4 && route[1] === "posts" && route[3] === "comments") {
+        if (await isUserBanned(env.DB, user.id)) {
+          return err("Your account has been banned.", 403);
+        }
+        const postId = Number(route[2]);
+        if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+        const postExists = await env.DB.prepare("SELECT id FROM channel_posts WHERE id = ?").bind(postId).first();
+        if (!postExists) return err("Post not found.", 404);
+
+        const body = await readJsonBody(request);
+        const text = typeof body?.body === "string" ? body.body.trim() : "";
+        if (text.length < 1 || text.length > 500) {
+          return err("Comment must be between 1 and 500 characters.");
+        }
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const displayName =
+          [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+          (user.username ? `@${user.username}` : "MILKII Member");
+
+        const ins = await env.DB.prepare(
+          `INSERT INTO channel_post_comments (post_id, user_id, username, display_name, body, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(postId, user.id, user.username || "", displayName.slice(0, 60), text, nowSec).run();
+        const commentId = Number(ins?.meta?.last_row_id || 0);
+
+        await env.DB.batch([
+          env.DB.prepare("UPDATE channel_posts SET comments_count = COALESCE(comments_count, 0) + 1 WHERE id = ?").bind(postId),
+          env.DB.prepare("UPDATE users SET last_seen = ? WHERE user_id = ?").bind(nowSec, user.id)
+        ]);
+
+        const cntRow = await env.DB.prepare("SELECT comments_count FROM channel_posts WHERE id = ?").bind(postId).first();
+        return json({
+          ok: true,
+          comments_count: Number(cntRow?.comments_count || 0),
+          comment: {
+            id: commentId,
+            post_id: postId,
+            user_id: String(user.id),
+            username: user.username || "",
+            display_name: displayName.slice(0, 60),
+            body: text,
+            created_at: nowSec,
+            can_delete: true
+          }
+        }, 201);
+      }
+
+      // DELETE /api/channel/comments/:commentId (comment owner OR admin)
+      if (method === "DELETE" && route.length === 3 && route[1] === "comments") {
+        const commentId = Number(route[2]);
+        if (!Number.isInteger(commentId) || commentId <= 0) return err("Invalid comment ID.");
+        const row = await env.DB.prepare(
+          "SELECT id, post_id, user_id FROM channel_post_comments WHERE id = ?"
+        ).bind(commentId).first();
+        if (!row) return err("Comment not found.", 404);
+        if (String(row.user_id) !== String(user.id) && !user.isAdmin) {
+          return err("You can only delete your own comments.", 403);
+        }
+
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM channel_post_comments WHERE id = ?").bind(commentId),
+          env.DB.prepare(
+            "UPDATE channel_posts SET comments_count = MAX(0, COALESCE(comments_count, 0) - 1) WHERE id = ?"
+          ).bind(row.post_id)
+        ]);
+        const cntRow = await env.DB.prepare("SELECT comments_count FROM channel_posts WHERE id = ?").bind(row.post_id).first();
+        return json({ ok: true, post_id: Number(row.post_id), comments_count: Number(cntRow?.comments_count || 0) });
+      }
+    }
+
     // Admin routes
     if (route[0] === "admin") {
       if (!user.isAdmin) {
@@ -13500,6 +14048,305 @@ export async function onRequest(context) {
           })
         );
         return json({ ok: true });
+      }
+
+      // Admin-only Channel folder & post management
+      if (route[1] === "channel") {
+        // POST /api/admin/channel/folders
+        if (method === "POST" && route.length === 3 && route[2] === "folders") {
+          const body = await readJsonBody(request);
+          const name = typeof body?.name === "string" ? body.name.trim() : "";
+          if (name.length < 2 || name.length > 40) {
+            return err("Folder name must be between 2 and 40 characters.");
+          }
+          const maxSortRow = await env.DB.prepare("SELECT COALESCE(MAX(sort_order), 0) AS mx FROM channel_folders").first();
+          const nextOrder = Number(maxSortRow?.mx || 0) + 1;
+          const nowSec = Math.floor(Date.now() / 1000);
+          const slug = makeChannelFolderSlug(name);
+
+          const ins = await env.DB.prepare(
+            `INSERT INTO channel_folders (slug, name, sort_order, is_default, created_at, updated_at)
+             VALUES (?, ?, ?, 0, ?, ?)`
+          ).bind(slug, name, nextOrder, nowSec, nowSec).run();
+          const folderId = Number(ins?.meta?.last_row_id || 0);
+          await env.DB.prepare("INSERT INTO audit_log (admin_id, admin_username, action, target_type, target_id, details, created_at) VALUES (?, ?, 'channel_folder_create', 'channel_folder', ?, ?, ?)")
+            .bind(user.id, user.username || null, String(folderId), name, nowSec).run().catch(() => {});
+
+          const row = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          return json({ ok: true, folder: serializeChannelFolder(row) }, 201);
+        }
+
+        // POST /api/admin/channel/folders/reorder
+        if (method === "POST" && route.length === 4 && route[2] === "folders" && route[3] === "reorder") {
+          const body = await readJsonBody(request);
+          const order = Array.isArray(body?.order) ? body.order.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0) : [];
+          if (order.length === 0) return err("Invalid folder order.");
+          const nowSec = Math.floor(Date.now() / 1000);
+          const stmts = order.map((id, idx) =>
+            env.DB.prepare("UPDATE channel_folders SET sort_order = ?, updated_at = ? WHERE id = ?")
+              .bind(idx + 1, nowSec, id)
+          );
+          await env.DB.batch(stmts);
+          return json({ ok: true });
+        }
+
+        // PUT /api/admin/channel/folders/:id
+        if (method === "PUT" && route.length === 4 && route[2] === "folders") {
+          const folderId = Number(route[3]);
+          if (!Number.isInteger(folderId) || folderId <= 0) return err("Invalid folder ID.");
+          const existing = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          if (!existing) return err("Folder not found.", 404);
+
+          const body = await readJsonBody(request);
+          const name = typeof body?.name === "string" ? body.name.trim() : "";
+          if (name.length < 2 || name.length > 40) {
+            return err("Folder name must be between 2 and 40 characters.");
+          }
+          const nowSec = Math.floor(Date.now() / 1000);
+          await env.DB.batch([
+            env.DB.prepare("UPDATE channel_folders SET name = ?, updated_at = ? WHERE id = ?").bind(name, nowSec, folderId),
+            env.DB.prepare("DELETE FROM channel_folder_translations WHERE folder_id = ?").bind(folderId),
+            prepareAuditStmt(env.DB, user, "channel_folder_rename", "channel_folder", folderId, name)
+          ]);
+          const updated = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          return json({ ok: true, folder: serializeChannelFolder(updated) });
+        }
+
+        // DELETE /api/admin/channel/folders/:id
+        if (method === "DELETE" && route.length === 4 && route[2] === "folders") {
+          const folderId = Number(route[3]);
+          if (!Number.isInteger(folderId) || folderId <= 0) return err("Invalid folder ID.");
+          const totalFoldersRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM channel_folders").first();
+          if (Number(totalFoldersRow?.cnt || 0) <= 1) {
+            return err("At least one folder must remain.");
+          }
+          const postCntRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM channel_posts WHERE folder_id = ?").bind(folderId).first();
+          const url = new URL(request.url);
+          const reassignTo = Number(url.searchParams.get("reassign_to") || 0);
+          if (Number(postCntRow?.cnt || 0) > 0) {
+            if (Number.isInteger(reassignTo) && reassignTo > 0 && reassignTo !== folderId) {
+              const targetFolder = await env.DB.prepare("SELECT id FROM channel_folders WHERE id = ?").bind(reassignTo).first();
+              if (!targetFolder) return err("Target folder not found.");
+              await env.DB.prepare("UPDATE channel_posts SET folder_id = ? WHERE folder_id = ?").bind(reassignTo, folderId).run();
+            } else {
+              return err("This folder still contains posts. Delete or move its posts first.");
+            }
+          }
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM channel_folder_translations WHERE folder_id = ?").bind(folderId),
+            env.DB.prepare("DELETE FROM channel_folders WHERE id = ?").bind(folderId),
+            prepareAuditStmt(env.DB, user, "channel_folder_delete", "channel_folder", folderId, null)
+          ]);
+          return json({ ok: true });
+        }
+
+        // POST /api/admin/channel/posts
+        if (method === "POST" && route.length === 3 && route[2] === "posts") {
+          const body = await readJsonBody(request);
+          if (!body || typeof body !== "object") return err("Invalid request body.");
+          const folderId = Number(body.folder_id);
+          if (!Number.isInteger(folderId) || folderId <= 0) return err("Please select a category folder.");
+          const folder = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          if (!folder) return err("Selected category folder does not exist.");
+
+          const isMeme = Boolean(body.is_meme) || folder.slug === "meme_funny" ? 1 : 0;
+          const isPinned = body.is_pinned ? 1 : 0;
+          const title = typeof body.title === "string" ? body.title.trim() : "";
+          const postBody = typeof body.body === "string" ? body.body.trim() : "";
+
+          const rawMedia = Array.isArray(body.media) ? body.media : [];
+          if (rawMedia.length > 4) {
+            return err("At most 4 photos are allowed per channel post.");
+          }
+          const seenIds = new Set();
+          for (const m of rawMedia) {
+            if (!m || typeof m !== "object" || m.type !== "image" || typeof m.id !== "string" || seenIds.has(m.id)) {
+              return err("Invalid photo attachment.");
+            }
+            seenIds.add(m.id);
+          }
+
+          if (isMeme) {
+            if (!title && !postBody && rawMedia.length === 0) {
+              return err("Add a photo, title, or caption to post in Meme / Funny Time.");
+            }
+            if (title.length > 120) return err("Title must be at most 120 characters.");
+            if (postBody.length > 2000) return err("Caption must be at most 2,000 characters.");
+          } else {
+            if (title.length < 3 || title.length > 120) {
+              return err("Title must be between 3 and 120 characters.");
+            }
+            if (postBody.length < 5 || postBody.length > 4000) {
+              return err("Post text must be between 5 and 4,000 characters.");
+            }
+          }
+
+          const verifiedMedia = [];
+          for (const m of rawMedia) {
+            const check = await verifyCloudinaryAsset(env, m, user.id);
+            if (!check.ok) {
+              await destroyMediaList(env, rawMedia);
+              return err(check.error, 400);
+            }
+            verifiedMedia.push(check.entry);
+          }
+
+          const combinedText = `${title} ${postBody}`.trim();
+          const sourceLang = combinedText ? detectMessageLang(combinedText, parseHeaderLang(request) || "en") : "en";
+          const authorName =
+            [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
+            (user.username ? `@${user.username}` : "MILKII Admin");
+          const nowSec = Math.floor(Date.now() / 1000);
+
+          const ins = await env.DB.prepare(
+            `INSERT INTO channel_posts (
+               folder_id, author_id, author_name, title, body, source_lang, media,
+               is_meme, is_pinned, views_count, helpful_count, fire_count, funny_count, comments_count, created_at, updated_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
+          ).bind(
+            folderId,
+            user.id,
+            authorName.slice(0, 60),
+            title,
+            postBody,
+            sourceLang,
+            JSON.stringify(verifiedMedia),
+            isMeme,
+            isPinned,
+            nowSec,
+            nowSec
+          ).run();
+
+          const postId = Number(ins?.meta?.last_row_id || 0);
+          await env.DB.prepare("INSERT INTO audit_log (admin_id, admin_username, action, target_type, target_id, details, created_at) VALUES (?, ?, 'channel_post_create', 'channel_post', ?, ?, ?)")
+            .bind(user.id, user.username || null, String(postId), title || folder.name, nowSec).run().catch(() => {});
+
+          const createdRow = await env.DB.prepare("SELECT * FROM channel_posts WHERE id = ?").bind(postId).first();
+          return json({
+            ok: true,
+            post: serializeChannelPost(createdRow, [], null, serializeChannelFolder(folder))
+          }, 201);
+        }
+
+        // PUT /api/admin/channel/posts/:id
+        if (method === "PUT" && route.length === 4 && route[2] === "posts") {
+          const postId = Number(route[3]);
+          if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+          const existing = await env.DB.prepare("SELECT * FROM channel_posts WHERE id = ?").bind(postId).first();
+          if (!existing) return err("Post not found.", 404);
+
+          const body = await readJsonBody(request);
+          if (!body || typeof body !== "object") return err("Invalid request body.");
+          const folderId = Number(body.folder_id || existing.folder_id);
+          const folder = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          if (!folder) return err("Selected category folder does not exist.");
+
+          const isMeme = Boolean(body.is_meme) || folder.slug === "meme_funny" ? 1 : 0;
+          const isPinned = body.is_pinned !== undefined ? (body.is_pinned ? 1 : 0) : Number(existing.is_pinned || 0);
+          const title = typeof body.title === "string" ? body.title.trim() : String(existing.title || "");
+          const postBody = typeof body.body === "string" ? body.body.trim() : String(existing.body || "");
+
+          const existingMedia = safeJsonParse(existing.media, []);
+          const existingIdSet = new Set((Array.isArray(existingMedia) ? existingMedia : []).map((m) => m && m.id).filter(Boolean));
+          const rawMedia = Array.isArray(body.media) ? body.media : (Array.isArray(existingMedia) ? existingMedia : []);
+          if (rawMedia.length > 4) return err("At most 4 photos are allowed per channel post.");
+
+          const seenIds = new Set();
+          const finalMedia = [];
+          for (const m of rawMedia) {
+            if (!m || typeof m !== "object" || m.type !== "image" || typeof m.id !== "string" || seenIds.has(m.id)) {
+              return err("Invalid photo attachment.");
+            }
+            seenIds.add(m.id);
+            if (existingIdSet.has(m.id)) {
+              finalMedia.push({ type: "image", id: m.id });
+            } else {
+              const check = await verifyCloudinaryAsset(env, m, user.id);
+              if (!check.ok) return err(check.error, 400);
+              finalMedia.push(check.entry);
+            }
+          }
+
+          if (isMeme) {
+            if (!title && !postBody && finalMedia.length === 0) {
+              return err("Add a photo, title, or caption to post in Meme / Funny Time.");
+            }
+            if (title.length > 120) return err("Title must be at most 120 characters.");
+            if (postBody.length > 2000) return err("Caption must be at most 2,000 characters.");
+          } else {
+            if (title.length < 3 || title.length > 120) {
+              return err("Title must be between 3 and 120 characters.");
+            }
+            if (postBody.length < 5 || postBody.length > 4000) {
+              return err("Post text must be between 5 and 4,000 characters.");
+            }
+          }
+
+          const combinedText = `${title} ${postBody}`.trim();
+          const sourceLang = combinedText ? detectMessageLang(combinedText, existing.source_lang || "en") : "en";
+          const nowSec = Math.floor(Date.now() / 1000);
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `UPDATE channel_posts
+               SET folder_id = ?, title = ?, body = ?, source_lang = ?, media = ?, is_meme = ?, is_pinned = ?, updated_at = ?
+               WHERE id = ?`
+            ).bind(folderId, title, postBody, sourceLang, JSON.stringify(finalMedia), isMeme, isPinned, nowSec, postId),
+            env.DB.prepare("DELETE FROM channel_post_translations WHERE post_id = ?").bind(postId),
+            prepareAuditStmt(env.DB, user, "channel_post_edit", "channel_post", postId, title || folder.name)
+          ]);
+
+          const removedMedia = (Array.isArray(existingMedia) ? existingMedia : []).filter((m) => m && m.id && !seenIds.has(m.id));
+          if (removedMedia.length > 0) {
+            safeWaitUntil(context, destroyMediaList(env, removedMedia));
+          }
+
+          const updatedRow = await env.DB.prepare("SELECT * FROM channel_posts WHERE id = ?").bind(postId).first();
+          return json({
+            ok: true,
+            post: serializeChannelPost(updatedRow, [], null, serializeChannelFolder(folder))
+          });
+        }
+
+        // POST /api/admin/channel/posts/:id/pin
+        if (method === "POST" && route.length === 5 && route[2] === "posts" && route[4] === "pin") {
+          const postId = Number(route[3]);
+          if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+          const existing = await env.DB.prepare("SELECT id, is_pinned FROM channel_posts WHERE id = ?").bind(postId).first();
+          if (!existing) return err("Post not found.", 404);
+          const body = await readJsonBody(request);
+          const nextPinned =
+            body && typeof body.is_pinned === "boolean"
+              ? (body.is_pinned ? 1 : 0)
+              : (Number(existing.is_pinned || 0) === 1 ? 0 : 1);
+          await env.DB.batch([
+            env.DB.prepare("UPDATE channel_posts SET is_pinned = ? WHERE id = ?").bind(nextPinned, postId),
+            prepareAuditStmt(env.DB, user, nextPinned ? "channel_post_pin" : "channel_post_unpin", "channel_post", postId, null)
+          ]);
+          return json({ ok: true, post_id: postId, is_pinned: nextPinned === 1 });
+        }
+
+        // DELETE /api/admin/channel/posts/:id
+        if (method === "DELETE" && route.length === 4 && route[2] === "posts") {
+          const postId = Number(route[3]);
+          if (!Number.isInteger(postId) || postId <= 0) return err("Invalid post ID.");
+          const existing = await env.DB.prepare("SELECT id, media FROM channel_posts WHERE id = ?").bind(postId).first();
+          if (!existing) return err("Post not found.", 404);
+          const mediaList = safeJsonParse(existing.media, []);
+
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM channel_post_translations WHERE post_id = ?").bind(postId),
+            env.DB.prepare("DELETE FROM channel_post_reactions WHERE post_id = ?").bind(postId),
+            env.DB.prepare("DELETE FROM channel_post_comments WHERE post_id = ?").bind(postId),
+            env.DB.prepare("DELETE FROM channel_post_views WHERE post_id = ?").bind(postId),
+            env.DB.prepare("DELETE FROM channel_posts WHERE id = ?").bind(postId),
+            prepareAuditStmt(env.DB, user, "channel_post_delete", "channel_post", postId, null)
+          ]);
+          if (Array.isArray(mediaList) && mediaList.length > 0) {
+            safeWaitUntil(context, destroyMediaList(env, mediaList));
+          }
+          return json({ ok: true, post_id: postId });
+        }
       }
     }
 
