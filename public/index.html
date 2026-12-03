@@ -8125,10 +8125,7 @@
         if (cachedChannel && typeof cachedChannel === "object") {
           if (Array.isArray(cachedChannel.folders)) state.channel.folders = cachedChannel.folders;
           if (Array.isArray(cachedChannel.posts)) {
-            state.channel.posts = cachedChannel.posts.map((p) => {
-              if (!p || typeof p !== "object") return p;
-              return Object.assign({}, p, { title_tr: "", body_tr: "", tr_lang: "" });
-            });
+            state.channel.posts = cachedChannel.posts.filter((p) => p && typeof p === "object");
           }
         }
       }
@@ -8608,17 +8605,31 @@
         const normTo = normalizeAppLang(toLang);
         const normFrom = fromLang && fromLang !== "auto" ? normalizeAppLang(fromLang) : "auto";
         const cacheKey = `${normTo}::${JSON.stringify(cleanTexts)}`;
-        if (state.translationCache && state.translationCache.has(cacheKey)) {
-          const cachedArr = state.translationCache.get(cacheKey);
-          const combinedSrc = cleanTexts.filter(Boolean).join(" ").trim();
-          const combinedTr = (Array.isArray(cachedArr) ? cachedArr : []).filter(Boolean).join(" ").trim();
-          const invalidAm =
+        const isCachedResultValid = (srcList, trList) => {
+          const combinedSrc = srcList.filter(Boolean).join(" ").trim();
+          const combinedTr = (Array.isArray(trList) ? trList : []).filter(Boolean).join(" ").trim();
+          if (!combinedTr) return false;
+          if (
             normTo === "am" &&
             normFrom !== "am" &&
-            (!combinedTr ||
-              (combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) ||
-              (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)));
-          if (!invalidAm && combinedTr) {
+            ((combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) ||
+              (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)))
+          ) {
+            return false;
+          }
+          if (
+            normTo === "om" &&
+            normFrom !== "om" &&
+            combinedSrc.split(/\s+/).length >= 3 &&
+            combinedTr.toLowerCase() === combinedSrc.toLowerCase()
+          ) {
+            return false;
+          }
+          return true;
+        };
+        if (state.translationCache && state.translationCache.has(cacheKey)) {
+          const cachedArr = state.translationCache.get(cacheKey);
+          if (isCachedResultValid(cleanTexts, cachedArr)) {
             return { texts: cachedArr, cached: true };
           }
           state.translationCache.delete(cacheKey);
@@ -8632,25 +8643,17 @@
         if (opts && Number(opts.channelPostId) > 0) {
           payload.channel_post_id = Number(opts.channelPostId);
         }
-        const res = await api("/api/ai", {
+        const apiOpts = {
           method: "POST",
           body: JSON.stringify(payload)
-        });
+        };
+        if (opts && opts.signal) {
+          apiOpts.signal = opts.signal;
+        }
+        const res = await api("/api/ai", apiOpts);
         const trList = Array.isArray(res.texts) ? res.texts : [];
-        if (state.translationCache && trList.length === cleanTexts.length) {
-          const combinedSrc = cleanTexts.filter(Boolean).join(" ").trim();
-          const combinedTr = trList.filter(Boolean).join(" ").trim();
-          const validCacheEntry =
-            Boolean(combinedTr) &&
-            !(
-              normTo === "am" &&
-              normFrom !== "am" &&
-              ((combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) ||
-                (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)))
-            );
-          if (validCacheEntry) {
-            state.translationCache.set(cacheKey, trList);
-          }
+        if (state.translationCache && trList.length === cleanTexts.length && isCachedResultValid(cleanTexts, trList)) {
+          state.translationCache.set(cacheKey, trList);
         }
         return { texts: trList, cached: Boolean(res.cached) };
       }
@@ -12700,12 +12703,6 @@
         if (clientCached && state.channel.translations) {
           delete state.channel.translations[key];
         }
-        if (post.tr_lang === normLang && (post.title_tr || post.body_tr)) {
-          const serverObj = { title_tr: post.title_tr || "", body_tr: post.body_tr || "", source_sig: expectedSig };
-          if (isValidChannelTranslationForLang(post, serverObj, normLang)) {
-            return serverObj;
-          }
-        }
         if (state.translationCache) {
           const shared = state.translationCache.get(getChannelSharedCacheKey(post, normLang));
           if (Array.isArray(shared) && (shared[0] || shared[1])) {
@@ -12719,6 +12716,36 @@
           }
         }
         return null;
+      }
+
+      function renderChannelPostTrBarHtml(postId, disp) {
+        if (!disp) return "";
+        if (disp.isTranslating) {
+          return `
+            <div class="channel-tr-row">
+              <span>🌐 ${esc(t("channelTranslating"))}</span>
+            </div>
+          `;
+        }
+        if (disp.hasTranslation) {
+          return `
+            <div class="channel-tr-row">
+              <span>🌐 ${esc(disp.showingTranslated ? t("channelTranslatedLabel") : t("channelOriginalLabel"))}</span>
+              <button type="button" class="channel-tr-toggle" data-ch-toggle-tr="${esc(postId)}">
+                ${esc(disp.showingTranslated ? t("channelShowOriginal") : t("channelShowTranslated"))}
+              </button>
+            </div>
+          `;
+        }
+        if (disp.trError) {
+          return `
+            <div class="channel-tr-row">
+              <span>🌐 ${esc(disp.trError)}</span>
+              <button type="button" class="channel-tr-toggle" data-ch-retry-tr="${esc(postId)}">${esc(t("offlineRetryBtn"))}</button>
+            </div>
+          `;
+        }
+        return "";
       }
 
       function getChannelPostDisplay(post) {
@@ -12820,7 +12847,7 @@
               ${filteredPosts
                 .map((p) => {
                   const fObj = folderById.get(Number(p.folder_id));
-                  const folderLabel = fObj ? getChannelFolderLabel(fObj) : (p.tr_lang === (state.lang || "en") ? p.folder_name_tr || p.folder_name : p.folder_name) || t("navChannel");
+                  const folderLabel = fObj ? getChannelFolderLabel(fObj) : (p.folder_name || t("navChannel"));
                   const disp = getChannelPostDisplay(p);
                   const photos = Array.isArray(p.media) ? p.media.filter((m) => m && m.type === "image" && m.id) : [];
                   const rx = p.reactions || { helpful: 0, fire: 0, funny: 0 };
@@ -12851,30 +12878,7 @@
                     `;
                   }
 
-                  let trBarHtml = "";
-                  if (disp.isTranslating) {
-                    trBarHtml = `
-                      <div class="channel-tr-row">
-                        <span>🌐 ${esc(t("channelTranslating"))}</span>
-                      </div>
-                    `;
-                  } else if (disp.hasTranslation) {
-                    trBarHtml = `
-                      <div class="channel-tr-row">
-                        <span>🌐 ${esc(disp.showingTranslated ? t("channelTranslatedLabel") : t("channelOriginalLabel"))}</span>
-                        <button type="button" class="channel-tr-toggle" data-ch-toggle-tr="${esc(p.id)}">
-                          ${esc(disp.showingTranslated ? t("channelShowOriginal") : t("channelShowTranslated"))}
-                        </button>
-                      </div>
-                    `;
-                  } else if (disp.trError) {
-                    trBarHtml = `
-                      <div class="channel-tr-row">
-                        <span>🌐 ${esc(disp.trError)}</span>
-                        <button type="button" class="channel-tr-toggle" data-ch-retry-tr="${esc(p.id)}">${esc(t("offlineRetryBtn"))}</button>
-                      </div>
-                    `;
-                  }
+                  const trBarHtml = renderChannelPostTrBarHtml(p.id, disp);
 
                   let commentsPanelHtml = "";
                   if (commentsOpen) {
@@ -13005,12 +13009,19 @@
         `;
       }
 
+      let activeChannelFeedAbort = null;
       async function loadChannelFeed(opts = {}) {
         const background = Boolean(opts && opts.background);
         const ch = state.channel;
         const reqEpoch = channelTrEpoch;
         const reqLang = normalizeAppLang(state.lang);
         const isCurrentFeed = () => normalizeAppLang(state.lang) === reqLang && channelTrEpoch === reqEpoch;
+        if (activeChannelFeedAbort) {
+          try { activeChannelFeedAbort.abort(); } catch {}
+          activeChannelFeedAbort = null;
+        }
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        if (controller) activeChannelFeedAbort = controller;
         if (!background && ch.posts.length === 0) {
           ch.loading = true;
           renderApp();
@@ -13018,13 +13029,13 @@
         try {
           const qs = new URLSearchParams();
           qs.set("lang", reqLang);
-          const data = await api(`/api/channel/feed?${qs.toString()}`);
-          if (!isCurrentFeed()) {
+          const apiOpts = controller ? { signal: controller.signal } : {};
+          const data = await api(`/api/channel/feed?${qs.toString()}`, apiOpts);
+          if (!isCurrentFeed() || (controller && controller.signal.aborted)) {
             return;
           }
           ch.folders = Array.isArray(data.folders) ? data.folders : [];
-          ch.posts = Array.isArray(data.posts) ? data.posts : [];
-          ch.loadedOnce = true;
+          const incomingPosts = Array.isArray(data.posts) ? data.posts : [];
 
           // Sync custom folder translations into shared translationCache
           if (state.translationCache) {
@@ -13035,17 +13046,12 @@
             }
           }
 
-          // Sync valid server translations into client + shared caches, and restore active lang cache onto fresh rows
+          // Hydrate any valid pre-cached server translations strictly into the ${postId}_${lang} dictionary
           let trUpdated = false;
           const activeLang = normalizeAppLang(state.lang);
-          for (const p of ch.posts) {
-            if (!needsChannelPostTranslation(p, activeLang)) {
-              p.title_tr = "";
-              p.body_tr = "";
-              p.tr_lang = "";
-              continue;
-            }
-            if (p.tr_lang === activeLang && (p.title_tr || p.body_tr)) {
+          ch.posts = incomingPosts.map((p) => {
+            if (!p || typeof p !== "object") return p;
+            if (needsChannelPostTranslation(p, activeLang) && p.tr_lang === activeLang && (p.title_tr || p.body_tr)) {
               const serverTr = { title_tr: p.title_tr || "", body_tr: p.body_tr || "" };
               if (isValidChannelTranslationForLang(p, serverTr, activeLang)) {
                 const key = getChannelTrCacheKey(p, activeLang);
@@ -13054,37 +13060,38 @@
                   syncChannelTranslationToCaches(p, activeLang, p.title_tr || "", p.body_tr || "", false);
                   trUpdated = true;
                 }
-              } else {
-                p.title_tr = "";
-                p.body_tr = "";
-                p.tr_lang = "";
               }
-            } else {
-              p.title_tr = "";
-              p.body_tr = "";
-              p.tr_lang = "";
             }
-            const activeTr = getChannelCachedTranslation(p, activeLang);
-            if (activeTr && (activeTr.title_tr || activeTr.body_tr)) {
-              p.title_tr = activeTr.title_tr;
-              p.body_tr = activeTr.body_tr;
-              p.tr_lang = activeLang;
-            }
-          }
+            const cleanPost = Object.assign({}, p);
+            delete cleanPost.title_tr;
+            delete cleanPost.body_tr;
+            delete cleanPost.tr_lang;
+            return cleanPost;
+          });
+          ch.loadedOnce = true;
           if (trUpdated) saveChannelClientTranslationCache(ch.translations);
 
           writeOfflineCache(OFFLINE_CACHE_KEYS.channel, {
             folders: ch.folders,
-            posts: ch.posts.slice(0, 60).map((p) => Object.assign({}, p, { title_tr: "", body_tr: "", tr_lang: "" })),
+            posts: ch.posts.slice(0, 60),
             savedAt: Date.now()
           });
         } catch (e) {
+          if ((e && e.name === "AbortError") || (controller && controller.signal.aborted)) {
+            return;
+          }
           if (isLikelyNetworkError(e)) {
             state.offlineBanner = true;
           } else if (!background) {
             showToast(e.message);
           }
         } finally {
+          if (activeChannelFeedAbort === controller) {
+            activeChannelFeedAbort = null;
+          }
+          if (controller && controller.signal.aborted) {
+            return;
+          }
           ch.loading = false;
           if (!isCurrentFeed() && state.view === "channel") {
             loadChannelFeed({ background: true });
@@ -13137,56 +13144,185 @@
         cards.forEach((el) => channelViewObserver.observe(el));
       }
 
-      let channelAutoTrRunning = false;
-      let channelAutoTrPendingRerun = false;
+      let activeChannelTrRun = null;
+
+      function abortChannelAutoTranslations() {
+        if (activeChannelTrRun) {
+          try { activeChannelTrRun.controller.abort(); } catch {}
+          activeChannelTrRun = null;
+        }
+        if (state.channel) {
+          state.channel.translatingPostIds = {};
+        }
+      }
+
+      function handleChannelToggleTr(pid) {
+        if (!pid) return;
+        state.channel.showOriginalByPost[pid] = !state.channel.showOriginalByPost[pid];
+        if (!syncChannelPostCardInDom(pid)) {
+          renderApp();
+        }
+      }
+
+      function handleChannelRetryTr(pid) {
+        const post = (state.channel.posts || []).find((x) => Number(x.id) === Number(pid));
+        if (!post) return;
+        const normLang = normalizeAppLang(state.lang);
+        const key = getChannelTrCacheKey(post, normLang);
+        delete state.channel.failedTrKeys[key];
+        if (state.channel.translations && state.channel.translations[key]) {
+          delete state.channel.translations[key];
+          saveChannelClientTranslationCache(state.channel.translations);
+        }
+        if (state.translationCache) {
+          state.translationCache.delete(getChannelSharedCacheKey(post, normLang));
+        }
+        channelTrEpoch++;
+        abortChannelAutoTranslations();
+        renderApp();
+      }
+
+      function syncChannelPostCardInDom(postId) {
+        if (state.view !== "channel") return false;
+        const pid = Number(postId);
+        const card = document.querySelector(`[data-ch-post-card="${pid}"]`);
+        if (!card) return false;
+        const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
+        if (!post) return false;
+        const disp = getChannelPostDisplay(post);
+
+        const titleEl = card.querySelector(".channel-post-title");
+        if (disp.title) {
+          if (titleEl) {
+            titleEl.textContent = disp.title;
+          } else {
+            const newTitle = document.createElement("h3");
+            newTitle.className = "channel-post-title";
+            newTitle.textContent = disp.title;
+            const topEl = card.querySelector(".channel-card-top");
+            if (topEl && topEl.nextSibling) card.insertBefore(newTitle, topEl.nextSibling);
+            else card.appendChild(newTitle);
+          }
+        } else if (titleEl) {
+          titleEl.remove();
+        }
+
+        const bodyEl = card.querySelector(".channel-post-body");
+        if (disp.body) {
+          if (bodyEl) {
+            bodyEl.textContent = disp.body;
+          } else {
+            const newBody = document.createElement("div");
+            newBody.className = "channel-post-body";
+            newBody.textContent = disp.body;
+            const anchor = card.querySelector(".channel-tr-row") || card.querySelector(".channel-meta-row");
+            if (anchor) card.insertBefore(newBody, anchor);
+            else card.appendChild(newBody);
+          }
+        } else if (bodyEl) {
+          bodyEl.remove();
+        }
+
+        const existingTrRow = card.querySelector(".channel-tr-row");
+        if (existingTrRow) existingTrRow.remove();
+
+        const newBarHtml = renderChannelPostTrBarHtml(pid, disp);
+        if (newBarHtml) {
+          const metaRow = card.querySelector(".channel-meta-row");
+          if (metaRow) {
+            metaRow.insertAdjacentHTML("beforebegin", newBarHtml);
+          } else {
+            card.insertAdjacentHTML("beforeend", newBarHtml);
+          }
+          const toggleBtn = card.querySelector(`[data-ch-toggle-tr="${pid}"]`);
+          if (toggleBtn) {
+            toggleBtn.addEventListener("click", () => handleChannelToggleTr(pid));
+          }
+          const retryBtn = card.querySelector(`[data-ch-retry-tr="${pid}"]`);
+          if (retryBtn) {
+            retryBtn.addEventListener("click", () => handleChannelRetryTr(pid));
+          }
+        }
+        return true;
+      }
+
       async function queueChannelAutoTranslations() {
-        if (state.view !== "channel") return;
-        if (channelAutoTrRunning) {
-          channelAutoTrPendingRerun = true;
+        if (state.view !== "channel") {
+          abortChannelAutoTranslations();
           return;
         }
         const reqEpoch = channelTrEpoch;
         const targetLang = normalizeAppLang(state.lang);
-        const isCurrent = () =>
-          state.view === "channel" &&
-          normalizeAppLang(state.lang) === targetLang &&
-          channelTrEpoch === reqEpoch;
+        const runKey = `${targetLang}:${reqEpoch}`;
+
+        if (activeChannelTrRun && activeChannelTrRun.key !== runKey) {
+          abortChannelAutoTranslations();
+        }
+
         const ch = state.channel;
         const visible = getFilteredChannelPosts();
         const pending = visible.filter((p) => {
           if (!needsChannelPostTranslation(p, targetLang)) return false;
+          const pid = Number(p.id);
           const key = getChannelTrCacheKey(p, targetLang);
           if (getChannelCachedTranslation(p, targetLang)) return false;
           if (ch.failedTrKeys[key]) return false;
+          if (activeChannelTrRun && activeChannelTrRun.key === runKey && activeChannelTrRun.inFlightIds.has(pid)) {
+            return false;
+          }
           return true;
         });
         if (pending.length === 0) return;
 
-        channelAutoTrRunning = true;
-        channelAutoTrPendingRerun = false;
-        try {
-          for (const post of pending) {
-            if (!isCurrent()) {
-              channelAutoTrPendingRerun = state.view === "channel";
-              break;
-            }
+        let run = activeChannelTrRun;
+        if (!run || run.key !== runKey) {
+          run = {
+            key: runKey,
+            controller: typeof AbortController !== "undefined" ? new AbortController() : { signal: undefined, abort() {} },
+            inFlightIds: new Set()
+          };
+          activeChannelTrRun = run;
+        }
+
+        const isCurrentRun = () =>
+          activeChannelTrRun === run &&
+          state.view === "channel" &&
+          normalizeAppLang(state.lang) === targetLang &&
+          channelTrEpoch === reqEpoch &&
+          !run.controller.signal?.aborted;
+
+        for (const p of pending) {
+          const pid = Number(p.id);
+          run.inFlightIds.add(pid);
+          ch.translatingPostIds[pid] = true;
+          syncChannelPostCardInDom(pid);
+        }
+
+        let cursor = 0;
+        const workerCount = Math.min(2, pending.length);
+        const runWorker = async () => {
+          while (cursor < pending.length) {
+            if (!isCurrentRun()) return;
+            const post = pending[cursor++];
             const postId = Number(post.id);
             const postLang = getChannelPostSourceLang(post);
             const key = getChannelTrCacheKey(post, targetLang);
-            if (postLang === targetLang || getChannelCachedTranslation(post, targetLang) || ch.failedTrKeys[key]) continue;
-            ch.translatingPostIds[postId] = true;
-            renderApp();
+
+            if (postLang === targetLang || getChannelCachedTranslation(post, targetLang) || ch.failedTrKeys[key]) {
+              run.inFlightIds.delete(postId);
+              delete ch.translatingPostIds[postId];
+              if (isCurrentRun()) syncChannelPostCardInDom(postId);
+              continue;
+            }
+
             try {
               const res = await translateTextsWithCache(
                 [String(post.title || ""), String(post.body || "")],
                 postLang,
                 targetLang,
-                { channelPostId: postId }
+                { channelPostId: postId, signal: run.controller.signal }
               );
-              if (!isCurrent()) {
-                channelAutoTrPendingRerun = state.view === "channel";
-                break;
-              }
+              if (!isCurrentRun()) return;
               const livePost = (state.channel.posts || []).find((x) => Number(x.id) === postId) || post;
               const trList = Array.isArray(res && res.texts) ? res.texts : [];
               const trTitle = typeof trList[0] === "string" ? trList[0] : "";
@@ -13194,29 +13330,25 @@
               const trObj = { title_tr: trTitle, body_tr: trBody };
               if (isValidChannelTranslationForLang(livePost, trObj, targetLang)) {
                 syncChannelTranslationToCaches(livePost, targetLang, trTitle, trBody, true);
-                livePost.title_tr = trTitle;
-                livePost.body_tr = trBody;
-                livePost.tr_lang = targetLang;
               } else if (needsChannelPostTranslation(livePost, targetLang)) {
                 ch.failedTrKeys[key] = "Translation incomplete";
               }
             } catch (e) {
-              if (!isCurrent()) {
-                channelAutoTrPendingRerun = state.view === "channel";
-                break;
-              }
+              if ((e && e.name === "AbortError") || !isCurrentRun()) return;
               ch.failedTrKeys[key] = (e && e.message) || "Translation paused";
             } finally {
+              run.inFlightIds.delete(postId);
               delete ch.translatingPostIds[postId];
-              if (isCurrent()) renderApp();
+              if (isCurrentRun()) {
+                syncChannelPostCardInDom(postId);
+              }
             }
           }
-        } finally {
-          channelAutoTrRunning = false;
-          if ((channelAutoTrPendingRerun || normalizeAppLang(state.lang) !== targetLang || channelTrEpoch !== reqEpoch) && state.view === "channel") {
-            channelAutoTrPendingRerun = false;
-            queueChannelAutoTranslations();
-          }
+        };
+
+        await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+        if (activeChannelTrRun === run && run.inFlightIds.size === 0) {
+          activeChannelTrRun = null;
         }
       }
 
@@ -17006,30 +17138,20 @@
           langSelect.addEventListener("change", (e) => {
             const nextLang = normalizeAppLang(e.target.value);
             channelTrEpoch++;
+            abortChannelAutoTranslations();
+            if (activeChannelFeedAbort) {
+              try { activeChannelFeedAbort.abort(); } catch {}
+              activeChannelFeedAbort = null;
+            }
             state.lang = nextLang;
             localStorage.setItem("milkii_lang", state.lang);
             state.channel.showOriginalByPost = {};
             state.channel.failedTrKeys = {};
             state.channel.translatingPostIds = {};
-            if (Array.isArray(state.channel.posts)) {
-              for (const p of state.channel.posts) {
-                if (!p) continue;
-                const cachedNext = getChannelCachedTranslation(p, nextLang);
-                if (cachedNext) {
-                  p.title_tr = cachedNext.title_tr;
-                  p.body_tr = cachedNext.body_tr;
-                  p.tr_lang = nextLang;
-                } else {
-                  p.title_tr = "";
-                  p.body_tr = "";
-                  p.tr_lang = "";
-                }
-              }
-            }
             api("/api/me").catch(() => {});
             renderApp();
             if (state.view === "channel") {
-              loadChannelFeed({ background: true });
+              loadChannelFeed({ background: state.channel.posts.length > 0 });
             }
           });
         }
@@ -17055,6 +17177,7 @@
             }
             if (target === "channel") {
               state.view = "channel";
+              state.channel.failedTrKeys = {};
               renderApp();
               loadChannelFeed({ background: state.channel.posts.length > 0 });
               return;
@@ -17231,26 +17354,16 @@
           acctLangSelect.addEventListener("change", (e) => {
             const nextLang = normalizeAppLang(e.target.value);
             channelTrEpoch++;
+            abortChannelAutoTranslations();
+            if (activeChannelFeedAbort) {
+              try { activeChannelFeedAbort.abort(); } catch {}
+              activeChannelFeedAbort = null;
+            }
             state.lang = nextLang;
             localStorage.setItem("milkii_lang", state.lang);
             state.channel.showOriginalByPost = {};
             state.channel.failedTrKeys = {};
             state.channel.translatingPostIds = {};
-            if (Array.isArray(state.channel.posts)) {
-              for (const p of state.channel.posts) {
-                if (!p) continue;
-                const cachedNext = getChannelCachedTranslation(p, nextLang);
-                if (cachedNext) {
-                  p.title_tr = cachedNext.title_tr;
-                  p.body_tr = cachedNext.body_tr;
-                  p.tr_lang = nextLang;
-                } else {
-                  p.title_tr = "";
-                  p.body_tr = "";
-                  p.tr_lang = "";
-                }
-              }
-            }
             api("/api/me").catch(() => {});
             renderApp();
           });
@@ -20186,29 +20299,14 @@
         document.querySelectorAll("[data-ch-toggle-tr]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const pid = Number(btn.getAttribute("data-ch-toggle-tr"));
-            if (!pid) return;
-            state.channel.showOriginalByPost[pid] = !state.channel.showOriginalByPost[pid];
-            renderApp();
+            handleChannelToggleTr(pid);
           });
         });
 
         document.querySelectorAll("[data-ch-retry-tr]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const pid = Number(btn.getAttribute("data-ch-retry-tr"));
-            const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
-            if (!post) return;
-            const normLang = normalizeAppLang(state.lang);
-            const key = getChannelTrCacheKey(post, normLang);
-            delete state.channel.failedTrKeys[key];
-            if (state.channel.translations && state.channel.translations[key]) {
-              delete state.channel.translations[key];
-              saveChannelClientTranslationCache(state.channel.translations);
-            }
-            if (state.translationCache) {
-              state.translationCache.delete(getChannelSharedCacheKey(post, normLang));
-            }
-            channelTrEpoch++;
-            renderApp();
+            handleChannelRetryTr(pid);
           });
         });
 
