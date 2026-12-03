@@ -5957,9 +5957,6 @@ async function runAutoMatchForApprovedListing(context, env, itemRow) {
   }
 }
 
-const AI_MODEL_TIMEOUT_MS = 15000;
-const AI_CHAT_TIMEOUT_MS = 15000;
-const AI_CHAT_TOTAL_BUDGET_MS = 42000;
 const AI_CHAT_MAX_TOKENS = 2048;
 const AI_CHAT_MAX_CHARS = 12000;
 const AI_MAX_CONTINUATIONS = 2;
@@ -6057,18 +6054,6 @@ function extractAiResultText(result, maxChars = AI_CHAT_MAX_CHARS) {
   return extractAiResultPayload(result, maxChars).text;
 }
 
-async function runWithTimeout(promise, ms) {
-  let timerId;
-  const timeoutPromise = new Promise((_, reject) => {
-    timerId = setTimeout(() => reject(new Error("AI model timeout")), ms);
-  });
-  try {
-    return await Promise.race([promise, timeoutPromise]);
-  } finally {
-    clearTimeout(timerId);
-  }
-}
-
 function mergeAiContinuation(existingText, nextChunk) {
   const prev = String(existingText || "");
   const next = String(nextChunk || "");
@@ -6124,15 +6109,14 @@ async function invokeSingleModelDetailed(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  timeoutMs = AI_MODEL_TIMEOUT_MS,
   maxChars = AI_CHAT_MAX_CHARS
 ) {
   if (typeof model !== "string" || !model.trim()) {
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false, error: "Invalid AI model name." };
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: "Invalid AI model name." };
   }
   const modelId = model.trim();
   if (!env || !env.AI || typeof env.AI.run !== "function") {
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut: false, error: "AI service unavailable (Workers AI binding missing)." };
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: "AI service unavailable (Workers AI binding missing)." };
   }
   try {
     const payload = {
@@ -6140,20 +6124,19 @@ async function invokeSingleModelDetailed(
       max_tokens: maxTokens,
       temperature: 0.3
     };
-    const result = await runWithTimeout(env.AI.run(modelId, payload), timeoutMs);
+    const result = await env.AI.run(modelId, payload);
     const parsed = extractAiResultPayload(result, maxChars);
     return {
       ok: Boolean(parsed.text),
       text: parsed.text,
       finishReason: parsed.finishReason,
       truncatedByLength: parsed.truncatedByLength,
-      timedOut: false,
-      error: parsed.text ? "" : `Model ${model} returned an empty response.`
+      error: parsed.text ? "" : `Model ${modelId} returned an empty response.`
     };
   } catch (e) {
-    const msg = String(e?.message || "Model execution error");
-    const timedOut = msg.toLowerCase().includes("timeout");
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, timedOut, error: timedOut ? `Model ${model} timed out.` : `${model}: ${msg}` };
+    const msg = String(e?.message || e || "Model execution error");
+    console.error("[MILKII AI Model Error]", modelId, e);
+    return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: `${modelId}: ${msg}` };
   }
 }
 
@@ -6163,10 +6146,9 @@ async function invokeSingleModel(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  timeoutMs = AI_MODEL_TIMEOUT_MS,
   maxChars = AI_CHAT_MAX_CHARS
 ) {
-  const res = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, timeoutMs, maxChars);
+  const res = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, maxChars);
   return res.text;
 }
 
@@ -6189,8 +6171,6 @@ async function runChat(
   }
 
   const maxTokens = Number(options.maxTokens) > 0 ? Number(options.maxTokens) : AI_CHAT_MAX_TOKENS;
-  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : AI_MODEL_TIMEOUT_MS;
-  const totalBudgetMs = Number(options.totalTimeoutMs) > 0 ? Number(options.totalTimeoutMs) : AI_CHAT_TOTAL_BUDGET_MS;
   const maxChars = Number(options.maxChars) > 0 ? Number(options.maxChars) : AI_CHAT_MAX_CHARS;
   const allowContinuation = options.allowContinuation !== false;
   const lang = options.lang === "am" || options.lang === "om" ? options.lang : "en";
@@ -6216,16 +6196,10 @@ async function runChat(
     }
   }
 
-  const startedAt = Date.now();
   let lastError = "";
 
   for (const model of candidates) {
-    const elapsedMs = Date.now() - startedAt;
-    const remainingMs = totalBudgetMs - elapsedMs;
-    if (remainingMs < 2000) break;
-    const effectiveTimeout = Math.min(timeoutMs, remainingMs);
-
-    const first = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, effectiveTimeout, maxChars);
+    const first = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, maxChars);
     if (!first.ok || !first.text) {
       if (first.error) lastError = first.error;
       continue;
@@ -6237,11 +6211,6 @@ async function runChat(
     if (allowContinuation && stillIncomplete) {
       const continuePrompt = getAiContinuationPrompt(lang);
       for (let step = 0; step < AI_MAX_CONTINUATIONS && stillIncomplete; step++) {
-        const contRemaining = totalBudgetMs - (Date.now() - startedAt);
-        if (contRemaining < 2500) {
-          stillIncomplete = true;
-          break;
-        }
         const contMessages = [
           ...messages,
           { role: "assistant", content: combined.slice(-3000) },
@@ -6253,7 +6222,6 @@ async function runChat(
           system,
           contMessages,
           maxTokens,
-          Math.min(timeoutMs, contRemaining),
           maxChars
         );
         if (!next.ok || !next.text) {
@@ -6276,12 +6244,13 @@ async function runChat(
 
     return { ok: true, text: combined, model, incomplete: stillIncomplete };
   }
+  console.error("[MILKII AI runChat failed]", lastError);
   return {
     ok: false,
     text: "",
     model: "",
     incomplete: false,
-    error: lastError || "All configured AI models failed or timed out. Please try again."
+    error: lastError || "All configured AI models failed. Please try again."
   };
 }
 
@@ -6885,7 +6854,6 @@ async function runVisionAi(env, system, userPrompt, imageDataUrl, settings = nul
   }
 
   const maxTokens = Number(options.maxTokens) > 0 ? Number(options.maxTokens) : 900;
-  const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 22000;
 
   const candidates = [];
   const seen = new Set();
@@ -6903,6 +6871,7 @@ async function runVisionAi(env, system, userPrompt, imageDataUrl, settings = nul
     }
   }
 
+  let lastError = "";
   for (const model of candidates) {
     try {
       const chatPayload = {
@@ -6919,12 +6888,15 @@ async function runVisionAi(env, system, userPrompt, imageDataUrl, settings = nul
         max_tokens: maxTokens,
         temperature: 0.15
       };
-      const result = await runWithTimeout(env.AI.run(model, chatPayload), timeoutMs);
+      const result = await env.AI.run(model, chatPayload);
       const parsed = extractAiResultPayload(result, 4500);
       if (parsed.text) {
         return { ok: true, text: parsed.text, model };
       }
-    } catch {}
+    } catch (e) {
+      lastError = String(e?.message || e || "Vision model error");
+      console.error("[MILKII Vision AI Error]", model, e);
+    }
 
     if (/llama-3\.2.*vision|llava/i.test(model)) {
       try {
@@ -6933,16 +6905,19 @@ async function runVisionAi(env, system, userPrompt, imageDataUrl, settings = nul
           image: Array.from(decoded.bytes),
           max_tokens: maxTokens
         };
-        const result2 = await runWithTimeout(env.AI.run(model, legacyPayload), timeoutMs);
+        const result2 = await env.AI.run(model, legacyPayload);
         const parsed2 = extractAiResultPayload(result2, 4500);
         if (parsed2.text) {
           return { ok: true, text: parsed2.text, model };
         }
-      } catch {}
+      } catch (e) {
+        lastError = String(e?.message || e || "Vision model error");
+        console.error("[MILKII Vision AI Legacy Error]", model, e);
+      }
     }
   }
 
-  return { ok: false, text: "", model: "", error: "Vision AI model could not analyze this image right now." };
+  return { ok: false, text: "", model: "", error: lastError || "Vision AI model could not analyze this image right now." };
 }
 
 async function analyzeListingSafety(db, settings, { cat, subcat, title, price, region, city, descr, media }, userId, excludeItemId = null) {
@@ -7141,7 +7116,7 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
   const ocrPrompt =
     "Inspect this payment receipt image carefully. Extract transaction ID/reference, paid amount in Birr, currency, date/time, sender, receiver, bank/wallet provider (e.g. CBE, Telebirr, CBE Birr, Awash, Abyssinia, Dashen, M-Pesa), image quality, and any visible inconsistencies, cropped edges, missing fields, or signs of digital editing.";
 
-  const aiRes = await runVisionAi(env, ocrSystem, ocrPrompt, row.receipt, cfg, { maxTokens: 700, timeoutMs: 22000 });
+  const aiRes = await runVisionAi(env, ocrSystem, ocrPrompt, row.receipt, cfg, { maxTokens: 700 });
   const parsedOcr = aiRes.ok ? safeParseAiJson(aiRes.text) : null;
 
   const extracted = {
@@ -7726,24 +7701,19 @@ async function translateWithM2M100(env, srcText, from, to) {
   if (!env || !env.AI || typeof env.AI.run !== "function") return "";
   const FULL_LANG_NAMES = { en: "english", om: "oromo", am: "amharic" };
   try {
-    let res = await runWithTimeout(
-      env.AI.run(TRANSLATE_MODEL, { text: srcText, source_lang: from, target_lang: to }),
-      AI_MODEL_TIMEOUT_MS
-    );
+    let res = await env.AI.run(TRANSLATE_MODEL, { text: srcText, source_lang: from, target_lang: to });
     let out = typeof res?.translated_text === "string" ? res.translated_text.trim() : "";
     if (!out) {
-      res = await runWithTimeout(
-        env.AI.run(TRANSLATE_MODEL, {
-          text: srcText,
-          source_lang: FULL_LANG_NAMES[from],
-          target_lang: FULL_LANG_NAMES[to]
-        }),
-        AI_MODEL_TIMEOUT_MS
-      );
+      res = await env.AI.run(TRANSLATE_MODEL, {
+        text: srcText,
+        source_lang: FULL_LANG_NAMES[from],
+        target_lang: FULL_LANG_NAMES[to]
+      });
       out = typeof res?.translated_text === "string" ? res.translated_text.trim() : "";
     }
     return sanitizeAiReply(out);
-  } catch {
+  } catch (e) {
+    console.error("[MILKII M2M100 Error]", e);
     return "";
   }
 }
@@ -7765,7 +7735,7 @@ async function translateWithLlm(env, srcText, from, to, settings) {
     [{ role: "user", content: srcText }],
     settings?.ai?.models,
     true,
-    { maxTokens: 1024, timeoutMs: AI_MODEL_TIMEOUT_MS, allowContinuation: false, lang: to }
+    { maxTokens: 1024, allowContinuation: false, lang: to }
   );
   return res.ok ? res.text : "";
 }
@@ -7792,7 +7762,6 @@ async function generateStructuredListingDraft(env, settings, userHint, visualInf
 
   const aiRes = await runChat(env, sys, [{ role: "user", content: prompt }], settings?.ai?.models, true, {
     maxTokens: 700,
-    timeoutMs: AI_MODEL_TIMEOUT_MS,
     allowContinuation: false,
     lang: targetLang
   });
@@ -7835,7 +7804,7 @@ async function analyzeListingPhotoWithAi(env, settings, imageDataUrl, { cat = ""
     (hint ? `Seller note: ${String(hint).slice(0, 200)}. ` : "") +
     "Inspect this photo and return the JSON recognition suggestions.";
 
-  const vis = await runVisionAi(env, sys, prompt, imageDataUrl, settings, { maxTokens: 800, timeoutMs: 22000 });
+  const vis = await runVisionAi(env, sys, prompt, imageDataUrl, settings, { maxTokens: 800 });
   if (!vis.ok) {
     return { ok: false, error: vis.error || "Could not analyze image." };
   }
@@ -8198,12 +8167,11 @@ async function handleAi(request, env, user) {
 
     const aiRes = await runChat(env, sys, [{ role: "user", content: prompt }], settings?.ai?.models, true, {
       maxTokens: 700,
-      timeoutMs: AI_MODEL_TIMEOUT_MS,
       allowContinuation: false,
       lang: targetLang
     });
     if (!aiRes.ok) {
-      return err(FRIENDLY_AI_ERR, 503);
+      return err(aiRes.error || FRIENDLY_AI_ERR, 503);
     }
     const parsed = safeParseAiJson(aiRes.text);
     return json({
@@ -8326,8 +8294,6 @@ async function handleAi(request, env, user) {
 
     const aiRes = await runChat(env, systemPrompt, cleaned, settings?.ai?.models, true, {
       maxTokens: AI_CHAT_MAX_TOKENS,
-      timeoutMs: AI_MODEL_TIMEOUT_MS,
-      totalTimeoutMs: AI_CHAT_TOTAL_BUDGET_MS,
       allowContinuation: true,
       lang: detectedLang
     });

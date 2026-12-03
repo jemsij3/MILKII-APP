@@ -8063,17 +8063,18 @@
       }
 
       function isLikelyNetworkError(err) {
-        if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
         if (!err) return false;
-        if (err.isHttpError || err.isAiTimeout) return false;
-        if (err.isNetworkError || err.isTimeout) return true;
-        if (err.name === "AbortError" || err.name === "TypeError") return true;
+        if (err.isHttpError || err.isAiTimeout || err.isTimeout) return false;
+        if (err.isNetworkError) return true;
+        if (err.name === "AbortError") return false;
+        if (err.name === "TypeError") return true;
         const msg = String(err.message || "").toLowerCase();
         return (
           msg.includes("failed to fetch") ||
           msg.includes("networkerror") ||
           msg.includes("network request failed") ||
-          msg.includes("load failed")
+          msg.includes("load failed") ||
+          msg.includes("unable to reach server")
         );
       }
 
@@ -8088,20 +8089,24 @@
           headers["Content-Type"] = "application/json";
         }
         const method = String(options.method || "GET").toUpperCase();
-        const isAiEndpoint = typeof path === "string" && (path.startsWith("/api/ai") || path.startsWith("/api/admin/ai-test"));
-        const maxAttempts = !isAiEndpoint && method === "GET" && (typeof navigator === "undefined" || navigator.onLine !== false) ? 2 : 1;
-        const timeoutMs = Number(options.timeoutMs) > 0
-          ? Number(options.timeoutMs)
-          : typeof path === "string" && path.startsWith("/api/admin/ai-test")
-          ? 60000
-          : isAiEndpoint
-          ? 45000
+        const isAiEndpoint =
+          typeof path === "string" &&
+          (path.startsWith("/api/ai") ||
+            path.startsWith("/api/admin/ai-test") ||
+            path.includes("/translate"));
+        const maxAttempts = !isAiEndpoint && method === "GET" ? 2 : 1;
+        const explicitTimeout = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 0;
+        const timeoutMs = explicitTimeout
+          ? explicitTimeout
+          : isAiEndpoint || options.noTimeout
+          ? 0
           : options.body instanceof FormData
           ? 30000
-          : 8000;
+          : 25000;
         let lastErr = null;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const controller =
+            timeoutMs > 0 && typeof AbortController !== "undefined" ? new AbortController() : null;
           let timeoutId = null;
           let timedOut = false;
           if (controller) {
@@ -8111,11 +8116,15 @@
             }
             timeoutId = setTimeout(() => {
               timedOut = true;
-              try { controller.abort(); } catch {}
+              try {
+                controller.abort();
+              } catch {}
             }, timeoutMs);
           }
           try {
             const fetchOpts = Object.assign({}, options, { headers });
+            delete fetchOpts.timeoutMs;
+            delete fetchOpts.noTimeout;
             if (controller) fetchOpts.signal = controller.signal;
             const res = await fetch(path, fetchOpts);
             const ct = res.headers.get("content-type") || "";
@@ -8133,6 +8142,7 @@
                 }
                 throw httpErr;
               }
+              if (state.offlineBanner) state.offlineBanner = false;
               return data;
             }
             if (!res.ok) {
@@ -8147,38 +8157,25 @@
               }
               throw httpErr;
             }
+            if (state.offlineBanner) state.offlineBanner = false;
             return res;
           } catch (fetchErr) {
-            const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-            if (timedOut || (fetchErr && fetchErr.name === "AbortError")) {
-              if (offline) {
-                const netErr = new Error("No internet connection. Please check your connection and try again.");
-                netErr.isNetworkError = true;
-                throw netErr;
-              }
-              if (isAiEndpoint) {
-                const aiErr = new Error("The AI model took too long to respond (45s). Please try again.");
-                aiErr.isAiTimeout = true;
-                throw aiErr;
-              }
-              const timeoutErr = new Error("Server response timed out. Please try again.");
+            if (timedOut) {
+              const timeoutErr = new Error(
+                isAiEndpoint
+                  ? "The AI request timed out. Please try again."
+                  : "Request timed out. Please try again."
+              );
               timeoutErr.isTimeout = true;
-              timeoutErr.isNetworkError = true;
+              console.error("[MILKII API Timeout]", path, fetchErr);
               throw timeoutErr;
             }
             if (fetchErr && fetchErr.name === "TypeError") {
               fetchErr.isNetworkError = true;
-              if (offline) {
-                fetchErr.message = "No internet connection. Please check your connection and try again.";
-              }
+              console.error("[MILKII Network Error]", path, fetchErr);
             }
             lastErr = fetchErr;
-            if (
-              attempt + 1 < maxAttempts &&
-              fetchErr &&
-              fetchErr.name === "TypeError" &&
-              !offline
-            ) {
+            if (attempt + 1 < maxAttempts && fetchErr && fetchErr.name === "TypeError") {
               await new Promise((r) => setTimeout(r, 350));
               continue;
             }
@@ -8543,7 +8540,6 @@
         }
         const res = await api("/api/ai", {
           method: "POST",
-          timeoutMs: 45000,
           body: JSON.stringify({
             task: "translate",
             texts: cleanTexts,
@@ -12823,7 +12819,6 @@
       let channelAutoTrRunning = false;
       async function queueChannelAutoTranslations() {
         if (channelAutoTrRunning || state.view !== "channel") return;
-        if (typeof navigator !== "undefined" && navigator.onLine === false) return;
         const targetLang = state.lang || "en";
         const ch = state.channel;
         const visible = getFilteredChannelPosts();
@@ -12850,8 +12845,7 @@
             try {
               const res = await api(`/api/channel/posts/${post.id}/translate`, {
                 method: "POST",
-                body: JSON.stringify({ lang: targetLang }),
-                timeoutMs: 45000
+                body: JSON.stringify({ lang: targetLang })
               });
               if (res && res.ok) {
                 ch.translations[key] = {
@@ -18245,7 +18239,7 @@
               state.aiTestResults = null;
               renderApp();
               try {
-                const res = await api("/api/admin/ai-test", { method: "POST", timeoutMs: 60000 });
+                const res = await api("/api/admin/ai-test", { method: "POST" });
                 state.aiTestResults = Array.isArray(res) ? res : (Array.isArray(res?.results) ? res.results : []);
               } catch (e) {
                 state.aiTestError = e.message || "Request failed";
@@ -18542,7 +18536,6 @@
             }));
             const res = await api("/api/ai", {
               method: "POST",
-              timeoutMs: 45000,
               body: JSON.stringify({
                 task: "chat",
                 messages: payloadMsgs,
@@ -18563,7 +18556,11 @@
               browse_filters: res.browse_filters || null
             });
           } catch (err) {
-            state.aiMessages.push({ role: "assistant", content: err.message });
+            console.error("[MILKII Ask AI Error]", err);
+            state.aiMessages.push({
+              role: "assistant",
+              content: (err && err.message) || "AI assistant could not reply. Please try again."
+            });
           } finally {
             if (state.aiMessages.length > 10) {
               state.aiMessages = state.aiMessages.slice(-10);
@@ -18697,7 +18694,6 @@
               }
               const res = await api("/api/ai", {
                 method: "POST",
-                timeoutMs: 45000,
                 body: JSON.stringify({
                   task: "analyze_image",
                   image: dataUrl,
@@ -18708,6 +18704,7 @@
               });
               state.postAiResult = res;
             } catch (err2) {
+              console.error("[MILKII Analyze Image Error]", err2);
               state.postAiError = err2.message;
             } finally {
               state.postAiBusy = false;
@@ -18726,7 +18723,6 @@
             try {
               const res = await api("/api/ai", {
                 method: "POST",
-                timeoutMs: 45000,
                 body: JSON.stringify({
                   task: "price_estimate",
                   cat: state.post.cat || "",
@@ -20204,7 +20200,7 @@
         if (eventPollTimer) clearInterval(eventPollTimer);
         pollUnreadAndNotifications(true);
         eventPollTimer = setInterval(() => {
-          if (document.visibilityState === "visible" && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+          if (document.visibilityState === "visible") {
             pollUnreadAndNotifications(false);
           }
         }, 12000);
@@ -20452,11 +20448,6 @@
           handleConnectivityRecovery("online");
         });
 
-        window.addEventListener("offline", () => {
-          state.offlineBanner = true;
-          renderApp();
-        });
-
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") {
             handleConnectivityRecovery("visibility");
@@ -20526,8 +20517,10 @@
             state.offlineBanner = false;
             state.hasSyncedLive = true;
             lastSyncAt = Date.now();
-          } else if (anyNetworkFailure || !browseOk || !reqOk || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+          } else if (anyNetworkFailure) {
             state.offlineBanner = true;
+          } else if (cfgRes || meRes || browseOk) {
+            state.offlineBanner = false;
           }
 
           state.showSplash = false;
@@ -20597,9 +20590,6 @@
         if (!initData) return;
 
         const isManualRetry = reason === "manual_retry";
-        if (!isManualRetry && typeof navigator !== "undefined" && navigator.onLine === false) {
-          return;
-        }
 
         const needsRecovery =
           isManualRetry ||
@@ -20626,15 +20616,15 @@
         hydrateOfflineCache();
         state.showSplash = false;
         state.itemsLoading = state.items.length === 0;
-        state.offlineBanner = typeof navigator !== "undefined" && navigator.onLine === false;
+        state.offlineBanner = false;
 
         // Render main app shell immediately before waiting for any backend/API calls
         renderApp();
         registerConnectivityListeners();
 
-        // Non-blocking background sync with 8s timeout & offline fallback
-        syncStartupData({ handleDeepLink: true }).catch(() => {
-          state.offlineBanner = true;
+        // Non-blocking background sync with cached offline fallback
+        syncStartupData({ handleDeepLink: true }).catch((err) => {
+          if (isLikelyNetworkError(err)) state.offlineBanner = true;
           state.itemsLoading = false;
           renderApp();
         });
