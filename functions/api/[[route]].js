@@ -3977,6 +3977,26 @@ async function computeChannelPostHash(title, body) {
   return sha256Hex(encoder.encode(raw));
 }
 
+function isTranslationValidForTarget(srcText, trText, targetLang, srcLang = "auto") {
+  const src = String(srcText || "").trim();
+  const tr = String(trText || "").trim();
+  if (!tr) return false;
+  const effSrc = srcLang !== "auto" ? srcLang : detectMessageLang(src, "en");
+  const isShortAcronym = src.split(/\s+/).length === 1 && /^[A-Z0-9._+-]{1,6}$/.test(src);
+  if (effSrc !== targetLang) {
+    if (targetLang === "am") {
+      if (!isShortAcronym && /[A-Za-z]/.test(src) && !/[\u1200-\u137f]/.test(tr)) return false;
+    } else if (targetLang === "en") {
+      if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
+      if (effSrc === "om" && src.split(/\s+/).length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
+    } else if (targetLang === "om") {
+      if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
+      if (effSrc === "en" && src.split(/\s+/).length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
+    }
+  }
+  return true;
+}
+
 async function translateChannelTextCached(env, settings, srcText, targetLang, detectedFrom = "auto") {
   const clean = String(srcText || "").trim();
   if (!clean) return "";
@@ -3985,7 +4005,9 @@ async function translateChannelTextCached(env, settings, srcText, targetLang, de
 
   const hash = await sha256Hex(encoder.encode(clean));
   const cached = await getCachedTranslation(env, hash, targetLang);
-  if (cached) return cached;
+  if (cached && isTranslationValidForTarget(clean, cached, targetLang, effectiveFrom)) {
+    return cached;
+  }
 
   const preferredEngine = settings?.ai?.translate_engine === "m2m100" ? "m2m100" : "llm";
   let out = "";
@@ -3993,22 +4015,23 @@ async function translateChannelTextCached(env, settings, srcText, targetLang, de
   if (preferredEngine === "llm" || effectiveFrom === "om" || targetLang === "om") {
     engineUsed = "llm";
     out = await translateWithLlm(env, clean, effectiveFrom, targetLang, settings);
-    if (!out && effectiveFrom !== "om" && targetLang !== "om") {
+    if ((!out || !isTranslationValidForTarget(clean, out, targetLang, effectiveFrom)) && effectiveFrom !== "om" && targetLang !== "om") {
       engineUsed = "m2m100";
       out = await translateWithM2M100(env, clean, effectiveFrom, targetLang);
     }
   } else {
     engineUsed = "m2m100";
     out = await translateWithM2M100(env, clean, effectiveFrom, targetLang);
-    if (!out) {
+    if (!out || !isTranslationValidForTarget(clean, out, targetLang, effectiveFrom)) {
       engineUsed = "llm";
       out = await translateWithLlm(env, clean, effectiveFrom, targetLang, settings);
     }
   }
-  if (out) {
+  if (out && isTranslationValidForTarget(clean, out, targetLang, effectiveFrom)) {
     await setCachedTranslation(env, hash, targetLang, out, engineUsed);
+    return out;
   }
-  return out || "";
+  return "";
 }
 
 function serializeChannelFolder(row, trRow = null, targetLang = "") {
@@ -7736,13 +7759,14 @@ async function translateWithM2M100(env, srcText, from, to) {
 async function translateWithLlm(env, srcText, from, to, settings) {
   const PROMPT_LANG_NAMES = {
     en: "English",
-    om: "Afaan Oromoo",
-    am: "Amharic"
+    om: "Afaan Oromoo (Qubee Latin script)",
+    am: "Amharic (Ethiopic Ge'ez script አማርኛ)"
   };
   const targetLangLabel = PROMPT_LANG_NAMES[to] || "English";
   const system =
-    `Translate the following text accurately into ${targetLangLabel}. ` +
+    `Translate the following text completely and accurately into ${targetLangLabel}. ` +
     "Keep brand names, numbers, ETB prices, and Ethiopian city/region names natural. " +
+    "Do not leave sentences untranslated in the source language. " +
     "Preserve formatting and line breaks. Return ONLY the translated text with no extra commentary.";
   const isLong = String(srcText || "").length > 600;
   const res = await runChat(
@@ -11636,8 +11660,15 @@ export async function onRequest(context) {
 
         let posts = rawPosts.map((p, idx) => {
           const pid = Number(p.id);
-          const cachedTr = postTrMap.get(pid);
-          const validTr = cachedTr && cachedTr.source_hash === postHashes[idx] ? cachedTr : null;
+          const combinedSrc = `${String(p.title || "").trim()} ${String(p.body || "").trim()}`.trim();
+          const detSrcLang = combinedSrc ? detectMessageLang(combinedSrc, p.source_lang || "en") : (p.source_lang || "en");
+          const cachedTr = detSrcLang !== reqLang ? postTrMap.get(pid) : null;
+          let validTr = cachedTr && cachedTr.source_hash === postHashes[idx] ? cachedTr : null;
+          if (validTr) {
+            const titleOk = !String(p.title || "").trim() || isTranslationValidForTarget(p.title, validTr.title_tr, reqLang, detSrcLang);
+            const bodyOk = !String(p.body || "").trim() || isTranslationValidForTarget(p.body, validTr.body_tr, reqLang, detSrcLang);
+            if (!titleOk || !bodyOk) validTr = null;
+          }
           const fObj = folderMap.get(Number(p.folder_id)) || null;
           return serializeChannelPost(
             p,
@@ -11692,21 +11723,6 @@ export async function onRequest(context) {
         if (!post) return err("Post not found.", 404);
 
         const sourceHash = await computeChannelPostHash(post.title, post.body);
-        const existingTr = await env.DB.prepare(
-          "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
-        ).bind(postId, to).first();
-
-        if (existingTr && existingTr.source_hash === sourceHash) {
-          return json({
-            ok: true,
-            post_id: postId,
-            lang: to,
-            title_tr: existingTr.title_tr || "",
-            body_tr: existingTr.body_tr || "",
-            cached: true
-          });
-        }
-
         const combinedSrc = `${String(post.title || "").trim()} ${String(post.body || "").trim()}`.trim();
         const detectedSrcLang = combinedSrc ? detectMessageLang(combinedSrc, post.source_lang || "en") : (post.source_lang || "en");
 
@@ -11719,6 +11735,26 @@ export async function onRequest(context) {
             body_tr: String(post.body || ""),
             cached: true,
             same_lang: true
+          });
+        }
+
+        const existingTr = await env.DB.prepare(
+          "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
+        ).bind(postId, to).first();
+
+        if (
+          existingTr &&
+          existingTr.source_hash === sourceHash &&
+          (!String(post.title || "").trim() || isTranslationValidForTarget(post.title, existingTr.title_tr, to, detectedSrcLang)) &&
+          (!String(post.body || "").trim() || isTranslationValidForTarget(post.body, existingTr.body_tr, to, detectedSrcLang))
+        ) {
+          return json({
+            ok: true,
+            post_id: postId,
+            lang: to,
+            title_tr: existingTr.title_tr || "",
+            body_tr: existingTr.body_tr || "",
+            cached: true
           });
         }
 

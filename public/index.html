@@ -3665,8 +3665,14 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 10px;
+    }
+
+    .channel-head > div:first-child {
+      min-width: 0;
+      flex: 1 1 180px;
     }
 
     .channel-head-title {
@@ -8010,7 +8016,7 @@
         channel: "milkii_cache_channel_v1"
       };
 
-      const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v1";
+      const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v2";
 
       function loadChannelClientTranslationCache() {
         try {
@@ -8079,7 +8085,16 @@
         const cachedChannel = readOfflineCache(OFFLINE_CACHE_KEYS.channel);
         if (cachedChannel && typeof cachedChannel === "object") {
           if (Array.isArray(cachedChannel.folders)) state.channel.folders = cachedChannel.folders;
-          if (Array.isArray(cachedChannel.posts)) state.channel.posts = cachedChannel.posts;
+          if (Array.isArray(cachedChannel.posts)) {
+            const curLang = state.lang || "en";
+            state.channel.posts = cachedChannel.posts.map((p) => {
+              if (!p || typeof p !== "object") return p;
+              if (p.tr_lang !== curLang) {
+                return Object.assign({}, p, { title_tr: "", body_tr: "", tr_lang: "" });
+              }
+              return p;
+            });
+          }
         }
       }
 
@@ -12500,25 +12515,64 @@
         if (!combined) return false;
         const detected = detectChannelLangClient(combined, post.source_lang || "en");
         if (targetLang === "am") return detected !== "am";
-        if (targetLang === "om") return detected !== "om" && post.source_lang !== "om";
-        return detected !== "en" && post.source_lang !== "om" && post.source_lang !== "am";
+        if (targetLang === "om") return detected !== "om";
+        return detected !== "en";
       }
 
       function getChannelSharedCacheKey(post, lang) {
         return `${lang}::${JSON.stringify([String(post?.title || "").trim(), String(post?.body || "").trim()])}`;
       }
 
+      function getChannelSourceSig(post) {
+        if (!post) return "";
+        const titleStr = String(post.title || "").trim();
+        const bodyStr = String(post.body || "").trim();
+        return `${post.updated_at || 0}:${titleStr.length}:${bodyStr.length}:${titleStr.slice(0, 24)}:${bodyStr.slice(0, 24)}`;
+      }
+
+      function getChannelTrCacheKey(post, lang) {
+        if (!post || !lang) return "";
+        return `${post.id}_${lang}`;
+      }
+
+      function isValidChannelTranslationForLang(post, trObj, targetLang) {
+        if (!post || !trObj || !targetLang) return false;
+        const trTitle = String(trObj.title_tr || "").trim();
+        const trBody = String(trObj.body_tr || "").trim();
+        if (!trTitle && !trBody) return false;
+        const srcTitle = String(post.title || "").trim();
+        const srcBody = String(post.body || "").trim();
+        const combinedSrc = `${srcTitle} ${srcBody}`.trim();
+        const combinedTr = `${trTitle} ${trBody}`.trim();
+        if (!needsChannelPostTranslation(post, targetLang)) return false;
+
+        if (targetLang === "am") {
+          if (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)) return false;
+        } else if (targetLang === "en") {
+          if (/[\u1200-\u137f]/.test(combinedSrc) && !/[A-Za-z]/.test(combinedTr)) return false;
+        } else if (targetLang === "om") {
+          if (/[\u1200-\u137f]/.test(combinedSrc) && !/[A-Za-z]/.test(combinedTr)) return false;
+          if (combinedSrc.split(/\s+/).length >= 3 && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) return false;
+        }
+
+        return trTitle !== srcTitle || trBody !== srcBody;
+      }
+
       function syncChannelTranslationToCaches(post, lang, titleTr, bodyTr, persist = true) {
         if (!post || !lang) return;
+        const trObj = {
+          title_tr: String(titleTr || ""),
+          body_tr: String(bodyTr || ""),
+          source_sig: getChannelSourceSig(post)
+        };
+        if (!isValidChannelTranslationForLang(post, trObj, lang)) return;
         const key = getChannelTrCacheKey(post, lang);
-        const cleanTitleTr = String(titleTr || "");
-        const cleanBodyTr = String(bodyTr || "");
         if (key && state.channel?.translations) {
-          state.channel.translations[key] = { title_tr: cleanTitleTr, body_tr: cleanBodyTr };
+          state.channel.translations[key] = trObj;
           if (persist) saveChannelClientTranslationCache(state.channel.translations);
         }
         if (state.translationCache) {
-          state.translationCache.set(getChannelSharedCacheKey(post, lang), [cleanTitleTr, cleanBodyTr]);
+          state.translationCache.set(getChannelSharedCacheKey(post, lang), [trObj.title_tr, trObj.body_tr]);
         }
       }
 
@@ -12539,29 +12593,38 @@
         return folder.name || "";
       }
 
-      function getChannelTrCacheKey(post, lang) {
-        if (!post) return "";
-        const titleStr = String(post.title || "");
-        const bodyStr = String(post.body || "");
-        return `${post.id}:${lang}:${post.updated_at || 0}:${titleStr.length}:${bodyStr.length}`;
-      }
-
       function getChannelCachedTranslation(post, lang) {
         if (!post || !lang) return null;
+        if (!needsChannelPostTranslation(post, lang)) return null;
         const key = getChannelTrCacheKey(post, lang);
+        const expectedSig = getChannelSourceSig(post);
         const clientCached = state.channel.translations && state.channel.translations[key];
-        if (clientCached) return clientCached;
+        if (
+          clientCached &&
+          (!clientCached.source_sig || clientCached.source_sig === expectedSig) &&
+          isValidChannelTranslationForLang(post, clientCached, lang)
+        ) {
+          return clientCached;
+        }
+        if (clientCached && state.channel.translations) {
+          delete state.channel.translations[key];
+        }
         if (post.tr_lang === lang && (post.title_tr || post.body_tr)) {
-          return { title_tr: post.title_tr || "", body_tr: post.body_tr || "" };
+          const serverObj = { title_tr: post.title_tr || "", body_tr: post.body_tr || "", source_sig: expectedSig };
+          if (isValidChannelTranslationForLang(post, serverObj, lang)) {
+            return serverObj;
+          }
         }
         if (state.translationCache) {
           const shared = state.translationCache.get(getChannelSharedCacheKey(post, lang));
           if (Array.isArray(shared) && (shared[0] || shared[1])) {
-            const obj = { title_tr: String(shared[0] || ""), body_tr: String(shared[1] || "") };
-            if (key && state.channel?.translations) {
-              state.channel.translations[key] = obj;
+            const obj = { title_tr: String(shared[0] || ""), body_tr: String(shared[1] || ""), source_sig: expectedSig };
+            if (isValidChannelTranslationForLang(post, obj, lang)) {
+              if (key && state.channel?.translations) {
+                state.channel.translations[key] = obj;
+              }
+              return obj;
             }
-            return obj;
           }
         }
         return null;
@@ -12569,13 +12632,19 @@
 
       function getChannelPostDisplay(post) {
         const lang = state.lang || "en";
+        if (!needsChannelPostTranslation(post, lang)) {
+          return {
+            title: post.title || "",
+            body: post.body || "",
+            hasTranslation: false,
+            showingTranslated: false,
+            isTranslating: false,
+            trError: ""
+          };
+        }
         const key = getChannelTrCacheKey(post, lang);
         const trObj = getChannelCachedTranslation(post, lang);
-        const hasDiffTranslation = Boolean(
-          trObj &&
-            ((trObj.title_tr && trObj.title_tr !== post.title) ||
-              (trObj.body_tr && trObj.body_tr !== post.body))
-        );
+        const hasDiffTranslation = Boolean(trObj && isValidChannelTranslationForLang(post, trObj, lang));
         const showOrig = Boolean(state.channel.showOriginalByPost && state.channel.showOriginalByPost[post.id]);
         const isTranslating = Boolean(state.channel.translatingPostIds && state.channel.translatingPostIds[post.id]);
         const trError = state.channel.failedTrKeys ? state.channel.failedTrKeys[key] || "" : "";
@@ -12851,6 +12920,9 @@
           const qs = new URLSearchParams();
           qs.set("lang", reqLang);
           const data = await api(`/api/channel/feed?${qs.toString()}`);
+          if ((state.lang || "en") !== reqLang) {
+            return;
+          }
           ch.folders = Array.isArray(data.folders) ? data.folders : [];
           ch.posts = Array.isArray(data.posts) ? data.posts : [];
           ch.loadedOnce = true;
@@ -12864,17 +12936,34 @@
             }
           }
 
-          // Sync any pre-cached server translations into client + shared caches, and restore active lang cache onto fresh rows
+          // Sync valid server translations into client + shared caches, and restore active lang cache onto fresh rows
           let trUpdated = false;
           const activeLang = state.lang || "en";
           for (const p of ch.posts) {
-            if (p.tr_lang && (p.title_tr || p.body_tr)) {
-              const key = getChannelTrCacheKey(p, p.tr_lang);
-              const existing = key && ch.translations[key];
-              if (key && !existing) {
-                syncChannelTranslationToCaches(p, p.tr_lang, p.title_tr || "", p.body_tr || "", false);
-                trUpdated = true;
+            if (!needsChannelPostTranslation(p, activeLang)) {
+              p.title_tr = "";
+              p.body_tr = "";
+              p.tr_lang = "";
+              continue;
+            }
+            if (p.tr_lang === activeLang && (p.title_tr || p.body_tr)) {
+              const serverTr = { title_tr: p.title_tr || "", body_tr: p.body_tr || "" };
+              if (isValidChannelTranslationForLang(p, serverTr, activeLang)) {
+                const key = getChannelTrCacheKey(p, activeLang);
+                const existing = key && ch.translations[key];
+                if (key && (!existing || existing.source_sig !== getChannelSourceSig(p))) {
+                  syncChannelTranslationToCaches(p, activeLang, p.title_tr || "", p.body_tr || "", false);
+                  trUpdated = true;
+                }
+              } else {
+                p.title_tr = "";
+                p.body_tr = "";
+                p.tr_lang = "";
               }
+            } else {
+              p.title_tr = "";
+              p.body_tr = "";
+              p.tr_lang = "";
             }
             const activeTr = getChannelCachedTranslation(p, activeLang);
             if (activeTr && (activeTr.title_tr || activeTr.body_tr)) {
@@ -12977,27 +13066,34 @@
               channelAutoTrPendingRerun = state.view === "channel";
               break;
             }
+            const postId = Number(post.id);
             const key = getChannelTrCacheKey(post, targetLang);
             if (getChannelCachedTranslation(post, targetLang) || ch.failedTrKeys[key]) continue;
-            ch.translatingPostIds[post.id] = true;
+            ch.translatingPostIds[postId] = true;
             renderApp();
             try {
-              const res = await api(`/api/channel/posts/${post.id}/translate`, {
+              const res = await api(`/api/channel/posts/${postId}/translate`, {
                 method: "POST",
                 body: JSON.stringify({ lang: targetLang })
               });
+              const livePost = (state.channel.posts || []).find((x) => Number(x.id) === postId) || post;
               if (res && res.ok) {
                 const trTitle = res.title_tr || "";
                 const trBody = res.body_tr || "";
-                syncChannelTranslationToCaches(post, targetLang, trTitle, trBody, true);
-                post.title_tr = trTitle;
-                post.body_tr = trBody;
-                post.tr_lang = targetLang;
+                const trObj = { title_tr: trTitle, body_tr: trBody };
+                if (isValidChannelTranslationForLang(livePost, trObj, targetLang)) {
+                  syncChannelTranslationToCaches(livePost, targetLang, trTitle, trBody, true);
+                  livePost.title_tr = trTitle;
+                  livePost.body_tr = trBody;
+                  livePost.tr_lang = targetLang;
+                } else if (!res.same_lang && needsChannelPostTranslation(livePost, targetLang)) {
+                  ch.failedTrKeys[key] = "Translation incomplete";
+                }
               }
             } catch (e) {
               ch.failedTrKeys[key] = (e && e.message) || "Translation paused";
             } finally {
-              delete ch.translatingPostIds[post.id];
+              delete ch.translatingPostIds[postId];
               if (state.view === "channel") renderApp();
             }
           }
@@ -16794,10 +16890,27 @@
         const langSelect = document.getElementById("langSelect");
         if (langSelect) {
           langSelect.addEventListener("change", (e) => {
-            state.lang = e.target.value;
+            const nextLang = e.target.value;
+            state.lang = nextLang;
             localStorage.setItem("milkii_lang", state.lang);
             state.channel.showOriginalByPost = {};
             state.channel.failedTrKeys = {};
+            state.channel.translatingPostIds = {};
+            if (Array.isArray(state.channel.posts)) {
+              for (const p of state.channel.posts) {
+                if (!p) continue;
+                const cachedNext = getChannelCachedTranslation(p, nextLang);
+                if (cachedNext) {
+                  p.title_tr = cachedNext.title_tr;
+                  p.body_tr = cachedNext.body_tr;
+                  p.tr_lang = nextLang;
+                } else {
+                  p.title_tr = "";
+                  p.body_tr = "";
+                  p.tr_lang = "";
+                }
+              }
+            }
             api("/api/me").catch(() => {});
             renderApp();
             if (state.view === "channel") {
@@ -17001,10 +17114,27 @@
         const acctLangSelect = document.getElementById("acctLangSelect");
         if (acctLangSelect) {
           acctLangSelect.addEventListener("change", (e) => {
-            state.lang = e.target.value;
+            const nextLang = e.target.value;
+            state.lang = nextLang;
             localStorage.setItem("milkii_lang", state.lang);
             state.channel.showOriginalByPost = {};
             state.channel.failedTrKeys = {};
+            state.channel.translatingPostIds = {};
+            if (Array.isArray(state.channel.posts)) {
+              for (const p of state.channel.posts) {
+                if (!p) continue;
+                const cachedNext = getChannelCachedTranslation(p, nextLang);
+                if (cachedNext) {
+                  p.title_tr = cachedNext.title_tr;
+                  p.body_tr = cachedNext.body_tr;
+                  p.tr_lang = nextLang;
+                } else {
+                  p.title_tr = "";
+                  p.body_tr = "";
+                  p.tr_lang = "";
+                }
+              }
+            }
             api("/api/me").catch(() => {});
             renderApp();
           });
