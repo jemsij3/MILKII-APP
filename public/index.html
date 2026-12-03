@@ -3826,6 +3826,21 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .channel-read-more-btn {
+      background: transparent;
+      border: 0;
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .channel-read-more-btn:hover {
+      text-decoration: underline;
+    }
 
     .channel-media-single {
       border-radius: 12px;
@@ -4820,7 +4835,9 @@
         channelJustNow: "Just now",
         channelMinAgo: "m ago",
         channelHourAgo: "h ago",
-        channelDayAgo: "d ago"
+        channelDayAgo: "d ago",
+        channelReadMore: "Read more",
+        channelShowLess: "Show less"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -5622,7 +5639,9 @@
         channelJustNow: "Amma",
         channelMinAgo: "d dura",
         channelHourAgo: "s dura",
-        channelDayAgo: "g dura"
+        channelDayAgo: "g dura",
+        channelReadMore: "Dabalata dubbisi",
+        channelShowLess: "Xiqqeessi"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -6424,7 +6443,9 @@
         channelJustNow: "አሁን",
         channelMinAgo: "ደ በፊት",
         channelHourAgo: "ሰ በፊት",
-        channelDayAgo: "ቀ በፊት"
+        channelDayAgo: "ቀ በፊት",
+        channelReadMore: "ተጨማሪ ያንብቡ",
+        channelShowLess: "ያሳንሱ"
       }
     };
 
@@ -6836,6 +6857,7 @@
           openCommentsPostId: null,
           commentsByPost: {},
           showOriginalByPost: {},
+          expandedByPost: {},
           translations: loadChannelClientTranslationCache(),
           translatingPostIds: {},
           failedTrKeys: {},
@@ -13067,6 +13089,21 @@
         appTranslator.syncToCache("channel", post, lang, titleTr, bodyTr, persist, { bodyField: "body", langField: "source_lang" });
       }
 
+      function getChannelPostBodyPreview(bodyText, isExpanded) {
+        const text = String(bodyText || "");
+        if (!text) return { text: "", isLong: false };
+        const lines = text.split("\n");
+        const isLong = text.length > 220 || lines.length > 4;
+        if (!isLong || isExpanded) {
+          return { text, isLong };
+        }
+        let preview = lines.slice(0, 4).join("\n");
+        if (preview.length > 200) {
+          preview = preview.slice(0, 200).trim();
+        }
+        return { text: preview + "...", isLong: true };
+      }
+
       function getChannelFolderLabel(folder) {
         if (!folder) return "";
         const lang = normalizeAppLang(state.lang);
@@ -13309,7 +13346,18 @@
                       </div>
                       ${disp.title ? `<h3 class="channel-post-title">${esc(disp.title)}</h3>` : ""}
                       ${mediaHtml}
-                      ${disp.body ? `<div class="channel-post-body">${esc(disp.body)}</div>` : ""}
+                      ${
+                        disp.body
+                          ? (() => {
+                              const isExpanded = Boolean(ch.expandedByPost && ch.expandedByPost[p.id]);
+                              const bp = getChannelPostBodyPreview(disp.body, isExpanded);
+                              return `
+                                <div class="channel-post-body">${esc(bp.text)}</div>
+                                ${bp.isLong ? `<div style="margin-top:6px;"><button type="button" class="channel-read-more-btn" data-ch-toggle-expand="${esc(p.id)}">${esc(isExpanded ? t("channelShowLess") : t("channelReadMore"))}</button></div>` : ""}
+                              `;
+                            })()
+                          : ""
+                      }
                       ${trBarHtml}
                       <div class="channel-meta-row">
                         <span>${esc(p.author_name || t("channelAdminAuthor"))} · ${esc(formatChannelTime(p.created_at))}</span>
@@ -20653,6 +20701,17 @@
             } else {
               state.channel.openCommentsPostId = pid;
               loadChannelComments(pid);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-ch-toggle-expand]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const pid = Number(btn.getAttribute("data-ch-toggle-expand"));
+            if (pid) {
+              if (!state.channel.expandedByPost) state.channel.expandedByPost = {};
+              state.channel.expandedByPost[pid] = !state.channel.expandedByPost[pid];
+              renderApp();
             }
           });
         });
