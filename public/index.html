@@ -6561,10 +6561,16 @@
     {
       applyLockedDarkTheme();
 
-      const savedLang = localStorage.getItem("milkii_lang");
+      const savedLangRaw = String(localStorage.getItem("milkii_lang") || "").trim().toLowerCase();
+      const savedLang =
+        savedLangRaw === "am" || savedLangRaw === "amharic" || savedLangRaw === "አማርኛ"
+          ? "am"
+          : savedLangRaw === "om" || savedLangRaw === "oromo" || savedLangRaw === "afaan oromoo" || savedLangRaw === "afaan oromo"
+          ? "om"
+          : "en";
       const savedRegion = localStorage.getItem("milkii_region") || "";
       const state = {
-        lang: savedLang === "om" || savedLang === "am" ? savedLang : "en",
+        lang: savedLang,
         view: "browse",
         showSplash: true,
         config: null,
@@ -8039,7 +8045,24 @@
           const raw = localStorage.getItem(CHANNEL_TR_STORAGE_KEY);
           if (!raw) return {};
           const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === "object" ? parsed : {};
+          if (!parsed || typeof parsed !== "object") return {};
+          const cleaned = {};
+          let dirty = false;
+          for (const [k, v] of Object.entries(parsed)) {
+            if (!v || typeof v !== "object") { dirty = true; continue; }
+            const tStr = String(v.title_tr || "").trim();
+            const bStr = String(v.body_tr || "").trim();
+            if (!tStr && !bStr) { dirty = true; continue; }
+            if (k.endsWith("_am") && /[A-Za-z]/.test(`${tStr} ${bStr}`) && !/[\u1200-\u137f]/.test(`${tStr} ${bStr}`)) {
+              dirty = true;
+              continue;
+            }
+            cleaned[k] = v;
+          }
+          if (dirty) {
+            try { localStorage.setItem(CHANNEL_TR_STORAGE_KEY, JSON.stringify(cleaned)); } catch {}
+          }
+          return cleaned;
         } catch {
           return {};
         }
@@ -8586,7 +8609,19 @@
         const normFrom = fromLang && fromLang !== "auto" ? normalizeAppLang(fromLang) : "auto";
         const cacheKey = `${normTo}::${JSON.stringify(cleanTexts)}`;
         if (state.translationCache && state.translationCache.has(cacheKey)) {
-          return { texts: state.translationCache.get(cacheKey), cached: true };
+          const cachedArr = state.translationCache.get(cacheKey);
+          const combinedSrc = cleanTexts.filter(Boolean).join(" ").trim();
+          const combinedTr = (Array.isArray(cachedArr) ? cachedArr : []).filter(Boolean).join(" ").trim();
+          const invalidAm =
+            normTo === "am" &&
+            normFrom !== "am" &&
+            (!combinedTr ||
+              (combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) ||
+              (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)));
+          if (!invalidAm && combinedTr) {
+            return { texts: cachedArr, cached: true };
+          }
+          state.translationCache.delete(cacheKey);
         }
         const payload = {
           task: "translate",
@@ -8603,7 +8638,19 @@
         });
         const trList = Array.isArray(res.texts) ? res.texts : [];
         if (state.translationCache && trList.length === cleanTexts.length) {
-          state.translationCache.set(cacheKey, trList);
+          const combinedSrc = cleanTexts.filter(Boolean).join(" ").trim();
+          const combinedTr = trList.filter(Boolean).join(" ").trim();
+          const validCacheEntry =
+            Boolean(combinedTr) &&
+            !(
+              normTo === "am" &&
+              normFrom !== "am" &&
+              ((combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) ||
+                (/[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)))
+            );
+          if (validCacheEntry) {
+            state.translationCache.set(cacheKey, trList);
+          }
         }
         return { texts: trList, cached: Boolean(res.cached) };
       }
@@ -12492,7 +12539,11 @@
       function detectChannelLangClient(text, fallback = "en") {
         const raw = String(text || "").trim();
         if (!raw) return fallback;
-        if (/[\u1200-\u137f]/.test(raw)) return "am";
+        const geezCount = (raw.match(/[\u1200-\u137f]/g) || []).length;
+        const latinCount = (raw.match(/[A-Za-z]/g) || []).length;
+        if (geezCount > 0 && (latinCount < 4 || (geezCount >= 3 && geezCount >= latinCount * 0.2))) {
+          return "am";
+        }
         const low = raw.toLowerCase();
         const omTokens = [
           "akkam", "akkamitti", "meeshaa", "maal", "barbaada", "maxxans", "birrii", "kaffaltii", "kaffaluu", "magaalaa",
@@ -12533,7 +12584,11 @@
         if (!post) return "en";
         const combined = `${post.title || ""} ${post.body || ""}`.trim();
         if (!combined) return normalizeAppLang(post.source_lang);
-        if (/[\u1200-\u137f]/.test(combined)) return "am";
+        const geezCount = (combined.match(/[\u1200-\u137f]/g) || []).length;
+        const latinCount = (combined.match(/[A-Za-z]/g) || []).length;
+        if (geezCount > 0 && (latinCount < 4 || (geezCount >= 3 && geezCount >= latinCount * 0.2))) {
+          return "am";
+        }
         const detected = detectChannelLangClient(combined, "en");
         if (detected === "om") return "om";
         if (combined.length <= 4 && post.source_lang === "om") return "om";
@@ -12581,6 +12636,7 @@
         if (normTarget === "am") {
           const isShortAcronym = combinedSrc.split(/\s+/).length === 1 && /^[A-Z0-9._+-]{1,6}$/.test(combinedSrc);
           if (!isShortAcronym && /[A-Za-z]/.test(combinedSrc) && !/[\u1200-\u137f]/.test(combinedTr)) return false;
+          if (combinedSrc && combinedTr.toLowerCase() === combinedSrc.toLowerCase()) return false;
         } else if (normTarget === "en") {
           if (/[\u1200-\u137f]/.test(combinedSrc) && !/[A-Za-z]/.test(combinedTr)) return false;
         } else if (normTarget === "om") {
@@ -20141,8 +20197,17 @@
             const pid = Number(btn.getAttribute("data-ch-retry-tr"));
             const post = (state.channel.posts || []).find((x) => Number(x.id) === pid);
             if (!post) return;
-            const key = getChannelTrCacheKey(post, state.lang || "en");
+            const normLang = normalizeAppLang(state.lang);
+            const key = getChannelTrCacheKey(post, normLang);
             delete state.channel.failedTrKeys[key];
+            if (state.channel.translations && state.channel.translations[key]) {
+              delete state.channel.translations[key];
+              saveChannelClientTranslationCache(state.channel.translations);
+            }
+            if (state.translationCache) {
+              state.translationCache.delete(getChannelSharedCacheKey(post, normLang));
+            }
+            channelTrEpoch++;
             renderApp();
           });
         });

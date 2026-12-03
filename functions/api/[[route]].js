@@ -3982,16 +3982,22 @@ function isTranslationValidForTarget(srcText, trText, targetLang, srcLang = "aut
   const tr = String(trText || "").trim();
   if (!tr) return false;
   const effSrc = srcLang !== "auto" ? srcLang : detectMessageLang(src, "en");
-  const isShortAcronym = src.split(/\s+/).length === 1 && /^[A-Z0-9._+-]{1,6}$/.test(src);
+  const words = src.split(/\s+/).filter(Boolean);
+  const isShortBrandOrToken =
+    words.length <= 2 &&
+    src.length <= 16 &&
+    /^[A-Za-z0-9._+/& -]{1,16}$/.test(src) &&
+    words.every((w) => /^[A-Z0-9._+-]+$/.test(w) || w.length <= 6);
   if (effSrc !== targetLang) {
     if (targetLang === "am") {
-      if (!isShortAcronym && /[A-Za-z]/.test(src) && !/[\u1200-\u137f]/.test(tr)) return false;
+      if (!isShortBrandOrToken && /[A-Za-z]/.test(src) && !/[\u1200-\u137f]/.test(tr)) return false;
+      if (words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     } else if (targetLang === "en") {
       if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
-      if (effSrc === "om" && src.split(/\s+/).length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
+      if (effSrc === "om" && words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     } else if (targetLang === "om") {
       if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
-      if (effSrc === "en" && src.split(/\s+/).length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
+      if (effSrc === "en" && words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     }
   }
   return true;
@@ -6311,7 +6317,11 @@ function extractQueryKeywords(text) {
 function detectMessageLang(text, fallback = "en") {
   const raw = String(text || "").trim();
   if (!raw) return fallback;
-  if (/[\u1200-\u137f]/.test(raw)) return "am";
+  const geezCount = (raw.match(/[\u1200-\u137f]/g) || []).length;
+  const latinCount = (raw.match(/[A-Za-z]/g) || []).length;
+  if (geezCount > 0 && (latinCount < 4 || (geezCount >= 3 && geezCount >= latinCount * 0.2))) {
+    return "am";
+  }
   const low = raw.toLowerCase();
   const omTokens = [
     "akkam", "akkamitti", "meeshaa", "maal", "barbaada", "maxxans", "birrii", "kaffaltii", "kaffaluu", "magaalaa",
@@ -7769,15 +7779,31 @@ async function translateWithLlm(env, srcText, from, to, settings) {
     "Do not leave sentences untranslated in the source language. " +
     "Preserve formatting and line breaks. Return ONLY the translated text with no extra commentary.";
   const isLong = String(srcText || "").length > 600;
-  const res = await runChat(
-    env,
-    system,
-    [{ role: "user", content: srcText }],
-    settings?.ai?.models,
-    true,
-    { maxTokens: isLong ? 2048 : 1024, allowContinuation: isLong, lang: to }
-  );
-  return res.ok ? res.text : "";
+  const candidates = [];
+  const seen = new Set();
+  const primaryList = Array.isArray(settings?.ai?.models) && settings.ai.models.length
+    ? settings.ai.models
+    : DEFAULT_AI_MODELS;
+  for (const m of [...primaryList, ...DEFAULT_AI_MODELS]) {
+    if (typeof m === "string" && m.trim() && !seen.has(m.trim())) {
+      seen.add(m.trim());
+      candidates.push(m.trim());
+    }
+  }
+  for (const model of candidates) {
+    const res = await runChat(
+      env,
+      system,
+      [{ role: "user", content: srcText }],
+      [model],
+      false,
+      { maxTokens: isLong ? 2048 : 1024, allowContinuation: isLong, lang: to }
+    );
+    if (res.ok && res.text && isTranslationValidForTarget(srcText, res.text, to, from)) {
+      return res.text;
+    }
+  }
+  return "";
 }
 
 async function generateStructuredListingDraft(env, settings, userHint, visualInfo, targetLang) {
@@ -8070,11 +8096,39 @@ async function handleAi(request, env, user) {
       }
 
       if (!out || !isTranslationValidForTarget(srcText, out, to, effectiveFrom)) {
-        return err("AI translation models are currently busy or unavailable. Please try again.", 503);
+        // Never allow an un-translated English fallback on long text; if short brand/title failed script check, retry once via LLM directly
+        const altOut = engineUsed !== "llm"
+          ? await translateWithLlm(env, srcText, effectiveFrom, to, settings)
+          : "";
+        if (altOut && isTranslationValidForTarget(srcText, altOut, to, effectiveFrom)) {
+          out = altOut;
+          engineUsed = "llm";
+        } else if (
+          out &&
+          i === 0 &&
+          cleanTexts.length === 2 &&
+          cleanTexts[1] &&
+          srcText.split(/\s+/).length <= 2 &&
+          srcText.length <= 16
+        ) {
+          // Short brand/loanword title may remain in Latin while body translates cleanly
+          translatedTexts.push(out);
+          continue;
+        } else {
+          return err("AI translation models are currently busy or unavailable. Please try again.", 503);
+        }
       }
 
       await setCachedTranslation(env, hashes[i], to, out, engineUsed);
       translatedTexts.push(out);
+    }
+
+    if (
+      to === "am" &&
+      /[A-Za-z]/.test(combinedText) &&
+      !/[\u1200-\u137f]/.test(translatedTexts.join(" "))
+    ) {
+      return err("AI translation models are currently busy or unavailable. Please try again.", 503);
     }
 
     if (channelPostRow && channelSourceHash && cleanTexts.length === 2) {
