@@ -6062,6 +6062,8 @@ function sanitizeAiReply(raw, maxChars = AI_CHAT_MAX_CHARS) {
     .replace(/<thought>[\s\S]*$/gi, "")
     .replace(/<\|thought\|>[\s\S]*$/gi, "")
     .replace(/<\/?(?:think|thought)>/gi, "")
+    .replace(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/g, "")
+    .replace(/祝你[^\n]*/g, "")
     .trim();
   if (Number.isFinite(maxChars) && maxChars > 0 && clean.length > maxChars) {
     clean = clean.slice(0, maxChars).trim();
@@ -6212,7 +6214,7 @@ async function invokeSingleModelDetailed(
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
   maxChars = AI_CHAT_MAX_CHARS,
-  timeoutMs = 22000
+  timeoutMs = 32000
 ) {
   if (typeof model !== "string" || !model.trim()) {
     return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: "Invalid AI model name." };
