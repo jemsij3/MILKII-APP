@@ -13121,6 +13121,18 @@
         return folder.name || "";
       }
 
+      function getChannelPostDisplay(post) {
+        if (!post) return { title: "", body: "", hasTranslation: false, showingTranslated: false, isTranslating: false, trError: "" };
+        return {
+          title: post.title || "",
+          body: post.body || "",
+          hasTranslation: false,
+          showingTranslated: false,
+          isTranslating: false,
+          trError: ""
+        };
+      }
+
       function formatChannelTime(ts) {
         const sec = Number(ts || 0);
         if (!sec) return "";
