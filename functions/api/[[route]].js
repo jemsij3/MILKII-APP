@@ -1,8 +1,11 @@
 const TRANSLATE_MODEL = "@cf/meta/m2m100-1.2b";
 const DEFAULT_AI_MODELS = [
-  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/meta/llama-3.1-8b-instruct",
+  "@cf/qwen/qwen3-30b-a3b-fp8",
   "@cf/meta/llama-4-scout-17b-16e-instruct",
-  "@cf/meta/llama-3.1-8b-instruct"
+  "@cf/openai/gpt-oss-120b",
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 ];
 const VISION_AI_MODELS = [
   "@cf/meta/llama-4-scout-17b-16e-instruct",
@@ -3917,6 +3920,35 @@ async function seedSupportAndKnowledgeDefaults(db) {
       .bind(nowSec)
       .run();
   }
+
+  const aiMigratedV3Marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'ai_defaults_v3_migrated'")
+    .first();
+  if (!aiMigratedV3Marker || aiMigratedV3Marker.value !== "1") {
+    const aiRow = await db.prepare("SELECT value FROM settings WHERE key = 'ai'").first();
+    const parsedAi = aiRow ? safeJsonParse(aiRow.value, null) : null;
+    const restoredAi = {
+      models: [...DEFAULT_AI_MODELS],
+      translate_engine: parsedAi?.translate_engine === "m2m100" ? "m2m100" : "llm",
+      support_username: normalizeSupportUsername(parsedAi?.support_username).value
+    };
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_by, updated_at)
+         VALUES ('ai', ?, 'system', ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      )
+      .bind(JSON.stringify(restoredAi), nowSec)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_by, updated_at)
+         VALUES ('ai_defaults_v3_migrated', '1', 'system', ?)
+         ON CONFLICT(key) DO UPDATE SET value = '1'`
+      )
+      .bind(nowSec)
+      .run();
+  }
 }
 
 const DEFAULT_CHANNEL_FOLDERS = [
@@ -5995,8 +6027,12 @@ function sanitizeAiReply(raw, maxChars = AI_CHAT_MAX_CHARS) {
   if (typeof raw !== "string") return "";
   let clean = raw
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<thought>[\s\S]*?<\/thought>/gi, "")
+    .replace(/<\|thought\|>[\s\S]*?<\|\/thought\|>/gi, "")
     .replace(/<think>[\s\S]*$/gi, "")
-    .replace(/<\/?think>/gi, "")
+    .replace(/<thought>[\s\S]*$/gi, "")
+    .replace(/<\|thought\|>[\s\S]*$/gi, "")
+    .replace(/<\/?(?:think|thought)>/gi, "")
     .trim();
   if (Number.isFinite(maxChars) && maxChars > 0 && clean.length > maxChars) {
     clean = clean.slice(0, maxChars).trim();
@@ -6009,9 +6045,13 @@ function extractResponseOutputArrayText(output) {
   const chunks = [];
   for (const item of output) {
     if (!item || typeof item !== "object") continue;
-    if (item.type === "reasoning") continue;
+    if (item.type === "reasoning" || item.type === "thinking") continue;
     if (typeof item.text === "string" && item.text.trim()) {
       chunks.push(item.text);
+      continue;
+    }
+    if (typeof item.output_text === "string" && item.output_text.trim()) {
+      chunks.push(item.output_text);
       continue;
     }
     if (Array.isArray(item.content)) {
@@ -6037,6 +6077,9 @@ function extractAiResultPayload(result, maxChars = AI_CHAT_MAX_CHARS) {
   }
   if (typeof result === "string") {
     return { text: sanitizeAiReply(result, maxChars), finishReason: "", truncatedByLength: false };
+  }
+  if (result.result && typeof result.result === "object" && !result.response && !result.output_text && !result.choices && !result.output) {
+    return extractAiResultPayload(result.result, maxChars);
   }
 
   const rawFinish =
@@ -6139,7 +6182,8 @@ async function invokeSingleModelDetailed(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  maxChars = AI_CHAT_MAX_CHARS
+  maxChars = AI_CHAT_MAX_CHARS,
+  timeoutMs = 22000
 ) {
   if (typeof model !== "string" || !model.trim()) {
     return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: "Invalid AI model name." };
@@ -6148,26 +6192,94 @@ async function invokeSingleModelDetailed(
   if (!env || !env.AI || typeof env.AI.run !== "function") {
     return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: "AI service unavailable (Workers AI binding missing)." };
   }
+
+  const isReasoningModel = /(?:gemma-4|qwen3|gpt-oss|deepseek-r1)/i.test(modelId);
+  const effectiveMaxTokens = isReasoningModel ? Math.max(Number(maxTokens) || 0, 2048) : (Number(maxTokens) || AI_CHAT_MAX_TOKENS);
+
+  const runWithModelTimeout = async (payload) => {
+    const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 22000;
+    let timer = null;
+    try {
+      return await Promise.race([
+        env.AI.run(modelId, payload),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`Model ${modelId} timed out after ${ms}ms`)), ms);
+        })
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  let primaryErr = "";
   try {
     const payload = {
       messages: [{ role: "system", content: system }, ...messages],
-      max_tokens: maxTokens,
+      max_tokens: effectiveMaxTokens,
       temperature: 0.3
     };
-    const result = await env.AI.run(modelId, payload);
+    const result = await runWithModelTimeout(payload);
     const parsed = extractAiResultPayload(result, maxChars);
-    return {
-      ok: Boolean(parsed.text),
-      text: parsed.text,
-      finishReason: parsed.finishReason,
-      truncatedByLength: parsed.truncatedByLength,
-      error: parsed.text ? "" : `Model ${modelId} returned an empty response.`
-    };
+    if (parsed.text) {
+      return {
+        ok: true,
+        text: parsed.text,
+        finishReason: parsed.finishReason,
+        truncatedByLength: parsed.truncatedByLength,
+        error: ""
+      };
+    }
+    primaryErr = `Model ${modelId} returned an empty response.`;
   } catch (e) {
-    const msg = String(e?.message || e || "Model execution error");
+    primaryErr = String(e?.message || e || "Model execution error");
     console.error("[MILKII AI Model Error]", modelId, e);
-    return { ok: false, text: "", finishReason: "", truncatedByLength: false, error: `${modelId}: ${msg}` };
   }
+
+  // Fallback payload for OpenAI Responses-style models (e.g., @cf/openai/gpt-oss-120b)
+  if (modelId.includes("gpt-oss")) {
+    const responsesInput = messages.map((m) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: String(m.content || "")
+    }));
+    const responsesPayloads = [
+      {
+        instructions: String(system || ""),
+        input: responsesInput,
+        reasoning: { effort: "low" },
+        max_output_tokens: effectiveMaxTokens
+      },
+      {
+        instructions: String(system || ""),
+        input: responsesInput,
+        reasoning: { effort: "low" }
+      }
+    ];
+    for (const rPayload of responsesPayloads) {
+      try {
+        const altRes = await runWithModelTimeout(rPayload);
+        const parsedAlt = extractAiResultPayload(altRes, maxChars);
+        if (parsedAlt.text) {
+          return {
+            ok: true,
+            text: parsedAlt.text,
+            finishReason: parsedAlt.finishReason,
+            truncatedByLength: parsedAlt.truncatedByLength,
+            error: ""
+          };
+        }
+      } catch (altErr) {
+        primaryErr = String(altErr?.message || altErr || primaryErr);
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    text: "",
+    finishReason: "",
+    truncatedByLength: false,
+    error: primaryErr.includes(modelId) ? primaryErr : `${modelId}: ${primaryErr}`
+  };
 }
 
 async function invokeSingleModel(
@@ -6176,9 +6288,10 @@ async function invokeSingleModel(
   system,
   messages,
   maxTokens = AI_CHAT_MAX_TOKENS,
-  maxChars = AI_CHAT_MAX_CHARS
+  maxChars = AI_CHAT_MAX_CHARS,
+  timeoutMs = 22000
 ) {
-  const res = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, maxChars);
+  const res = await invokeSingleModelDetailed(env, model, system, messages, maxTokens, maxChars, timeoutMs);
   return res.text;
 }
 
@@ -7969,9 +8082,10 @@ async function handleAi(request, env, user) {
       return json({ texts: cleanTexts, cached: true });
     }
 
-    // Verify optional channel_post_id (used by Channel feed auto-translation via translateTextsWithCache)
+    // Verify optional channel_post_id or approved entity_type/entity_id (used by automatic trilingual UI translation)
     let channelPostRow = null;
     let channelSourceHash = "";
+    let verifiedPublicEntity = false;
     const reqChannelPostId = Number(body.channel_post_id);
     if (Number.isInteger(reqChannelPostId) && reqChannelPostId > 0) {
       const cpRow = await env.DB.prepare(
@@ -7984,6 +8098,44 @@ async function handleAi(request, env, user) {
       ) {
         channelPostRow = cpRow;
         channelSourceHash = await computeChannelPostHash(cpRow.title, cpRow.body);
+        verifiedPublicEntity = true;
+      }
+    } else if (typeof body.entity_type === "string" && Number.isInteger(Number(body.entity_id)) && Number(body.entity_id) > 0) {
+      const entType = body.entity_type.trim();
+      const entId = Number(body.entity_id);
+      if (entType === "item") {
+        const itRow = await env.DB.prepare(
+          "SELECT id, title, desc FROM items WHERE id = ? AND status = 'approved'"
+        ).bind(entId).first();
+        if (
+          itRow &&
+          String(itRow.title || "").trim() === (cleanTexts[0] || "") &&
+          (cleanTexts.length === 1 || String(itRow.desc || "").trim() === (cleanTexts[1] || ""))
+        ) {
+          verifiedPublicEntity = true;
+        }
+      } else if (entType === "buyer_request") {
+        const reqRow = await env.DB.prepare(
+          "SELECT id, title, desc FROM buyer_requests WHERE id = ? AND status = 'approved'"
+        ).bind(entId).first();
+        if (
+          reqRow &&
+          String(reqRow.title || "").trim() === (cleanTexts[0] || "") &&
+          (cleanTexts.length === 1 || String(reqRow.desc || "").trim() === (cleanTexts[1] || ""))
+        ) {
+          verifiedPublicEntity = true;
+        }
+      } else if (entType === "announcement") {
+        const annRow = await env.DB.prepare(
+          "SELECT id, title, message FROM announcements WHERE id = ? AND is_active = 1"
+        ).bind(entId).first();
+        if (
+          annRow &&
+          String(annRow.title || "").trim() === (cleanTexts[0] || "") &&
+          (cleanTexts.length === 1 || String(annRow.message || "").trim() === (cleanTexts[1] || ""))
+        ) {
+          verifiedPublicEntity = true;
+        }
       }
     }
 
@@ -8042,7 +8194,7 @@ async function handleAi(request, env, user) {
     }
 
     let settings = null;
-    if (channelPostRow) {
+    if (verifiedPublicEntity) {
       settings = await getSettings(env.DB);
     } else {
       const coolOk = await checkAiCooldown(env.DB, user.id);
@@ -13613,30 +13765,47 @@ export async function onRequest(context) {
         ];
 
         const liveKnowledge = await getSyncedAppKnowledge(env.DB, settings);
-        const testResults = [];
-        for (const model of modelsToTest) {
+        const testResults = new Array(modelsToTest.length);
+        const testOneModel = async (model) => {
           const startedAt = Date.now();
-          const answers = [];
-          for (const tq of testQuestions) {
-            const systemPrompt = buildAssistantSystemPrompt(
-              settings,
-              { usedFallbackNewest: true, items: [] },
-              tq.lang,
-              liveKnowledge
-            );
-            const text = await invokeSingleModel(
-              env,
-              model,
-              systemPrompt,
-              [{ role: "user", content: tq.q }],
-              1500
-            );
-            answers.push({ lang: tq.lang, text: text || "" });
-          }
+          const answers = await Promise.all(
+            testQuestions.map(async (tq) => {
+              const systemPrompt = buildAssistantSystemPrompt(
+                settings,
+                { usedFallbackNewest: true, items: [] },
+                tq.lang,
+                liveKnowledge
+              );
+              const res = await invokeSingleModelDetailed(
+                env,
+                model,
+                systemPrompt,
+                [{ role: "user", content: tq.q }],
+                1536,
+                AI_CHAT_MAX_CHARS,
+                18000
+              );
+              return { lang: tq.lang, text: res.text || "", error: res.error || "" };
+            })
+          );
           const ms = Date.now() - startedAt;
           const ok = answers.every((a) => Boolean(a.text));
-          testResults.push({ model, ok, ms, answers });
-        }
+          return {
+            model,
+            ok,
+            ms,
+            answers: answers.map((a) => ({ lang: a.lang, text: a.text || a.error || "" }))
+          };
+        };
+
+        let nextIdx = 0;
+        const testWorkers = Array.from({ length: Math.min(3, modelsToTest.length) }, async () => {
+          while (nextIdx < modelsToTest.length) {
+            const idx = nextIdx++;
+            testResults[idx] = await testOneModel(modelsToTest[idx]);
+          }
+        });
+        await Promise.all(testWorkers);
 
         await audit(env.DB, user, "ai_test", "settings", "ai", {
           models: modelsToTest,

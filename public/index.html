@@ -6568,6 +6568,75 @@
           : savedLangRaw === "om" || savedLangRaw === "oromo" || savedLangRaw === "afaan oromoo" || savedLangRaw === "afaan oromo"
           ? "om"
           : "en";
+      const OFFLINE_CACHE_KEYS = {
+        config: "milkii_cache_config_v1",
+        items: "milkii_cache_items_v1",
+        buyerRequests: "milkii_cache_buyer_requests_v1",
+        announcements: "milkii_cache_announcements_v1",
+        me: "milkii_cache_me_v1",
+        channel: "milkii_cache_channel_v1"
+      };
+
+      const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v3";
+      const ENTITY_TR_STORAGE_KEYS = {
+        channel: CHANNEL_TR_STORAGE_KEY,
+        items: "milkii_items_tr_cache_v1",
+        buyer_requests: "milkii_reqs_tr_cache_v1",
+        announcements: "milkii_ann_tr_cache_v1"
+      };
+
+      function clearLegacyChannelTranslationCaches() {
+        try {
+          localStorage.removeItem("milkii_channel_tr_cache_v1");
+          localStorage.removeItem("milkii_channel_tr_cache_v2");
+        } catch {}
+      }
+      clearLegacyChannelTranslationCaches();
+
+      function loadScopedTranslationCache(storageKey) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return {};
+          const cleaned = {};
+          let dirty = false;
+          for (const [k, v] of Object.entries(parsed)) {
+            if (!v || typeof v !== "object") { dirty = true; continue; }
+            const tStr = String(v.title_tr || "").trim();
+            const bStr = String(v.body_tr || "").trim();
+            if (!tStr && !bStr) { dirty = true; continue; }
+            if (k.endsWith("_am") && /[A-Za-z]/.test(`${tStr} ${bStr}`) && !/[\u1200-\u137f]/.test(`${tStr} ${bStr}`)) {
+              dirty = true;
+              continue;
+            }
+            cleaned[k] = v;
+          }
+          if (dirty) {
+            try { localStorage.setItem(storageKey, JSON.stringify(cleaned)); } catch {}
+          }
+          return cleaned;
+        } catch {
+          return {};
+        }
+      }
+
+      function saveScopedTranslationCache(storageKey, mapObj, maxEntries = 250) {
+        try {
+          const entries = Object.entries(mapObj || {});
+          const trimmed = entries.length > maxEntries ? Object.fromEntries(entries.slice(-maxEntries)) : mapObj;
+          localStorage.setItem(storageKey, JSON.stringify(trimmed));
+        } catch {}
+      }
+
+      function loadChannelClientTranslationCache() {
+        return loadScopedTranslationCache(CHANNEL_TR_STORAGE_KEY);
+      }
+
+      function saveChannelClientTranslationCache(mapObj) {
+        saveScopedTranslationCache(CHANNEL_TR_STORAGE_KEY, mapObj, 250);
+      }
+
       const savedRegion = localStorage.getItem("milkii_region") || "";
       const state = {
         lang: savedLang,
@@ -6744,9 +6813,16 @@
         adminOffersLoading: false,
         translationCache: new Map(),
         reqTranslations: {},
+        entityFailedKeys: {},
         channelViewedIds: new Set(),
         channel: createEmptyChannelState(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
+      };
+      state.entityTranslations = {
+        channel: state.channel.translations,
+        items: loadScopedTranslationCache("milkii_items_tr_cache_v1"),
+        buyer_requests: loadScopedTranslationCache("milkii_reqs_tr_cache_v1"),
+        announcements: loadScopedTranslationCache("milkii_ann_tr_cache_v1")
       };
 
       function createEmptyChannelState() {
@@ -8021,61 +8097,6 @@
       }
 
 
-      const OFFLINE_CACHE_KEYS = {
-        config: "milkii_cache_config_v1",
-        items: "milkii_cache_items_v1",
-        buyerRequests: "milkii_cache_buyer_requests_v1",
-        announcements: "milkii_cache_announcements_v1",
-        me: "milkii_cache_me_v1",
-        channel: "milkii_cache_channel_v1"
-      };
-
-      const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v3";
-
-      function clearLegacyChannelTranslationCaches() {
-        try {
-          localStorage.removeItem("milkii_channel_tr_cache_v1");
-          localStorage.removeItem("milkii_channel_tr_cache_v2");
-        } catch {}
-      }
-      clearLegacyChannelTranslationCaches();
-
-      function loadChannelClientTranslationCache() {
-        try {
-          const raw = localStorage.getItem(CHANNEL_TR_STORAGE_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") return {};
-          const cleaned = {};
-          let dirty = false;
-          for (const [k, v] of Object.entries(parsed)) {
-            if (!v || typeof v !== "object") { dirty = true; continue; }
-            const tStr = String(v.title_tr || "").trim();
-            const bStr = String(v.body_tr || "").trim();
-            if (!tStr && !bStr) { dirty = true; continue; }
-            if (k.endsWith("_am") && /[A-Za-z]/.test(`${tStr} ${bStr}`) && !/[\u1200-\u137f]/.test(`${tStr} ${bStr}`)) {
-              dirty = true;
-              continue;
-            }
-            cleaned[k] = v;
-          }
-          if (dirty) {
-            try { localStorage.setItem(CHANNEL_TR_STORAGE_KEY, JSON.stringify(cleaned)); } catch {}
-          }
-          return cleaned;
-        } catch {
-          return {};
-        }
-      }
-
-      function saveChannelClientTranslationCache(mapObj) {
-        try {
-          const entries = Object.entries(mapObj || {});
-          const trimmed = entries.length > 250 ? Object.fromEntries(entries.slice(-250)) : mapObj;
-          localStorage.setItem(CHANNEL_TR_STORAGE_KEY, JSON.stringify(trimmed));
-        } catch {}
-      }
-
       function readOfflineCache(key) {
         try {
           const raw = localStorage.getItem(key);
@@ -8374,9 +8395,12 @@
 
         const cat = state.config && state.config.categories[item.cat];
         const subcatLbl = getSubcategoryLabel(item.cat, item.subcat);
+        const trItem = appTranslator.getCached("items", item, state.lang, { bodyField: "desc", langField: "text_lang" });
         const parts = [
           item.title,
           item.desc,
+          trItem ? trItem.title_tr : "",
+          trItem ? trItem.body_tr : "",
           item.region,
           getRegionLabel(item.region),
           item.city,
@@ -8532,12 +8556,13 @@
           item.starter_boost ? "card-boost-starter" : "",
           item.vip_spotlight ? "card-vip-spotlight" : ""
         ].filter(Boolean).join(" ");
+        const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
         return `
-          <article class="${cardCls}" data-open-item="${esc(item.id)}">
+          <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
             <div class="card-media">
               ${
                 cover
-                  ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(item.title)}" loading="lazy" />`
+                  ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(itemDisp.title)}" loading="lazy" />`
                   : `<span class="card-emoji">${esc(cat ? cat.emoji : "📦")}</span>`
               }
               ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
@@ -8555,7 +8580,7 @@
                   }
                 </div>
               </div>
-              <div class="card-title">${esc(item.title)}</div>
+              <div class="card-title" data-tr-title>${esc(itemDisp.title)}</div>
               ${cityDisplay ? `<div class="card-meta">📍 ${esc(cityDisplay)}</div>` : ""}
               ${regionLbl ? `<div class="card-region">${esc(regionLbl)}</div>` : ""}
               <div class="card-stats">👁 <span data-card-views="${esc(item.id)}">${esc(views)}</span> · ${esc(listedTxt)} · ${esc(ratingShort)}</div>
@@ -8582,9 +8607,12 @@
         if (!q) return true;
         const cat = state.config && state.config.categories ? state.config.categories[req.cat] : null;
         const subcatLbl = getSubcategoryLabel(req.cat, req.subcat);
+        const trReq = appTranslator.getCached("buyer_requests", req, state.lang, { bodyField: "desc", langField: "text_lang" });
         const hay = [
           req.title,
           req.desc,
+          trReq ? trReq.title_tr : "",
+          trReq ? trReq.body_tr : "",
           req.region,
           getRegionLabel(req.region),
           req.city,
@@ -8642,6 +8670,9 @@
         };
         if (opts && Number(opts.channelPostId) > 0) {
           payload.channel_post_id = Number(opts.channelPostId);
+        } else if (opts && opts.entityType && Number(opts.entityId) > 0) {
+          payload.entity_type = String(opts.entityType);
+          payload.entity_id = Number(opts.entityId);
         }
         const apiOpts = {
           method: "POST",
@@ -8686,8 +8717,9 @@
           actionHtml = `<button type="button" class="btn btn-primary" data-send-req-offer="${esc(req.id)}" style="width:100%;">${esc(t("slotsLeftLabel", { left: slotsLeft }))}</button>`;
         }
 
+        const reqDisp = appTranslator.getDisplay("buyer_requests", req, { bodyField: "desc", langField: "text_lang" });
         return `
-          <article class="req-card">
+          <article class="req-card" data-tr-req-card="${esc(req.id)}">
             <div class="req-top-badges">
               <div class="req-badge-group">
                 <span class="req-badge-wanted">${esc(t("wantedBadge"))}</span>
@@ -8699,13 +8731,13 @@
               ${
                 cover
                   ? `<button type="button" class="req-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="0" aria-label="${esc(t("viewBtn"))}">
-                       <img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(req.title)}" loading="lazy" />
+                       <img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
                        ${photos.length > 1 ? `<span class="req-thumb-count">1/${photos.length}</span>` : ""}
                      </button>`
                   : ""
               }
               <div style="flex:1;min-width:0;">
-                <div style="font-size:15.5px;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:6px;">${esc(req.title)}</div>
+                <div data-tr-req-title style="font-size:15.5px;font-weight:800;color:var(--text);line-height:1.3;margin-bottom:6px;">${esc(reqDisp.title)}</div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
                   <span class="req-cat-pill">${esc(cat ? cat.emoji : "🎯")} ${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""}</span>
                 </div>
@@ -8719,7 +8751,7 @@
                        .map(
                          (ph, idx) => `
                            <button type="button" class="req-mini-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="${idx}" aria-label="${esc(t("viewBtn"))} ${idx + 1}">
-                             <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(req.title)}" loading="lazy" />
+                             <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
                            </button>
                          `
                        )
@@ -8730,7 +8762,7 @@
             <div class="req-budget-banner">
               <span>${esc(t("buyerBudgetBanner", { amount: Number(req.budget_etb || 0).toLocaleString("en-US") }))}</span>
             </div>
-            ${req.desc ? `<div class="req-desc">${esc(req.desc)}</div>` : ""}
+            ${reqDisp.body ? `<div class="req-desc" data-tr-req-desc>${esc(reqDisp.body)}</div>` : ""}
             <div class="req-translate-bar">
               <span style="font-size:11.5px;color:var(--text-muted);font-weight:700;">🌐 ${esc(t("translateHeading"))}:</span>
               <button type="button" class="btn btn-sm" data-req-tr="${esc(req.id)}" data-req-tr-lang="en"${reqTr && reqTr.lang === "en" && !reqTr.error ? " disabled" : ""} style="padding:3px 8px;font-size:11px;">English</button>
@@ -8924,17 +8956,18 @@
               !isRequestsMode && Array.isArray(state.announcements) && state.announcements.length > 0
                 ? `<section class="ann-stack" aria-label="${esc(t("annBannerHeading"))}">
                      ${state.announcements
-                       .map(
-                         (a) => `
-                           <div class="ann-card">
+                       .map((a) => {
+                         const annDisp = appTranslator.getDisplay("announcements", a, { bodyField: "message", langField: "source_lang" });
+                         return `
+                           <div class="ann-card" data-tr-ann-card="${esc(a.id)}">
                              <div class="ann-card-head">
-                               <span class="ann-title">📢 ${esc(a.title)}</span>
+                               <span class="ann-title" data-tr-ann-title>📢 ${esc(annDisp.title)}</span>
                                <span class="ann-date">${esc(formatDateOnly(a.published_at))}</span>
                              </div>
-                             <div class="ann-msg">${esc(a.message)}</div>
+                             <div class="ann-msg" data-tr-ann-msg>${esc(annDisp.body)}</div>
                            </div>
-                         `
-                       )
+                         `;
+                       })
                        .join("")}
                    </section>`
                 : ""
@@ -12539,7 +12572,9 @@
         `;
       }
 
-      function detectChannelLangClient(text, fallback = "en") {
+      let channelTrEpoch = 1;
+
+      function detectAppTextLang(text, fallback = "en") {
         const raw = String(text || "").trim();
         if (!raw) return fallback;
         const geezCount = (raw.match(/[\u1200-\u137f]/g) || []).length;
@@ -12581,60 +12616,73 @@
         return "en";
       }
 
-      let channelTrEpoch = 1;
+      function detectChannelLangClient(text, fallback = "en") {
+        return detectAppTextLang(text, fallback);
+      }
 
-      function getChannelPostSourceLang(post) {
-        if (!post) return "en";
-        const combined = `${post.title || ""} ${post.body || ""}`.trim();
-        if (!combined) return normalizeAppLang(post.source_lang);
+      function getEntitySourceLang(entity, opts = {}) {
+        if (!entity) return "en";
+        const bodyField = opts.bodyField || "body";
+        const langField = opts.langField || "source_lang";
+        const titleStr = String(entity.title || "");
+        const bodyStr = String(entity[bodyField] || "");
+        const combined = `${titleStr} ${bodyStr}`.trim();
+        const explicitRaw = entity[langField];
+        const explicitNorm =
+          explicitRaw === "am" || explicitRaw === "om" || explicitRaw === "en"
+            ? explicitRaw
+            : "";
+        if (!combined) return normalizeAppLang(explicitNorm || "en");
         const geezCount = (combined.match(/[\u1200-\u137f]/g) || []).length;
         const latinCount = (combined.match(/[A-Za-z]/g) || []).length;
         if (geezCount > 0 && (latinCount < 4 || (geezCount >= 3 && geezCount >= latinCount * 0.2))) {
           return "am";
         }
-        const detected = detectChannelLangClient(combined, "en");
+        const detected = detectAppTextLang(combined, explicitNorm || "en");
         if (detected === "om") return "om";
-        if (combined.length <= 4 && post.source_lang === "om") return "om";
-        return "en";
+        if (combined.length <= 4 && (explicitNorm === "om" || explicitNorm === "am")) return explicitNorm;
+        return explicitNorm === "om" && !/[a-z]{4,}/.test(combined.toLowerCase()) ? "om" : "en";
       }
 
-      function needsChannelPostTranslation(post, targetLang) {
-        if (!post) return false;
-        const combined = `${post.title || ""} ${post.body || ""}`.trim();
-        if (!combined) return false;
-        const activeLang = normalizeAppLang(targetLang);
-        const postLang = getChannelPostSourceLang(post);
-        return activeLang !== postLang;
+      function getEntitySourceSig(entity, opts = {}) {
+        if (!entity) return "";
+        const bodyField = opts.bodyField || "body";
+        const titleStr = String(entity.title || "").trim();
+        const bodyStr = String(entity[bodyField] || "").trim();
+        return `${entity.updated_at || entity.created_at || 0}:${titleStr.length}:${bodyStr.length}:${titleStr.slice(0, 24)}:${bodyStr.slice(0, 24)}`;
       }
 
-      function getChannelSharedCacheKey(post, lang) {
+      function getEntityTrCacheKey(entity, lang) {
+        if (!entity || !lang) return "";
+        return `${Number(entity.id)}_${normalizeAppLang(lang)}`;
+      }
+
+      function getEntitySharedCacheKey(entity, lang, opts = {}) {
+        const bodyField = opts.bodyField || "body";
         const normLang = normalizeAppLang(lang);
-        return `${normLang}::${JSON.stringify([String(post?.title || "").trim(), String(post?.body || "").trim()])}`;
+        return `${normLang}::${JSON.stringify([String(entity?.title || "").trim(), String(entity?.[bodyField] || "").trim()])}`;
       }
 
-      function getChannelSourceSig(post) {
-        if (!post) return "";
-        const titleStr = String(post.title || "").trim();
-        const bodyStr = String(post.body || "").trim();
-        return `${post.updated_at || 0}:${titleStr.length}:${bodyStr.length}:${titleStr.slice(0, 24)}:${bodyStr.slice(0, 24)}`;
+      function needsEntityTranslation(entity, targetLang, opts = {}) {
+        if (!entity) return false;
+        const bodyField = opts.bodyField || "body";
+        const combined = `${entity.title || ""} ${entity[bodyField] || ""}`.trim();
+        if (!combined) return false;
+        return normalizeAppLang(targetLang) !== getEntitySourceLang(entity, opts);
       }
 
-      function getChannelTrCacheKey(post, lang) {
-        if (!post || !lang) return "";
-        return `${Number(post.id)}_${normalizeAppLang(lang)}`;
-      }
-
-      function isValidChannelTranslationForLang(post, trObj, targetLang) {
-        if (!post || !trObj || !targetLang) return false;
+      function isValidEntityTranslationForLang(entity, trObj, targetLang, opts = {}) {
+        if (!entity || !trObj || !targetLang) return false;
+        const bodyField = opts.bodyField || "body";
         const normTarget = normalizeAppLang(targetLang);
         const trTitle = String(trObj.title_tr || "").trim();
         const trBody = String(trObj.body_tr || "").trim();
         if (!trTitle && !trBody) return false;
-        const srcTitle = String(post.title || "").trim();
-        const srcBody = String(post.body || "").trim();
+        const srcTitle = String(entity.title || "").trim();
+        const srcBody = String(entity[bodyField] || "").trim();
         const combinedSrc = `${srcTitle} ${srcBody}`.trim();
         const combinedTr = `${trTitle} ${trBody}`.trim();
-        if (!needsChannelPostTranslation(post, normTarget)) return false;
+        if (!needsEntityTranslation(entity, normTarget, opts)) return false;
 
         if (normTarget === "am") {
           const isShortAcronym = combinedSrc.split(/\s+/).length === 1 && /^[A-Z0-9._+-]{1,6}$/.test(combinedSrc);
@@ -12650,23 +12698,373 @@
         return trTitle !== srcTitle || trBody !== srcBody;
       }
 
-      function syncChannelTranslationToCaches(post, lang, titleTr, bodyTr, persist = true) {
-        if (!post || !lang) return;
-        const normLang = normalizeAppLang(lang);
-        const trObj = {
-          title_tr: String(titleTr || ""),
-          body_tr: String(bodyTr || ""),
-          source_sig: getChannelSourceSig(post)
+      const appTranslator = (() => {
+        const activeRunsByScope = new Map();
+        const registeredScopes = new Map();
+
+        const getScopeMap = (scope) => {
+          if (!state.entityTranslations) state.entityTranslations = {};
+          if (scope === "channel") {
+            if (!state.channel.translations) state.channel.translations = {};
+            state.entityTranslations.channel = state.channel.translations;
+            return state.channel.translations;
+          }
+          if (!state.entityTranslations[scope]) {
+            const storageKey = ENTITY_TR_STORAGE_KEYS[scope];
+            state.entityTranslations[scope] = storageKey ? loadScopedTranslationCache(storageKey) : {};
+          }
+          return state.entityTranslations[scope];
         };
-        if (!isValidChannelTranslationForLang(post, trObj, normLang)) return;
-        const key = getChannelTrCacheKey(post, normLang);
-        if (key && state.channel?.translations) {
-          state.channel.translations[key] = trObj;
-          if (persist) saveChannelClientTranslationCache(state.channel.translations);
-        }
-        if (state.translationCache) {
-          state.translationCache.set(getChannelSharedCacheKey(post, normLang), [trObj.title_tr, trObj.body_tr]);
-        }
+
+        const persistScopeMap = (scope, mapObj) => {
+          const storageKey = ENTITY_TR_STORAGE_KEYS[scope];
+          if (storageKey) {
+            saveScopedTranslationCache(storageKey, mapObj, scope === "announcements" ? 80 : 250);
+          }
+        };
+
+        const getCached = (scope, entity, lang, opts = {}) => {
+          if (!entity || !lang) return null;
+          const normLang = normalizeAppLang(lang);
+          if (!needsEntityTranslation(entity, normLang, opts)) return null;
+          const scopeMap = getScopeMap(scope);
+          const key = getEntityTrCacheKey(entity, normLang);
+          const expectedSig = getEntitySourceSig(entity, opts);
+          const clientCached = scopeMap[key];
+          if (
+            clientCached &&
+            clientCached.source_sig === expectedSig &&
+            isValidEntityTranslationForLang(entity, clientCached, normLang, opts)
+          ) {
+            return clientCached;
+          }
+          if (clientCached) {
+            delete scopeMap[key];
+          }
+          if (state.translationCache) {
+            const shared = state.translationCache.get(getEntitySharedCacheKey(entity, normLang, opts));
+            if (Array.isArray(shared) && (shared[0] || shared[1])) {
+              const obj = {
+                title_tr: String(shared[0] || ""),
+                body_tr: String(shared[1] || ""),
+                source_sig: expectedSig
+              };
+              if (isValidEntityTranslationForLang(entity, obj, normLang, opts)) {
+                scopeMap[key] = obj;
+                return obj;
+              }
+            }
+          }
+          return null;
+        };
+
+        const syncToCache = (scope, entity, lang, titleTr, bodyTr, persist = true, opts = {}) => {
+          if (!entity || !lang) return;
+          const normLang = normalizeAppLang(lang);
+          const trObj = {
+            title_tr: String(titleTr || ""),
+            body_tr: String(bodyTr || ""),
+            source_sig: getEntitySourceSig(entity, opts)
+          };
+          if (!isValidEntityTranslationForLang(entity, trObj, normLang, opts)) return;
+          const scopeMap = getScopeMap(scope);
+          const key = getEntityTrCacheKey(entity, normLang);
+          if (key) {
+            scopeMap[key] = trObj;
+            if (persist) persistScopeMap(scope, scopeMap);
+          }
+          if (state.translationCache) {
+            state.translationCache.set(getEntitySharedCacheKey(entity, normLang, opts), [trObj.title_tr, trObj.body_tr]);
+          }
+        };
+
+        const getDisplay = (scope, entity, opts = {}) => {
+          const bodyField = opts.bodyField || "body";
+          if (!entity) {
+            return { title: "", body: "", hasTranslation: false, showingTranslated: false, isTranslating: false, trError: "" };
+          }
+          const activeLang = normalizeAppLang(state.lang);
+          const srcLang = getEntitySourceLang(entity, opts);
+          if (activeLang === srcLang) {
+            return {
+              title: entity.title || "",
+              body: entity[bodyField] || "",
+              hasTranslation: false,
+              showingTranslated: false,
+              isTranslating: false,
+              trError: ""
+            };
+          }
+          const key = getEntityTrCacheKey(entity, activeLang);
+          const trObj = getCached(scope, entity, activeLang, opts);
+          const hasDiff = Boolean(trObj && isValidEntityTranslationForLang(entity, trObj, activeLang, opts));
+          const showOrig =
+            scope === "channel"
+              ? Boolean(state.channel.showOriginalByPost && state.channel.showOriginalByPost[entity.id])
+              : false;
+          const isTranslating =
+            scope === "channel"
+              ? Boolean(state.channel.translatingPostIds && state.channel.translatingPostIds[entity.id])
+              : false;
+          const failedMap = scope === "channel" ? state.channel.failedTrKeys : state.entityFailedKeys;
+          const scopedFailedKey = scope === "channel" ? key : `${scope}:${key}`;
+          const trError = failedMap ? failedMap[scopedFailedKey] || "" : "";
+
+          if (hasDiff && !showOrig) {
+            return {
+              title: trObj.title_tr || entity.title || "",
+              body: trObj.body_tr || entity[bodyField] || "",
+              hasTranslation: true,
+              showingTranslated: true,
+              isTranslating,
+              trError
+            };
+          }
+          return {
+            title: entity.title || "",
+            body: entity[bodyField] || "",
+            hasTranslation: hasDiff,
+            showingTranslated: false,
+            isTranslating,
+            trError
+          };
+        };
+
+        const abortScope = (scope) => {
+          const run = activeRunsByScope.get(scope);
+          if (run) {
+            try { run.controller.abort(); } catch {}
+            activeRunsByScope.delete(scope);
+          }
+          if (scope === "channel" && state.channel) {
+            state.channel.translatingPostIds = {};
+          }
+        };
+
+        const abortAllScopes = () => {
+          for (const scope of Array.from(activeRunsByScope.keys())) {
+            abortScope(scope);
+          }
+          if (typeof activeChannelFeedAbort !== "undefined" && activeChannelFeedAbort) {
+            try { activeChannelFeedAbort.abort(); } catch {}
+            activeChannelFeedAbort = null;
+          }
+        };
+
+        const queueScope = async (cfg) => {
+          const scope = String(cfg.scope || "default");
+          if (typeof cfg.isActive === "function" && !cfg.isActive()) {
+            abortScope(scope);
+            return;
+          }
+          const reqEpoch = channelTrEpoch;
+          const targetLang = normalizeAppLang(state.lang);
+          const runKey = `${scope}:${targetLang}:${reqEpoch}`;
+          const existingRun = activeRunsByScope.get(scope);
+          if (existingRun && existingRun.key !== runKey) {
+            abortScope(scope);
+          }
+
+          const bodyField = cfg.bodyField || "body";
+          const langField = cfg.langField || "source_lang";
+          const dispOpts = { bodyField, langField };
+          const allEntities = (typeof cfg.getEntities === "function" ? cfg.getEntities() : []) || [];
+          const cappedEntities = cfg.maxItems > 0 ? allEntities.slice(0, cfg.maxItems) : allEntities;
+          const failedMap = scope === "channel" ? state.channel.failedTrKeys : (state.entityFailedKeys || (state.entityFailedKeys = {}));
+
+          const pending = cappedEntities.filter((ent) => {
+            if (!ent || !ent.id) return false;
+            if (!needsEntityTranslation(ent, targetLang, dispOpts)) return false;
+            const eid = Number(ent.id);
+            const key = getEntityTrCacheKey(ent, targetLang);
+            const failKey = scope === "channel" ? key : `${scope}:${key}`;
+            if (getCached(scope, ent, targetLang, dispOpts)) return false;
+            if (failedMap[failKey]) return false;
+            const curRun = activeRunsByScope.get(scope);
+            if (curRun && curRun.key === runKey && curRun.inFlightIds.has(eid)) return false;
+            return true;
+          });
+          if (pending.length === 0) return;
+
+          let run = activeRunsByScope.get(scope);
+          if (!run || run.key !== runKey) {
+            run = {
+              key: runKey,
+              controller: typeof AbortController !== "undefined" ? new AbortController() : { signal: undefined, abort() {} },
+              inFlightIds: new Set()
+            };
+            activeRunsByScope.set(scope, run);
+          }
+
+          const isCurrentRun = () =>
+            activeRunsByScope.get(scope) === run &&
+            (typeof cfg.isActive !== "function" || cfg.isActive()) &&
+            normalizeAppLang(state.lang) === targetLang &&
+            channelTrEpoch === reqEpoch &&
+            !run.controller.signal?.aborted;
+
+          for (const ent of pending) {
+            const eid = Number(ent.id);
+            run.inFlightIds.add(eid);
+            if (scope === "channel") {
+              state.channel.translatingPostIds[eid] = true;
+            }
+            if (typeof cfg.onEntityUpdated === "function") {
+              cfg.onEntityUpdated(eid);
+            }
+          }
+
+          let cursor = 0;
+          const workerCount = Math.min(2, pending.length);
+          const runWorker = async () => {
+            while (cursor < pending.length) {
+              if (!isCurrentRun()) return;
+              const ent = pending[cursor++];
+              const eid = Number(ent.id);
+              const srcLang = getEntitySourceLang(ent, dispOpts);
+              const key = getEntityTrCacheKey(ent, targetLang);
+              const failKey = scope === "channel" ? key : `${scope}:${key}`;
+
+              if (srcLang === targetLang || getCached(scope, ent, targetLang, dispOpts) || failedMap[failKey]) {
+                run.inFlightIds.delete(eid);
+                if (scope === "channel") delete state.channel.translatingPostIds[eid];
+                if (isCurrentRun() && typeof cfg.onEntityUpdated === "function") cfg.onEntityUpdated(eid);
+                continue;
+              }
+
+              try {
+                const srcTitle = String(ent.title || "");
+                const srcBody = String(ent[bodyField] || "");
+                const trOpts = Object.assign(
+                  { signal: run.controller.signal },
+                  scope === "channel"
+                    ? { channelPostId: eid }
+                    : { entityType: cfg.entityType || scope, entityId: eid }
+                );
+                const textsToSend = cfg.titleOnly ? [srcTitle] : [srcTitle, srcBody];
+                const res = await translateTextsWithCache(textsToSend, srcLang, targetLang, trOpts);
+                if (!isCurrentRun()) return;
+                const liveList = (typeof cfg.getEntities === "function" ? cfg.getEntities() : []) || [];
+                const liveEnt = liveList.find((x) => x && Number(x.id) === eid) || ent;
+                const trList = Array.isArray(res && res.texts) ? res.texts : [];
+                const trTitle = typeof trList[0] === "string" ? trList[0] : "";
+                const trBody = cfg.titleOnly ? "" : (typeof trList[1] === "string" ? trList[1] : "");
+                const trObj = { title_tr: trTitle, body_tr: trBody };
+                if (isValidEntityTranslationForLang(liveEnt, trObj, targetLang, dispOpts)) {
+                  syncToCache(scope, liveEnt, targetLang, trTitle, trBody, true, dispOpts);
+                } else if (needsEntityTranslation(liveEnt, targetLang, dispOpts)) {
+                  failedMap[failKey] = "Translation incomplete";
+                }
+              } catch (e) {
+                if ((e && e.name === "AbortError") || !isCurrentRun()) return;
+                failedMap[failKey] = (e && e.message) || "Translation paused";
+              } finally {
+                run.inFlightIds.delete(eid);
+                if (scope === "channel") delete state.channel.translatingPostIds[eid];
+                if (isCurrentRun() && typeof cfg.onEntityUpdated === "function") {
+                  cfg.onEntityUpdated(eid);
+                }
+              }
+            }
+          };
+
+          await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+          if (activeRunsByScope.get(scope) === run && run.inFlightIds.size === 0) {
+            activeRunsByScope.delete(scope);
+          }
+        };
+
+        const registerScope = (cfg) => {
+          if (!cfg || !cfg.scope) return;
+          registeredScopes.set(String(cfg.scope), cfg);
+        };
+
+        const syncActiveScopes = () => {
+          for (const cfg of registeredScopes.values()) {
+            queueScope(cfg);
+          }
+        };
+
+        const setLanguage = (nextLangRaw) => {
+          const nextLang = normalizeAppLang(nextLangRaw);
+          channelTrEpoch++;
+          abortAllScopes();
+          state.lang = nextLang;
+          try { localStorage.setItem("milkii_lang", state.lang); } catch {}
+          if (state.channel) {
+            state.channel.showOriginalByPost = {};
+            state.channel.failedTrKeys = {};
+            state.channel.translatingPostIds = {};
+          }
+          state.entityFailedKeys = {};
+          api("/api/me").catch(() => {});
+          renderApp();
+          if (state.view === "channel") {
+            loadChannelFeed({ background: state.channel.posts.length > 0 });
+          }
+        };
+
+        return {
+          getLanguage: () => normalizeAppLang(state.lang),
+          getEpoch: () => channelTrEpoch,
+          setLanguage,
+          t,
+          lval,
+          detectSourceLang: detectAppTextLang,
+          getCached,
+          syncToCache,
+          getDisplay,
+          abortScope,
+          abortAllScopes,
+          queueScope,
+          registerScope,
+          syncActiveScopes
+        };
+      })();
+
+      function useTranslation(scope = "items") {
+        return {
+          language: appTranslator.getLanguage(),
+          epoch: appTranslator.getEpoch(),
+          t: appTranslator.t,
+          lval: appTranslator.lval,
+          setLanguage: appTranslator.setLanguage,
+          detectSourceLang: appTranslator.detectSourceLang,
+          getCached: (entity, lang = appTranslator.getLanguage(), opts = {}) => appTranslator.getCached(scope, entity, lang, opts),
+          getDisplay: (entity, opts = {}) => appTranslator.getDisplay(scope, entity, opts),
+          registerScope: appTranslator.registerScope,
+          syncActiveScopes: appTranslator.syncActiveScopes
+        };
+      }
+      window.MilkiiTranslationProvider = appTranslator;
+      window.useTranslation = useTranslation;
+
+      function getChannelPostSourceLang(post) {
+        return getEntitySourceLang(post, { bodyField: "body", langField: "source_lang" });
+      }
+
+      function needsChannelPostTranslation(post, targetLang) {
+        return needsEntityTranslation(post, targetLang, { bodyField: "body", langField: "source_lang" });
+      }
+
+      function getChannelSharedCacheKey(post, lang) {
+        return getEntitySharedCacheKey(post, lang, { bodyField: "body" });
+      }
+
+      function getChannelSourceSig(post) {
+        return getEntitySourceSig(post, { bodyField: "body" });
+      }
+
+      function getChannelTrCacheKey(post, lang) {
+        return getEntityTrCacheKey(post, lang);
+      }
+
+      function isValidChannelTranslationForLang(post, trObj, targetLang) {
+        return isValidEntityTranslationForLang(post, trObj, targetLang, { bodyField: "body", langField: "source_lang" });
+      }
+
+      function syncChannelTranslationToCaches(post, lang, titleTr, bodyTr, persist = true) {
+        appTranslator.syncToCache("channel", post, lang, titleTr, bodyTr, persist, { bodyField: "body", langField: "source_lang" });
       }
 
       function getChannelFolderLabel(folder) {
@@ -12687,35 +13085,7 @@
       }
 
       function getChannelCachedTranslation(post, lang) {
-        if (!post || !lang) return null;
-        const normLang = normalizeAppLang(lang);
-        if (!needsChannelPostTranslation(post, normLang)) return null;
-        const key = getChannelTrCacheKey(post, normLang);
-        const expectedSig = getChannelSourceSig(post);
-        const clientCached = state.channel.translations && state.channel.translations[key];
-        if (
-          clientCached &&
-          clientCached.source_sig === expectedSig &&
-          isValidChannelTranslationForLang(post, clientCached, normLang)
-        ) {
-          return clientCached;
-        }
-        if (clientCached && state.channel.translations) {
-          delete state.channel.translations[key];
-        }
-        if (state.translationCache) {
-          const shared = state.translationCache.get(getChannelSharedCacheKey(post, normLang));
-          if (Array.isArray(shared) && (shared[0] || shared[1])) {
-            const obj = { title_tr: String(shared[0] || ""), body_tr: String(shared[1] || ""), source_sig: expectedSig };
-            if (isValidChannelTranslationForLang(post, obj, normLang)) {
-              if (key && state.channel?.translations) {
-                state.channel.translations[key] = obj;
-              }
-              return obj;
-            }
-          }
-        }
-        return null;
+        return appTranslator.getCached("channel", post, lang, { bodyField: "body", langField: "source_lang" });
       }
 
       function renderChannelPostTrBarHtml(postId, disp) {
@@ -13144,16 +13514,8 @@
         cards.forEach((el) => channelViewObserver.observe(el));
       }
 
-      let activeChannelTrRun = null;
-
       function abortChannelAutoTranslations() {
-        if (activeChannelTrRun) {
-          try { activeChannelTrRun.controller.abort(); } catch {}
-          activeChannelTrRun = null;
-        }
-        if (state.channel) {
-          state.channel.translatingPostIds = {};
-        }
+        appTranslator.abortScope("channel");
       }
 
       function handleChannelToggleTr(pid) {
@@ -13246,110 +13608,94 @@
         return true;
       }
 
-      async function queueChannelAutoTranslations() {
-        if (state.view !== "channel") {
-          abortChannelAutoTranslations();
-          return;
-        }
-        const reqEpoch = channelTrEpoch;
-        const targetLang = normalizeAppLang(state.lang);
-        const runKey = `${targetLang}:${reqEpoch}`;
-
-        if (activeChannelTrRun && activeChannelTrRun.key !== runKey) {
-          abortChannelAutoTranslations();
-        }
-
-        const ch = state.channel;
-        const visible = getFilteredChannelPosts();
-        const pending = visible.filter((p) => {
-          if (!needsChannelPostTranslation(p, targetLang)) return false;
-          const pid = Number(p.id);
-          const key = getChannelTrCacheKey(p, targetLang);
-          if (getChannelCachedTranslation(p, targetLang)) return false;
-          if (ch.failedTrKeys[key]) return false;
-          if (activeChannelTrRun && activeChannelTrRun.key === runKey && activeChannelTrRun.inFlightIds.has(pid)) {
-            return false;
-          }
-          return true;
+      function syncItemCardInDom(itemId) {
+        const cards = document.querySelectorAll(`[data-tr-item-card="${Number(itemId)}"]`);
+        if (!cards.length) return;
+        const item =
+          (state.items || []).find((x) => x && Number(x.id) === Number(itemId)) ||
+          (state.saved || []).find((x) => x && Number(x.id) === Number(itemId));
+        if (!item) return;
+        const disp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+        cards.forEach((card) => {
+          const titleEl = card.querySelector("[data-tr-title]");
+          if (titleEl && disp.title) titleEl.textContent = disp.title;
         });
-        if (pending.length === 0) return;
+      }
 
-        let run = activeChannelTrRun;
-        if (!run || run.key !== runKey) {
-          run = {
-            key: runKey,
-            controller: typeof AbortController !== "undefined" ? new AbortController() : { signal: undefined, abort() {} },
-            inFlightIds: new Set()
-          };
-          activeChannelTrRun = run;
-        }
+      function syncBuyerRequestCardInDom(reqId) {
+        const card = document.querySelector(`[data-tr-req-card="${Number(reqId)}"]`);
+        if (!card) return;
+        const req = (state.buyerRequests || []).find((x) => x && Number(x.id) === Number(reqId));
+        if (!req) return;
+        const disp = appTranslator.getDisplay("buyer_requests", req, { bodyField: "desc", langField: "text_lang" });
+        const titleEl = card.querySelector("[data-tr-req-title]");
+        if (titleEl && disp.title) titleEl.textContent = disp.title;
+        const descEl = card.querySelector("[data-tr-req-desc]");
+        if (descEl && disp.body) descEl.textContent = disp.body;
+      }
 
-        const isCurrentRun = () =>
-          activeChannelTrRun === run &&
-          state.view === "channel" &&
-          normalizeAppLang(state.lang) === targetLang &&
-          channelTrEpoch === reqEpoch &&
-          !run.controller.signal?.aborted;
+      function syncAnnouncementCardInDom(annId) {
+        const card = document.querySelector(`[data-tr-ann-card="${Number(annId)}"]`);
+        if (!card) return;
+        const ann = (state.announcements || []).find((x) => x && Number(x.id) === Number(annId));
+        if (!ann) return;
+        const disp = appTranslator.getDisplay("announcements", ann, { bodyField: "message", langField: "source_lang" });
+        const titleEl = card.querySelector("[data-tr-ann-title]");
+        if (titleEl && disp.title) titleEl.textContent = `📢 ${disp.title}`;
+        const msgEl = card.querySelector("[data-tr-ann-msg]");
+        if (msgEl && disp.body) msgEl.textContent = disp.body;
+      }
 
-        for (const p of pending) {
-          const pid = Number(p.id);
-          run.inFlightIds.add(pid);
-          ch.translatingPostIds[pid] = true;
-          syncChannelPostCardInDom(pid);
-        }
+      appTranslator.registerScope({
+        scope: "channel",
+        entityType: "channel_post",
+        bodyField: "body",
+        langField: "source_lang",
+        isActive: () => state.view === "channel",
+        getEntities: () => getFilteredChannelPosts(),
+        onEntityUpdated: (pid) => syncChannelPostCardInDom(pid)
+      });
 
-        let cursor = 0;
-        const workerCount = Math.min(2, pending.length);
-        const runWorker = async () => {
-          while (cursor < pending.length) {
-            if (!isCurrentRun()) return;
-            const post = pending[cursor++];
-            const postId = Number(post.id);
-            const postLang = getChannelPostSourceLang(post);
-            const key = getChannelTrCacheKey(post, targetLang);
+      appTranslator.registerScope({
+        scope: "items",
+        entityType: "item",
+        bodyField: "desc",
+        langField: "text_lang",
+        maxItems: 24,
+        isActive: () =>
+          (state.view === "browse" && state.homeMode !== "requests") ||
+          (state.view === "profile" && state.profileSection === "saved"),
+        getEntities: () =>
+          state.view === "profile" && state.profileSection === "saved"
+            ? state.saved || []
+            : (state.items || []).filter(itemMatchesFilters),
+        onEntityUpdated: (id) => syncItemCardInDom(id)
+      });
 
-            if (postLang === targetLang || getChannelCachedTranslation(post, targetLang) || ch.failedTrKeys[key]) {
-              run.inFlightIds.delete(postId);
-              delete ch.translatingPostIds[postId];
-              if (isCurrentRun()) syncChannelPostCardInDom(postId);
-              continue;
-            }
+      appTranslator.registerScope({
+        scope: "buyer_requests",
+        entityType: "buyer_request",
+        bodyField: "desc",
+        langField: "text_lang",
+        maxItems: 24,
+        isActive: () => state.view === "browse" && state.homeMode === "requests",
+        getEntities: () => (state.buyerRequests || []).filter(buyerRequestMatchesFilters),
+        onEntityUpdated: (id) => syncBuyerRequestCardInDom(id)
+      });
 
-            try {
-              const res = await translateTextsWithCache(
-                [String(post.title || ""), String(post.body || "")],
-                postLang,
-                targetLang,
-                { channelPostId: postId, signal: run.controller.signal }
-              );
-              if (!isCurrentRun()) return;
-              const livePost = (state.channel.posts || []).find((x) => Number(x.id) === postId) || post;
-              const trList = Array.isArray(res && res.texts) ? res.texts : [];
-              const trTitle = typeof trList[0] === "string" ? trList[0] : "";
-              const trBody = typeof trList[1] === "string" ? trList[1] : "";
-              const trObj = { title_tr: trTitle, body_tr: trBody };
-              if (isValidChannelTranslationForLang(livePost, trObj, targetLang)) {
-                syncChannelTranslationToCaches(livePost, targetLang, trTitle, trBody, true);
-              } else if (needsChannelPostTranslation(livePost, targetLang)) {
-                ch.failedTrKeys[key] = "Translation incomplete";
-              }
-            } catch (e) {
-              if ((e && e.name === "AbortError") || !isCurrentRun()) return;
-              ch.failedTrKeys[key] = (e && e.message) || "Translation paused";
-            } finally {
-              run.inFlightIds.delete(postId);
-              delete ch.translatingPostIds[postId];
-              if (isCurrentRun()) {
-                syncChannelPostCardInDom(postId);
-              }
-            }
-          }
-        };
+      appTranslator.registerScope({
+        scope: "announcements",
+        entityType: "announcement",
+        bodyField: "message",
+        langField: "source_lang",
+        maxItems: 10,
+        isActive: () => state.view === "browse" && state.homeMode !== "requests",
+        getEntities: () => state.announcements || [],
+        onEntityUpdated: (id) => syncAnnouncementCardInDom(id)
+      });
 
-        await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-        if (activeChannelTrRun === run && run.inFlightIds.size === 0) {
-          activeChannelTrRun = null;
-        }
+      function queueChannelAutoTranslations() {
+        appTranslator.syncActiveScopes();
       }
 
       async function toggleChannelReaction(postId, reaction) {
@@ -13930,11 +14276,11 @@
               nextFolderBar.scrollLeft = channelFolderScrollLeft;
             }
             observeChannelPostViews();
-            queueChannelAutoTranslations();
           } else if (channelViewObserver) {
             try { channelViewObserver.disconnect(); } catch {}
             channelViewObserver = null;
           }
+          appTranslator.syncActiveScopes();
 
           if (state.view === "ai") {
             const log = document.getElementById("chatLog");
@@ -14767,7 +15113,7 @@
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
             ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") || item.badge.includes("VIP") ? "badge-star" : item.badge.includes("STARTER") ? "badge-starter" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(item.badge)}</span>` : ""}
           </div>
-          <h2 class="detail-title">${esc(item.title)}</h2>
+          <h2 class="detail-title">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
 
           <div class="listing-stats-strip">
@@ -14804,7 +15150,7 @@
               : ""
           }
 
-          <div class="detail-desc">${esc(item.desc)}</div>
+          <div class="detail-desc">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).body)}</div>
           ${
             locationRows || attrRows
               ? `<h4 style="margin:0 0 6px;">${esc(t("detailsHeading"))}</h4>
@@ -14812,7 +15158,7 @@
               : ""
           }
           ${(() => {
-            const itemLang = item.text_lang === "om" || item.text_lang === "am" ? item.text_lang : "en";
+            const itemLang = getEntitySourceLang(item, { bodyField: "desc", langField: "text_lang" });
             return `
               <div class="translate-box">
                 <div style="font-weight:700;font-size:13px;">🌐 ${esc(t("translateHeading"))}</div>
@@ -14942,7 +15288,7 @@
           });
         }
 
-        const itemLang = item.text_lang === "om" || item.text_lang === "am" ? item.text_lang : "en";
+        const itemLang = getEntitySourceLang(item, { bodyField: "desc", langField: "text_lang" });
         sheet.querySelectorAll("[data-tr-lang]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const to = btn.getAttribute("data-tr-lang");
@@ -14951,7 +15297,7 @@
             out.style.display = "block";
             out.textContent = t("translating");
             try {
-              const res = await translateTextsWithCache([String(item.title || ""), String(item.desc || "")], itemLang, to);
+              const res = await translateTextsWithCache([String(item.title || ""), String(item.desc || "")], itemLang, to, { entityType: "item", entityId: item.id });
               const trList = Array.isArray(res.texts) ? res.texts : [];
               const trTitle = typeof trList[0] === "string" ? trList[0] : "";
               const trDesc = typeof trList[1] === "string" ? trList[1] : "";
@@ -17136,23 +17482,7 @@
         const langSelect = document.getElementById("langSelect");
         if (langSelect) {
           langSelect.addEventListener("change", (e) => {
-            const nextLang = normalizeAppLang(e.target.value);
-            channelTrEpoch++;
-            abortChannelAutoTranslations();
-            if (activeChannelFeedAbort) {
-              try { activeChannelFeedAbort.abort(); } catch {}
-              activeChannelFeedAbort = null;
-            }
-            state.lang = nextLang;
-            localStorage.setItem("milkii_lang", state.lang);
-            state.channel.showOriginalByPost = {};
-            state.channel.failedTrKeys = {};
-            state.channel.translatingPostIds = {};
-            api("/api/me").catch(() => {});
-            renderApp();
-            if (state.view === "channel") {
-              loadChannelFeed({ background: state.channel.posts.length > 0 });
-            }
+            appTranslator.setLanguage(e.target.value);
           });
         }
 
@@ -17352,20 +17682,7 @@
         const acctLangSelect = document.getElementById("acctLangSelect");
         if (acctLangSelect) {
           acctLangSelect.addEventListener("change", (e) => {
-            const nextLang = normalizeAppLang(e.target.value);
-            channelTrEpoch++;
-            abortChannelAutoTranslations();
-            if (activeChannelFeedAbort) {
-              try { activeChannelFeedAbort.abort(); } catch {}
-              activeChannelFeedAbort = null;
-            }
-            state.lang = nextLang;
-            localStorage.setItem("milkii_lang", state.lang);
-            state.channel.showOriginalByPost = {};
-            state.channel.failedTrKeys = {};
-            state.channel.translatingPostIds = {};
-            api("/api/me").catch(() => {});
-            renderApp();
+            appTranslator.setLanguage(e.target.value);
           });
         }
 
