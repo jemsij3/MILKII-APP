@@ -6508,8 +6508,74 @@
       return "";
     }
 
+    const PREVIEW_MOCK_USER = {
+      id: 999999,
+      first_name: "Preview Admin",
+      username: "preview_admin"
+    };
+
+    function isAiStudioPreviewHost() {
+      try {
+        const hosts = [];
+        if (window.location && window.location.hostname) {
+          hosts.push(String(window.location.hostname).toLowerCase());
+        }
+        if (window.location && window.location.protocol === "about:" && window.self !== window.top) {
+          try {
+            if (window.parent && window.parent.location && window.parent.location.hostname) {
+              hosts.push(String(window.parent.location.hostname).toLowerCase());
+            }
+          } catch {}
+          try {
+            if (window.top && window.top.location && window.top.location.hostname) {
+              hosts.push(String(window.top.location.hostname).toLowerCase());
+            }
+          } catch {}
+        }
+        try {
+          if (document.referrer) {
+            const refHost = new URL(document.referrer).hostname.toLowerCase();
+            if (refHost) hosts.push(refHost);
+          }
+        } catch {}
+
+        for (const h of hosts) {
+          if (!h) continue;
+          if (h === "milkii-app.pages.dev" || h.endsWith(".pages.dev")) {
+            return false;
+          }
+        }
+
+        const matchesPreviewHost = (h) =>
+          h.includes("usercontent.goog") ||
+          h.includes("aistudio.google.com") ||
+          h === "localhost" ||
+          h === "127.0.0.1" ||
+          (/^ais-(?:dev|pre)-/i.test(h) && h.endsWith(".run.app"));
+
+        if (hosts.some(matchesPreviewHost)) return true;
+        if (window.location && window.location.protocol === "about:" && window.self !== window.top && hosts.length === 0) {
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    function createPreviewMockMe() {
+      return {
+        id: String(PREVIEW_MOCK_USER.id),
+        firstName: PREVIEW_MOCK_USER.first_name,
+        first_name: PREVIEW_MOCK_USER.first_name,
+        username: PREVIEW_MOCK_USER.username,
+        isAdmin: false,
+        isOwner: false,
+        wallet_balance_etb: 0
+      };
+    }
+
     let tg = getTg();
     let initData = resolveInitData();
+    let isPreviewMode = !initData && isAiStudioPreviewHost();
     let tgEventsBound = false;
     let tgSdkSettled = Boolean(window.Telegram?.WebApp);
     let appBooted = false;
@@ -6517,7 +6583,27 @@
     function initTelegramSdk() {
       tg = getTg();
       const freshInit = resolveInitData();
-      if (freshInit) initData = freshInit;
+      if (freshInit) {
+        initData = freshInit;
+        isPreviewMode = false;
+      } else {
+        isPreviewMode = isAiStudioPreviewHost();
+      }
+      if (isPreviewMode) {
+        window.__milkiiPreviewUser = PREVIEW_MOCK_USER;
+        if (!tg) {
+          try {
+            window.Telegram = window.Telegram || {};
+            window.Telegram.WebApp = {
+              initData: "",
+              initDataUnsafe: { user: PREVIEW_MOCK_USER },
+              ready() {},
+              expand() {}
+            };
+            tg = getTg();
+          } catch {}
+        }
+      }
       if (!tg) return;
       try { tg?.ready?.(); } catch {}
       try { tg?.expand?.(); } catch {}
@@ -6540,7 +6626,7 @@
     window.__milkiiOnTgSdkReady = () => {
       tgSdkSettled = true;
       initTelegramSdk();
-      if (!appBooted && initData && typeof window.__milkiiStartBoot === "function") {
+      if (!appBooted && (initData || isPreviewMode) && typeof window.__milkiiStartBoot === "function") {
         window.__milkiiStartBoot();
       } else if (appBooted && typeof window.__milkiiRecoverConnectivity === "function") {
         window.__milkiiRecoverConnectivity("tg_sdk_ready");
@@ -6550,7 +6636,7 @@
     window.__milkiiOnTgSdkError = () => {
       tgSdkSettled = true;
       initTelegramSdk();
-      if (!appBooted && !initData && typeof window.__milkiiShowGateFallback === "function") {
+      if (!appBooted && !initData && !isPreviewMode && typeof window.__milkiiShowGateFallback === "function") {
         window.__milkiiShowGateFallback();
       }
     };
@@ -8271,6 +8357,9 @@
                 continue;
               }
               throw httpErr;
+            }
+            if (isPreviewMode && typeof path === "string" && path.startsWith("/api/")) {
+              throw new Error("Preview API unavailable");
             }
             if (state.offlineBanner) state.offlineBanner = false;
             return res;
@@ -16709,7 +16798,9 @@
           syncSavedWithLive();
           return true;
         } catch (e) {
-          if (isLikelyNetworkError(e)) {
+          if (isPreviewMode) {
+            state.offlineBanner = false;
+          } else if (isLikelyNetworkError(e)) {
             state.offlineBanner = true;
             if (!quiet && state.items.length === 0) showToast(e.message);
           } else if (!quiet) {
@@ -21233,6 +21324,8 @@
             state.me = meRes;
             writeOfflineCache(OFFLINE_CACHE_KEYS.me, meRes);
             try { hydrateUserScopedStores(); } catch {}
+          } else if (isPreviewMode && !state.me) {
+            state.me = createPreviewMockMe();
           }
 
           if (state.config && state.regionFilter && !getRegionObj(state.regionFilter)) {
@@ -21245,9 +21338,9 @@
             state.offlineBanner = false;
             state.hasSyncedLive = true;
             lastSyncAt = Date.now();
-          } else if (anyNetworkFailure) {
+          } else if (anyNetworkFailure && !isPreviewMode) {
             state.offlineBanner = true;
-          } else if (cfgRes || meRes || browseOk) {
+          } else if (isPreviewMode || cfgRes || meRes || browseOk) {
             state.offlineBanner = false;
           }
 
@@ -21314,8 +21407,11 @@
       async function handleConnectivityRecovery(reason = "auto") {
         if (!appBooted) return;
         const freshInit = resolveInitData();
-        if (freshInit) initData = freshInit;
-        if (!initData) return;
+        if (freshInit) {
+          initData = freshInit;
+          isPreviewMode = false;
+        }
+        if (!initData && !isPreviewMode) return;
 
         const isManualRetry = reason === "manual_retry";
 
@@ -21342,6 +21438,9 @@
         appBooted = true;
         initTelegramSdk();
         hydrateOfflineCache();
+        if (isPreviewMode && !state.me) {
+          state.me = createPreviewMockMe();
+        }
         state.showSplash = false;
         state.itemsLoading = state.items.length === 0;
         state.offlineBanner = false;
@@ -21352,7 +21451,7 @@
 
         // Non-blocking background sync with cached offline fallback
         syncStartupData({ handleDeepLink: true }).catch((err) => {
-          if (isLikelyNetworkError(err)) state.offlineBanner = true;
+          if (!isPreviewMode && isLikelyNetworkError(err)) state.offlineBanner = true;
           state.itemsLoading = false;
           renderApp();
         });
@@ -21361,14 +21460,14 @@
       window.__milkiiStartBoot = boot;
 
       window.__milkiiShowGateFallback = () => {
-        if (appBooted || initData) return;
+        if (appBooted || initData || isPreviewMode) return;
         const rootEl = document.getElementById("root");
         if (rootEl) {
           rootEl.innerHTML = '<div class="gate-message">Please open MILKII APP from Telegram.</div>';
         }
       };
 
-      if (initData) {
+      if (initData || isPreviewMode) {
         boot();
       } else if (tgSdkSettled) {
         window.__milkiiShowGateFallback();
@@ -21379,7 +21478,7 @@
         state.itemsLoading = state.items.length === 0;
         renderApp();
         setTimeout(() => {
-          if (!appBooted && !initData) {
+          if (!appBooted && !initData && !isPreviewMode) {
             const lateInit = resolveInitData();
             if (lateInit) {
               initData = lateInit;
