@@ -7197,6 +7197,7 @@
           urgency: "this_week",
           region: "",
           city: "",
+          quickCityOpen: false,
           customCityMode: false,
           place: "",
           desc: "",
@@ -12965,13 +12966,16 @@
                 <label class="field-label"><span>${esc(t("cityLabel"))}<span class="req">*</span></span></label>
                 ${
                   pr.region && regionCities.length > 0
-                    ? `<select id="reqCitySelect" class="select" style="margin-bottom:8px;">
-                         <option value="">${esc(t("reqSelectCityOption"))}</option>
-                         ${regionCities
-                           .map((c) => `<option value="${esc(c)}"${pr.city === c ? " selected" : ""}>${esc(c)}</option>`)
-                           .join("")}
-                         <option value="__custom__"${isCustomCity ? " selected" : ""}>${esc(t("reqOtherCityOption"))}</option>
-                       </select>`
+                    ? `<div style="display:flex;align-items:center;gap:6px;">
+                         <select id="reqCitySelect" class="select" style="flex:1;margin-bottom:0;">
+                           <option value="">${esc(t("reqSelectCityOption"))}</option>
+                           ${regionCities
+                             .map((c) => `<option value="${esc(c)}"${pr.city === c ? " selected" : ""}>${esc(c)}</option>`)
+                             .join("")}
+                           <option value="__custom__"${isCustomCity ? " selected" : ""}>${esc(t("reqOtherCityOption"))}</option>
+                         </select>
+                         <button type="button" id="reqToggleQuickCityBtn" class="btn btn-sm" style="flex-shrink:0;padding:8px 10px;" aria-label="Toggle City List">📍 ${pr.quickCityOpen ? "▲" : "▼"}</button>
+                       </div>`
                     : ""
                 }
                 ${
@@ -12980,14 +12984,16 @@
                     : ""
                 }
                 ${
-                  pr.region && regionCities.length > 0
+                  pr.region && regionCities.length > 0 && pr.quickCityOpen
                     ? `<div class="quick-places">${regionCities
                         .map(
                           (c) =>
                             `<button type="button" class="quick-place-btn${pr.city === c ? " active" : ""}" data-req-quick-city="${esc(c)}">${esc(c)}</button>`
                         )
                         .join("")}</div>`
-                    : `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${esc(t("reqSelectRegionFirstHint"))}</div>`
+                    : !pr.region || regionCities.length === 0
+                    ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${esc(t("reqSelectRegionFirstHint"))}</div>`
+                    : ""
                 }
                 ${pr.errors.city ? `<div class="field-error">${esc(pr.errors.city)}</div>` : ""}
               </div>
@@ -20636,10 +20642,19 @@
             if (state.postRequest.region !== nextRegion) {
               state.postRequest.region = nextRegion;
               state.postRequest.city = "";
+              state.postRequest.quickCityOpen = true;
               state.postRequest.customCityMode = false;
               delete state.postRequest.errors.region;
               delete state.postRequest.errors.city;
             }
+            renderApp();
+          });
+        }
+
+        const toggleQuickBtn = document.getElementById("reqToggleQuickCityBtn");
+        if (toggleQuickBtn) {
+          toggleQuickBtn.addEventListener("click", () => {
+            state.postRequest.quickCityOpen = !state.postRequest.quickCityOpen;
             renderApp();
           });
         }
@@ -20652,6 +20667,7 @@
             const regionCities = regObj && Array.isArray(regObj.cities) ? regObj.cities : [];
             if (val === "__custom__") {
               state.postRequest.customCityMode = true;
+              state.postRequest.quickCityOpen = false;
               if (regionCities.includes(state.postRequest.city)) {
                 state.postRequest.city = "";
               }
@@ -20661,6 +20677,7 @@
             } else {
               state.postRequest.city = val;
               state.postRequest.customCityMode = false;
+              state.postRequest.quickCityOpen = false;
               delete state.postRequest.errors.city;
               renderApp();
             }
@@ -20691,6 +20708,7 @@
           btn.addEventListener("click", () => {
             state.postRequest.city = btn.getAttribute("data-req-quick-city") || "";
             state.postRequest.customCityMode = false;
+            state.postRequest.quickCityOpen = false;
             delete state.postRequest.errors.city;
             renderApp();
           });
