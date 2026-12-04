@@ -4813,8 +4813,8 @@
         urgentTodayBadge: "🔥 Urgent Today",
         thisWeekBadge: "⏳ This Week",
         offersCountBadge: "{count}/{max} Offers",
-        slotsLeftLabel: "💬 Send Offer ({left}/5 slots left)",
-        slotsFilledLabel: "🔒 5/5 Offer Slots Filled",
+        slotsLeftLabel: "💬 Send Offer ({left}/{max} slots left)",
+        slotsFilledLabel: "🔒 {max}/{max} Offer Slots Filled",
         offerSentBadge: "✓ Offer Sent",
         offerPendingBadge: "⏳ Offer Pending Approval",
         ownRequestBadge: "✓ Your Request",
@@ -5640,8 +5640,8 @@
         urgentTodayBadge: "🔥 Har'a Ariifataa",
         thisWeekBadge: "⏳ Torban Kana",
         offersCountBadge: "Dhiyeessii {count}/{max}",
-        slotsLeftLabel: "💬 Dhiyeessii Ergi ({left}/5 hafe)",
-        slotsFilledLabel: "🔒 Carraan 5/5 Guutameera",
+        slotsLeftLabel: "💬 Dhiyeessii Ergi ({left}/{max} hafe)",
+        slotsFilledLabel: "🔒 Carraan {max}/{max} Guutameera",
         offerSentBadge: "✓ Dhiyeessiin Ergameera",
         offerPendingBadge: "⏳ Hayyama Eegaa Jira",
         ownRequestBadge: "✓ Gaaffii Kee",
@@ -6467,8 +6467,8 @@
         urgentTodayBadge: "🔥 ዛሬ አስቸኳይ",
         thisWeekBadge: "⏳ በዚህ ሳምንት",
         offersCountBadge: "{count}/{max} ቅናሾች",
-        slotsLeftLabel: "💬 ዋጋ ላክ ({left}/5 ቦታ ቀረ)",
-        slotsFilledLabel: "🔒 5/5 ቦታዎች ሞልተዋል",
+        slotsLeftLabel: "💬 ዋጋ ላክ ({left}/{max} ቦታ ቀረ)",
+        slotsFilledLabel: "🔒 {max}/{max} ቦታዎች ሞልተዋል",
         offerSentBadge: "✓ ዋጋ ተልኳል",
         offerPendingBadge: "⏳ ፍቃድ በመጠባበቅ ላይ",
         ownRequestBadge: "✓ የእርስዎ ጥያቄ",
@@ -9151,8 +9151,9 @@
         const cover = photos[0] || null;
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
+        const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         const offersCount = Math.max(0, Number(req.offers_count || 0));
-        const slotsLeft = Math.max(0, 5 - offersCount);
+        const slotsLeft = Math.max(0, maxOffers - offersCount);
         const urgencyHtml = req.urgency === "urgent_today"
           ? `<span class="req-urgency-urgent">${esc(t("urgentTodayBadge"))}</span>`
           : `<span class="req-urgency-week">${esc(t("thisWeekBadge"))}</span>`;
@@ -9166,9 +9167,9 @@
         } else if (req.my_offer_status === "pending") {
           actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;color:var(--warn);">${esc(t("offerPendingBadge"))}</button>`;
         } else if (slotsLeft <= 0) {
-          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;">${esc(t("slotsFilledLabel"))}</button>`;
+          actionHtml = `<button type="button" class="btn btn-sm" disabled style="width:100%;">${esc(t("slotsFilledLabel", { max: maxOffers }))}</button>`;
         } else {
-          actionHtml = `<button type="button" class="btn btn-primary" data-send-req-offer="${esc(req.id)}" style="width:100%;">${esc(t("slotsLeftLabel", { left: slotsLeft }))}</button>`;
+          actionHtml = `<button type="button" class="btn btn-primary" data-send-req-offer="${esc(req.id)}" style="width:100%;">${esc(t("slotsLeftLabel", { left: slotsLeft, max: maxOffers }))}</button>`;
         }
 
         const reqDisp = appTranslator.getDisplay("buyer_requests", req, { bodyField: "desc", langField: "text_lang" });
