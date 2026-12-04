@@ -368,6 +368,24 @@ const CATEGORIES = {
         placeholder: { en: "e.g. 3", om: "fkn. 3", am: "ምሳሌ፡ 3" }
       },
       {
+        key: "bathrooms",
+        type: "number",
+        required: false,
+        min: 0,
+        max: 50,
+        label: { en: "Bathrooms", om: "Mana dhiqannaa", am: "መታጠቢያ ቤቶች" },
+        placeholder: { en: "e.g. 2", om: "fkn. 2", am: "ምሳሌ፡ 2" }
+      },
+      {
+        key: "kitchen",
+        type: "number",
+        required: false,
+        min: 0,
+        max: 20,
+        label: { en: "Kitchen", om: "Kushiina", am: "ወጥ ቤት" },
+        placeholder: { en: "e.g. 1", om: "fkn. 1", am: "ምሳሌ፡ 1" }
+      },
+      {
         key: "area_sqm",
         type: "number",
         required: false,
