@@ -12974,7 +12974,11 @@
                        </select>`
                     : ""
                 }
-                <input id="reqCityInput" class="input" type="text" maxlength="40" value="${esc(pr.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
+                ${
+                  !pr.region || regionCities.length === 0 || isCustomCity
+                    ? `<input id="reqCityInput" class="input" type="text" maxlength="40" value="${esc(pr.city)}" placeholder="${esc(t("cityPlaceholder"))}" style="${pr.region && regionCities.length > 0 ? "margin-top:6px;" : ""}" />`
+                    : ""
+                }
                 ${
                   pr.region && regionCities.length > 0
                     ? `<div class="quick-places">${regionCities
