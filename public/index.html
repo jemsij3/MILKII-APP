@@ -9772,7 +9772,7 @@
                 ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
                 : ""
             }
-            ${vipActive ? renderVipEliteBenefitsHtml(getPackageConfig("vip_elite"), true) : ""}
+
             <table class="details-table" style="margin-bottom:0;">
               ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
               <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
@@ -14828,7 +14828,7 @@
                 ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
                 : ""
             }
-            ${sellerVipActive ? renderVipEliteBenefitsHtml(getPackageConfig("vip_elite"), true) : ""}
+
             <div class="shop-trust-grid">
               <div class="shop-trust-cell">
                 <div class="shop-trust-val">${esc(Number(s.invitedFollowersCount || 0))}</div>
