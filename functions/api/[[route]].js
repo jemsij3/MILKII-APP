@@ -3513,10 +3513,10 @@ async function getSettings(db) {
 
   const rawAi = map.get("ai");
   let aiModels = [...DEFAULT_AI_MODELS];
-  if (Array.isArray(rawAi?.models) && rawAi.models.length === 6) {
-    const valid = rawAi.models.filter((m) => isValidAiModelName(m));
-    if (valid.length === 6) {
-      aiModels = valid.map((m) => m.trim());
+  if (Array.isArray(rawAi?.models) && rawAi.models.length >= 1 && rawAi.models.length <= 6) {
+    const valid = rawAi.models.filter((m) => isValidAiModelName(m)).map((m) => m.trim());
+    if (valid.length >= 1 && valid.length <= 6) {
+      aiModels = Array.from(new Set(valid));
     }
   }
   const translateEngine = rawAi?.translate_engine === "m2m100" ? "m2m100" : "llm";
@@ -6062,8 +6062,7 @@ function sanitizeAiReply(raw, maxChars = AI_CHAT_MAX_CHARS) {
     .replace(/<thought>[\s\S]*$/gi, "")
     .replace(/<\|thought\|>[\s\S]*$/gi, "")
     .replace(/<\/?(?:think|thought)>/gi, "")
-    .replace(/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/g, "")
-    .replace(/祝你[^\n]*/g, "")
+    .replace(/[\u3001-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01\uff0c\uff1a\uff1b\uff1f]/g, "")
     .trim();
   if (Number.isFinite(maxChars) && maxChars > 0 && clean.length > maxChars) {
     clean = clean.slice(0, maxChars).trim();
@@ -6228,7 +6227,7 @@ async function invokeSingleModelDetailed(
   const effectiveMaxTokens = isReasoningModel ? Math.max(Number(maxTokens) || 0, 2048) : (Number(maxTokens) || AI_CHAT_MAX_TOKENS);
 
   const runWithModelTimeout = async (payload) => {
-    const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 22000;
+    const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 32000;
     let timer = null;
     try {
       return await Promise.race([
@@ -6243,30 +6242,8 @@ async function invokeSingleModelDetailed(
   };
 
   let primaryErr = "";
-  try {
-    const payload = {
-      messages: [{ role: "system", content: system }, ...messages],
-      max_tokens: effectiveMaxTokens,
-      temperature: 0.3
-    };
-    const result = await runWithModelTimeout(payload);
-    const parsed = extractAiResultPayload(result, maxChars);
-    if (parsed.text) {
-      return {
-        ok: true,
-        text: parsed.text,
-        finishReason: parsed.finishReason,
-        truncatedByLength: parsed.truncatedByLength,
-        error: ""
-      };
-    }
-    primaryErr = `Model ${modelId} returned an empty response.`;
-  } catch (e) {
-    primaryErr = String(e?.message || e || "Model execution error");
-    console.error("[MILKII AI Model Error]", modelId, e);
-  }
 
-  // Fallback payload for OpenAI Responses-style models (e.g., @cf/openai/gpt-oss-120b)
+  // OpenAI Responses-style models (e.g., @cf/openai/gpt-oss-120b) perform natively via instructions/input with low reasoning effort
   if (modelId.includes("gpt-oss")) {
     const responsesInput = messages.map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
@@ -6277,7 +6254,7 @@ async function invokeSingleModelDetailed(
         instructions: String(system || ""),
         input: responsesInput,
         reasoning: { effort: "low" },
-        max_output_tokens: effectiveMaxTokens
+        max_output_tokens: Math.max(effectiveMaxTokens, 3072)
       },
       {
         instructions: String(system || ""),
@@ -6298,10 +6275,35 @@ async function invokeSingleModelDetailed(
             error: ""
           };
         }
+        primaryErr = `Model ${modelId} returned an empty response.`;
       } catch (altErr) {
         primaryErr = String(altErr?.message || altErr || primaryErr);
+        console.error("[MILKII AI Model Error]", modelId, altErr);
       }
     }
+  }
+
+  try {
+    const payload = {
+      messages: [{ role: "system", content: system }, ...messages],
+      max_tokens: effectiveMaxTokens,
+      temperature: 0.3
+    };
+    const result = await runWithModelTimeout(payload);
+    const parsed = extractAiResultPayload(result, maxChars);
+    if (parsed.text) {
+      return {
+        ok: true,
+        text: parsed.text,
+        finishReason: parsed.finishReason,
+        truncatedByLength: parsed.truncatedByLength,
+        error: ""
+      };
+    }
+    if (!primaryErr) primaryErr = `Model ${modelId} returned an empty response.`;
+  } catch (e) {
+    primaryErr = String(e?.message || e || "Model execution error");
+    console.error("[MILKII AI Model Error]", modelId, e);
   }
 
   return {
@@ -7752,6 +7754,7 @@ function buildAssistantSystemPrompt(settings, searchResult, headerLang, liveKnow
     "STRICT TRILINGUAL LANGUAGE RULE:",
     `- Reply clearly, concisely, and naturally in ${targetLangName} (the exact language the user wrote in, or the app's currently selected language: ${appLangName}). Supported languages: English, Amharic, and Afaan Oromoo.`,
     "- If the user writes in mixed language (e.g., Amharic or Afaan Oromoo with English brand/model names like 'Toyota Vitz' or 'iPhone 15'), reply naturally in their primary language while keeping brand/model names, ETB prices, city/region names, and listing IDs intact.",
+    "- NEVER output Chinese, Japanese, or Korean (CJK) characters or phrases anywhere in your reply. Write strictly in English (Latin), Afaan Oromoo (Qubee Latin), or Amharic (Ethiopic Ge'ez script).",
     "",
     "CAPABILITIES & STRICT ACCURACY / SAFETY RULES:",
     "- You help buyers search/filter/compare real active listings, guide users on enabled MILKII APP features (using ONLY the LIVE APP CONTEXT below), help sellers draft/improve listings & pricing using real comparables & their own authorized stats, and help draft polite negotiation messages or translations.",
@@ -11608,7 +11611,7 @@ export async function onRequest(context) {
         return err("Invalid Buyer Request ID.");
       }
       const existing = await env.DB.prepare("SELECT id, owner_id, status FROM buyer_requests WHERE id = ?")
-        .bind(reqId, maxOffers).first();
+        .bind(reqId).first();
       if (!existing) {
         return err("Buyer Request not found.", 404);
       }
@@ -11639,18 +11642,21 @@ export async function onRequest(context) {
         return err("You need a Telegram @username set in Telegram Settings so the buyer can message you.", 400);
       }
 
+      const settings = await getSettings(env.DB);
+      const maxOffers = Number(settings.plans?.max_offers ?? 5);
+
       const reqRow = await env.DB.prepare(
         `SELECT id, owner_id, tg, title, budget_etb, status, offers_count
          FROM buyer_requests WHERE id = ?`
-      ).bind(reqId, maxOffers).first();
+      ).bind(reqId).first();
       if (!reqRow || reqRow.status !== "approved") {
         return err("This Buyer Request is no longer active.", 404);
       }
       if (String(reqRow.owner_id) === user.id) {
         return err("You cannot send an offer to your own Buyer Request.", 400);
       }
-      if (Number(reqRow.offers_count || 0) >= 5) {
-        return err("All 5 offer slots for this Buyer Request are already filled.", 400);
+      if (Number(reqRow.offers_count || 0) >= maxOffers) {
+        return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 400);
       }
 
       const dupSellerOffer = await env.DB.prepare(
@@ -11674,8 +11680,6 @@ export async function onRequest(context) {
       if (message.length < 5 || message.length > 300) {
         return err("Offer message / condition must be between 5 and 300 characters.");
       }
-
-      const settings = await getSettings(env.DB);
       const unlockFee = Number(settings.plans?.buyer_request_unlock_fee || DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
       const pay = body?.pay && typeof body.pay === "object" ? body.pay : {};
       const paySource = pay.source === "wallet" ? "wallet" : "manual";
