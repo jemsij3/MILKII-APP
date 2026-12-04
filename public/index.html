@@ -269,6 +269,9 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .card-media img {
@@ -276,6 +279,10 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .card-emoji {
@@ -797,6 +804,9 @@
 
     .gallery-slide.is-clickable {
       cursor: zoom-in;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .gallery-slide img,
@@ -805,6 +815,13 @@
       max-height: 360px;
       object-fit: contain;
       display: block;
+    }
+
+    .gallery-slide img {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .gallery-zoom-hint {
@@ -852,6 +869,7 @@
       flex-direction: column;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       overscroll-behavior: contain;
     }
 
@@ -917,6 +935,9 @@
       will-change: transform;
       cursor: grab;
       -webkit-user-drag: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .lightbox-img.is-dragging {
@@ -1791,6 +1812,10 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .row-info {
@@ -1969,6 +1994,10 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .ai-mini-card-body {
@@ -3296,6 +3325,10 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .req-thumb-count {
@@ -3334,6 +3367,10 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .req-budget-banner {
@@ -3842,12 +3879,22 @@
       text-decoration: underline;
     }
 
+    .select-none {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
     .channel-media-single {
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border);
       background: rgba(0, 0, 0, 0.3);
       cursor: zoom-in;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .channel-media-single img {
@@ -3858,6 +3905,10 @@
       border-radius: 12px;
       background: rgba(0, 0, 0, 0.3);
       display: block;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .channel-media-grid {
@@ -3874,6 +3925,9 @@
       aspect-ratio: 4 / 3;
       padding: 0;
       cursor: zoom-in;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .channel-media-thumb img {
@@ -3882,6 +3936,10 @@
       object-fit: contain;
       background: rgba(0, 0, 0, 0.3);
       display: block;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
 
     .channel-tr-row {
@@ -8677,7 +8735,7 @@
             <div class="card-media">
               ${
                 cover
-                  ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(itemDisp.title)}" loading="lazy" />`
+                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(itemDisp.title)}" loading="lazy" />`
                   : `<span class="card-emoji">${esc(cat ? cat.emoji : "📦")}</span>`
               }
               ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
@@ -8846,7 +8904,7 @@
               ${
                 cover
                   ? `<button type="button" class="req-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="0" aria-label="${esc(t("viewBtn"))}">
-                       <img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
+                       <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
                        ${photos.length > 1 ? `<span class="req-thumb-count">1/${photos.length}</span>` : ""}
                      </button>`
                   : ""
@@ -8866,7 +8924,7 @@
                        .map(
                          (ph, idx) => `
                            <button type="button" class="req-mini-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="${idx}" aria-label="${esc(t("viewBtn"))} ${idx + 1}">
-                             <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
+                             <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(reqDisp.title)}" loading="lazy" />
                            </button>
                          `
                        )
@@ -9180,7 +9238,7 @@
                             <div class="row-thumb">
                               ${
                                 cover
-                                  ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
+                                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
                                   : esc(cat ? cat.emoji : "📦")
                               }
                             </div>
@@ -9327,7 +9385,7 @@
                                 <div class="row-thumb">
                                   ${
                                     cover
-                                      ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
+                                      ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
                                       : esc(cat ? cat.emoji : "📦")
                                   }
                                 </div>
@@ -10009,7 +10067,7 @@
                                       .map(
                                         (ph, idx) => `
                                           <button type="button" class="req-mini-thumb" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="${idx}" aria-label="${esc(t("viewBtn"))} ${idx + 1}">
-                                            <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(req.title)}" loading="lazy" />
+                                            <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(req.title)}" loading="lazy" />
                                           </button>
                                         `
                                       )
@@ -10032,7 +10090,7 @@
                                           <div class="req-match-row" data-myreq-open-item="${esc(req.id)}" data-item-id="${esc(m.id)}">
                                             <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
                                               <div style="width:42px;height:42px;border-radius:6px;overflow:hidden;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
-                                                ${mCover ? `<img src="${esc(cloudThumbUrl(mCover.id))}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : "🛍️"}
+                                                ${mCover ? `<img class="select-none" draggable="false" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(mCover.id))}" alt="" style="width:100%;height:100%;object-fit:cover;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" />` : "🛍️"}
                                               </div>
                                               <div style="min-width:0;flex:1;">
                                                 <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.title)}</div>
@@ -10340,7 +10398,7 @@
                             <div class="row-thumb">
                               ${
                                 cover
-                                  ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
+                                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
                                   : esc(cat ? cat.emoji : "📦")
                               }
                             </div>
@@ -11598,7 +11656,7 @@
                       <div class="row-card">
                         <div class="row-main">
                           <div class="row-thumb" style="position:relative;">
-                            ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" />${photos.length > 1 ? `<span class="req-thumb-count">${photos.length}</span>` : ""}` : "🎯"}
+                            ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" />${photos.length > 1 ? `<span class="req-thumb-count">${photos.length}</span>` : ""}` : "🎯"}
                           </div>
                           <div class="row-info">
                             <span class="status-pill ${stCls}">${esc(req.status)}</span>
@@ -11752,7 +11810,7 @@
                                            const cat = cats[it.cat];
                                            return `<button type="button" class="ai-mini-card" data-ai-msg-idx="${esc(mIdx)}" data-ai-open-item="${esc(it.id)}">
                                                      <div class="ai-mini-card-img">
-                                                       ${cov ? `<img src="${esc(cloudThumbUrl(cov.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                                                       ${cov ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cov.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
                                                      </div>
                                                      <div class="ai-mini-card-body">
                                                        <div class="ai-mini-card-title">${esc(it.title)}</div>
@@ -12415,7 +12473,7 @@
             <div class="row-card" style="margin-bottom:12px;">
               <div class="row-main">
                 <div class="row-thumb">
-                  ${cover ? `<img src="${esc(cover.previewUrl)}" alt="" />` : esc(cat.emoji)}
+                  ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cover.previewUrl)}" alt="" />` : esc(cat.emoji)}
                 </div>
                 <div class="row-info">
                   <span class="price-tag">${esc(formatPrice(Number(p.price || 0)))}</span>
@@ -13291,7 +13349,7 @@
                   if (photos.length === 1) {
                     mediaHtml = `
                       <div class="channel-media-single" data-ch-zoom-post="${esc(p.id)}" data-ch-zoom-idx="0" role="button" tabindex="0">
-                        <img src="${esc(cloudFullUrl(photos[0].id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
+                        <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudFullUrl(photos[0].id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
                       </div>
                     `;
                   } else if (photos.length > 1) {
@@ -13301,7 +13359,7 @@
                           .map(
                             (ph, idx) => `
                               <button type="button" class="channel-media-thumb" data-ch-zoom-post="${esc(p.id)}" data-ch-zoom-idx="${idx}">
-                                <img src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
+                                <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(ph.id))}" alt="${esc(disp.title || folderLabel)}" loading="lazy" />
                               </button>
                             `
                           )
@@ -14601,7 +14659,7 @@
                           <button type="button" class="row-card" data-seller-open-item="${esc(it.id)}" style="text-align:left;cursor:pointer;width:100%;box-shadow:none;background:var(--surface-2);">
                             <div class="row-main">
                               <div class="row-thumb">
-                                ${cover ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                                ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
                               </div>
                               <div class="row-info">
                                 <div class="row-title">${esc(it.title)}</div>
@@ -14773,7 +14831,7 @@
                 ? `<button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn prev" aria-label="${esc(t("prevPhoto"))}">‹</button>`
                 : ""
             }
-            <img id="lightboxImg" class="lightbox-img" src="${esc(cloudFullUrl(photoItems[idx].id))}" alt="${esc(title)}" draggable="false" />
+            <img id="lightboxImg" class="lightbox-img select-none" src="${esc(cloudFullUrl(photoItems[idx].id))}" alt="${esc(title)}" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" />
             ${
               photoItems.length > 1
                 ? `<button type="button" id="lightboxNextBtn" class="lightbox-nav-btn next" aria-label="${esc(t("nextPhoto"))}">›</button>`
@@ -15003,7 +15061,17 @@
           }
         };
 
+        const preventImgContext = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        };
+        if (img) {
+          img.addEventListener("contextmenu", preventImgContext);
+          img.addEventListener("dragstart", preventImgContext);
+        }
         if (stage) {
+          stage.addEventListener("contextmenu", preventImgContext);
           stage.addEventListener("touchstart", onTouchStart, { passive: true });
           stage.addEventListener("touchmove", onTouchMove, { passive: false });
           stage.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -15015,7 +15083,12 @@
 
         activeLightboxCleanup = () => {
           box.removeEventListener("click", onStageClick);
+          if (img) {
+            img.removeEventListener("contextmenu", preventImgContext);
+            img.removeEventListener("dragstart", preventImgContext);
+          }
           if (stage) {
+            stage.removeEventListener("contextmenu", preventImgContext);
             stage.removeEventListener("touchstart", onTouchStart);
             stage.removeEventListener("touchmove", onTouchMove);
             stage.removeEventListener("touchend", onTouchEnd);
@@ -15056,7 +15129,7 @@
                 photoItems.push(m);
                 return `
                   <div class="gallery-slide is-clickable" data-lightbox-idx="${photoIdx}" role="button" tabindex="0" aria-label="${esc(t("tapToZoom"))}">
-                    <img src="${esc(cloudFullUrl(m.id))}" alt="${esc(item.title)}" loading="lazy" />
+                    <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudFullUrl(m.id))}" alt="${esc(item.title)}" loading="lazy" />
                     <span class="gallery-zoom-hint" aria-hidden="true">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="15 3 21 3 21 9"></polyline>
@@ -21277,6 +21350,40 @@
           handleConnectivityRecovery("focus");
         });
       }
+
+      let imageTouchProtectionBound = false;
+      function registerImageTouchProtection() {
+        if (imageTouchProtectionBound) return;
+        imageTouchProtectionBound = true;
+        const PROTECTED_IMG_SELECTOR = [
+          ".channel-media-single img",
+          ".channel-media-single",
+          ".channel-media-thumb img",
+          ".channel-media-thumb",
+          ".card-media img",
+          ".card-media",
+          ".gallery-slide.is-clickable img",
+          ".gallery-slide.is-clickable",
+          ".row-thumb img",
+          ".ai-mini-card-img img",
+          ".req-thumb img",
+          ".req-mini-thumb img",
+          ".photo-lightbox img",
+          "#lightboxImg"
+        ].join(", ");
+
+        const suppressNativeImageSheet = (e) => {
+          const target = e && e.target && typeof e.target.closest === "function" ? e.target : null;
+          if (!target || !target.closest(PROTECTED_IMG_SELECTOR)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        };
+
+        document.addEventListener("contextmenu", suppressNativeImageSheet, true);
+        document.addEventListener("dragstart", suppressNativeImageSheet, true);
+      }
+      registerImageTouchProtection();
 
       async function syncStartupData(opts = {}) {
         if (syncInFlight) return syncInFlight;
