@@ -2573,6 +2573,51 @@
       display: block;
     }
 
+    .shop-banner-report-btn {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 3;
+      background: rgba(15, 26, 20, 0.82);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .banner-warning-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .vip-benefits-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .vip-social-lock-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
     .shop-banner-fallback-label {
       color: rgba(255, 255, 255, 0.85);
       font-size: 13px;
@@ -4739,6 +4784,29 @@
         actVipShopBannerRemove: "Removed shop banner",
         actVipShopSocialApprove: "Approved shop social links",
         actVipShopSocialReject: "Rejected/removed shop social links",
+        actBannerReportDismiss: "Dismissed shop banner reports",
+        reportBannerBtn: "Report Banner",
+        reportBannerTitle: "Report Prohibited Shop Banner",
+        reportBannerReasonLabel: "Reason (optional)",
+        reportBannerReasonPlaceholder: "e.g. Prohibited image, misleading text, or offensive content",
+        reportBannerSubmitBtn: "Submit Report",
+        reportBannerOk: "Banner reported. Admins will review it.",
+        bannerRemovedWarningTitle: "Shop Banner Removed by Admin Moderation",
+        bannerRemovedWarningHint: "Please upload a compliant banner in Manage My Shop.",
+        adminRemoveBannerTitle: "Remove Shop Banner & Send Warning",
+        adminRemoveBannerReasonLabel: "Removal reason / warning shown to user",
+        adminRemoveBannerReasonPlaceholder: "e.g. Prohibited content or inappropriate image",
+        adminReportedBannersFilter: "Reported Banners",
+        adminBannerReportsCount: "{n} Pending Banner Report(s)",
+        adminDismissReportsBtn: "Dismiss Reports",
+        adminBannerReportsDismissedOk: "Banner reports dismissed.",
+        vipSocialLockedTitle: "VIP ELITE — VIP Merchant Membership Exclusive",
+        vipSocialLockedDesc: "Upgrade to VIP ELITE — VIP Merchant Membership to add 1 TikTok link and 1 Telegram Channel link to your Shop Profile (Admin approval required).",
+        vipSocialRuleHint: "Max 1 TikTok link & 1 Telegram Channel link. Delete/replace to update — newly added or replaced links stay hidden until Admin approves.",
+        vipSocialDeleteBtn: "Delete",
+        vipSocialReplaceBtn: "Replace",
+        vipEliteBenefitsHeading: "VIP ELITE — VIP Merchant Membership Benefits",
+        vipEliteSocialBenefitLine: "Shop Social Media Links: 1 TikTok link + 1 Telegram Channel link on profile (Admin approval required when added or replaced)",
         tabForSale: "🛍️ For Sale",
         tabBuyerRequests: "🎯 Buyer Requests",
         wantedBadge: "🎯 WANTED",
@@ -5543,6 +5611,29 @@
         actVipShopBannerRemove: "Baanaarii suuqii haqe",
         actVipShopSocialApprove: "Liinkii suuqii eeyyame",
         actVipShopSocialReject: "Liinkii suuqii haqe",
+        actBannerReportDismiss: "Gabaasa baanaarii dhiise",
+        reportBannerBtn: "Baanaarii Gabaasi",
+        reportBannerTitle: "Baanaarii Suuqii Seeraan Alaa Gabaasi",
+        reportBannerReasonLabel: "Sababa (dirqama miti)",
+        reportBannerReasonPlaceholder: "Fkn. Suuraa dhorkamaa ykn dogoggorsaa",
+        reportBannerSubmitBtn: "Gabaasa Ergi",
+        reportBannerOk: "Baanaariin gabaafameera. Bulchaan ni ilaala.",
+        bannerRemovedWarningTitle: "Baanaariin Suuqii Admiiniin Haqameera",
+        bannerRemovedWarningHint: "Manage My Shop keessatti baanaarii sirrii ta'e fe'i.",
+        adminRemoveBannerTitle: "Baanaarii Haqi & Akeekkachiisa Ergi",
+        adminRemoveBannerReasonLabel: "Sababa / akeekkachiisa fayyadamaaf mul'atu",
+        adminRemoveBannerReasonPlaceholder: "Fkn. Suuraa dhorkamaa ykn qabiyyee sirrii hin taane",
+        adminReportedBannersFilter: "Baanaarota Gabaafaman",
+        adminBannerReportsCount: "Gabaasa Baanaarii {n}",
+        adminDismissReportsBtn: "Gabaasa Dhiisi",
+        adminBannerReportsDismissedOk: "Gabaasni baanaarii haqameera.",
+        vipSocialLockedTitle: "VIP ELITE — Miseensummaa Daldaalaa Qofaaf",
+        vipSocialLockedDesc: "Liinkii TikTok 1 fi Chaanala Telegram 1 suuqii keessan irratti dabaluuf VIP ELITE bitadhaa (eeyyama Admin barbaachisa).",
+        vipSocialRuleHint: "Liinkii TikTok 1 fi Chaanala Telegram 1 qofa. Jijjiiruuf isa duraa haqaa/bakka buusaa — hanga Admin eeyyamutti ni dhokata.",
+        vipSocialDeleteBtn: "Haqi",
+        vipSocialReplaceBtn: "Bakka Buusi",
+        vipEliteBenefitsHeading: "Faayidaalee VIP ELITE — Miseensummaa Daldaalaa",
+        vipEliteSocialBenefitLine: "Liinkiiwwan Hawaasummaa Suuqii: TikTok 1 + Chaanala Telegram 1 (yeroo dabalame/jijjiirame eeyyama Admintiin)",
         tabForSale: "🛍️ Gurgurtaaf",
         tabBuyerRequests: "🎯 Gaaffii Bittootaa",
         wantedBadge: "🎯 BARBAADAMA",
@@ -6347,6 +6438,29 @@
         actVipShopBannerRemove: "የሱቅ ባነር አስወገደ",
         actVipShopSocialApprove: "የሱቅ ሊንኮችን አጸደቀ",
         actVipShopSocialReject: "የሱቅ ሊንኮችን አስወገደ",
+        actBannerReportDismiss: "የባነር ሪፖርቶችን አሰናበተ",
+        reportBannerBtn: "ባነር ሪፖርት አድርግ",
+        reportBannerTitle: "ተገቢ ያልሆነ የሱቅ ባነር ሪፖርት አድርግ",
+        reportBannerReasonLabel: "ምክንያት (አማራጭ)",
+        reportBannerReasonPlaceholder: "ምሳሌ፦ የተከለከለ ምስል ወይም አሳሳች ይዘት",
+        reportBannerSubmitBtn: "ሪፖርት ላክ",
+        reportBannerOk: "ባነሩ ሪፖርት ተደርጓል። አስተዳዳሪው ይገመግመዋል።",
+        bannerRemovedWarningTitle: "የሱቅ ባነር በአስተዳዳሪ ተወግዷል",
+        bannerRemovedWarningHint: "እባክዎ በሱቅ አስተዳደር ውስጥ አዲስ ተገቢ ባነር ይስቀሉ።",
+        adminRemoveBannerTitle: "ባነር አስወግድ እና ማስጠንቀቂያ ላክ",
+        adminRemoveBannerReasonLabel: "ለተጠቃሚው የሚታይ የማስወገጃ ምክንያት / ማስጠንቀቂያ",
+        adminRemoveBannerReasonPlaceholder: "ምሳሌ፦ የተከለከለ ወይም ተገቢ ያልሆነ ምስል",
+        adminReportedBannersFilter: "ሪፖርት የተደረጉ ባነሮች",
+        adminBannerReportsCount: "{n} የባነር ሪፖርት(ቶች)",
+        adminDismissReportsBtn: "ሪፖርቶችን አሰናብት",
+        adminBannerReportsDismissedOk: "የባነር ሪፖርቶች ተሰናብተዋል።",
+        vipSocialLockedTitle: "VIP ELITE — ለVIP ነጋዴ አባልነት ብቻ",
+        vipSocialLockedDesc: "በሱቅ መገለጫዎ ላይ 1 የቲክቶክ ሊንክ እና 1 የቴሌግራም ቻናል ሊንክ ለማከል ወደ VIP ELITE ያሳድጉ (የአድሚን ፍቃድ ያስፈልገዋል)።",
+        vipSocialRuleHint: "ከፍተኛው 1 ቲክቶክ እና 1 ቴሌግራም ቻናል ሊንክ። ለመቀየር ያጥፉ/ይተኩ — አድሚን እስኪያጸድቀው ድረስ በይፋ አይታይም።",
+        vipSocialDeleteBtn: "አጥፋ",
+        vipSocialReplaceBtn: "ቀይር",
+        vipEliteBenefitsHeading: "የVIP ELITE — VIP ነጋዴ አባልነት ጥቅሞች",
+        vipEliteSocialBenefitLine: "የሱቅ ማህበራዊ ሚዲያ ሊንኮች፦ 1 ቲክቶክ + 1 ቴሌግራም ቻናል ሊንክ (ሲታከል ወይም ሲቀየር በአድሚን የሚጸድቅ)",
         tabForSale: "🛍️ የሚሸጡ",
         tabBuyerRequests: "🎯 የገዢ ጥያቄዎች",
         wantedBadge: "🎯 ተፈላጊ",
@@ -6632,6 +6746,8 @@
         shopName: "",
         shopTagline: "",
         shopBannerUrl: "",
+        bannerRemovalReason: "",
+        bannerRemovedAt: 0,
         shopTiktokUrl: "",
         shopTelegramChannelUrl: "",
         socialLinksStatus: "none",
@@ -7186,7 +7302,7 @@
           price: 499,
           duration_days: 30,
           scope: "Unlimited Posts",
-          perks: "Unlimited listings + Homepage spotlight + VIP 👑"
+          perks: "Unlimited listings + Homepage spotlight + VIP 👑 + Shop Social Links (1 TikTok & 1 Telegram Channel, Admin-approved)"
         }
       };
 
@@ -7320,6 +7436,18 @@
       function getPackageConfig(pkgKey) {
         const norm = normalizeClientPlansConfig(state.config?.plans);
         return norm.packages[pkgKey] || CLIENT_DEFAULT_PACKAGES.starter;
+      }
+
+      function renderVipEliteBenefitsHtml(pkg, showHeading = true) {
+        const p = pkg || getPackageConfig("vip_elite");
+        const basePerks = String(p.perks || CLIENT_DEFAULT_PACKAGES.vip_elite.perks || "").trim();
+        return `
+          <div class="vip-benefits-box">
+            ${showHeading ? `<div style="font-weight:800;font-size:12.5px;color:#fcd34d;margin-bottom:4px;">👑 ${esc(t("vipEliteBenefitsHeading"))}</div>` : ""}
+            ${basePerks ? `<div style="color:var(--text);margin-bottom:3px;">• ${esc(basePerks)}</div>` : ""}
+            <div style="color:var(--text);">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>
+          </div>
+        `;
       }
 
       function getPlanConfig(planId) {
@@ -7967,14 +8095,21 @@
         const sheet = document.getElementById("sheetContent");
         if (!backdrop || !sheet) return;
 
+        const vipActive = isClientVipActive(me);
+        const savedTiktok = String(me.shopTiktokUrl || "").trim();
+        const savedTgChannel = String(me.shopTelegramChannelUrl || "").trim();
+
         const draft = draftOverride || {
           shopName: String(me.shopName || ""),
           shopTagline: String(me.shopTagline || ""),
-          shopTiktokUrl: String(me.shopTiktokUrl || ""),
-          shopTelegramChannelUrl: String(me.shopTelegramChannelUrl || "")
+          shopTiktokUrl: savedTiktok,
+          shopTelegramChannelUrl: savedTgChannel,
+          unlockTiktok: !savedTiktok,
+          unlockTgChannel: !savedTgChannel
         };
 
         const bannerUrl = String(me.shopBannerUrl || "");
+        const bannerWarn = String(me.bannerRemovalReason || "").trim();
         const socialStatus = String(me.socialLinksStatus || "none");
         const fallbackName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim() ||
           (me.username ? "@" + me.username : "MILKII Shop");
@@ -8004,6 +8139,14 @@
                   : `<span class="shop-banner-fallback-label">${esc(draft.shopName || fallbackName)}</span>`
               }
             </div>
+            ${
+              bannerWarn
+                ? `<div class="banner-warning-box">
+                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(bannerWarn)}
+                     <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                   </div>`
+                : ""
+            }
             <div class="row-sub" style="margin-bottom:8px;">${esc(t("vipShopBannerHint"))}</div>
             <div class="action-row">
               <input id="shopBannerFileInput" type="file" accept="image/*" style="display:none;" />
@@ -8032,20 +8175,48 @@
               <input id="shopTaglineInput" class="input" type="text" maxlength="100" value="${esc(draft.shopTagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
             </div>
 
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px;">
-              <strong style="font-size:13px;">🔗 ${esc(t("vipShopTiktokBtn"))} &amp; ${esc(t("vipShopTgChannelBtn"))}</strong>
-              ${socialBadgeHtml}
-            </div>
+            ${
+              vipActive
+                ? `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 6px;">
+                    <strong style="font-size:13px;">🔗 ${esc(t("vipShopTiktokBtn"))} &amp; ${esc(t("vipShopTgChannelBtn"))}</strong>
+                    ${socialBadgeHtml}
+                  </div>
+                  <div class="row-sub" style="margin-bottom:10px;">${esc(t("vipSocialRuleHint"))}</div>
 
-            <div class="field-group">
-              <label class="field-label" for="shopTiktokInput"><span>${esc(t("vipShopTiktokLabel"))}</span></label>
-              <input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" placeholder="https://www.tiktok.com/@yourshop" />
-            </div>
+                  <div class="field-group">
+                    <label class="field-label" for="shopTiktokInput"><span>${esc(t("vipShopTiktokLabel"))}</span></label>
+                    ${
+                      savedTiktok && !draft.unlockTiktok
+                        ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                             <input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
+                             <button type="button" id="replaceTiktokBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
+                             <button type="button" id="deleteTiktokBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
+                           </div>`
+                        : `<input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" placeholder="https://www.tiktok.com/@yourshop" />`
+                    }
+                  </div>
 
-            <div class="field-group">
-              <label class="field-label" for="shopTgChannelInput"><span>${esc(t("vipShopTgChannelLabel"))}</span></label>
-              <input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" placeholder="https://t.me/yourchannel or @yourchannel" />
-            </div>
+                  <div class="field-group">
+                    <label class="field-label" for="shopTgChannelInput"><span>${esc(t("vipShopTgChannelLabel"))}</span></label>
+                    ${
+                      savedTgChannel && !draft.unlockTgChannel
+                        ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                             <input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
+                             <button type="button" id="replaceTgChannelBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
+                             <button type="button" id="deleteTgChannelBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
+                           </div>`
+                        : `<input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" placeholder="https://t.me/yourchannel or @yourchannel" />`
+                    }
+                  </div>
+                `
+                : `
+                  <div class="vip-social-lock-box">
+                    <div style="font-weight:800;font-size:13px;color:#fcd34d;margin-bottom:4px;">🔒 ${esc(t("vipSocialLockedTitle"))}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">${esc(t("vipSocialLockedDesc"))}</div>
+                  </div>
+                `
+            }
 
             ${state.shopManageError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.shopManageError)}</div>` : ""}
 
@@ -8067,13 +8238,103 @@
           shopName: nameEl ? nameEl.value : draft.shopName,
           shopTagline: taglineEl ? taglineEl.value : draft.shopTagline,
           shopTiktokUrl: tiktokEl ? tiktokEl.value : draft.shopTiktokUrl,
-          shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl
+          shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl,
+          unlockTiktok: Boolean(draft.unlockTiktok),
+          unlockTgChannel: Boolean(draft.unlockTgChannel)
         });
 
         if (taglineEl) {
           taglineEl.addEventListener("input", () => {
             const cnt = document.getElementById("shopTaglineCount");
             if (cnt) cnt.textContent = `${taglineEl.value.length}/100`;
+          });
+        }
+
+        const replaceTtBtn = document.getElementById("replaceTiktokBtn");
+        if (replaceTtBtn) {
+          replaceTtBtn.addEventListener("click", () => {
+            const d = getCurrentDraft();
+            d.shopTiktokUrl = "";
+            d.unlockTiktok = true;
+            openManageShopSheet(d);
+            const inp = document.getElementById("shopTiktokInput");
+            if (inp && typeof inp.focus === "function") inp.focus();
+          });
+        }
+
+        const deleteTtBtn = document.getElementById("deleteTiktokBtn");
+        if (deleteTtBtn) {
+          deleteTtBtn.addEventListener("click", async () => {
+            if (state.shopManageSaving) return;
+            const d = getCurrentDraft();
+            d.shopTiktokUrl = "";
+            d.unlockTiktok = true;
+            state.shopManageSaving = true;
+            state.shopManageError = "";
+            openManageShopSheet(d);
+            try {
+              const res = await api("/api/shop", {
+                method: "PUT",
+                body: JSON.stringify({
+                  shopName: String(d.shopName || "").trim(),
+                  shopTagline: String(d.shopTagline || "").trim(),
+                  shopTiktokUrl: "",
+                  shopTelegramChannelUrl: String(d.shopTelegramChannelUrl || "").trim()
+                })
+              });
+              syncShopDataToState(res);
+              showToast(t("vipShopSavedOk"));
+              renderApp();
+            } catch (e) {
+              state.shopManageError = e.message;
+            } finally {
+              state.shopManageSaving = false;
+              openManageShopSheet(d);
+            }
+          });
+        }
+
+        const replaceTgBtn = document.getElementById("replaceTgChannelBtn");
+        if (replaceTgBtn) {
+          replaceTgBtn.addEventListener("click", () => {
+            const d = getCurrentDraft();
+            d.shopTelegramChannelUrl = "";
+            d.unlockTgChannel = true;
+            openManageShopSheet(d);
+            const inp = document.getElementById("shopTgChannelInput");
+            if (inp && typeof inp.focus === "function") inp.focus();
+          });
+        }
+
+        const deleteTgBtn = document.getElementById("deleteTgChannelBtn");
+        if (deleteTgBtn) {
+          deleteTgBtn.addEventListener("click", async () => {
+            if (state.shopManageSaving) return;
+            const d = getCurrentDraft();
+            d.shopTelegramChannelUrl = "";
+            d.unlockTgChannel = true;
+            state.shopManageSaving = true;
+            state.shopManageError = "";
+            openManageShopSheet(d);
+            try {
+              const res = await api("/api/shop", {
+                method: "PUT",
+                body: JSON.stringify({
+                  shopName: String(d.shopName || "").trim(),
+                  shopTagline: String(d.shopTagline || "").trim(),
+                  shopTiktokUrl: String(d.shopTiktokUrl || "").trim(),
+                  shopTelegramChannelUrl: ""
+                })
+              });
+              syncShopDataToState(res);
+              showToast(t("vipShopSavedOk"));
+              renderApp();
+            } catch (e) {
+              state.shopManageError = e.message;
+            } finally {
+              state.shopManageSaving = false;
+              openManageShopSheet(d);
+            }
           });
         }
 
@@ -8094,7 +8355,11 @@
                 method: "POST",
                 body: JSON.stringify({ data_url: dataUrl })
               });
-              syncShopDataToState({ shopBannerUrl: res.shopBannerUrl || "" });
+              syncShopDataToState({
+                shopBannerUrl: res.shopBannerUrl || "",
+                bannerRemovalReason: res.bannerRemovalReason || "",
+                bannerRemovedAt: Number(res.bannerRemovedAt || 0)
+              });
               showToast(t("vipShopBannerUploadedOk"));
               renderApp();
             } catch (e) {
@@ -8115,7 +8380,7 @@
             openManageShopSheet(currentDraft);
             try {
               await api("/api/shop/banner", { method: "DELETE" });
-              syncShopDataToState({ shopBannerUrl: "" });
+              syncShopDataToState({ shopBannerUrl: "", bannerRemovalReason: "", bannerRemovedAt: 0 });
               showToast(t("vipShopBannerRemovedOk"));
               renderApp();
             } catch (e) {
@@ -8136,14 +8401,17 @@
             state.shopManageError = "";
             openManageShopSheet(currentDraft);
             try {
+              const payload = {
+                shopName: String(currentDraft.shopName || "").trim(),
+                shopTagline: String(currentDraft.shopTagline || "").trim()
+              };
+              if (vipActive) {
+                payload.shopTiktokUrl = String(currentDraft.shopTiktokUrl || "").trim();
+                payload.shopTelegramChannelUrl = String(currentDraft.shopTelegramChannelUrl || "").trim();
+              }
               const res = await api("/api/shop", {
                 method: "PUT",
-                body: JSON.stringify({
-                  shopName: String(currentDraft.shopName || "").trim(),
-                  shopTagline: String(currentDraft.shopTagline || "").trim(),
-                  shopTiktokUrl: String(currentDraft.shopTiktokUrl || "").trim(),
-                  shopTelegramChannelUrl: String(currentDraft.shopTelegramChannelUrl || "").trim()
-                })
+                body: JSON.stringify(payload)
               });
               syncShopDataToState(res);
               state.shopManageSaving = false;
@@ -9448,6 +9716,15 @@
                   : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
               }
             </div>
+            ${
+              me.bannerRemovalReason
+                ? `<div class="banner-warning-box">
+                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(me.bannerRemovalReason)}
+                     ${me.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(me.bannerRemovedAt))}</div>` : ""}
+                     <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                   </div>`
+                : ""
+            }
             <div class="shop-header-row">
               <div class="shop-header-main">
                 <h3 class="shop-header-title">${esc(shopTitle)}</h3>
@@ -9460,14 +9737,14 @@
               </div>
             </div>
             ${
-              me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+              vipActive && me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row">
                      ${me.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
                      ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
                    </div>`
-                : me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                : vipActive && me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
-                : me.socialLinksStatus === "rejected"
+                : vipActive && me.socialLinksStatus === "rejected"
                 ? `<div class="shop-social-row"><span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span></div>`
                 : ""
             }
@@ -9495,6 +9772,7 @@
                 ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
                 : ""
             }
+            ${vipActive ? renderVipEliteBenefitsHtml(getPackageConfig("vip_elite"), true) : ""}
             <table class="details-table" style="margin-bottom:0;">
               ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
               <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
@@ -10465,6 +10743,7 @@
           { id: "all", label: t("usersFilterAll") },
           { id: "sellers", label: t("usersFilterSellers") },
           { id: "vip_shops", label: t("vipShopFilter") },
+          { id: "reported_banners", label: "🚩 " + t("adminReportedBannersFilter") },
           { id: "banned", label: t("usersFilterBanned") }
         ];
         return `
@@ -10492,6 +10771,7 @@
                       const isVipSubscriber = isClientVipActive(u);
                       const isShopApproved = Boolean(u.vipShopAccess);
                       const hasSocial = Boolean(u.shopTiktokUrl || u.shopTelegramChannelUrl);
+                      const pendingBannerRep = Number(u.pendingBannerReports || 0);
                       const respLabel = formatResponseTimeLabel(u.avgResponseMinutes, u.responseSamplesCount);
                       return `
                         <div class="row-card">
@@ -10535,12 +10815,30 @@
                             </div>
                             ${u.shopTagline ? `<div class="row-sub" style="margin-top:2px;">${esc(u.shopTagline)}</div>` : ""}
                             ${
+                              pendingBannerRep > 0
+                                ? `<div class="banner-warning-box" style="margin-top:6px;margin-bottom:6px;">
+                                     <strong>🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
+                                     ${u.latestBannerReportReason ? `<div style="margin-top:2px;">${esc(t("reasonPrefix") + u.latestBannerReportReason)}</div>` : ""}
+                                     <div style="margin-top:6px;">
+                                       <button type="button" class="btn btn-sm" data-admin-dismiss-banner-reports="${esc(u.user_id)}">✓ ${esc(t("adminDismissReportsBtn"))}</button>
+                                     </div>
+                                   </div>`
+                                : ""
+                            }
+                            ${
                               u.shopBannerUrl
                                 ? `<img class="admin-shop-banner-thumb select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(u.shopBannerUrl)}" alt="${esc(u.shopName || handle)}" loading="lazy" />
                                    <div style="margin-bottom:6px;">
                                      <button type="button" class="btn btn-sm btn-danger" data-admin-remove-banner="${esc(u.user_id)}">🗑 ${esc(t("vipShopRemoveBannerBtn"))}</button>
                                    </div>`
                                 : `<div class="row-sub" style="margin:6px 0;">🖼️ ${esc(t("vipShopNoBannerPreview"))}</div>`
+                            }
+                            ${
+                              u.bannerRemovalReason
+                                ? `<div class="banner-warning-box" style="margin-bottom:6px;">
+                                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(u.bannerRemovalReason)}
+                                   </div>`
+                                : ""
                             }
                             <div class="row-sub" style="margin-bottom:6px;">
                               👥 ${esc(t("vipShopInvitedFollowers"))}: <strong>${esc(Number(u.invitedFollowersCount || 0))}</strong> ·
@@ -10731,7 +11029,8 @@
           vip_shop_revoke: t("actVipShopRevoke"),
           vip_shop_banner_remove: t("actVipShopBannerRemove"),
           vip_shop_social_approve: t("actVipShopSocialApprove"),
-          vip_shop_social_reject: t("actVipShopSocialReject")
+          vip_shop_social_reject: t("actVipShopSocialReject"),
+          shop_banner_report_dismiss: t("actBannerReportDismiss")
         };
         return map[action] || action;
       }
@@ -10921,6 +11220,7 @@
                           <span>Scope: ${esc(pkg.scope)}</span>
                         </div>
                         <div style="font-size:12.5px;color:var(--text);margin-top:4px;">${esc(pkg.perks)}</div>
+                        ${key === "vip_elite" ? `<div style="font-size:12px;color:#fcd34d;margin-top:4px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
                       </div>
                       ${
                         isOwner
@@ -12333,6 +12633,7 @@
                         ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
                       </div>
                       <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
+                      ${pl.id === "vip_elite" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:3px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
                       ${pl.allowanceNote ? `<div style="font-size:12px;font-weight:600;color:${isDisabled ? "#ef4444" : "var(--primary)"};margin-bottom:2px;">📊 ${esc(pl.allowanceNote)}</div>` : ""}
                       <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
                     </div>
@@ -14501,18 +14802,33 @@
                   ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(s.shopBannerUrl)}" alt="${esc(shopDisplayName)}" />`
                   : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
               }
+              ${
+                !isSelf && s.shopBannerUrl
+                  ? `<button type="button" id="reportShopBannerBtn" class="shop-banner-report-btn">🚩 ${esc(t("reportBannerBtn"))}</button>`
+                  : ""
+              }
             </div>
+            ${
+              isSelf && s.bannerRemovalReason
+                ? `<div class="banner-warning-box">
+                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(s.bannerRemovalReason)}
+                     ${s.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(s.bannerRemovedAt))}</div>` : ""}
+                     <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                   </div>`
+                : ""
+            }
             ${s.shopTagline ? `<div class="shop-tagline-text shop-tagline-wide">${esc(s.shopTagline)}</div>` : ""}
             ${
-              s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
+              sellerVipActive && s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row">
                      ${s.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
                      ${s.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
                    </div>`
-                : isSelf && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
+                : isSelf && sellerVipActive && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
                 : ""
             }
+            ${sellerVipActive ? renderVipEliteBenefitsHtml(getPackageConfig("vip_elite"), true) : ""}
             <div class="shop-trust-grid">
               <div class="shop-trust-cell">
                 <div class="shop-trust-val">${esc(Number(s.invitedFollowersCount || 0))}</div>
@@ -14681,6 +14997,23 @@
         if (sellerTgBtn && cleanSellerTg) {
           sellerTgBtn.addEventListener("click", () => {
             openSellerTelegram(cleanSellerTg, state.sellerReturnItem || null);
+          });
+        }
+
+        const reportBannerBtn = document.getElementById("reportShopBannerBtn");
+        if (reportBannerBtn && !isSelf && s.shopBannerUrl) {
+          reportBannerBtn.addEventListener("click", () => {
+            openBannerReportDialog(async (reason) => {
+              try {
+                await api(`/api/shops/${encodeURIComponent(s.id)}/banner/report`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                showToast(t("reportBannerOk"));
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
           });
         }
 
@@ -15690,6 +16023,54 @@
           const requiresChanges = Boolean(document.getElementById("rejectRequiresChanges")?.checked);
           closeDialog();
           await onReject(reason, requiresChanges);
+        };
+      }
+
+      function openBannerReportDialog(onSubmitReport) {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        dc.innerHTML = `
+          <h3 style="margin:0 0 10px;">🚩 ${esc(t("reportBannerTitle"))}</h3>
+          <div class="field-group">
+            <label class="field-label" for="bannerReportReasonInput"><span>${esc(t("reportBannerReasonLabel"))}</span></label>
+            <textarea id="bannerReportReasonInput" class="textarea" maxlength="240" placeholder="${esc(t("reportBannerReasonPlaceholder"))}"></textarea>
+          </div>
+          <div class="action-row">
+            <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
+            <button type="button" id="dlgConfirm" class="btn btn-danger">${esc(t("reportBannerSubmitBtn"))}</button>
+          </div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("dlgCancel").onclick = closeDialog;
+        document.getElementById("dlgConfirm").onclick = async () => {
+          const reason = document.getElementById("bannerReportReasonInput").value.trim();
+          closeDialog();
+          await onSubmitReport(reason);
+        };
+      }
+
+      function openBannerRemoveDialog(onConfirmRemove) {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        dc.innerHTML = `
+          <h3 style="margin:0 0 10px;">🗑️ ${esc(t("adminRemoveBannerTitle"))}</h3>
+          <div class="field-group">
+            <label class="field-label" for="adminBannerRemoveReasonInput"><span>${esc(t("adminRemoveBannerReasonLabel"))}</span></label>
+            <textarea id="adminBannerRemoveReasonInput" class="textarea" maxlength="240" placeholder="${esc(t("adminRemoveBannerReasonPlaceholder"))}"></textarea>
+          </div>
+          <div class="action-row">
+            <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
+            <button type="button" id="dlgConfirm" class="btn btn-danger">${esc(t("vipShopRemoveBannerBtn"))}</button>
+          </div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("dlgCancel").onclick = closeDialog;
+        document.getElementById("dlgConfirm").onclick = async () => {
+          const reason = document.getElementById("adminBannerRemoveReasonInput").value.trim();
+          closeDialog();
+          await onConfirmRemove(reason);
         };
       }
 
@@ -18283,15 +18664,41 @@
           btn.addEventListener("click", () => {
             const uid = btn.getAttribute("data-admin-remove-banner");
             if (!uid) return;
-            openConfirmDialog(t("vipShopRemoveBannerBtn") + "?", async () => {
+            openBannerRemoveDialog(async (reason) => {
               try {
-                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, { method: "POST" });
+                const res = await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                if (state.me && String(state.me.id) === String(uid)) {
+                  syncShopDataToState({
+                    shopBannerUrl: "",
+                    bannerRemovalReason: res.bannerRemovalReason || reason || "",
+                    bannerRemovedAt: Number(res.bannerRemovedAt || 0)
+                  });
+                }
                 showToast(t("vipShopBannerRemovedOk"));
                 loadAdminUsers(false);
               } catch (e) {
                 showToast(e.message);
               }
             });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-dismiss-banner-reports]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.getAttribute("data-admin-dismiss-banner-reports");
+            if (!uid) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/dismiss-reports`, { method: "POST" });
+              showToast(t("adminBannerReportsDismissedOk"));
+              loadAdminUsers(false);
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
           });
         });
 
