@@ -2072,6 +2072,60 @@ async function ensureMissingColumns(db, tableName, columnsToEnsure) {
   }
 }
 
+const USERS_SHOP_COLUMNS = [
+  { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
+  { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" },
+  { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
+  { name: "shop_name", def: "shop_name TEXT" },
+  { name: "shop_tagline", def: "shop_tagline TEXT" },
+  { name: "shop_banner_url", def: "shop_banner_url TEXT" },
+  { name: "banner_removal_reason", def: "banner_removal_reason TEXT" },
+  { name: "banner_removed_at", def: "banner_removed_at INTEGER" },
+  { name: "shop_tiktok_url", def: "shop_tiktok_url TEXT" },
+  { name: "shop_telegram_channel_url", def: "shop_telegram_channel_url TEXT" },
+  { name: "social_links_status", def: "social_links_status TEXT DEFAULT 'none'" },
+  { name: "invited_followers_count", def: "invited_followers_count INTEGER DEFAULT 0" },
+  { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
+  { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
+  { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
+  { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" }
+];
+
+function isMissingSchemaError(error) {
+  const msg = String(error && error.message ? error.message : error || "").toLowerCase();
+  return msg.includes("no such column") || msg.includes("no such table");
+}
+
+async function ensureShopSchemaRuntime(db) {
+  if (!db || typeof db.prepare !== "function") return;
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS shop_banner_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT, banner_url TEXT, status TEXT NOT NULL DEFAULT 'pending', reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL, UNIQUE(seller_id, reporter_id, banner_url))"
+  ).run();
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_shop_banner_reports_seller ON shop_banner_reports(seller_id, status, created_at)"
+  ).run();
+  await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS);
+}
+
+async function runWithShopSchemaRetry(db, fn, fallbackFn = null) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (!isMissingSchemaError(e)) throw e;
+    try {
+      await ensureShopSchemaRuntime(db);
+    } catch {}
+    try {
+      return await fn();
+    } catch (e2) {
+      if (fallbackFn && isMissingSchemaError(e2)) {
+        return await fallbackFn();
+      }
+      throw e2;
+    }
+  }
+}
+
 const LEGACY_CATEGORY_KEYS = new Set(["phones", "clothes", "food", "home", "school", "services"]);
 
 function mapLegacyTaxonomyRow(row) {
@@ -2308,7 +2362,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "channel_v1";
+const SCHEMA_REV = "shop_banner_moderation_v1";
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
@@ -2493,7 +2547,11 @@ async function ensureSchema(env) {
         } catch {}
       }
 
-      schemaReady = true;
+      if (criticalSchemaOk) {
+        schemaReady = true;
+      } else {
+        schemaPromise = null;
+      }
       return true;
     })().catch(async () => {
       schemaPromise = null;
@@ -9285,16 +9343,32 @@ export async function onRequest(context) {
       const dayAgoSec = nowSec - 86400;
       const today = todayUtc();
       const [meRow, sellerStats, settings, usageRow] = await Promise.all([
-        env.DB.prepare(
-          `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
-                  vip_shop_access, shop_name, shop_tagline, shop_banner_url, banner_removal_reason, banner_removed_at,
-                  shop_tiktok_url, shop_telegram_channel_url,
-                  social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
-                  avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
-           FROM users WHERE user_id = ?`
-        )
-          .bind(user.id)
-          .first(),
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
+                      vip_shop_access, shop_name, shop_tagline, shop_banner_url, banner_removal_reason, banner_removed_at,
+                      shop_tiktok_url, shop_telegram_channel_url,
+                      social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
+               FROM users WHERE user_id = ?`
+            )
+              .bind(user.id)
+              .first(),
+          () =>
+            env.DB.prepare(
+              `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
+                      vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                      NULL AS banner_removal_reason, 0 AS banner_removed_at,
+                      shop_tiktok_url, shop_telegram_channel_url,
+                      social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
+               FROM users WHERE user_id = ?`
+            )
+              .bind(user.id)
+              .first()
+        ),
         env.DB.prepare(
           `SELECT
              (SELECT COUNT(*) FROM items WHERE owner_id = ? AND status IN ('approved', 'sold')) AS publishedCount,
@@ -9373,16 +9447,18 @@ export async function onRequest(context) {
       if (await isUserBanned(env.DB, user.id)) {
         return err("Your account has been banned.", 403);
       }
-      const shopOwnerRow = await env.DB.prepare(
-        `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
-                banner_removal_reason, banner_removed_at,
-                shop_tiktok_url, shop_telegram_channel_url, social_links_status,
-                invited_followers_count, invited_by_shop_id, buyers_served_count,
-                avg_response_minutes, response_samples_count
-         FROM users WHERE user_id = ?`
-      )
-        .bind(user.id)
-        .first();
+      const shopOwnerRow = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare(
+          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                  banner_removal_reason, banner_removed_at,
+                  shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                  invited_followers_count, invited_by_shop_id, buyers_served_count,
+                  avg_response_minutes, response_samples_count
+           FROM users WHERE user_id = ?`
+        )
+          .bind(user.id)
+          .first()
+      );
       if (!shopOwnerRow) {
         return err("Shop profile not found.", 404);
       }
@@ -9460,16 +9536,18 @@ export async function onRequest(context) {
         );
       }
 
-      const updatedRow = await env.DB.prepare(
-        `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
-                banner_removal_reason, banner_removed_at,
-                shop_tiktok_url, shop_telegram_channel_url, social_links_status,
-                invited_followers_count, invited_by_shop_id, buyers_served_count,
-                avg_response_minutes, response_samples_count
-         FROM users WHERE user_id = ?`
-      )
-        .bind(user.id)
-        .first();
+      const updatedRow = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare(
+          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                  banner_removal_reason, banner_removed_at,
+                  shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                  invited_followers_count, invited_by_shop_id, buyers_served_count,
+                  avg_response_minutes, response_samples_count
+           FROM users WHERE user_id = ?`
+        )
+          .bind(user.id)
+          .first()
+      );
 
       return json({
         ok: true,
@@ -9513,23 +9591,40 @@ export async function onRequest(context) {
       const nowSec = Math.floor(Date.now() / 1000);
       const bannerUrl = `/api/shops/${encodeURIComponent(user.id)}/banner?v=${nowSec}`;
 
-      await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
-           VALUES (?, ?, ?, ?, ?)
-           ON CONFLICT(user_id) DO UPDATE SET
-             mime_type = excluded.mime_type,
-             data_base64 = excluded.data_base64,
-             size_bytes = excluded.size_bytes,
-             updated_at = excluded.updated_at`
-        ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
-        env.DB.prepare(
-          "UPDATE users SET shop_banner_url = ?, banner_removal_reason = NULL, banner_removed_at = NULL WHERE user_id = ?"
-        ).bind(bannerUrl, user.id),
-        env.DB.prepare(
-          "UPDATE shop_banner_reports SET status = 'resolved_replaced', reviewed_at = COALESCE(reviewed_at, ?) WHERE seller_id = ? AND status = 'pending'"
-        ).bind(nowSec, user.id)
-      ]);
+      await runWithShopSchemaRetry(
+        env.DB,
+        () =>
+          env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 mime_type = excluded.mime_type,
+                 data_base64 = excluded.data_base64,
+                 size_bytes = excluded.size_bytes,
+                 updated_at = excluded.updated_at`
+            ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
+            env.DB.prepare(
+              "UPDATE users SET shop_banner_url = ?, banner_removal_reason = NULL, banner_removed_at = NULL WHERE user_id = ?"
+            ).bind(bannerUrl, user.id),
+            env.DB.prepare(
+              "UPDATE shop_banner_reports SET status = 'resolved_replaced', reviewed_at = COALESCE(reviewed_at, ?) WHERE seller_id = ? AND status = 'pending'"
+            ).bind(nowSec, user.id)
+          ]),
+        () =>
+          env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 mime_type = excluded.mime_type,
+                 data_base64 = excluded.data_base64,
+                 size_bytes = excluded.size_bytes,
+                 updated_at = excluded.updated_at`
+            ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
+            env.DB.prepare("UPDATE users SET shop_banner_url = ? WHERE user_id = ?").bind(bannerUrl, user.id)
+          ])
+      );
 
       return json({
         ok: true,
@@ -9553,15 +9648,24 @@ export async function onRequest(context) {
         return err("Shop profile not found.", 404);
       }
       const nowSec = Math.floor(Date.now() / 1000);
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
-        env.DB.prepare(
-          "UPDATE users SET shop_banner_url = NULL, banner_removal_reason = NULL, banner_removed_at = NULL WHERE user_id = ?"
-        ).bind(user.id),
-        env.DB.prepare(
-          "UPDATE shop_banner_reports SET status = 'resolved_deleted', reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
-        ).bind(nowSec, user.id)
-      ]);
+      await runWithShopSchemaRetry(
+        env.DB,
+        () =>
+          env.DB.batch([
+            env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
+            env.DB.prepare(
+              "UPDATE users SET shop_banner_url = NULL, banner_removal_reason = NULL, banner_removed_at = NULL WHERE user_id = ?"
+            ).bind(user.id),
+            env.DB.prepare(
+              "UPDATE shop_banner_reports SET status = 'resolved_deleted', reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
+            ).bind(nowSec, user.id)
+          ]),
+        () =>
+          env.DB.batch([
+            env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
+            env.DB.prepare("UPDATE users SET shop_banner_url = NULL WHERE user_id = ?").bind(user.id)
+          ])
+      );
       return json({ ok: true, shopBannerUrl: "", bannerRemovalReason: "", bannerRemovedAt: 0 });
     }
 
@@ -9601,12 +9705,14 @@ export async function onRequest(context) {
       const body = await readJsonBody(request);
       const reason = typeof body?.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 240) : "";
       const nowSec = Math.floor(Date.now() / 1000);
-      const ins = await env.DB.prepare(
-        `INSERT OR IGNORE INTO shop_banner_reports (seller_id, reporter_id, reason, banner_url, status, created_at)
-         VALUES (?, ?, ?, ?, 'pending', ?)`
-      )
-        .bind(sellerId, user.id, reason || "Prohibited or inappropriate banner", bannerUrl, nowSec)
-        .run();
+      const ins = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO shop_banner_reports (seller_id, reporter_id, reason, banner_url, status, created_at)
+           VALUES (?, ?, ?, ?, 'pending', ?)`
+        )
+          .bind(sellerId, user.id, reason || "Prohibited or inappropriate banner", bannerUrl, nowSec)
+          .run()
+      );
       if (!ins.meta || ins.meta.changes === 0) {
         return err("You already reported this shop banner.", 400);
       }
@@ -9905,21 +10011,41 @@ export async function onRequest(context) {
 
       const [settings, sellerRow, countRow, revAggRow, reviewsRes, itemsRes, eligibleDealsRes] = await Promise.all([
         getSettings(env.DB),
-        env.DB.prepare(
-          `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
-                  u.vip_status, u.vip_expires_at,
-                  u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
-                  u.banner_removal_reason, u.banner_removed_at,
-                  u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
-                  u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
-                  u.avg_response_minutes, u.response_samples_count,
-                  CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
-           FROM users u
-           LEFT JOIN banned b ON b.user_id = u.user_id
-           WHERE u.user_id = ?`
-        )
-          .bind(sellerId)
-          .first(),
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+                      u.vip_status, u.vip_expires_at,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.banner_removal_reason, u.banner_removed_at,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      u.avg_response_minutes, u.response_samples_count,
+                      CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+               FROM users u
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE u.user_id = ?`
+            )
+              .bind(sellerId)
+              .first(),
+          () =>
+            env.DB.prepare(
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+                      u.vip_status, u.vip_expires_at,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      NULL AS banner_removal_reason, 0 AS banner_removed_at,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      u.avg_response_minutes, u.response_samples_count,
+                      CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+               FROM users u
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE u.user_id = ?`
+            )
+              .bind(sellerId)
+              .first()
+        ),
         env.DB.prepare(
           "SELECT COUNT(*) AS published_count FROM items WHERE owner_id = ? AND status IN ('approved', 'sold')"
         )
@@ -12782,10 +12908,53 @@ export async function onRequest(context) {
            LIMIT ? OFFSET ?`
         );
 
-        const [countRow, listRes] = await Promise.all([
-          bindings.length ? countStmt.bind(...bindings).first() : countStmt.first(),
-          listStmt.bind(...bindings, limit, offset).all()
-        ]);
+        const [countRow, listRes] = await runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            Promise.all([
+              bindings.length ? countStmt.bind(...bindings).first() : countStmt.first(),
+              listStmt.bind(...bindings, limit, offset).all()
+            ]),
+          () => {
+            const safeWhere = filter === "reported_banners" ? "WHERE 1 = 0" : whereSql;
+            const safeJoin = `
+              FROM users u
+              LEFT JOIN banned b ON b.user_id = u.user_id
+              LEFT JOIN (
+                SELECT owner_id,
+                       COUNT(*) AS itemCount,
+                       COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approvedCount
+                FROM items
+                GROUP BY owner_id
+              ) ic ON ic.owner_id = u.user_id
+            `;
+            const safeCountStmt = env.DB.prepare(`SELECT COUNT(*) AS total ${safeJoin} ${safeWhere}`);
+            const safeListStmt = env.DB.prepare(
+              `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
+                      u.vip_status, u.vip_expires_at,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      NULL AS banner_removal_reason, 0 AS banner_removed_at,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      u.avg_response_minutes, u.response_samples_count,
+                      COALESCE(ic.itemCount, 0) AS itemCount,
+                      COALESCE(ic.approvedCount, 0) AS approvedCount,
+                      0 AS pendingBannerReports,
+                      0 AS latestBannerReportAt,
+                      NULL AS latestBannerReportReason,
+                      CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
+                      b.reason AS banReason
+               ${safeJoin}
+               ${safeWhere}
+               ORDER BY COALESCE(u.last_seen, 0) DESC, u.user_id DESC
+               LIMIT ? OFFSET ?`
+            );
+            return Promise.all([
+              bindings.length ? safeCountStmt.bind(...bindings).first() : safeCountStmt.first(),
+              safeListStmt.bind(...bindings, limit, offset).all()
+            ]);
+          }
+        );
 
         const nowSec = Math.floor(Date.now() / 1000);
         const { adminSet, ownerSet } = getRoleSets(env);
@@ -12861,16 +13030,18 @@ export async function onRequest(context) {
         const rawReason = typeof body?.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 240) : "";
         const warningReason = rawReason || "Prohibited or inappropriate shop banner removed by admin moderation.";
         const nowSec = Math.floor(Date.now() / 1000);
-        await env.DB.batch([
-          env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(targetId),
-          env.DB.prepare(
-            "UPDATE users SET shop_banner_url = NULL, banner_removal_reason = ?, banner_removed_at = ? WHERE user_id = ?"
-          ).bind(warningReason, nowSec, targetId),
-          env.DB.prepare(
-            "UPDATE shop_banner_reports SET status = 'removed', reviewed_by = ?, reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
-          ).bind(user.id, nowSec, targetId),
-          prepareAuditStmt(env.DB, user, "vip_shop_banner_remove", "user", targetId, `${targetUser.username || targetId}: ${warningReason}`.slice(0, 240))
-        ]);
+        await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.batch([
+            env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(targetId),
+            env.DB.prepare(
+              "UPDATE users SET shop_banner_url = NULL, banner_removal_reason = ?, banner_removed_at = ? WHERE user_id = ?"
+            ).bind(warningReason, nowSec, targetId),
+            env.DB.prepare(
+              "UPDATE shop_banner_reports SET status = 'removed', reviewed_by = ?, reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
+            ).bind(user.id, nowSec, targetId),
+            prepareAuditStmt(env.DB, user, "vip_shop_banner_remove", "user", targetId, `${targetUser.username || targetId}: ${warningReason}`.slice(0, 240))
+          ])
+        );
         safeWaitUntil(context, createNotification(env.DB, {
           userId: targetId,
           scope: "user",
@@ -12894,12 +13065,14 @@ export async function onRequest(context) {
           return err("User not found.", 404);
         }
         const nowSec = Math.floor(Date.now() / 1000);
-        await env.DB.batch([
-          env.DB.prepare(
-            "UPDATE shop_banner_reports SET status = 'dismissed', reviewed_by = ?, reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
-          ).bind(user.id, nowSec, targetId),
-          prepareAuditStmt(env.DB, user, "shop_banner_report_dismiss", "user", targetId, targetUser.username || null)
-        ]);
+        await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.batch([
+            env.DB.prepare(
+              "UPDATE shop_banner_reports SET status = 'dismissed', reviewed_by = ?, reviewed_at = ? WHERE seller_id = ? AND status = 'pending'"
+            ).bind(user.id, nowSec, targetId),
+            prepareAuditStmt(env.DB, user, "shop_banner_report_dismiss", "user", targetId, targetUser.username || null)
+          ])
+        );
         return json({ ok: true });
       }
 
