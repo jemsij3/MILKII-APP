@@ -13188,137 +13188,317 @@ export async function onRequest(context) {
         const startMs = todayMidnightMs - (days - 1) * 86400000;
         const startSec = Math.floor(startMs / 1000);
 
+        const safeFirst = async (stmt, fallback) => {
+          try {
+            const row = await stmt.first();
+            return row || fallback;
+          } catch {
+            return fallback;
+          }
+        };
+        const safeAll = async (stmt) => {
+          try {
+            const res = await stmt.all();
+            return Array.isArray(res?.results) ? res.results : [];
+          } catch {
+            return [];
+          }
+        };
+
+        const emptyItemTotals = { total: 0, approved: 0, pending: 0, sold: 0, rejected: 0, reported: 0 };
+        const emptyReqTotals = { total: 0, approved: 0, pending: 0, fulfilled: 0, rejected: 0 };
+
         const [
           userTotalsRow,
           itemTotalsRow,
+          reqTotalsRow,
           periodIncomeRow,
           allIncomeRow,
-          dailyNewRes,
-          dailyApprovedRes,
-          dailyIncomeRes,
-          catRes,
-          regionRes,
-          cityRes,
-          planRes,
-          planIncomeRes,
-          incomeRecordsRes
+          dailyItemNewRows,
+          dailyReqNewRows,
+          dailyItemAppRows,
+          dailyReqAppRows,
+          dailyIncomeRows,
+          itemCatRows,
+          reqCatRows,
+          itemRegionRows,
+          reqRegionRows,
+          itemCityRows,
+          reqCityRows,
+          planRows,
+          planIncomeRows,
+          incomeRecordRows,
+          missingItemIncomeRows,
+          missingOfferIncomeRows,
+          deletedIncomeAuditRows
         ] = await Promise.all([
-          env.DB.prepare(
-            `SELECT
-               COUNT(*) AS users,
-               COALESCE(SUM(CASE WHEN first_seen >= ? THEN 1 ELSE 0 END), 0) AS newUsers,
-               COALESCE(SUM(CASE WHEN last_seen >= ? THEN 1 ELSE 0 END), 0) AS activeUsers
-             FROM users`
+          safeFirst(
+            env.DB.prepare(
+              `SELECT
+                 COUNT(*) AS users,
+                 COALESCE(SUM(CASE WHEN COALESCE(first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS newUsers,
+                 COALESCE(SUM(CASE WHEN COALESCE(last_seen, first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS activeUsers
+               FROM users`
+            ).bind(startSec, startSec),
+            { users: 0, newUsers: 0, activeUsers: 0 }
+          ),
+          safeFirst(
+            env.DB.prepare(
+              `SELECT
+                 COUNT(*) AS total,
+                 COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
+                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+                 COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
+                 COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
+                 COALESCE(SUM(CASE WHEN COALESCE(reports, 0) > 0 THEN 1 ELSE 0 END), 0) AS reported
+               FROM items
+               WHERE COALESCE(created_at, approved_at, 0) >= ?`
+            ).bind(startSec),
+            emptyItemTotals
+          ),
+          safeFirst(
+            env.DB.prepare(
+              `SELECT
+                 COUNT(*) AS total,
+                 COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
+                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+                 COALESCE(SUM(CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END), 0) AS fulfilled,
+                 COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected
+               FROM buyer_requests
+               WHERE COALESCE(created_at, approved_at, 0) >= ?`
+            ).bind(startSec),
+            emptyReqTotals
+          ),
+          safeFirst(
+            env.DB.prepare(
+              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?"
+            ).bind(startSec),
+            { income: 0 }
+          ),
+          safeFirst(
+            env.DB.prepare(
+              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
+            ),
+            { income: 0 }
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+               FROM items
+               WHERE created_at >= ?
+               GROUP BY day`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+               FROM buyer_requests
+               WHERE created_at >= ?
+               GROUP BY day`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
+                      COUNT(*) AS cnt
+               FROM items
+               WHERE status IN ('approved', 'sold') AND COALESCE(approved_at, created_at, 0) >= ?
+               GROUP BY day`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
+                      COUNT(*) AS cnt
+               FROM buyer_requests
+               WHERE status IN ('approved', 'fulfilled') AND COALESCE(approved_at, created_at, 0) >= ?
+               GROUP BY day`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT date(COALESCE(paid_at, created_at), 'unixepoch') AS day,
+                      COALESCE(SUM(amount), 0) AS income
+               FROM income_records
+               WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+               GROUP BY day`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT cat,
+                      COUNT(*) AS count,
+                      COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
+               FROM items
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY cat`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT cat,
+                      COUNT(*) AS count,
+                      COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
+               FROM buyer_requests
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY cat`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
+                      COUNT(*) AS count
+               FROM items
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
+                      COUNT(*) AS count
+               FROM buyer_requests
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
+               FROM items
+               WHERE city IS NOT NULL AND TRIM(city) != '' AND COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY LOWER(TRIM(city))`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
+               FROM buyer_requests
+               WHERE city IS NOT NULL AND TRIM(city) != '' AND COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY LOWER(TRIM(city))`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
+                      COUNT(*) AS count
+               FROM items
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               GROUP BY COALESCE(NULLIF(plan, ''), 'free')
+               ORDER BY count DESC`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
+                      COUNT(*) AS paidCount,
+                      COALESCE(SUM(amount), 0) AS income
+               FROM income_records
+               WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+               GROUP BY COALESCE(NULLIF(plan, ''), 'standard')`
+            ).bind(startSec)
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT ir.id, ir.item_id, ir.seller_id, ir.seller_username, ir.item_title, ir.item_cat,
+                      ir.plan, ir.amount, ir.pay_method, ir.pay_ref, ir.status, ir.paid_at, ir.created_at,
+                      CASE WHEN ir.item_id IS NOT NULL AND i.id IS NULL THEN 1 ELSE 0 END AS item_deleted
+               FROM income_records ir
+               LEFT JOIN items i ON i.id = ir.item_id
+               WHERE ir.status = 'completed'
+               ORDER BY COALESCE(ir.paid_at, ir.created_at, 0) DESC, ir.id DESC
+               LIMIT 100`
+            )
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT i.id, COALESCE(NULLIF(i.plan, ''), 'standard') AS plan,
+                      COALESCE(i.fee, 0) AS amount,
+                      COALESCE(i.approved_at, i.created_at, 0) AS ts
+               FROM items i
+               WHERE i.status IN ('approved', 'sold')
+                 AND COALESCE(i.fee, 0) > 0
+                 AND NOT EXISTS (SELECT 1 FROM income_records ir WHERE ir.item_id = i.id)`
+            )
+          ),
+          safeAll(
+            env.DB.prepare(
+              `SELECT o.id, COALESCE(o.fee, 0) AS amount,
+                      COALESCE(o.approved_at, o.created_at, 0) AS ts
+               FROM buyer_request_offers o
+               WHERE o.status = 'approved'
+                 AND COALESCE(o.fee, 0) > 0
+                 AND NOT EXISTS (
+                   SELECT 1 FROM income_records ir
+                   WHERE ir.plan = 'buyer_request_unlock'
+                     AND ir.status = 'completed'
+                     AND (
+                       (o.pay_ref IS NOT NULL AND TRIM(o.pay_ref) != '' AND UPPER(REPLACE(TRIM(COALESCE(ir.pay_ref, '')), ' ', '')) = UPPER(REPLACE(TRIM(o.pay_ref), ' ', '')))
+                       OR (
+                         (o.pay_ref IS NULL OR TRIM(o.pay_ref) = '')
+                         AND ir.seller_id = o.seller_id
+                         AND COALESCE(ir.paid_at, ir.created_at, 0) = COALESCE(o.approved_at, o.created_at, 0)
+                       )
+                     )
+                 )`
+            )
+          ),
+          safeAll(
+            env.DB.prepare("SELECT details FROM audit_log WHERE action = 'income_delete'")
           )
-            .bind(startSec, startSec)
-            .first(),
-          env.DB.prepare(
-            `SELECT
-               (SELECT COUNT(*) FROM items) + (SELECT COUNT(*) FROM audit_log WHERE action = 'item_delete') AS items,
-               COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
-               COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
-               COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-               COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
-               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported
-             FROM items`
-          ).first(),
-          env.DB.prepare(
-            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND paid_at >= ?"
-          ).bind(startSec).first(),
-          env.DB.prepare(
-            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
-          ).first(),
-          env.DB.prepare(
-            `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS newItems
-             FROM items
-             WHERE created_at >= ?
-             GROUP BY day`
-          )
-            .bind(startSec)
-            .all(),
-          env.DB.prepare(
-            `SELECT date(approved_at, 'unixepoch') AS day,
-                    COUNT(*) AS approved
-             FROM items
-             WHERE approved_at >= ?
-             GROUP BY day`
-          )
-            .bind(startSec)
-            .all(),
-          env.DB.prepare(
-            `SELECT date(paid_at, 'unixepoch') AS day,
-                    COALESCE(SUM(amount), 0) AS income
-             FROM income_records
-             WHERE status = 'completed' AND paid_at >= ?
-             GROUP BY day`
-          )
-            .bind(startSec)
-            .all(),
-          env.DB.prepare(
-            `SELECT cat,
-                    COUNT(*) AS count,
-                    COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
-             FROM items
-             GROUP BY cat
-             ORDER BY count DESC`
-          ).all(),
-          env.DB.prepare(
-            `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
-                    COUNT(*) AS count
-             FROM items
-             GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')
-             ORDER BY count DESC`
-          ).all(),
-          env.DB.prepare(
-            `SELECT TRIM(city) AS city, COUNT(*) AS count
-             FROM items
-             WHERE city IS NOT NULL AND TRIM(city) != ''
-             GROUP BY LOWER(TRIM(city))
-             ORDER BY count DESC
-             LIMIT 10`
-          ).all(),
-          env.DB.prepare(
-            `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
-                    COUNT(*) AS count
-             FROM items
-             GROUP BY COALESCE(NULLIF(plan, ''), 'free')
-             ORDER BY count DESC`
-          ).all(),
-          env.DB.prepare(
-            `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
-                    COUNT(*) AS paidCount,
-                    COALESCE(SUM(amount), 0) AS income
-             FROM income_records
-             WHERE status = 'completed'
-             GROUP BY COALESCE(NULLIF(plan, ''), 'standard')`
-          ).all(),
-          env.DB.prepare(
-            `SELECT ir.id, ir.item_id, ir.seller_id, ir.seller_username, ir.item_title, ir.item_cat,
-                    ir.plan, ir.amount, ir.pay_method, ir.pay_ref, ir.status, ir.paid_at, ir.created_at,
-                    CASE WHEN i.id IS NULL THEN 1 ELSE 0 END AS item_deleted
-             FROM income_records ir
-             LEFT JOIN items i ON i.id = ir.item_id
-             WHERE ir.status = 'completed'
-             ORDER BY ir.paid_at DESC, ir.id DESC
-             LIMIT 100`
-          ).all()
         ]);
 
+        const deletedItemIncomeIds = new Set();
+        for (const aRow of deletedIncomeAuditRows) {
+          try {
+            const parsed = typeof aRow.details === "string" ? JSON.parse(aRow.details) : aRow.details;
+            if (parsed && parsed.item_id !== undefined && parsed.item_id !== null) {
+              deletedItemIncomeIds.add(Number(parsed.item_id));
+            }
+          } catch {}
+        }
+
         const newByDay = new Map();
-        for (const r of dailyNewRes.results || []) {
-          if (r.day) newByDay.set(r.day, Number(r.newItems || 0));
+        for (const r of [...dailyItemNewRows, ...dailyReqNewRows]) {
+          if (r.day) newByDay.set(r.day, (newByDay.get(r.day) || 0) + Number(r.cnt || 0));
         }
+
         const appByDay = new Map();
-        for (const r of dailyApprovedRes.results || []) {
-          if (r.day) {
-            appByDay.set(r.day, Number(r.approved || 0));
-          }
+        for (const r of [...dailyItemAppRows, ...dailyReqAppRows]) {
+          if (r.day) appByDay.set(r.day, (appByDay.get(r.day) || 0) + Number(r.cnt || 0));
         }
+
         const incByDay = new Map();
-        for (const r of dailyIncomeRes.results || []) {
-          if (r.day) {
-            incByDay.set(r.day, Number(r.income || 0));
+        for (const r of dailyIncomeRows) {
+          if (r.day) incByDay.set(r.day, (incByDay.get(r.day) || 0) + Number(r.income || 0));
+        }
+
+        let extraPeriodIncome = 0;
+        let extraAllIncome = 0;
+        const extraPlanIncome = new Map();
+        const addExtraIncome = (planName, amount, tsSec) => {
+          const amt = Number(amount || 0);
+          if (amt <= 0) return;
+          extraAllIncome += amt;
+          if (Number(tsSec || 0) >= startSec) {
+            extraPeriodIncome += amt;
+            if (Number(tsSec || 0) > 0) {
+              const dayStr = new Date(Number(tsSec) * 1000).toISOString().slice(0, 10);
+              incByDay.set(dayStr, (incByDay.get(dayStr) || 0) + amt);
+            }
+            const prev = extraPlanIncome.get(planName) || { paidCount: 0, income: 0 };
+            prev.paidCount += 1;
+            prev.income += amt;
+            extraPlanIncome.set(planName, prev);
           }
+        };
+
+        for (const r of missingItemIncomeRows) {
+          if (deletedItemIncomeIds.has(Number(r.id))) continue;
+          addExtraIncome(r.plan || "standard", r.amount, r.ts);
+        }
+        for (const r of missingOfferIncomeRows) {
+          addExtraIncome("buyer_request_unlock", r.amount, r.ts);
         }
 
         const daily = [];
@@ -13332,15 +13512,45 @@ export async function onRequest(context) {
           });
         }
 
+        const catMap = new Map();
+        for (const r of [...itemCatRows, ...reqCatRows]) {
+          const k = r.cat || "other";
+          const cur = catMap.get(k) || { cat: k, count: 0, approved: 0 };
+          cur.count += Number(r.count || 0);
+          cur.approved += Number(r.approved || 0);
+          catMap.set(k, cur);
+        }
+
+        const regionMap = new Map();
+        for (const r of [...itemRegionRows, ...reqRegionRows]) {
+          const k = r.region || "Unknown";
+          regionMap.set(k, (regionMap.get(k) || 0) + Number(r.count || 0));
+        }
+
+        const cityMap = new Map();
+        for (const r of [...itemCityRows, ...reqCityRows]) {
+          const key = r.city_key || String(r.city || "").trim().toLowerCase();
+          if (!key) continue;
+          const cur = cityMap.get(key) || { city: r.city, count: 0 };
+          cur.count += Number(r.count || 0);
+          cityMap.set(key, cur);
+        }
+
         const planIncomeMap = new Map();
-        for (const r of planIncomeRes.results || []) {
+        for (const r of planIncomeRows) {
           planIncomeMap.set(r.plan, {
             paidCount: Number(r.paidCount || 0),
             income: Number(r.income || 0)
           });
         }
+        for (const [pName, ex] of extraPlanIncome.entries()) {
+          const cur = planIncomeMap.get(pName) || { paidCount: 0, income: 0 };
+          cur.paidCount += ex.paidCount;
+          cur.income += ex.income;
+          planIncomeMap.set(pName, cur);
+        }
         const mergedPlansMap = new Map();
-        for (const r of planRes.results || []) {
+        for (const r of planRows) {
           const inc = planIncomeMap.get(r.plan) || { paidCount: 0, income: 0 };
           mergedPlansMap.set(r.plan, {
             plan: r.plan,
@@ -13358,11 +13568,15 @@ export async function onRequest(context) {
           }
         }
 
-        const approvedTotal = Number(itemTotalsRow?.approved || 0);
-        const rejectedTotal = Number(itemTotalsRow?.rejected || 0);
+        const totalCombined = Number(itemTotalsRow?.total || 0) + Number(reqTotalsRow?.total || 0);
+        const approvedCombined = Number(itemTotalsRow?.approved || 0) + Number(reqTotalsRow?.approved || 0);
+        const pendingCombined = Number(itemTotalsRow?.pending || 0) + Number(reqTotalsRow?.pending || 0);
+        const soldCombined = Number(itemTotalsRow?.sold || 0) + Number(reqTotalsRow?.fulfilled || 0);
+        const rejectedCombined = Number(itemTotalsRow?.rejected || 0) + Number(reqTotalsRow?.rejected || 0);
+        const reportedCombined = Number(itemTotalsRow?.reported || 0);
         const approvalRate =
-          approvedTotal + rejectedTotal > 0
-            ? Number((approvedTotal / (approvedTotal + rejectedTotal)).toFixed(4))
+          approvedCombined + rejectedCombined > 0
+            ? Number((approvedCombined / (approvedCombined + rejectedCombined)).toFixed(4))
             : 0;
 
         return json({
@@ -13371,30 +13585,24 @@ export async function onRequest(context) {
             users: Number(userTotalsRow?.users || 0),
             newUsers: Number(userTotalsRow?.newUsers || 0),
             activeUsers: Number(userTotalsRow?.activeUsers || 0),
-            items: Number(itemTotalsRow?.items || 0),
-            approved: approvedTotal,
-            pending: Number(itemTotalsRow?.pending || 0),
-            sold: Number(itemTotalsRow?.sold || 0),
-            reported: Number(itemTotalsRow?.reported || 0),
-            income: Number(periodIncomeRow?.income || 0),
-            totalIncome: Number(allIncomeRow?.income || 0)
+            items: totalCombined,
+            approved: approvedCombined,
+            pending: pendingCombined,
+            sold: soldCombined,
+            reported: reportedCombined,
+            income: Number(periodIncomeRow?.income || 0) + extraPeriodIncome,
+            totalIncome: Number(allIncomeRow?.income || 0) + extraAllIncome
           },
           daily,
-          byCategory: (catRes.results || []).map((r) => ({
-            cat: r.cat,
-            count: Number(r.count || 0),
-            approved: Number(r.approved || 0)
-          })),
-          byRegion: (regionRes.results || []).map((r) => ({
-            region: r.region,
-            count: Number(r.count || 0)
-          })),
-          topCities: (cityRes.results || []).map((r) => ({
-            city: r.city,
-            count: Number(r.count || 0)
-          })),
+          byCategory: Array.from(catMap.values()).sort((a, b) => b.count - a.count),
+          byRegion: Array.from(regionMap.entries())
+            .map(([region, count]) => ({ region, count }))
+            .sort((a, b) => b.count - a.count),
+          topCities: Array.from(cityMap.values())
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 10),
           plans: Array.from(mergedPlansMap.values()).sort((a, b) => b.count - a.count),
-          incomeRecords: (incomeRecordsRes.results || []).map((r) => ({
+          incomeRecords: incomeRecordRows.map((r) => ({
             id: r.id,
             item_id: r.item_id,
             item_title: r.item_title || "",
@@ -14558,14 +14766,14 @@ export async function onRequest(context) {
        return json({ requests: (results || []).map((row) => serializeBuyerRequest(row, maxOffers)) });
       }
 
-      // POST /api/admin/buyer-requests/:id/(approve|reject)
+      // POST /api/admin/buyer-requests/:id/(approve|reject|ban|delete)
       if (method === "POST" && route.length === 4 && route[1] === "buyer-requests") {
         const reqId = Number(route[2]);
         const action = route[3];
-        if (!Number.isInteger(reqId) || reqId <= 0 || !["approve", "reject"].includes(action)) {
+        if (!Number.isInteger(reqId) || reqId <= 0 || !["approve", "reject", "ban", "delete"].includes(action)) {
           return err("Invalid Buyer Request action.");
         }
-        const reqRow = await env.DB.prepare("SELECT id, owner_id, title, status FROM buyer_requests WHERE id = ?")
+        const reqRow = await env.DB.prepare("SELECT id, owner_id, title, status, media FROM buyer_requests WHERE id = ?")
           .bind(reqId).first();
         if (!reqRow) {
           return err("Buyer Request not found.", 404);
@@ -14597,6 +14805,57 @@ export async function onRequest(context) {
               safeWaitUntil(context, sendTelegramMessage(env, reqRow.owner_id, `🎯 Your Buyer Request "${reqRow.title}" has been approved and is now live on MILKII APP!`));
             }
           } catch {}
+          return json({ ok: true });
+        }
+
+        if (action === "ban") {
+          const body = await readJsonBody(request);
+          const banRes = await banUserCore(context, env, user, reqRow.owner_id, body?.reason);
+          if (banRes.ok) {
+            try {
+              const { results: userReqs } = await env.DB.prepare(
+                "SELECT id, media FROM buyer_requests WHERE owner_id = ?"
+              ).bind(String(reqRow.owner_id)).all();
+              const reqMedia = [];
+              for (const ur of userReqs || []) {
+                const parsed = safeJsonParse(ur.media, []);
+                for (const m of parsed) reqMedia.push(m);
+              }
+              await env.DB.batch([
+                env.DB.prepare(
+                  "DELETE FROM buyer_request_matches WHERE request_id IN (SELECT id FROM buyer_requests WHERE owner_id = ?)"
+                ).bind(String(reqRow.owner_id)),
+                env.DB.prepare(
+                  "DELETE FROM buyer_request_offers WHERE request_id IN (SELECT id FROM buyer_requests WHERE owner_id = ?)"
+                ).bind(String(reqRow.owner_id)),
+                env.DB.prepare("DELETE FROM buyer_requests WHERE owner_id = ?").bind(String(reqRow.owner_id))
+              ]).catch(async () => {
+                await env.DB.prepare("DELETE FROM buyer_requests WHERE owner_id = ?").bind(String(reqRow.owner_id)).run().catch(() => {});
+              });
+              if (reqMedia.length > 0) {
+                await destroyMediaList(env, reqMedia);
+              }
+            } catch {}
+          }
+          return banRes;
+        }
+
+        if (action === "delete") {
+          const media = safeJsonParse(reqRow.media, []);
+          try {
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM buyer_request_matches WHERE request_id = ?").bind(reqId),
+              env.DB.prepare("DELETE FROM buyer_request_offers WHERE request_id = ?").bind(reqId),
+              env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId),
+              prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, reqRow.title || null)
+            ]);
+          } catch {
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId),
+              prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, reqRow.title || null)
+            ]);
+          }
+          await destroyMediaList(env, media);
           return json({ ok: true });
         }
 

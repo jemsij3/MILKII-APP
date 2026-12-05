@@ -4909,6 +4909,10 @@
         topupRejectedOk: "Wallet top-up rejected.",
         reqApprovedOk: "Buyer Request approved and now live.",
         reqRejectedOk: "Buyer Request rejected.",
+        reqDeletedOk: "Buyer Request deleted.",
+        actBuyerReqApprove: "Approved buyer request",
+        actBuyerReqReject: "Rejected buyer request",
+        actBuyerReqDelete: "Deleted buyer request",
         offerApprovedOk: "Offer approved and delivered to the buyer.",
         offerRejectedOk: "Offer rejected.",
         paidViaWalletBadge: "💳 Wallet Paid",
@@ -5736,6 +5740,10 @@
         topupRejectedOk: "Guutinsi Wallet haqameera.",
         reqApprovedOk: "Gaaffiin bitaa hayyamameera.",
         reqRejectedOk: "Gaaffiin bitaa haqameera.",
+        reqDeletedOk: "Gaaffiin bitaa haqameera.",
+        actBuyerReqApprove: "Gaaffii bitaa hayyame",
+        actBuyerReqReject: "Gaaffii bitaa kuffise",
+        actBuyerReqDelete: "Gaaffii bitaa haqe",
         offerApprovedOk: "Dhiyeessiin hayyamamee ergameera.",
         offerRejectedOk: "Dhiyeessiin haqameera.",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
@@ -6563,6 +6571,10 @@
         topupRejectedOk: "የዋሌት መሙያው ውድቅ ተደርጓል።",
         reqApprovedOk: "የገዢ ጥያቄው ጸድቋል።",
         reqRejectedOk: "የገዢ ጥያቄው ውድቅ ተደርጓል።",
+        reqDeletedOk: "የገዢ ጥያቄው ተሰርዟል።",
+        actBuyerReqApprove: "የገዢ ጥያቄ አጸደቀ",
+        actBuyerReqReject: "የገዢ ጥያቄ ውድቅ አደረገ",
+        actBuyerReqDelete: "የገዢ ጥያቄ ሰረዘ",
         offerApprovedOk: "ዋጋው ጸድቆ ለገዢው ተልኳል።",
         offerRejectedOk: "ዋጋው ውድቅ ተደርጓል።",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
@@ -11032,7 +11044,10 @@
           vip_shop_banner_remove: t("actVipShopBannerRemove"),
           vip_shop_social_approve: t("actVipShopSocialApprove"),
           vip_shop_social_reject: t("actVipShopSocialReject"),
-          shop_banner_report_dismiss: t("actBannerReportDismiss")
+          shop_banner_report_dismiss: t("actBannerReportDismiss"),
+          buyer_request_approve: t("actBuyerReqApprove"),
+          buyer_request_reject: t("actBuyerReqReject"),
+          buyer_request_delete: t("actBuyerReqDelete")
         };
         return map[action] || action;
       }
@@ -11950,36 +11965,58 @@
               ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
               : list.length === 0
               ? `<div class="state-box"><span class="emoji">🎯</span>${esc(t("noBuyerRequests"))}</div>`
-              : list
-                  .map((req) => {
-                    const cat = cats[req.cat];
-                    const subLabel = getSubcategoryLabel(req.cat, req.subcat);
-                    const photos = getBuyerRequestPhotos(req);
-                    const cover = photos[0] || null;
-                    const stCls = req.status === "approved" || req.status === "fulfilled" ? "status-approved" : req.status === "rejected" ? "status-rejected" : "status-pending";
-                    return `
-                      <div class="row-card">
-                        <div class="row-main">
-                          <div class="row-thumb" style="position:relative;">
-                            ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" />${photos.length > 1 ? `<span class="req-thumb-count">${photos.length}</span>` : ""}` : "🎯"}
+              : `<div class="list-stack">
+                  ${list
+                    .map((req) => {
+                      const cat = cats[req.cat];
+                      const subLabel = getSubcategoryLabel(req.cat, req.subcat);
+                      const photos = getBuyerRequestPhotos(req);
+                      const cover = photos[0] || null;
+                      const stClass =
+                        req.status === "approved"
+                          ? "st-approved"
+                          : req.status === "rejected"
+                          ? "st-rejected"
+                          : req.status === "fulfilled"
+                          ? "st-sold"
+                          : "st-pending";
+                      return `
+                        <div class="row-card">
+                          <div class="row-main">
+                            <div class="row-thumb" style="position:relative;">
+                              ${
+                                cover
+                                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />${photos.length > 1 ? `<span class="req-thumb-count">${photos.length}</span>` : ""}`
+                                  : esc(cat ? cat.emoji : "🎯")
+                              }
+                            </div>
+                            <div class="row-info">
+                              <div class="row-title">${esc(req.title)}</div>
+                              <div class="row-sub">
+                                ${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""} · ${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}
+                              </div>
+                              ${formatItemLocation(req) ? `<div class="row-sub">📍 ${esc(formatItemLocation(req))}</div>` : ""}
+                              <div class="row-sub">
+                                @${esc(req.tg || "-")} · ${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}
+                              </div>
+                              <div class="row-sub">
+                                <span class="status-badge ${stClass}" style="margin-top:0;">${esc(req.status)}</span>
+                              </div>
+                              ${req.desc ? `<div class="row-sub" style="margin-top:4px;">${esc(req.desc)}</div>` : ""}
+                            </div>
                           </div>
-                          <div class="row-info">
-                            <span class="status-pill ${stCls}">${esc(req.status)}</span>
-                            <div class="row-title" style="margin-top:4px;">${esc(req.title)}</div>
-                            <div class="row-sub">💰 ${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))} · @${esc(req.tg)} · ${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</div>
-                            <div class="row-sub">${esc(cat ? lval(cat.label) : req.cat)}${subLabel ? " › " + esc(subLabel) : ""} · 📍 ${esc(formatItemLocation(req))}</div>
-                            ${req.desc ? `<div class="row-sub" style="margin-top:4px;">${esc(req.desc)}</div>` : ""}
+                          <div class="row-actions">
+                            <button type="button" class="btn btn-sm" data-admin-req-view="${esc(req.id)}">${esc(t("btnView"))}</button>
+                            <button type="button" class="btn btn-sm btn-primary" data-admin-req-approve="${esc(req.id)}">${esc(t("btnApprove"))}</button>
+                            <button type="button" class="btn btn-sm btn-warn" data-admin-req-reject="${esc(req.id)}">${esc(t("btnReject"))}</button>
+                            <button type="button" class="btn btn-sm btn-danger" data-admin-req-ban="${esc(req.id)}">${esc(t("btnBan"))}</button>
+                            <button type="button" class="btn btn-sm btn-danger" data-admin-req-delete="${esc(req.id)}">${esc(t("deleteBtn"))}</button>
                           </div>
                         </div>
-                        <div class="row-actions" style="margin-top:8px;">
-                          ${cover ? `<button type="button" class="btn btn-sm" data-zoom-req-id="${esc(req.id)}" data-zoom-req-idx="0">${esc(t("viewBtn"))}${photos.length > 1 ? ` (${photos.length})` : ""}</button>` : ""}
-                          ${req.status !== "approved" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-req-approve="${esc(req.id)}">${esc(t("btnApprove"))}</button>` : ""}
-                          ${req.status !== "rejected" && req.status !== "fulfilled" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-req-reject="${esc(req.id)}">${esc(t("btnReject"))}</button>` : ""}
-                        </div>
-                      </div>
-                    `;
-                  })
-                  .join("")
+                      `;
+                    })
+                    .join("")}
+                </div>`
           }
         `;
       }
@@ -15731,6 +15768,247 @@
             }
           });
         });
+      }
+
+      function openAdminBuyerRequestSheet(req) {
+        if (!req) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        const cats = state.config ? state.config.categories : {};
+        const cat = cats[req.cat];
+        const subcatLbl = getSubcategoryLabel(req.cat, req.subcat);
+        const media = Array.isArray(req.media) ? req.media : [];
+        const photoItems = [];
+        const slidesHtml = media.length
+          ? media
+              .map((m) => {
+                if (m && m.type === "video") {
+                  return `
+                    <div class="gallery-slide">
+                      <video controls playsinline muted preload="none" poster="${esc(cloudVideoPosterUrl(m.id))}">
+                        <source src="${esc(cloudVideoUrl(m.id))}" type="video/mp4" />
+                      </video>
+                    </div>
+                  `;
+                }
+                if (!m || !m.id) return "";
+                const photoIdx = photoItems.length;
+                photoItems.push(m);
+                return `
+                  <div class="gallery-slide is-clickable" data-req-lightbox-idx="${photoIdx}" role="button" tabindex="0" aria-label="${esc(t("tapToZoom"))}">
+                    <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudFullUrl(m.id))}" alt="${esc(req.title)}" loading="lazy" />
+                    <span class="gallery-zoom-hint" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                      </svg>
+                    </span>
+                  </div>
+                `;
+              })
+              .join("")
+          : `<div class="gallery-slide"><span style="font-size:64px;">${esc(cat ? cat.emoji : "🎯")}</span></div>`;
+
+        const stClass =
+          req.status === "approved"
+            ? "st-approved"
+            : req.status === "rejected"
+            ? "st-rejected"
+            : req.status === "fulfilled"
+            ? "st-sold"
+            : "st-pending";
+        const locSummary = formatItemLocation(req);
+        const cleanTg = String(req.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
+        const buyer = req.buyer || {};
+        const buyerId = String(req.owner_id || buyer.id || "");
+        const buyerName = buyer.name || (cleanTg ? "@" + cleanTg : "#" + buyerId);
+        const offersCount = Number(req.offers_count || 0);
+        const slotsLeft = Number(req.slots_left ?? Math.max(0, Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5) - offersCount));
+
+        const detailRows = `
+          ${subcatLbl ? `<tr><th>${esc(t("subcatLabel"))}</th><td>${esc(subcatLbl)}</td></tr>` : ""}
+          ${req.region ? `<tr><th>${esc(t("regionLabel"))}</th><td>${esc(getRegionLabel(req.region))}</td></tr>` : ""}
+          ${req.city ? `<tr><th>${esc(t("cityLabel"))}</th><td>${esc(req.city)}</td></tr>` : ""}
+          ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
+          <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
+          <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</td></tr>
+          ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
+        `;
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <span style="font-weight:700;font-size:13px;color:var(--text-muted);">
+              ${esc(cat ? cat.emoji + " " + lval(cat.label) : req.cat)}${subcatLbl ? " › " + esc(subcatLbl) : ""}
+            </span>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div class="gallery-wrap">
+            <div id="reqGalleryTrack" class="gallery-track">${slidesHtml}</div>
+            ${media.length > 1 ? `<div id="reqGalleryCounter" class="gallery-count">1 / ${media.length}</div>` : ""}
+          </div>
+          <div class="detail-price-row">
+            <span class="detail-price">${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</span>
+            <span class="status-badge ${stClass}" style="margin-top:0;margin-left:auto;">${esc(req.status)}</span>
+          </div>
+          <h2 class="detail-title">${esc(req.title)}</h2>
+          <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
+          ${req.reject_reason ? `<div class="field-error" style="margin:8px 0;">${esc(t("reasonPrefix") + req.reject_reason)}</div>` : ""}
+
+          <div class="listing-stats-strip">
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val">${esc(offersCount)}</div>
+              <div class="listing-stat-lbl">Offers</div>
+            </div>
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val">${esc(slotsLeft)}</div>
+              <div class="listing-stat-lbl">Slots left</div>
+            </div>
+            <div class="listing-stat-cell">
+              <div class="listing-stat-val">${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</div>
+              <div class="listing-stat-lbl">${esc(t("reqUrgencyLabel"))}</div>
+            </div>
+          </div>
+
+          ${
+            buyerId
+              ? `<div class="seller-card-inline">
+                   <div class="seller-card-head">
+                     <div style="min-width:0;flex:1;">
+                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                         <strong style="font-size:14px;">${esc(buyerName)}</strong>
+                         ${renderVerifiedBadge(Boolean(buyer.tg_verified))}
+                       </div>
+                       <div class="row-sub">ID: ${esc(buyerId)}${cleanTg ? " · @" + esc(cleanTg) : ""}</div>
+                     </div>
+                     <button type="button" id="viewReqBuyerProfileBtn" class="btn btn-sm">${esc(t("btnView"))}</button>
+                   </div>
+                 </div>`
+              : ""
+          }
+
+          ${req.desc ? `<div class="detail-desc">${esc(req.desc)}</div>` : ""}
+          <h4 style="margin:0 0 6px;">${esc(t("detailsHeading"))}</h4>
+          <table class="details-table">${detailRows}</table>
+
+          <div class="row-actions" style="margin-top:14px;">
+            <button type="button" id="reqSheetApproveBtn" class="btn btn-sm btn-primary">${esc(t("btnApprove"))}</button>
+            <button type="button" id="reqSheetRejectBtn" class="btn btn-sm btn-warn">${esc(t("btnReject"))}</button>
+            <button type="button" id="reqSheetBanBtn" class="btn btn-sm btn-danger">${esc(t("btnBan"))}</button>
+            <button type="button" id="reqSheetDeleteBtn" class="btn btn-sm btn-danger">${esc(t("deleteBtn"))}</button>
+          </div>
+        `;
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+
+        const track = document.getElementById("reqGalleryTrack");
+        const counter = document.getElementById("reqGalleryCounter");
+        if (track && counter && media.length > 1) {
+          track.addEventListener("scroll", () => {
+            const w = track.clientWidth || 1;
+            const idx = Math.min(media.length, Math.max(1, Math.round(track.scrollLeft / w) + 1));
+            counter.textContent = `${idx} / ${media.length}`;
+          });
+        }
+
+        if (photoItems.length > 0) {
+          sheet.querySelectorAll("[data-req-lightbox-idx]").forEach((el) => {
+            el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const photoIdx = Number(el.getAttribute("data-req-lightbox-idx") || 0);
+              openPhotoLightbox(photoItems, photoIdx, req.title);
+            });
+            el.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                const photoIdx = Number(el.getAttribute("data-req-lightbox-idx") || 0);
+                openPhotoLightbox(photoItems, photoIdx, req.title);
+              }
+            });
+          });
+        }
+
+        document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        const buyerProfileBtn = document.getElementById("viewReqBuyerProfileBtn");
+        if (buyerProfileBtn && buyerId) {
+          buyerProfileBtn.addEventListener("click", () => {
+            openSellerProfile(buyerId, null);
+          });
+        }
+
+        const appBtn = document.getElementById("reqSheetApproveBtn");
+        if (appBtn) {
+          appBtn.addEventListener("click", async () => {
+            appBtn.disabled = true;
+            try {
+              await api(`/api/admin/buyer-requests/${req.id}/approve`, { method: "POST" });
+              closeSheet();
+              showToast(t("reqApprovedOk"));
+              loadAdminBuyerRequests();
+            } catch (e) {
+              appBtn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        }
+
+        const rejBtn = document.getElementById("reqSheetRejectBtn");
+        if (rejBtn) {
+          rejBtn.addEventListener("click", () => {
+            openRejectDialog(async (reason) => {
+              try {
+                await api(`/api/admin/buyer-requests/${req.id}/reject`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                closeSheet();
+                showToast(t("reqRejectedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        }
+
+        const banBtn = document.getElementById("reqSheetBanBtn");
+        if (banBtn) {
+          banBtn.addEventListener("click", () => {
+            openBanDialog(async (reason) => {
+              try {
+                await api(`/api/admin/buyer-requests/${req.id}/ban`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                closeSheet();
+                showToast(t("bannedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        }
+
+        const delBtn = document.getElementById("reqSheetDeleteBtn");
+        if (delBtn) {
+          delBtn.addEventListener("click", () => {
+            openConfirmDialog(t("confirmDelete"), async () => {
+              try {
+                await api(`/api/admin/buyer-requests/${req.id}/delete`, { method: "POST" });
+                closeSheet();
+                showToast(t("reqDeletedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        }
       }
 
       function syncUpdatedSellerRating(sellerId, avgRating, reviewCount) {
@@ -20969,6 +21247,16 @@
           });
         });
 
+        document.querySelectorAll("[data-admin-req-view]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = Number(btn.getAttribute("data-admin-req-view"));
+            const req = (Array.isArray(state.adminBuyerRequests) ? state.adminBuyerRequests : []).find(
+              (x) => Number(x.id) === rid
+            );
+            if (req) openAdminBuyerRequestSheet(req);
+          });
+        });
+
         document.querySelectorAll("[data-admin-req-approve]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const rid = Number(btn.getAttribute("data-admin-req-approve"));
@@ -20996,6 +21284,41 @@
                   body: JSON.stringify({ reason })
                 });
                 showToast(t("reqRejectedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-req-ban]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = Number(btn.getAttribute("data-admin-req-ban"));
+            if (!rid) return;
+            openBanDialog(async (reason) => {
+              try {
+                await api(`/api/admin/buyer-requests/${rid}/ban`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                showToast(t("bannedOk"));
+                loadAdminBuyerRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-req-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = Number(btn.getAttribute("data-admin-req-delete"));
+            if (!rid) return;
+            openConfirmDialog(t("confirmDelete"), async () => {
+              try {
+                await api(`/api/admin/buyer-requests/${rid}/delete`, { method: "POST" });
+                showToast(t("reqDeletedOk"));
                 loadAdminBuyerRequests();
               } catch (e) {
                 showToast(e.message);
