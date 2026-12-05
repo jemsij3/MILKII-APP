@@ -55,7 +55,13 @@ const DEFAULT_PLANS = {
     premium: { ...DEFAULT_PACKAGES.premium },
     vip_elite: { ...DEFAULT_PACKAGES.vip_elite }
   },
-  buyer_request_unlock_fee: DEFAULT_BUYER_REQUEST_UNLOCK_FEE
+  buyer_request_unlock_fee: DEFAULT_BUYER_REQUEST_UNLOCK_FEE,
+  max_offers: 5
+};
+
+const DEFAULT_APP_CONTROL = {
+  maintenance_mode: false,
+  maintenance_message: "Milkii is currently under maintenance to serve you better. Please check back shortly."
 };
 
 const PAYMENT_METHOD_CATALOG = [
@@ -3538,7 +3544,7 @@ function normalizePlansConfig(rawPlans) {
   };
 
   const unlockFeeRaw = Number(rawPlans?.buyer_request_unlock_fee);
-  const buyerRequestUnlockFee = Number.isInteger(unlockFeeRaw) && unlockFeeRaw >= 1 && unlockFeeRaw <= 10000
+  const buyerRequestUnlockFee = Number.isInteger(unlockFeeRaw) && unlockFeeRaw >= 0 && unlockFeeRaw <= 10000
     ? unlockFeeRaw
     : DEFAULT_BUYER_REQUEST_UNLOCK_FEE;
 
@@ -3566,9 +3572,18 @@ function normalizePlansConfig(rawPlans) {
   };
 }
 
+function normalizeAppControlConfig(rawCtrl) {
+  const src = rawCtrl && typeof rawCtrl === "object" ? rawCtrl : {};
+  const rawMsg = typeof src.maintenance_message === "string" ? src.maintenance_message.trim().slice(0, 500) : "";
+  return {
+    maintenance_mode: Boolean(src.maintenance_mode),
+    maintenance_message: rawMsg
+  };
+}
+
 async function getSettings(db) {
   const { results } = await db
-    .prepare("SELECT key, value FROM settings WHERE key IN ('plans', 'payment', 'limits', 'ai')")
+    .prepare("SELECT key, value FROM settings WHERE key IN ('plans', 'payment', 'limits', 'ai', 'app_control')")
     .all();
 
   const map = new Map();
@@ -3612,7 +3627,9 @@ async function getSettings(db) {
     support_username: supportUsername
   };
 
-  return { plans, payment, limits, ai };
+  const app_control = normalizeAppControlConfig(map.get("app_control"));
+
+  return { plans, payment, limits, ai, app_control };
 }
 
 async function getUserFreeListingStatus(db, userId, plansCfg, vipActive = false) {
@@ -4370,8 +4387,8 @@ function validatePlansSection(p, existingPlans = null) {
   const rawUnlockFee = p.buyer_request_unlock_fee !== undefined && p.buyer_request_unlock_fee !== ""
     ? Number(p.buyer_request_unlock_fee)
     : Number(existingPlans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
-  if (!Number.isInteger(rawUnlockFee) || rawUnlockFee < 1 || rawUnlockFee > 10000) {
-    return { error: "Buyer Request lead unlock fee must be an integer between 1 and 10000 ETB." };
+  if (!Number.isInteger(rawUnlockFee) || rawUnlockFee < 0 || rawUnlockFee > 10000) {
+    return { error: "Offer Unlock Price must be an integer between 0 and 10000 ETB." };
   }
 
   const rawMaxOffers = p.max_offers !== undefined && p.max_offers !== ""
@@ -4527,6 +4544,32 @@ function validateAiSection(aiObj, existingAi) {
   };
 }
 
+function validateAppControlSection(ctrl, existingCtrl) {
+  if (!ctrl || typeof ctrl !== "object" || Array.isArray(ctrl)) {
+    return { error: "App control settings object is required." };
+  }
+  const cur = normalizeAppControlConfig(existingCtrl);
+  const maintenanceMode =
+    ctrl.maintenance_mode !== undefined ? Boolean(ctrl.maintenance_mode) : cur.maintenance_mode;
+  let maintenanceMessage = cur.maintenance_message;
+  if (ctrl.maintenance_message !== undefined) {
+    if (typeof ctrl.maintenance_message !== "string") {
+      return { error: "Maintenance message must be text." };
+    }
+    const trimmed = ctrl.maintenance_message.trim();
+    if (trimmed.length > 500) {
+      return { error: "Maintenance message must be at most 500 characters." };
+    }
+    maintenanceMessage = trimmed;
+  }
+  return {
+    data: {
+      maintenance_mode: maintenanceMode,
+      maintenance_message: maintenanceMessage
+    }
+  };
+}
+
 function validateSettingsPayload(body, existingSettings) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { error: "Invalid settings payload." };
@@ -4534,13 +4577,31 @@ function validateSettingsPayload(body, existingSettings) {
 
   if (typeof body.section === "string") {
     const section = body.section.trim();
-    if (!["plans", "payment", "limits", "ai"].includes(section)) {
+    if (!["plans", "payment", "limits", "ai", "app_control", "offer_unlock"].includes(section)) {
       return { error: "Invalid settings section." };
     }
     const payload = body.data !== undefined ? body.data : body[section];
     if (section === "plans") {
       const res = validatePlansSection(payload, existingSettings?.plans);
       return res.error ? res : { section, data: res.data };
+    }
+    if (section === "offer_unlock") {
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return { error: "Invalid offer unlock settings payload." };
+      }
+      const mergedInput = {
+        ...(existingSettings?.plans || DEFAULT_PLANS),
+        ...(payload.buyer_request_unlock_fee !== undefined
+          ? { buyer_request_unlock_fee: payload.buyer_request_unlock_fee }
+          : {}),
+        ...(payload.max_offers !== undefined ? { max_offers: payload.max_offers } : {})
+      };
+      const res = validatePlansSection(mergedInput, existingSettings?.plans);
+      return res.error ? res : { section: "plans", data: res.data, adminAllowed: true };
+    }
+    if (section === "app_control") {
+      const res = validateAppControlSection(payload, existingSettings?.app_control);
+      return res.error ? res : { section, data: res.data, adminAllowed: true };
     }
     if (section === "payment") {
       const res = validatePaymentSection(payload);
@@ -9100,6 +9161,24 @@ export async function onRequest(context) {
       return err("Too many requests. Please slow down.", 429);
     }
 
+    const isConfigOrMe =
+      method === "GET" && route.length === 1 && (route[0] === "config" || route[0] === "me");
+    if (!user.isAdmin && !isConfigOrMe) {
+      try {
+        const ctrlRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'app_control'").first();
+        const appCtrl = normalizeAppControlConfig(safeJsonParse(ctrlRow?.value, null));
+        if (appCtrl.maintenance_mode) {
+          return json(
+            {
+              error: appCtrl.maintenance_message || DEFAULT_APP_CONTROL.maintenance_message,
+              maintenance: true
+            },
+            503
+          );
+        }
+      } catch {}
+    }
+
     // GET /api/config
     if (method === "GET" && route.length === 1 && route[0] === "config") {
       const [settings, botUsername] = await Promise.all([getSettings(env.DB), getBotUsername(env)]);
@@ -9124,7 +9203,8 @@ export async function onRequest(context) {
         regions: REGIONS,
         categories: CATEGORIES,
         plans: settings.plans,
-        buyer_request_unlock_fee: Number(settings.plans?.buyer_request_unlock_fee || DEFAULT_BUYER_REQUEST_UNLOCK_FEE),
+        buyer_request_unlock_fee: Number(settings.plans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE),
+        app_control: settings.app_control || DEFAULT_APP_CONTROL,
         payment: publicPayment,
         limits: {
           maxImages: LIMITS.maxImages,
@@ -11938,11 +12018,77 @@ export async function onRequest(context) {
       if (message.length < 5 || message.length > 300) {
         return err("Offer message / condition must be between 5 and 300 characters.");
       }
-      const unlockFee = Number(settings.plans?.buyer_request_unlock_fee || DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
+      const unlockFee = Number(settings.plans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
       const pay = body?.pay && typeof body.pay === "object" ? body.pay : {};
       const paySource = pay.source === "wallet" ? "wallet" : "manual";
       const nowSec = Math.floor(Date.now() / 1000);
       const sellerName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || `@${user.username}`;
+
+      if (unlockFee === 0) {
+        const slotRes = await env.DB.prepare(
+          `UPDATE buyer_requests
+           SET offers_count = COALESCE(offers_count, 0) + 1
+           WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?`
+        ).bind(reqId, maxOffers).run();
+
+        if (!slotRes.meta || slotRes.meta.changes === 0) {
+          return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 409);
+        }
+
+        let offerId = null;
+        try {
+          if (dupSellerOffer && dupSellerOffer.status === "rejected") {
+            await env.DB.prepare(
+              `UPDATE buyer_request_offers
+               SET seller_tg = ?, seller_name = ?, offer_price = ?, message = ?, fee = 0,
+                   pay_source = 'free', pay_method = 'Free', pay_ref = NULL, receipt = NULL, receipt_hash = NULL,
+                   status = 'approved', reject_reason = NULL, created_at = ?, approved_at = ?
+               WHERE id = ?`
+            ).bind(user.username, sellerName, offerPrice, message, nowSec, nowSec, dupSellerOffer.id).run();
+            offerId = dupSellerOffer.id;
+          } else {
+            const ins = await env.DB.prepare(
+              `INSERT INTO buyer_request_offers (
+                 request_id, seller_id, seller_tg, seller_name, offer_price, message, fee,
+                 pay_source, pay_method, pay_ref, status, created_at, approved_at
+               ) VALUES (?, ?, ?, ?, ?, ?, 0, 'free', 'Free', NULL, 'approved', ?, ?)`
+            ).bind(reqId, user.id, user.username, sellerName, offerPrice, message, nowSec, nowSec).run();
+            offerId = ins?.meta?.last_row_id || null;
+          }
+        } catch (e) {
+          await env.DB.prepare("UPDATE buyer_requests SET offers_count = MAX(0, COALESCE(offers_count, 0) - 1) WHERE id = ?")
+            .bind(reqId).run().catch(() => {});
+          throw e;
+        }
+
+        safeWaitUntil(
+          context,
+          createNotification(env.DB, {
+            userId: reqRow.owner_id,
+            scope: "user",
+            kind: "buyer_request_offer",
+            title: "💬 New Offer on Your Buyer Request!",
+            body: `@${user.username} offered ${offerPrice.toLocaleString("en-US")} ETB for "${reqRow.title}". Open My Requests to chat on Telegram.`,
+            refType: "buyer_request",
+            refId: String(reqId)
+          })
+        );
+        try {
+          const buyerDm = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?").bind(String(reqRow.owner_id)).first();
+          if (buyerDm && Number(buyerDm.can_dm) === 1) {
+            safeWaitUntil(
+              context,
+              sendTelegramMessage(
+                env,
+                reqRow.owner_id,
+                `💬 New Offer on your Buyer Request "${reqRow.title}":\nPrice: ${offerPrice.toLocaleString("en-US")} ETB\nSeller: @${user.username}\nMessage: ${message}\n\nOpen MILKII APP > My Requests to review & chat.`
+              )
+            );
+          }
+        } catch {}
+
+        return json({ ok: true, id: offerId, status: "approved", paid_via: "free" }, 201);
+      }
 
       if (paySource === "wallet") {
         const deductRes = await env.DB.prepare(
@@ -11963,7 +12109,7 @@ export async function onRequest(context) {
         if (!slotRes.meta || slotRes.meta.changes === 0) {
           await env.DB.prepare("UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?")
             .bind(unlockFee, user.id).run().catch(() => {});
-          return err("All 5 offer slots for this Buyer Request are already filled.", 409);
+          return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 409);
         }
 
         const payRef = `WLT-OFFER-${reqId}-${nowSec}-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
@@ -14288,16 +14434,16 @@ export async function onRequest(context) {
         return json(settings);
       }
 
-      // PUT /api/admin/settings (owners only)
+      // PUT /api/admin/settings (owners only, except admin-scoped sections app_control / offer_unlock)
       if (method === "PUT" && route.length === 2 && route[1] === "settings") {
-        if (!user.isOwner) {
-          return err("Owner access required.", 403);
-        }
         const body = await readJsonBody(request);
         const oldSettings = await getSettings(env.DB);
         const checked = validateSettingsPayload(body, oldSettings);
         if (checked.error) {
           return err(checked.error, 400);
+        }
+        if (!user.isOwner && !checked.adminAllowed) {
+          return err("Owner access required.", 403);
         }
         const nowSec = Math.floor(Date.now() / 1000);
 
@@ -14909,7 +15055,9 @@ export async function onRequest(context) {
             seller_name: o.seller_name || `@${o.seller_tg}`,
             offer_price: Number(o.offer_price || 0),
             message: o.message,
-            fee: Number(o.fee || 0),
+            fee: (o.fee === null || o.fee === undefined || (Number(o.fee) === 0 && o.pay_source === "manual"))
+              ? DEFAULT_BUYER_REQUEST_UNLOCK_FEE
+              : Number(o.fee),
             pay_source: o.pay_source || "manual",
             pay_method: o.pay_method || null,
             pay_ref: o.pay_ref || null,
@@ -14964,16 +15112,22 @@ export async function onRequest(context) {
         const normRef = normalizePayRef(o.pay_ref);
 
         if (action === "approve") {
-          if (o.req_status !== "approved" || Number(o.req_offers_count || 0) >= 5) {
-            return err("Cannot approve: This Buyer Request is already closed or has reached 5 offers.", 409);
+          const settings = await getSettings(env.DB);
+          const maxOffers = Number(settings.plans?.max_offers ?? 5);
+          if (o.req_status !== "approved" || Number(o.req_offers_count || 0) >= maxOffers) {
+            return err(`Cannot approve: This Buyer Request is already closed or has reached ${maxOffers} offers.`, 409);
           }
           const slotRes = await env.DB.prepare(
             "UPDATE buyer_requests SET offers_count = COALESCE(offers_count, 0) + 1 WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?"
-          ).bind(o.request_id).run();
+          ).bind(o.request_id, maxOffers).run();
           if (!slotRes.meta || slotRes.meta.changes === 0) {
-            return err("All 5 offer slots for this request are already filled.", 409);
+            return err(`All ${maxOffers} offer slots for this request are already filled.`, 409);
           }
 
+          const recordedFee =
+            o.fee === null || o.fee === undefined || (Number(o.fee) === 0 && o.pay_source === "manual")
+              ? DEFAULT_BUYER_REQUEST_UNLOCK_FEE
+              : Number(o.fee);
           await env.DB.batch([
             env.DB.prepare("UPDATE buyer_request_offers SET status = 'approved', reject_reason = NULL, approved_at = ? WHERE id = ?")
               .bind(nowSec, offerId),
@@ -14982,7 +15136,7 @@ export async function onRequest(context) {
                  item_id, seller_id, seller_username, item_title, item_cat, plan,
                  amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
                ) VALUES (NULL, ?, ?, ?, NULL, 'buyer_request_unlock', ?, ?, ?, 'completed', ?, ?, ?)`
-            ).bind(o.seller_id, o.seller_tg, `Offer Unlock: ${o.req_title || "#" + o.request_id}`, Number(o.fee || 0), o.pay_method, normRef || o.pay_ref, user.id, nowSec, Number(o.created_at || nowSec)),
+            ).bind(o.seller_id, o.seller_tg, `Offer Unlock: ${o.req_title || "#" + o.request_id}`, recordedFee, o.pay_method, normRef || o.pay_ref, user.id, nowSec, Number(o.created_at || nowSec)),
             env.DB.prepare("UPDATE payment_references SET status = 'completed', updated_at = ? WHERE pay_method = ? AND norm_ref = ?")
               .bind(nowSec, o.pay_method, normRef),
             prepareAuditStmt(env.DB, user, "request_offer_approve", "request_offer", offerId, `${o.req_title} -> @${o.seller_tg}`)
