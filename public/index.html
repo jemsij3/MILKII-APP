@@ -3000,6 +3000,216 @@
     }
     .shop-cat-pills::-webkit-scrollbar { display: none; }
 
+    .shop-hero-wrap {
+      margin-bottom: 12px;
+    }
+
+    .shop-hero-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 8px;
+      margin-top: -28px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .shop-avatar-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 3px solid var(--surface);
+      background: linear-gradient(135deg, #0d3d27 0%, #1d7a4d 100%);
+      color: #ecfdf5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .shop-avatar-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .shop-hero-follow-cluster {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 32px;
+    }
+
+    .shop-follower-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .shop-follow-btn.active {
+      background: rgba(44, 163, 104, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .shop-identity-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .shop-identity-name {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .shop-identity-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .shop-badges-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .shop-action-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .shop-subtabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .shop-subtab-btn {
+      min-height: 38px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .shop-subtab-btn.active {
+      background: var(--surface);
+      border-color: rgba(44, 163, 104, 0.45);
+      color: var(--primary);
+    }
+
+    .shop-products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 310px) {
+      .shop-products-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .shop-product-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .shop-product-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      overflow: hidden;
+    }
+
+    .shop-product-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .shop-product-body {
+      padding: 8px 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .shop-product-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .shop-product-price {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .shop-product-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+
     .toggle-switch-btn {
       display: inline-flex;
       align-items: center;
@@ -4761,6 +4971,15 @@
         viewSellerProfile: "View seller profile",
         sellerProfileTitle: "Seller profile",
         backToListing: "Back to listing",
+        shopBackBtn: "Back",
+        shopFollowBtn: "Follow",
+        shopFollowingBtn: "Following ✓",
+        shopFollowerSingle: "Follower",
+        shopFollowersLabel: "Followers",
+        shopTabProducts: "Products",
+        shopTabAbout: "About",
+        shopLocationLabel: "Location",
+        shopNoTaglineHint: "Verified Milkii seller storefront.",
         sellerListingsHeading: "Published listings",
         sellerReviewsHeading: "Customer reviews",
         sellerNoActiveListings: "No active listings right now.",
@@ -5623,6 +5842,15 @@
         viewSellerProfile: "Eenyummaa gurguraa ilaali",
         sellerProfileTitle: "Eenyummaa gurguraa",
         backToListing: "Gara meeshaatti deebi'i",
+        shopBackBtn: "Deebi'i",
+        shopFollowBtn: "Hordofi",
+        shopFollowingBtn: "Hordofamaa ✓",
+        shopFollowerSingle: "Hordofaa",
+        shopFollowersLabel: "Hordoftoota",
+        shopTabProducts: "Meeshaalee",
+        shopTabAbout: "Waa'ee Suuqii",
+        shopLocationLabel: "Bakka",
+        shopNoTaglineHint: "Suuqii gurguraa Milkii mirkanaa'e.",
         sellerListingsHeading: "Meeshaalee maxxanfaman",
         sellerReviewsHeading: "Yaada maamiltootaa",
         sellerNoActiveListings: "Amma meeshaan maxxanfame hin jiru.",
@@ -6485,6 +6713,15 @@
         viewSellerProfile: "የሻጭ መገለጫ ይመልከቱ",
         sellerProfileTitle: "የሻጭ መገለጫ",
         backToListing: "ወደ ማስታወቂያው ተመለስ",
+        shopBackBtn: "ተመለስ",
+        shopFollowBtn: "ተከተል",
+        shopFollowingBtn: "በመከተል ላይ ✓",
+        shopFollowerSingle: "ተከታይ",
+        shopFollowersLabel: "ተከታዮች",
+        shopTabProducts: "ምርቶች",
+        shopTabAbout: "ስለ ሱቁ",
+        shopLocationLabel: "አካባቢ",
+        shopNoTaglineHint: "የተረጋገጠ የ Milkii ሻጭ መደብር።",
         sellerListingsHeading: "የተለጠፉ እቃዎች",
         sellerReviewsHeading: "የደንበኞች ግምገማ",
         sellerNoActiveListings: "በአሁኑ ጊዜ ንቁ ማስታወቂያዎች የሉም።",
@@ -7304,6 +7541,8 @@
         sellerProfile: null,
         sellerProfileLoading: false,
         sellerReturnItem: null,
+        sellerProfileTab: "products",
+        followedShopsMap: {},
         reviewRating: 5,
         reviewDealId: "",
         reviewComment: "",
@@ -7840,6 +8079,86 @@
       function getScopedStorageKey(base) {
         const uid = state.me && state.me.id ? String(state.me.id) : "anon";
         return `${base}_${uid}`;
+      }
+
+      function getFollowedShopIds() {
+        const key = getScopedStorageKey("milkii_followed_shops");
+        if (!state.followedShopsMap || typeof state.followedShopsMap !== "object") {
+          state.followedShopsMap = {};
+        }
+        if (!Array.isArray(state.followedShopsMap[key])) {
+          try {
+            const raw = localStorage.getItem(key);
+            const parsed = JSON.parse(raw || "[]");
+            state.followedShopsMap[key] = Array.isArray(parsed)
+              ? Array.from(new Set(parsed.map((x) => String(x || "").trim()).filter(Boolean)))
+              : [];
+          } catch {
+            state.followedShopsMap[key] = [];
+          }
+        }
+        return state.followedShopsMap[key];
+      }
+
+      function isShopFollowed(sellerId) {
+        const sid = String(sellerId || "").trim();
+        if (!sid) return false;
+        return getFollowedShopIds().includes(sid);
+      }
+
+      function toggleFollowShop(sellerId) {
+        const sid = String(sellerId || "").trim();
+        if (!sid) return false;
+        const key = getScopedStorageKey("milkii_followed_shops");
+        const cur = getFollowedShopIds();
+        const exists = cur.includes(sid);
+        const next = exists ? cur.filter((x) => x !== sid) : [...cur, sid].slice(-300);
+        state.followedShopsMap[key] = next;
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch {}
+        return !exists;
+      }
+
+      function getShopInitials(nameStr) {
+        const clean = String(nameStr || "").trim().replace(/^@+/, "");
+        if (!clean) return "🏬";
+        const words = clean.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) {
+          return `${words[0][0] || ""}${words[1][0] || ""}`.toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function isSafeAvatarUrl(raw) {
+        const s = String(raw || "").trim();
+        return /^https:\/\//i.test(s) ? s : "";
+      }
+
+      function deriveSellerLocationStr(s, activeItems) {
+        const directCity = String(s?.primaryCity || s?.city || "").trim();
+        const directRegion = String(s?.primaryRegion || s?.region || "").trim();
+        if (directCity || directRegion) {
+          const regLbl = directRegion ? getMallRegionLabel(directRegion) : "";
+          return [directCity, regLbl && normalizeMallLocStr(regLbl) !== normalizeMallLocStr(directCity) ? regLbl : ""].filter(Boolean).join(", ");
+        }
+        if (s?.location) return String(s.location).trim();
+        const mallMatch = Array.isArray(state.mall?.shops)
+          ? state.mall.shops.find((sh) => String(sh.id) === String(s?.id))
+          : null;
+        if (mallMatch && (mallMatch.primaryCity || mallMatch.primaryRegion)) {
+          const regLbl = mallMatch.primaryRegion ? getMallRegionLabel(mallMatch.primaryRegion) : "";
+          return [mallMatch.primaryCity, regLbl && normalizeMallLocStr(regLbl) !== normalizeMallLocStr(mallMatch.primaryCity) ? regLbl : ""].filter(Boolean).join(", ");
+        }
+        if (Array.isArray(activeItems) && activeItems.length > 0) {
+          const firstWithLoc = activeItems.find((it) => it.city || it.region);
+          if (firstWithLoc) {
+            const c = String(firstWithLoc.city || "").trim();
+            const r = firstWithLoc.region ? getMallRegionLabel(firstWithLoc.region) : "";
+            return [c, r && normalizeMallLocStr(r) !== normalizeMallLocStr(c) ? r : ""].filter(Boolean).join(", ");
+          }
+        }
+        return "";
       }
 
       function getRecentChatKey(cleanTg, itemId = null) {
@@ -15684,6 +16003,7 @@
         const sheet = document.getElementById("sheetContent");
         state.sellerReturnItem = returnItem || null;
         state.sellerListingCatFilter = "all";
+        state.sellerProfileTab = "products";
         state.sellerProfileLoading = true;
         state.sellerReviewFormOpen = false;
         state.reviewRating = 5;
@@ -15737,8 +16057,6 @@
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
         const ratingText = formatRatingText(s.avg_rating, s.review_count);
         const isSelf = state.me && String(state.me.id) === String(s.id);
-        const deals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
-        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
         const sellerVipActive = isClientVipActive(s);
@@ -15746,6 +16064,12 @@
         const shopDisplayName = String(s.shopName || "").trim() || displayName;
         const cleanSellerTg = String(s.username || "").replace(/[^a-zA-Z0-9_]/g, "");
         const respLabel = formatResponseTimeLabel(s.avgResponseMinutes, s.responseSamplesCount);
+        const bannerUrl = isSafeMallBannerUrl(s.shopBannerUrl);
+        const avatarUrl = isSafeAvatarUrl(s.avatarUrl || s.photoUrl || s.photo_url);
+        const isFollowed = isShopFollowed(s.id);
+        const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
+        const shopLocationStr = deriveSellerLocationStr(s, activeItems);
+        const activeTab = state.sellerProfileTab === "about" ? "about" : "products";
 
         const catCountMap = new Map();
         for (const it of activeItems) {
@@ -15765,225 +16089,213 @@
           ? activeItems.filter((it) => it.cat === state.sellerListingCatFilter)
           : activeItems;
 
+        const hasApprovedTgChannel = Boolean(sellerVipActive && s.socialLinksStatus === "approved" && s.shopTelegramChannelUrl);
+        const hasApprovedTiktok = Boolean(sellerVipActive && s.socialLinksStatus === "approved" && s.shopTiktokUrl);
+
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
+
+          <!-- Zone 1: Top Navigation Bar -->
           <div class="sheet-header sheet-header-vip-shop">
-            ${
-              state.sellerReturnItem
-                ? `<button type="button" id="sellerBackItemBtn" class="btn btn-sm">← ${esc(t("backToListing"))}</button>`
-                : `<span class="shop-nav-spacer" aria-hidden="true"></span>`
-            }
+            <button type="button" id="sellerBackBtn" class="btn btn-sm">← ${esc(t("shopBackBtn"))}</button>
             <div class="shop-nav-center">
               <div class="shop-nav-title">${esc(shopDisplayName)}</div>
-              ${
-                sellerVipActive || isShopApproved || s.tg_verified
-                  ? `<div class="shop-nav-badges">
-                       ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                       ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                       ${renderVerifiedBadge(Boolean(s.tg_verified))}
-                     </div>`
-                  : ""
-              }
             </div>
-            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+            <button type="button" id="sellerShareShopBtn" class="btn btn-sm" aria-label="${esc(t("vipShopShareBtn"))}" title="${esc(t("vipShopShareBtn"))}">📤</button>
           </div>
 
-          <div class="section-card">
-            <div class="shop-banner-cover">
+          <!-- Zone 2: Branded Hero Header (Banner + Overlapping Badge + Follow Control) -->
+          <div class="shop-hero-wrap">
+            <div class="shop-banner-cover" style="margin-bottom:0;">
               ${
-                s.shopBannerUrl
-                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(s.shopBannerUrl)}" alt="${esc(shopDisplayName)}" />`
+                bannerUrl
+                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(bannerUrl)}" alt="${esc(shopDisplayName)}" />`
                   : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
               }
               ${
-                !isSelf && s.shopBannerUrl
+                !isSelf && bannerUrl
                   ? `<button type="button" id="reportShopBannerBtn" class="shop-banner-report-btn">🚩 ${esc(t("reportBannerBtn"))}</button>`
                   : ""
               }
             </div>
+            <div class="shop-hero-bar">
+              <div class="shop-avatar-badge" aria-hidden="true">
+                ${
+                  avatarUrl
+                    ? `<img class="select-none" draggable="false" src="${esc(avatarUrl)}" alt="${esc(shopDisplayName)}" />`
+                    : `<span>${esc(getShopInitials(shopDisplayName))}</span>`
+                }
+              </div>
+              <div class="shop-hero-follow-cluster">
+                <span class="shop-follower-count" id="sellerFollowerCount">👥 ${esc(followerCount)} ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}</span>
+                <button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zone 3: Store Identity, Badges & Action Row -->
+          <div class="shop-identity-block">
+            <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
+            <div class="shop-identity-meta">
+              <span>${cleanSellerTg ? "@" + esc(cleanSellerTg) : esc(t("profUsernameMissing"))}</span>
+              ${shopLocationStr ? `<span>· 📍 ${esc(shopLocationStr)}</span>` : ""}
+            </div>
+            ${
+              sellerVipActive || s.tg_verified || isShopApproved
+                ? `<div class="shop-badges-row">
+                     ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                     ${renderVerifiedBadge(Boolean(s.tg_verified))}
+                     ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                   </div>`
+                : ""
+            }
             ${
               isSelf && s.bannerRemovalReason
-                ? `<div class="banner-warning-box">
+                ? `<div class="banner-warning-box" style="margin-top:10px;margin-bottom:0;">
                      <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(s.bannerRemovalReason)}
                      ${s.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(s.bannerRemovedAt))}</div>` : ""}
                      <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
                    </div>`
                 : ""
             }
-            ${s.shopTagline ? `<div class="shop-tagline-text shop-tagline-wide">${esc(s.shopTagline)}</div>` : ""}
-            ${
-              sellerVipActive && s.socialLinksStatus === "approved" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
-                ? `<div class="shop-social-row">
-                     ${s.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
-                     ${s.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
-                   </div>`
-                : isSelf && sellerVipActive && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
-                ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
-                : ""
-            }
-
-            <div class="shop-trust-grid">
-              <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(s.invitedFollowersCount || 0))}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopInvitedFollowers"))}</div>
-              </div>
-              <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(s.buyersServedCount || 0))}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
-              </div>
-              <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(respLabel)}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
-              </div>
-            </div>
-            <div class="action-row" style="margin-bottom:14px;">
+            <div class="shop-action-row">
               ${
                 isSelf
-                  ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
-                     <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
-                  : `${cleanSellerTg ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm btn-primary">✈️ ${esc(t("msgOpenTelegram"))}</button>` : ""}
-                     <button type="button" id="sellerShareShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>`
+                  ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>`
+                  : cleanSellerTg
+                  ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm btn-primary">✈️ ${esc(t("mallChatTelegramBtn"))}</button>`
+                  : ""
               }
-            </div>
-            <table class="details-table" style="margin-bottom:0;">
-              ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
-              <tr><th>${esc(t("profUsername"))}</th><td>${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</td></tr>
-              <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(s.member_since))}</td></tr>
-              <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(s.total_listings || 0))}</td></tr>
-              <tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>
-            </table>
-            ${s.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
-          </div>
-
-          <div class="section-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <h4 class="section-title" style="margin:0;">${esc(t("sellerReviewsHeading"))}</h4>
               ${
-                !isSelf
-                  ? `<button type="button" id="toggleSellerReviewBtn" class="btn btn-sm ${state.sellerReviewFormOpen ? "" : "btn-primary"}">${esc(state.sellerReviewFormOpen ? t("hideReviewForm") : t("writeReviewBtn"))}</button>`
+                hasApprovedTgChannel
+                  ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>`
+                  : ""
+              }
+              ${
+                hasApprovedTiktok
+                  ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>`
                   : ""
               }
             </div>
             ${
-              !isSelf && state.sellerReviewFormOpen
-                ? `<div style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);">
-                     ${
-                       deals.length > 0
-                         ? `<div class="field-group">
-                              <label class="field-label"><span>${esc(t("reviewSelectDeal"))}</span></label>
-                              <select id="reviewDealSelect" class="select">
-                                ${deals
-                                  .map(
-                                    (d) =>
-                                      `<option value="${esc(d.id)}"${String(state.reviewDealId) === String(d.id) ? " selected" : ""}>${esc(d.item_title)}</option>`
-                                  )
-                                  .join("")}
-                              </select>
-                            </div>
-                            <div class="field-group">
-                              <label class="field-label"><span>${esc(t("reviewRatingLabel"))}</span></label>
-                              <div class="star-picker">
-                                ${[1, 2, 3, 4, 5]
-                                  .map(
-                                    (n) =>
-                                      `<button type="button" class="star-btn${Number(state.reviewRating) === n ? " active" : ""}" data-rev-star="${n}">★ ${n}</button>`
-                                  )
-                                  .join("")}
-                              </div>
-                            </div>
-                            <div class="field-group">
-                              <label class="field-label"><span>${esc(t("reviewCommentLabel"))}</span></label>
-                              <textarea id="reviewCommentInput" class="textarea" maxlength="400" placeholder="${esc(t("reviewCommentPlaceholder"))}">${esc(state.reviewComment)}</textarea>
-                            </div>
-                            <div id="reviewFormErr" class="field-error" style="margin-bottom:8px;">${esc(state.reviewError)}</div>
-                            <button type="button" id="submitReviewBtn" class="btn btn-primary" style="width:100%;" ${state.reviewSubmitting ? "disabled" : ""}>${esc(state.reviewSubmitting ? t("reviewSubmitting") : t("reviewSubmitBtn"))}</button>`
-                         : `<div class="info-box" style="margin-bottom:0;">${esc(t("reviewNeedCompletedDeal"))}</div>`
-                     }
-                   </div>`
+              isSelf && sellerVipActive && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
+                ? `<div style="margin-top:8px;"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
                 : ""
-            }
-            ${
-              reviews.length === 0
-                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("noReviewsYet"))}</div>`
-                : `<div class="list-stack">
-                    ${reviews
-                      .map(
-                        (r) => `
-                          <div class="review-card">
-                            <div class="review-head">
-                              <strong style="font-size:13px;">${esc(r.reviewer_name)}${r.is_mine ? `<span class="rev-mine-badge">${esc(t("yourReviewBadge"))}</span>` : ""}</strong>
-                              <span style="font-size:12px;font-weight:800;color:var(--primary);">★ ${esc(r.rating)}/5</span>
-                            </div>
-                            ${r.item_title ? `<div class="row-sub" style="margin-bottom:4px;">${esc(r.item_title)}</div>` : ""}
-                            <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${esc(r.comment)}</div>
-                            <div class="row-sub" style="margin-top:4px;">${esc(formatDateOnly(r.created_at))}</div>
-                          </div>
-                        `
-                      )
-                      .join("")}
-                  </div>`
             }
           </div>
 
-          <div class="section-card" style="margin-bottom:0;">
-            <h4 class="section-title">${esc(t("sellerListingsHeading"))} (${esc(activeItems.length)})</h4>
-            ${
-              showCatPills
-                ? `<div class="shop-cat-pills">
-                     <button type="button" class="chip${state.sellerListingCatFilter === "all" ? " active" : ""}" data-shop-cat-filter="all">${esc(t("tabAll"))} (${esc(activeItems.length)})</button>
-                     ${shopCategories
-                       .map(
-                         (c) =>
-                           `<button type="button" class="chip${state.sellerListingCatFilter === c.key ? " active" : ""}" data-shop-cat-filter="${esc(c.key)}">${esc(c.label)} (${esc(c.count)})</button>`
-                       )
-                       .join("")}
-                   </div>`
-                : ""
-            }
-            ${
-              filteredItems.length === 0
-                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("sellerNoActiveListings"))}</div>`
-                : `<div class="list-stack">
-                    ${filteredItems
-                      .map((it) => {
-                        const cover = getCoverImage(it.media);
-                        const cat = cats[it.cat];
-                        return `
-                          <button type="button" class="row-card" data-seller-open-item="${esc(it.id)}" style="text-align:left;cursor:pointer;width:100%;box-shadow:none;background:var(--surface-2);">
-                            <div class="row-main">
-                              <div class="row-thumb">
-                                ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
-                              </div>
-                              <div class="row-info">
-                                <div class="row-title">${esc(it.title)}</div>
-                                <div class="row-sub">${esc(formatPrice(it.price))} · 👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
-                              </div>
-                            </div>
-                          </button>
-                        `;
-                      })
-                      .join("")}
-                  </div>`
-            }
+          <!-- Zone 4: Storefront Sub-Tabs (Products | About) -->
+          <div class="shop-subtabs" role="tablist" aria-label="Storefront sections">
+            <button type="button" class="shop-subtab-btn${activeTab === "products" ? " active" : ""}" data-seller-tab="products" role="tab" aria-selected="${activeTab === "products" ? "true" : "false"}">
+              📦 ${esc(t("shopTabProducts"))} (${esc(activeItems.length)})
+            </button>
+            <button type="button" class="shop-subtab-btn${activeTab === "about" ? " active" : ""}" data-seller-tab="about" role="tab" aria-selected="${activeTab === "about" ? "true" : "false"}">
+              ℹ️ ${esc(t("shopTabAbout"))}
+            </button>
           </div>
+
+          ${
+            activeTab === "products"
+              ? `<div class="section-card" style="margin-bottom:0;">
+                   ${
+                     showCatPills
+                       ? `<div class="shop-cat-pills">
+                            <button type="button" class="chip${state.sellerListingCatFilter === "all" ? " active" : ""}" data-shop-cat-filter="all">${esc(t("tabAll"))} (${esc(activeItems.length)})</button>
+                            ${shopCategories
+                              .map(
+                                (c) =>
+                                  `<button type="button" class="chip${state.sellerListingCatFilter === c.key ? " active" : ""}" data-shop-cat-filter="${esc(c.key)}">${esc(c.label)} (${esc(c.count)})</button>`
+                              )
+                              .join("")}
+                          </div>`
+                       : ""
+                   }
+                   ${
+                     filteredItems.length === 0
+                       ? `<div class="state-box" style="padding:20px 10px;">
+                            <span class="emoji">📦</span>
+                            <div style="font-size:13px;color:var(--text-muted);">${esc(t("sellerNoActiveListings"))}</div>
+                          </div>`
+                       : `<div class="shop-products-grid">
+                            ${filteredItems
+                              .map((it) => {
+                                const cover = getCoverImage(it.media);
+                                const cat = cats[it.cat];
+                                return `
+                                  <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
+                                    <div class="shop-product-thumb">
+                                      ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                                    </div>
+                                    <div class="shop-product-body">
+                                      <div class="shop-product-title">${esc(it.title)}</div>
+                                      <div class="shop-product-price">${esc(formatPrice(it.price))}</div>
+                                      <div class="shop-product-meta">👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
+                                    </div>
+                                  </button>
+                                `;
+                              })
+                              .join("")}
+                          </div>`
+                   }
+                 </div>`
+              : `<div class="section-card" style="margin-bottom:0;">
+                   <p class="shop-tagline-text shop-tagline-wide" style="margin-bottom:12px;">
+                     ${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}
+                   </p>
+                   <div class="shop-trust-grid">
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(followerCount)}</div>
+                       <div class="shop-trust-lbl">${esc(t("shopFollowersLabel"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(Number(s.buyersServedCount || 0))}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
+                     </div>
+                     <div class="shop-trust-cell">
+                       <div class="shop-trust-val">${esc(respLabel)}</div>
+                       <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
+                     </div>
+                   </div>
+                   <table class="details-table" style="margin-bottom:0;">
+                     ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
+                     <tr><th>${esc(t("profUsername"))}</th><td>${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</td></tr>
+                     ${shopLocationStr ? `<tr><th>${esc(t("shopLocationLabel"))}</th><td>📍 ${esc(shopLocationStr)}</td></tr>` : ""}
+                     <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(s.member_since))}</td></tr>
+                     <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(s.total_listings || 0))}</td></tr>
+                     ${Number(s.review_count || 0) > 0 ? `<tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>` : ""}
+                   </table>
+                   ${s.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
+                 </div>`
+          }
         `;
 
-        document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
-        const backBtn = document.getElementById("sellerBackItemBtn");
-        if (backBtn && state.sellerReturnItem) {
-          backBtn.addEventListener("click", () => {
-            openItemSheet(state.sellerReturnItem, false);
+        const sellerBackBtn = document.getElementById("sellerBackBtn");
+        if (sellerBackBtn) {
+          sellerBackBtn.addEventListener("click", () => {
+            if (state.sellerReturnItem) {
+              openItemSheet(state.sellerReturnItem, false);
+            } else {
+              closeSheet();
+            }
+          });
+        }
+
+        const sellerShareBtn = document.getElementById("sellerShareShopBtn");
+        if (sellerShareBtn) {
+          sellerShareBtn.addEventListener("click", () => shareShop(s));
+        }
+
+        const sellerFollowBtn = document.getElementById("sellerFollowBtn");
+        if (sellerFollowBtn) {
+          sellerFollowBtn.addEventListener("click", () => {
+            toggleFollowShop(s.id);
+            renderSellerProfileSheet();
           });
         }
 
         const sellerManageBtn = document.getElementById("sellerManageShopBtn");
         if (sellerManageBtn) {
           sellerManageBtn.addEventListener("click", () => openManageShopSheet());
-        }
-
-        const sellerShareBtn = document.getElementById("sellerShareShopBtn");
-        if (sellerShareBtn) {
-          sellerShareBtn.addEventListener("click", () => shareShop(s));
         }
 
         const sellerTgBtn = document.getElementById("sellerTgChatBtn");
@@ -15994,7 +16306,7 @@
         }
 
         const reportBannerBtn = document.getElementById("reportShopBannerBtn");
-        if (reportBannerBtn && !isSelf && s.shopBannerUrl) {
+        if (reportBannerBtn && !isSelf && bannerUrl) {
           reportBannerBtn.addEventListener("click", () => {
             openBannerReportDialog(async (reason) => {
               try {
@@ -16018,83 +16330,21 @@
           });
         });
 
+        sheet.querySelectorAll("[data-seller-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tab = btn.getAttribute("data-seller-tab") === "about" ? "about" : "products";
+            if (state.sellerProfileTab === tab) return;
+            state.sellerProfileTab = tab;
+            renderSellerProfileSheet();
+          });
+        });
+
         sheet.querySelectorAll("[data-shop-cat-filter]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.sellerListingCatFilter = btn.getAttribute("data-shop-cat-filter") || "all";
             renderSellerProfileSheet();
           });
         });
-
-        const toggleSellerRevBtn = document.getElementById("toggleSellerReviewBtn");
-        if (toggleSellerRevBtn) {
-          toggleSellerRevBtn.addEventListener("click", () => {
-            state.sellerReviewFormOpen = !state.sellerReviewFormOpen;
-            state.reviewError = "";
-            renderSellerProfileSheet();
-          });
-        }
-
-        const dealSel = document.getElementById("reviewDealSelect");
-        if (dealSel) {
-          dealSel.addEventListener("change", () => {
-            state.reviewDealId = dealSel.value;
-          });
-        }
-
-        sheet.querySelectorAll("[data-rev-star]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.reviewRating = Number(btn.getAttribute("data-rev-star")) || 5;
-            sheet.querySelectorAll("[data-rev-star]").forEach((b) => {
-              b.classList.toggle("active", Number(b.getAttribute("data-rev-star")) === state.reviewRating);
-            });
-          });
-        });
-
-        const revCommentEl = document.getElementById("reviewCommentInput");
-        if (revCommentEl) {
-          revCommentEl.addEventListener("input", () => {
-            state.reviewComment = revCommentEl.value;
-          });
-        }
-
-        const submitRevBtn = document.getElementById("submitReviewBtn");
-        if (submitRevBtn) {
-          submitRevBtn.addEventListener("click", async () => {
-            if (state.reviewSubmitting) return;
-            const commentVal = String(state.reviewComment || "").trim();
-            if (commentVal.length < 3) {
-              state.reviewError = t("reviewCommentShortErr");
-              const errEl = document.getElementById("reviewFormErr");
-              if (errEl) errEl.textContent = state.reviewError;
-              return;
-            }
-            state.reviewSubmitting = true;
-            state.reviewError = "";
-            submitRevBtn.disabled = true;
-            submitRevBtn.textContent = t("reviewSubmitting");
-            try {
-              const revRes = await api("/api/reviews", {
-                method: "POST",
-                body: JSON.stringify({
-                  deal_id: Number(state.reviewDealId),
-                  rating: Number(state.reviewRating),
-                  comment: commentVal
-                })
-              });
-              syncUpdatedSellerRating(s.id, revRes.avg_rating, revRes.review_count);
-              showToast(t("reviewSubmittedOk"));
-              loadBrowseItems();
-              await openSellerProfile(s.id, state.sellerReturnItem);
-            } catch (e) {
-              state.reviewSubmitting = false;
-              state.reviewError = e.message;
-              submitRevBtn.disabled = false;
-              submitRevBtn.textContent = t("reviewSubmitBtn");
-              const errEl = document.getElementById("reviewFormErr");
-              if (errEl) errEl.textContent = e.message;
-            }
-          });
-        }
 
         sheet.querySelectorAll("[data-seller-open-item]").forEach((btn) => {
           btn.addEventListener("click", () => {
