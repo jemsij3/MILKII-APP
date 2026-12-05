@@ -2834,6 +2834,144 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
+    .mall-loc-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .mall-loc-trigger.has-filter {
+      border-color: var(--primary);
+    }
+
+    .mall-loc-trigger-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mall-loc-caret {
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .mall-loc-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--surface);
+      border: 1px solid rgba(44, 163, 104, 0.45);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      padding: 8px;
+    }
+
+    .mall-loc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .mall-loc-back {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--primary);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mall-loc-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      text-align: right;
+    }
+
+    .mall-loc-search-wrap {
+      margin-bottom: 6px;
+    }
+
+    .mall-loc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 230px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .mall-loc-option {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .mall-loc-option:hover {
+      background: var(--surface-2);
+    }
+
+    .mall-loc-option.active {
+      background: rgba(44, 163, 104, 0.16);
+      border-color: rgba(44, 163, 104, 0.45);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .mall-loc-option.is-reset {
+      border-color: var(--border);
+      background: var(--surface-2);
+      margin-bottom: 4px;
+    }
+
+    .mall-loc-option.is-custom {
+      background: rgba(44, 163, 104, 0.14);
+      border-color: rgba(44, 163, 104, 0.5);
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .mall-loc-empty-hint {
+      padding: 8px 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
     .admin-shop-box {
       margin-top: 10px;
       padding: 10px;
@@ -4194,7 +4332,14 @@
         mallSubtitle: "Verified VIP Elite Shops & Storefronts",
         mallTabVipShops: "VIP Shops",
         mallSearchPlaceholder: "Search shops, merchants, or @username...",
-        mallAllCities: "All Cities",
+        mallAllEthiopia: "ALL ETHIOPIA",
+        mallSelectRegionHeading: "Select Region",
+        mallSelectCitySuffix: "Select City",
+        mallChangeRegionBtn: "← Change Region",
+        mallAllCitiesInRegion: "All Cities in {region}",
+        mallCitySearchPlaceholder: "Search or type a city...",
+        mallUseCustomCity: "Use \"{city}\"",
+        mallNoPresetCitiesMatch: "No listed cities match \"{q}\".",
         mallAllCategories: "All Categories",
         mallActiveItems: "{n} Active Items",
         mallActiveItemSingle: "1 Active Item",
@@ -5049,7 +5194,14 @@
         mallSubtitle: "Suuqaalee VIP Elite Mirkanaa'an fi Daldaltoota",
         mallTabVipShops: "Suuqaalee VIP",
         mallSearchPlaceholder: "Suuqii, daldalaa ykn @username barbaadi...",
-        mallAllCities: "Magaalaa Hunda",
+        mallAllEthiopia: "Itoophiyaa Hunda",
+        mallSelectRegionHeading: "Naannoo Filadhu",
+        mallSelectCitySuffix: "Magaalaa Filadhu",
+        mallChangeRegionBtn: "← Naannoo Jijjiiri",
+        mallAllCitiesInRegion: "Magaalaalee {region} Hunda",
+        mallCitySearchPlaceholder: "Magaalaa barbaadi ykn barreessi...",
+        mallUseCustomCity: "\"{city}\" fayyadami",
+        mallNoPresetCitiesMatch: "Magaalaan tarreeffame \"{q}\" wajjin wal-simu hin jiru.",
         mallAllCategories: "Gosa Hunda",
         mallActiveItems: "Meeshaalee Hojii {n}",
         mallActiveItemSingle: "Meeshaa Hojii 1",
@@ -5904,7 +6056,14 @@
         mallSubtitle: "የተረጋገጡ VIP Elite ሱቆች እና መደብሮች",
         mallTabVipShops: "VIP ሱቆች",
         mallSearchPlaceholder: "ሱቅ፣ ነጋዴ ወይም @username ይፈልጉ...",
-        mallAllCities: "ሁሉም ከተሞች",
+        mallAllEthiopia: "መላው ኢትዮጵያ",
+        mallSelectRegionHeading: "ክልል ይምረጡ",
+        mallSelectCitySuffix: "ከተማ ይምረጡ",
+        mallChangeRegionBtn: "← ክልል ቀይር",
+        mallAllCitiesInRegion: "በ{region} ውስጥ ያሉ ሁሉም ከተሞች",
+        mallCitySearchPlaceholder: "ከተማ ይፈልጉ ወይም ይጻፉ...",
+        mallUseCustomCity: "\"{city}\" ይጠቀሙ",
+        mallNoPresetCitiesMatch: "ከ\"{q}\" ጋር የሚዛመድ የተዘረዘረ ከተማ የለም።",
         mallAllCategories: "ሁሉም ምድቦች",
         mallActiveItems: "{n} ንቁ እቃዎች",
         mallActiveItemSingle: "1 ንቁ እቃ",
@@ -7120,7 +7279,11 @@
           loadedOnce: false,
           error: "",
           search: "",
+          region: "all",
           city: "all",
+          cityQuery: "",
+          locOpen: false,
+          locStep: "region",
           cat: "all"
         },
         profileSection: "menu",
@@ -9730,8 +9893,445 @@
         return "";
       }
 
+      const MALL_ETHIOPIA_REGIONS = [
+        {
+          v: "Addis Ababa",
+          en: "Addis Ababa",
+          om: "Addis Ababa (Finfinnee)",
+          am: "አዲስ አበባ",
+          aliases: ["addis ababa", "finfinnee", "finfinne"],
+          cities: ["Addis Ababa", "Bole", "Yeka", "Kirkos", "Arada", "Lideta", "Nifas Silk-Lafto", "Kolfe Keranio", "Gullele", "Akaky Kaliti", "Lemi Kura"]
+        },
+        {
+          v: "Afar",
+          en: "Afar",
+          om: "Afaar",
+          am: "አፋር",
+          aliases: ["afar", "afaar"],
+          cities: ["Semera", "Awash", "Logiya"]
+        },
+        {
+          v: "Amhara",
+          en: "Amhara",
+          om: "Amaaraa",
+          am: "አማራ",
+          aliases: ["amhara", "amaaraa"],
+          cities: ["Bahir Dar", "Gondar", "Dessie", "Debre Birhan", "Debre Markos", "Kombolcha", "Debre Tabor", "Woldia", "Finote Selam"]
+        },
+        {
+          v: "Benishangul-Gumuz",
+          en: "Benishangul-Gumuz",
+          om: "Beniishaangul-Gumuuz",
+          am: "ቤኒሻንጉል ጉሙዝ",
+          aliases: ["benishangul gumuz", "benishangul"],
+          cities: ["Assosa", "Gilgel Beles"]
+        },
+        {
+          v: "Central Ethiopia",
+          en: "Central Ethiopia",
+          om: "Itoophiyaa Giddugaleessaa",
+          am: "ማዕከላዊ ኢትዮጵያ",
+          aliases: ["central ethiopia", "itoophiyaa giddugaleessaa"],
+          cities: ["Hosaena", "Butajira", "Welkite", "Halaba Kulito", "Durame"]
+        },
+        {
+          v: "Dire Dawa",
+          en: "Dire Dawa",
+          om: "Dirree Dhawaa",
+          am: "ድሬዳዋ",
+          aliases: ["dire dawa", "dirree dhawaa"],
+          cities: ["Dire Dawa"]
+        },
+        {
+          v: "Gambela",
+          en: "Gambela",
+          om: "Gaambeellaa",
+          am: "ጋምቤላ",
+          aliases: ["gambela", "gambella", "gaambeellaa"],
+          cities: ["Gambela"]
+        },
+        {
+          v: "Harari",
+          en: "Harari",
+          om: "Hararii",
+          am: "ሐረሪ",
+          aliases: ["harari", "hararii"],
+          cities: ["Harar"]
+        },
+        {
+          v: "Oromia",
+          en: "Oromia",
+          om: "Oromiyaa",
+          am: "ኦሮሚያ",
+          aliases: ["oromia", "oromiyaa"],
+          cities: ["Adama", "Assela", "Bale Robe", "Bishoftu", "Jimma", "Shashamane", "Nekemte", "Ambo", "Sebeta", "Burayu", "Arsi Negele", "Batu", "Waliso", "Meki", "Negele Borana", "Chiro", "Goba", "Gimbi", "Haramaya", "Metu", "Fiche", "Mojo", "Dodola"]
+        },
+        {
+          v: "Sidama",
+          en: "Sidama",
+          om: "Sidaamaa",
+          am: "ሲዳማ",
+          aliases: ["sidama", "sidaamaa"],
+          cities: ["Hawassa", "Yirgalem", "Aleta Wondo"]
+        },
+        {
+          v: "Somali",
+          en: "Somali",
+          om: "Somaalee",
+          am: "ሶማሌ",
+          aliases: ["somali", "somaalee"],
+          cities: ["Jijiga", "Gode", "Warder", "Degehabur"]
+        },
+        {
+          v: "South Ethiopia",
+          en: "South Ethiopia",
+          om: "Itoophiyaa Kibbaa",
+          am: "ደቡብ ኢትዮጵያ",
+          aliases: ["south ethiopia", "itoophiyaa kibbaa"],
+          cities: ["Wolaita Sodo", "Arba Minch", "Dilla", "Areka", "Boditi", "Sawla"]
+        },
+        {
+          v: "South West Ethiopia Peoples'",
+          en: "South West Ethiopia Peoples'",
+          om: "Itoophiyaa Kibba Lixaa",
+          am: "ደቡብ ምዕራብ ኢትዮጵያ",
+          aliases: ["south west ethiopia peoples", "south west ethiopia", "southwest ethiopia", "itoophiyaa kibba lixaa"],
+          cities: ["Bonga", "Mizan Teferi", "Tepi"]
+        },
+        {
+          v: "Tigray",
+          en: "Tigray",
+          om: "Tigraay",
+          am: "ትግራይ",
+          aliases: ["tigray", "tigraay"],
+          cities: ["Mekelle", "Adigrat", "Shire", "Aksum", "Adwa", "Alamata", "Wukro"]
+        }
+      ];
+
+      const MALL_CITY_ALIAS_GROUPS = [
+        ["assela", "asella", "asela"],
+        ["gondar", "gonder"],
+        ["hosaena", "hossana", "hosanna"],
+        ["welkite", "wolkite"],
+        ["aksum", "axum"],
+        ["metu", "mettu"],
+        ["woldia", "woldiya"],
+        ["akaky kaliti", "akaki kaliti", "akaki kality", "akaky kality"],
+        ["batu", "ziway", "batu ziway"],
+        ["mizan teferi", "mizan aman"],
+        ["shashamane", "shashemene"],
+        ["adama", "nazret", "nazareth"],
+        ["harar", "harer"],
+        ["gambela", "gambella"],
+        ["jijiga", "jigjiga"],
+        ["sebeta", "sabbata"],
+        ["bishoftu", "debre zeit", "debre zeyit"],
+        ["nekemte", "naqamtee"],
+        ["arba minch", "arbaminch"],
+        ["waliso", "woliso"],
+        ["dire dawa", "dirree dhawaa"],
+        ["addis ababa", "finfinnee", "finfinne"]
+      ];
+
+      function normalizeMallLocStr(raw) {
+        return String(raw || "")
+          .toLowerCase()
+          .replace(/['’`]/g, "")
+          .replace(/[-/,_.]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function getMallLocVariants(raw) {
+        const norm = normalizeMallLocStr(raw);
+        const set = new Set();
+        if (!norm) return set;
+        set.add(norm);
+        for (const grp of MALL_CITY_ALIAS_GROUPS) {
+          if (grp.includes(norm)) {
+            for (const g of grp) set.add(g);
+          }
+        }
+        return set;
+      }
+
+      function getMallRegionObj(regionKey) {
+        if (!regionKey || regionKey === "all") return null;
+        const targetVars = getMallLocVariants(regionKey);
+        for (const reg of MALL_ETHIOPIA_REGIONS) {
+          const candidates = [reg.v, reg.en, reg.om, reg.am, ...(reg.aliases || [])];
+          for (const c of candidates) {
+            if (targetVars.has(normalizeMallLocStr(c))) return reg;
+          }
+        }
+        return null;
+      }
+
+      function getMallRegionLabel(regionKey) {
+        const reg = getMallRegionObj(regionKey);
+        return reg ? lval(reg) : String(regionKey || "");
+      }
+
+      function extractMallShopLocParts(sh) {
+        const rawRegions = [
+          sh?.primaryRegion,
+          sh?.region,
+          ...(Array.isArray(sh?.regions) ? sh.regions : [])
+        ].filter(Boolean).map((x) => String(x).trim());
+        const rawCities = [
+          sh?.primaryCity,
+          sh?.city,
+          ...(Array.isArray(sh?.cities) ? sh.cities : [])
+        ].filter(Boolean).map((x) => String(x).trim());
+        const rawLocs = [
+          sh?.location,
+          sh?.shopLocation
+        ].filter(Boolean).map((x) => String(x).trim());
+        const segments = [];
+        for (const str of [...rawRegions, ...rawCities, ...rawLocs]) {
+          segments.push(str);
+          for (const part of str.split(/[,/]+/)) {
+            const p = part.trim();
+            if (p) segments.push(p);
+          }
+        }
+        return { rawRegions, rawCities, rawLocs, segments };
+      }
+
+      function doesShopMatchMallRegion(sh, regionKey) {
+        if (!regionKey || regionKey === "all") return true;
+        const reg = getMallRegionObj(regionKey);
+        const regTokens = new Set(
+          (reg
+            ? [reg.v, reg.en, reg.om, reg.am, ...(reg.aliases || [])]
+            : [regionKey]
+          ).map((x) => normalizeMallLocStr(x)).filter(Boolean)
+        );
+        const { rawRegions, rawCities, rawLocs, segments } = extractMallShopLocParts(sh);
+
+        for (const r of rawRegions) {
+          for (const p of [r, ...r.split(/[,/]+/)]) {
+            if (regTokens.has(normalizeMallLocStr(p))) return true;
+          }
+        }
+        for (const loc of [...rawLocs, ...rawCities]) {
+          for (const p of loc.split(/[,/]+/)) {
+            if (regTokens.has(normalizeMallLocStr(p))) return true;
+          }
+        }
+        if (rawRegions.length === 0 && reg) {
+          for (const seg of segments) {
+            const segVars = getMallLocVariants(seg);
+            for (const presetCity of reg.cities) {
+              if (segVars.has(normalizeMallLocStr(presetCity))) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function doesShopMatchMallCity(sh, cityVal) {
+        if (!cityVal || cityVal === "all") return true;
+        const targetVars = getMallLocVariants(cityVal);
+        if (targetVars.size === 0) return true;
+        const { rawCities, rawLocs } = extractMallShopLocParts(sh);
+        const candidates = [];
+        for (const s of [...rawCities, ...rawLocs]) {
+          candidates.push(s);
+          for (const p of s.split(/[,/]+/)) {
+            const trimmed = p.trim();
+            if (trimmed) candidates.push(trimmed);
+          }
+        }
+        for (const cand of candidates) {
+          const candVars = getMallLocVariants(cand);
+          for (const tv of targetVars) {
+            if (candVars.has(tv)) return true;
+            if (tv.length >= 3) {
+              for (const cv of candVars) {
+                if (cv.includes(tv)) return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      function doesShopMatchMallLocation(sh, regionKey, cityVal) {
+        if (regionKey && regionKey !== "all" && !doesShopMatchMallRegion(sh, regionKey)) {
+          return false;
+        }
+        if (cityVal && cityVal !== "all" && !doesShopMatchMallCity(sh, cityVal)) {
+          return false;
+        }
+        return true;
+      }
+
+      function getMallMergedCitiesForRegion(regionKey, allShops) {
+        const reg = getMallRegionObj(regionKey);
+        const list = reg ? [...reg.cities] : [];
+        const seenVars = new Set();
+        for (const c of list) {
+          for (const v of getMallLocVariants(c)) seenVars.add(v);
+        }
+        const regTokens = new Set(
+          (reg
+            ? [reg.v, reg.en, reg.om, reg.am, ...(reg.aliases || [])]
+            : [regionKey]
+          ).map((x) => normalizeMallLocStr(x)).filter(Boolean)
+        );
+        const extra = [];
+        for (const sh of allShops || []) {
+          if (!doesShopMatchMallRegion(sh, regionKey)) continue;
+          const { rawCities, rawLocs } = extractMallShopLocParts(sh);
+          const cityCandidates = [...rawCities];
+          for (const loc of rawLocs) {
+            const head = String(loc.split(",")[0] || "").trim();
+            if (head) cityCandidates.push(head);
+          }
+          for (const rawCity of cityCandidates) {
+            const cleanCity = String(rawCity.split(",")[0] || "").trim();
+            const norm = normalizeMallLocStr(cleanCity);
+            if (!norm) continue;
+            // Skip plain region names unless it's a city-state region (Addis Ababa / Dire Dawa / Gambela)
+            if (regTokens.has(norm) && !["addis ababa", "dire dawa", "gambela"].includes(norm)) continue;
+            const vars = getMallLocVariants(cleanCity);
+            let dup = false;
+            for (const v of vars) {
+              if (seenVars.has(v)) {
+                dup = true;
+                break;
+              }
+            }
+            if (!dup) {
+              extra.push(cleanCity);
+              for (const v of vars) seenVars.add(v);
+            }
+          }
+        }
+        extra.sort((a, b) => a.localeCompare(b));
+        return [...list, ...extra];
+      }
+
+      function formatMallLocButtonLabel(mall) {
+        const regionKey = mall.region && mall.region !== "all" ? mall.region : "all";
+        const cityVal = mall.city && mall.city !== "all" ? String(mall.city).trim() : "";
+        if (regionKey === "all" && !cityVal) return t("mallAllEthiopia");
+        const regLabel = regionKey !== "all" ? getMallRegionLabel(regionKey) : "";
+        if (cityVal) {
+          if (regLabel && normalizeMallLocStr(cityVal) !== normalizeMallLocStr(regLabel)) {
+            return `📍 ${cityVal}, ${regLabel}`;
+          }
+          return `📍 ${cityVal}`;
+        }
+        return `📍 ${regLabel}`;
+      }
+
+      function renderMallLocationDropdown(mall, allShops) {
+        const activeRegion = mall.region && mall.region !== "all" ? mall.region : "all";
+        const activeCity = mall.city && mall.city !== "all" ? String(mall.city) : "all";
+        const step = mall.locStep === "city" && activeRegion !== "all" ? "city" : "region";
+
+        if (step === "region") {
+          return `
+            <div id="mallLocDropdown" class="mall-loc-dropdown" role="dialog" aria-label="${esc(t("mallSelectRegionHeading"))}">
+              <div class="mall-loc-head">
+                <span style="font-size:12.5px;font-weight:800;color:var(--text);">🌍 ${esc(t("mallSelectRegionHeading"))}</span>
+                <button type="button" id="mallLocCloseBtn" class="mall-loc-back" style="color:var(--text-muted);" aria-label="Close">✕</button>
+              </div>
+              <div class="mall-loc-list" role="listbox">
+                <button type="button" id="mallLocAllEthiopiaBtn" class="mall-loc-option is-reset${activeRegion === "all" && activeCity === "all" ? " active" : ""}" data-mall-pick-region="all">
+                  <span>🇪🇹 ${esc(t("mallAllEthiopia"))}</span>
+                  ${activeRegion === "all" && activeCity === "all" ? `<span>✓</span>` : ""}
+                </button>
+                ${MALL_ETHIOPIA_REGIONS
+                  .map((reg) => {
+                    const isSel = activeRegion === reg.v;
+                    return `
+                      <button type="button" class="mall-loc-option${isSel ? " active" : ""}" data-mall-pick-region="${esc(reg.v)}">
+                        <span>${esc(lval(reg))}</span>
+                        <span style="color:var(--text-muted);font-size:12px;">›</span>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        }
+
+        const regLabel = getMallRegionLabel(activeRegion);
+        const regionCities = getMallMergedCitiesForRegion(activeRegion, allShops);
+        const rawQuery = String(mall.cityQuery || "");
+        const trimmedQuery = rawQuery.trim();
+        const queryNorm = normalizeMallLocStr(trimmedQuery);
+        const queryVars = getMallLocVariants(trimmedQuery);
+
+        const filteredCities = trimmedQuery
+          ? regionCities.filter((c) => {
+              const cVars = getMallLocVariants(c);
+              for (const qv of queryVars) {
+                if (cVars.has(qv)) return true;
+                for (const cv of cVars) {
+                  if (cv.includes(qv)) return true;
+                }
+              }
+              return normalizeMallLocStr(c).includes(queryNorm);
+            })
+          : regionCities;
+
+        const hasExactCityMatch = Boolean(
+          trimmedQuery &&
+          regionCities.some((c) => normalizeMallLocStr(c) === queryNorm || getMallLocVariants(c).has(queryNorm))
+        );
+
+        return `
+          <div id="mallLocDropdown" class="mall-loc-dropdown" role="dialog" aria-label="${esc(regLabel)}">
+            <div class="mall-loc-head">
+              <button type="button" id="mallLocChangeRegionBtn" class="mall-loc-back">${esc(t("mallChangeRegionBtn"))}</button>
+              <span class="mall-loc-title">${esc(regLabel)} — ${esc(t("mallSelectCitySuffix"))}</span>
+            </div>
+            <div class="mall-loc-search-wrap">
+              <input id="mallCitySearchInput" class="loc-input" type="search" value="${esc(rawQuery)}" placeholder="${esc(t("mallCitySearchPlaceholder"))}" autocomplete="off" />
+            </div>
+            ${
+              trimmedQuery && !hasExactCityMatch
+                ? `<button type="button" id="mallUseCustomCityBtn" class="mall-loc-option is-custom">
+                     <span>🔍 ${esc(t("mallUseCustomCity", { city: trimmedQuery }))}</span>
+                     <span>↵</span>
+                   </button>`
+                : ""
+            }
+            <div class="mall-loc-list" role="listbox">
+              <button type="button" id="mallLocAllEthiopiaBtn" class="mall-loc-option is-reset" data-mall-pick-region="all">
+                <span>🇪🇹 ${esc(t("mallAllEthiopia"))}</span>
+              </button>
+              <button type="button" id="mallLocAllInRegionBtn" class="mall-loc-option${activeCity === "all" ? " active" : ""}" data-mall-pick-city="all">
+                <span>📍 ${esc(t("mallAllCitiesInRegion", { region: regLabel }))}</span>
+                ${activeCity === "all" ? `<span>✓</span>` : ""}
+              </button>
+              ${
+                filteredCities.length === 0
+                  ? `<div class="mall-loc-empty-hint">${esc(t("mallNoPresetCitiesMatch", { q: trimmedQuery }))}</div>`
+                  : filteredCities
+                      .map((c) => {
+                        const isSel = activeCity !== "all" && normalizeMallLocStr(activeCity) === normalizeMallLocStr(c);
+                        return `
+                          <button type="button" class="mall-loc-option${isSel ? " active" : ""}" data-mall-pick-city="${esc(c)}">
+                            <span>${esc(c)}</span>
+                            ${isSel ? `<span>✓</span>` : ""}
+                          </button>
+                        `;
+                      })
+                      .join("")
+              }
+            </div>
+          </div>
+        `;
+      }
+
       function renderMallView() {
-        const mall = state.mall || { tab: "vip_shops", shops: [], loading: false, loadedOnce: false, error: "", search: "", city: "all", cat: "all" };
+        const mall = state.mall || { tab: "vip_shops", shops: [], loading: false, loadedOnce: false, error: "", search: "", region: "all", city: "all", cityQuery: "", locOpen: false, locStep: "region", cat: "all" };
         const allShops = Array.isArray(mall.shops) ? mall.shops : [];
         const cats = state.config && state.config.categories ? state.config.categories : {};
         const subTabs = [
@@ -9739,31 +10339,14 @@
         ];
         const activeTab = subTabs.some((tb) => tb.id === mall.tab) ? mall.tab : "vip_shops";
 
-        // Derive unique cities from live active VIP shops
-        const citySet = new Set();
-        for (const sh of allShops) {
-          if (sh.primaryCity) citySet.add(sh.primaryCity);
-          if (Array.isArray(sh.cities)) {
-            for (const c of sh.cities) {
-              if (c) citySet.add(String(c));
-            }
-          }
-        }
-        const cityOptions = Array.from(citySet).sort((a, b) => a.localeCompare(b));
-        if (mall.city && mall.city !== "all" && !citySet.has(mall.city)) {
-          mall.city = "all";
-        }
         if (mall.cat && mall.cat !== "all" && !cats[mall.cat]) {
           mall.cat = "all";
         }
 
         const needle = String(mall.search || "").trim().toLowerCase();
         const filteredShops = allShops.filter((sh) => {
-          if (mall.city && mall.city !== "all") {
-            const matchesCity =
-              sh.primaryCity === mall.city ||
-              (Array.isArray(sh.cities) && sh.cities.includes(mall.city));
-            if (!matchesCity) return false;
+          if (!doesShopMatchMallLocation(sh, mall.region, mall.city)) {
+            return false;
           }
           if (mall.cat && mall.cat !== "all") {
             const matchesCat = Array.isArray(sh.categories) && sh.categories.includes(mall.cat);
@@ -9779,6 +10362,9 @@
               sh.shopTagline,
               sh.primaryCity,
               sh.primaryRegion,
+              sh.city,
+              sh.region,
+              sh.location,
               ...(Array.isArray(sh.cities) ? sh.cities : [])
             ]
               .join(" ")
@@ -9788,7 +10374,9 @@
           return true;
         });
 
-        const hasActiveFilter = Boolean(needle || (mall.city && mall.city !== "all") || (mall.cat && mall.cat !== "all"));
+        const hasLocFilter = Boolean((mall.region && mall.region !== "all") || (mall.city && mall.city !== "all"));
+        const hasActiveFilter = Boolean(needle || hasLocFilter || (mall.cat && mall.cat !== "all"));
+        const locTriggerLabel = formatMallLocButtonLabel(mall);
 
         return `
           <div class="home-mode-tabs" role="tablist" aria-label="MALL Modes">
@@ -9818,15 +10406,11 @@
                 <input id="mallSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(mall.search || "")}" placeholder="${esc(t("mallSearchPlaceholder"))}" />
                 ${mall.search ? `<button type="button" id="clearMallSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
               </div>
-              <div class="loc-filter-row" style="padding:8px 0 0;">
-                <select id="mallCityFilter" class="loc-select" aria-label="${esc(t("mallAllCities"))}">
-                  <option value="all">${esc(t("mallAllCities"))}</option>
-                  ${cityOptions
-                    .map(
-                      (c) => `<option value="${esc(c)}"${mall.city === c ? " selected" : ""}>📍 ${esc(c)}</option>`
-                    )
-                    .join("")}
-                </select>
+              <div id="mallLocRow" class="loc-filter-row" style="padding:8px 0 0;position:relative;">
+                <button type="button" id="mallLocTriggerBtn" class="loc-select mall-loc-trigger${hasLocFilter ? " has-filter" : ""}" aria-haspopup="dialog" aria-expanded="${mall.locOpen ? "true" : "false"}" aria-label="${esc(t("mallAllEthiopia"))}">
+                  <span class="mall-loc-trigger-text">${esc(locTriggerLabel)}</span>
+                  <span class="mall-loc-caret" aria-hidden="true">${mall.locOpen ? "▴" : "▾"}</span>
+                </button>
                 <select id="mallCatFilter" class="loc-select" aria-label="${esc(t("mallAllCategories"))}">
                   <option value="all">${esc(t("mallAllCategories"))}</option>
                   ${Object.keys(cats)
@@ -9835,6 +10419,7 @@
                     )
                     .join("")}
                 </select>
+                ${mall.locOpen ? renderMallLocationDropdown(mall, allShops) : ""}
               </div>
             </div>
 
@@ -18851,18 +19436,124 @@
           });
         }
 
-        const mallCityFilter = document.getElementById("mallCityFilter");
-        if (mallCityFilter) {
-          mallCityFilter.addEventListener("change", (e) => {
-            state.mall.city = e.target.value || "all";
+        const mallLocTriggerBtn = document.getElementById("mallLocTriggerBtn");
+        if (mallLocTriggerBtn) {
+          mallLocTriggerBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (!state.mall) return;
+            const willOpen = !state.mall.locOpen;
+            state.mall.locOpen = willOpen;
+            if (willOpen) {
+              state.mall.locStep = state.mall.region && state.mall.region !== "all" ? "city" : "region";
+              state.mall.cityQuery = "";
+            }
             renderApp();
           });
         }
+
+        const mallLocDropdown = document.getElementById("mallLocDropdown");
+        if (mallLocDropdown) {
+          mallLocDropdown.addEventListener("click", (e) => {
+            e.stopPropagation();
+          });
+        }
+
+        const mallLocCloseBtn = document.getElementById("mallLocCloseBtn");
+        if (mallLocCloseBtn) {
+          mallLocCloseBtn.addEventListener("click", () => {
+            state.mall.locOpen = false;
+            renderApp();
+          });
+        }
+
+        const mallLocChangeRegionBtn = document.getElementById("mallLocChangeRegionBtn");
+        if (mallLocChangeRegionBtn) {
+          mallLocChangeRegionBtn.addEventListener("click", () => {
+            state.mall.locStep = "region";
+            state.mall.cityQuery = "";
+            state.mall.locOpen = true;
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-mall-pick-region]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const regVal = btn.getAttribute("data-mall-pick-region") || "all";
+            if (regVal === "all") {
+              state.mall.region = "all";
+              state.mall.city = "all";
+              state.mall.cityQuery = "";
+              state.mall.locStep = "region";
+              state.mall.locOpen = false;
+            } else {
+              state.mall.region = regVal;
+              state.mall.city = "all";
+              state.mall.cityQuery = "";
+              state.mall.locStep = "city";
+              state.mall.locOpen = true;
+            }
+            renderApp();
+          });
+        });
+
+        const mallCitySearchInput = document.getElementById("mallCitySearchInput");
+        if (mallCitySearchInput) {
+          mallCitySearchInput.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart;
+            state.mall.cityQuery = e.target.value;
+            renderApp();
+            const again = document.getElementById("mallCitySearchInput");
+            if (again) {
+              again.focus();
+              try { again.setSelectionRange(pos, pos); } catch {}
+            }
+          });
+          mallCitySearchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              const typed = String(state.mall.cityQuery || "").trim();
+              if (!typed) return;
+              const mergedCities = getMallMergedCitiesForRegion(state.mall.region, state.mall.shops);
+              const qNorm = normalizeMallLocStr(typed);
+              const exact = mergedCities.find((c) => normalizeMallLocStr(c) === qNorm || getMallLocVariants(c).has(qNorm));
+              state.mall.city = exact || typed;
+              state.mall.cityQuery = "";
+              state.mall.locOpen = false;
+              renderApp();
+            } else if (e.key === "Escape") {
+              state.mall.locOpen = false;
+              renderApp();
+            }
+          });
+        }
+
+        const mallUseCustomCityBtn = document.getElementById("mallUseCustomCityBtn");
+        if (mallUseCustomCityBtn) {
+          mallUseCustomCityBtn.addEventListener("click", () => {
+            const typed = String(state.mall.cityQuery || "").trim();
+            if (!typed) return;
+            state.mall.city = typed;
+            state.mall.cityQuery = "";
+            state.mall.locOpen = false;
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-mall-pick-city]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cityVal = btn.getAttribute("data-mall-pick-city") || "all";
+            state.mall.city = cityVal;
+            state.mall.cityQuery = "";
+            state.mall.locOpen = false;
+            renderApp();
+          });
+        });
 
         const mallCatFilter = document.getElementById("mallCatFilter");
         if (mallCatFilter) {
           mallCatFilter.addEventListener("change", (e) => {
             state.mall.cat = e.target.value || "all";
+            state.mall.locOpen = false;
             renderApp();
           });
         }
@@ -18871,7 +19562,11 @@
         if (resetMallFiltersBtn) {
           resetMallFiltersBtn.addEventListener("click", () => {
             state.mall.search = "";
+            state.mall.region = "all";
             state.mall.city = "all";
+            state.mall.cityQuery = "";
+            state.mall.locOpen = false;
+            state.mall.locStep = "region";
             state.mall.cat = "all";
             renderApp();
           });
@@ -22612,6 +23307,28 @@
         document.addEventListener("dragstart", suppressNativeImageSheet, true);
       }
       registerImageTouchProtection();
+
+      let mallLocOutsideBound = false;
+      function registerMallLocOutsideClose() {
+        if (mallLocOutsideBound) return;
+        mallLocOutsideBound = true;
+        document.addEventListener("click", (e) => {
+          if (state.view !== "mall" || !state.mall || !state.mall.locOpen) return;
+          const target = e && e.target && typeof e.target.closest === "function" ? e.target : null;
+          if (target && (target.closest("#mallLocDropdown") || target.closest("#mallLocTriggerBtn") || target.closest("#mallCatFilter"))) {
+            return;
+          }
+          state.mall.locOpen = false;
+          renderApp();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && state.view === "mall" && state.mall && state.mall.locOpen) {
+            state.mall.locOpen = false;
+            renderApp();
+          }
+        });
+      }
+      registerMallLocOutsideClose();
 
       async function syncStartupData(opts = {}) {
         if (syncInFlight) return syncInFlight;
