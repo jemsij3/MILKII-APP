@@ -10100,6 +10100,168 @@ export async function onRequest(context) {
       return handleCreateItem(context, request, env, user);
     }
 
+    // GET /api/mall/shops (directory of active VIP ELITE merchants with live active item counts, categories, and locations)
+    if (method === "GET" && route.length === 2 && route[0] === "mall" && route[1] === "shops") {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const [vipUsersRes, approvedItemsRes, reviewsRes] = await Promise.all([
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
+                      u.vip_status, u.vip_expires_at,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      u.avg_response_minutes, u.response_samples_count, u.last_seen
+               FROM users u
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND b.user_id IS NULL
+                 AND COALESCE(u.security_status, 'normal') != 'blocked'`
+            )
+              .bind(nowSec)
+              .all(),
+          () =>
+            env.DB.prepare(
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
+                      u.vip_status, u.vip_expires_at,
+                      COALESCE(u.vip_shop_access, 0) AS vip_shop_access,
+                      u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      u.avg_response_minutes, u.response_samples_count, u.last_seen
+               FROM users u
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND b.user_id IS NULL`
+            )
+              .bind(nowSec)
+              .all()
+        ),
+        env.DB.prepare(
+          `SELECT i.owner_id, i.cat, i.region, i.city
+           FROM items i
+           INNER JOIN users u ON u.user_id = i.owner_id
+           LEFT JOIN banned b ON b.user_id = i.owner_id
+           WHERE i.status = 'approved'
+             AND COALESCE(u.vip_status, 0) = 1
+             AND COALESCE(u.vip_expires_at, 0) > ?
+             AND b.user_id IS NULL
+             AND COALESCE(u.security_status, 'normal') != 'blocked'
+           ORDER BY i.created_at DESC, i.id DESC`
+        )
+          .bind(nowSec)
+          .all(),
+        env.DB.prepare(
+          `SELECT r.seller_id, AVG(r.rating) AS avg_rating, COUNT(*) AS review_count
+           FROM seller_reviews r
+           INNER JOIN users u ON u.user_id = r.seller_id
+           WHERE r.status = 'valid'
+             AND COALESCE(u.vip_status, 0) = 1
+             AND COALESCE(u.vip_expires_at, 0) > ?
+           GROUP BY r.seller_id`
+        )
+          .bind(nowSec)
+          .all()
+      ]);
+
+      const statsByOwner = new Map();
+      for (const it of approvedItemsRes.results || []) {
+        const oid = String(it.owner_id || "");
+        if (!oid) continue;
+        let st = statsByOwner.get(oid);
+        if (!st) {
+          st = {
+            count: 0,
+            cats: new Set(),
+            cityCounts: new Map(),
+            regionCounts: new Map(),
+            latestCity: "",
+            latestRegion: ""
+          };
+          statsByOwner.set(oid, st);
+        }
+        st.count += 1;
+        if (it.cat) st.cats.add(String(it.cat));
+        const cityClean = typeof it.city === "string" ? it.city.trim() : "";
+        const regClean = typeof it.region === "string" ? it.region.trim() : "";
+        if (cityClean) {
+          if (!st.latestCity) st.latestCity = cityClean;
+          st.cityCounts.set(cityClean, (st.cityCounts.get(cityClean) || 0) + 1);
+        }
+        if (regClean) {
+          if (!st.latestRegion) st.latestRegion = regClean;
+          st.regionCounts.set(regClean, (st.regionCounts.get(regClean) || 0) + 1);
+        }
+      }
+
+      const reviewsBySeller = new Map();
+      for (const rv of reviewsRes.results || []) {
+        const sid = String(rv.seller_id || "");
+        if (!sid) continue;
+        const cnt = Number(rv.review_count || 0);
+        const avg = cnt > 0 && rv.avg_rating !== null ? Number(Number(rv.avg_rating).toFixed(1)) : null;
+        reviewsBySeller.set(sid, { avg_rating: avg, review_count: cnt });
+      }
+
+      const pickTopKey = (countMap, fallback) => {
+        let best = fallback || "";
+        let bestCnt = 0;
+        for (const [k, c] of countMap.entries()) {
+          if (c > bestCnt) {
+            best = k;
+            bestCnt = c;
+          }
+        }
+        return best;
+      };
+
+      const shops = [];
+      for (const r of vipUsersRes.results || []) {
+        if (!isUserVipActive(r, nowSec)) continue;
+        const uid = String(r.user_id || "");
+        if (!uid) continue;
+        const st = statsByOwner.get(uid);
+        const rev = reviewsBySeller.get(uid);
+        const cities = st ? Array.from(st.cityCounts.keys()) : [];
+        const regions = st ? Array.from(st.regionCounts.keys()) : [];
+        shops.push({
+          id: uid,
+          username: r.username || "",
+          first_name: r.first_name || "",
+          last_name: r.last_name || "",
+          tg_verified: Boolean(r.tg_verified),
+          vip_status: true,
+          vip_expires_at: Number(r.vip_expires_at || 0),
+          vipStatus: true,
+          vipExpiresAt: Number(r.vip_expires_at || 0),
+          ...serializeShopFields(r, false, true),
+          activeItemsCount: st ? st.count : 0,
+          categories: st ? Array.from(st.cats) : [],
+          cities,
+          regions,
+          primaryCity: st ? pickTopKey(st.cityCounts, st.latestCity) : "",
+          primaryRegion: st ? pickTopKey(st.regionCounts, st.latestRegion) : "",
+          avg_rating: rev ? rev.avg_rating : null,
+          review_count: rev ? rev.review_count : 0,
+          last_seen: Number(r.last_seen || 0)
+        });
+      }
+
+      shops.sort(
+        (a, b) =>
+          (b.activeItemsCount || 0) - (a.activeItemsCount || 0) ||
+          (b.vipShopAccess ? 1 : 0) - (a.vipShopAccess ? 1 : 0) ||
+          (b.buyersServedCount || 0) - (a.buyersServedCount || 0) ||
+          (b.last_seen || 0) - (a.last_seen || 0)
+      );
+
+      return json({ shops });
+    }
+
     // GET /api/sellers/:id (public seller profile, reviews, and eligible unreviewed completed deals for viewer)
     if (method === "GET" && route.length === 2 && route[0] === "sellers") {
       const sellerId = String(route[1] || "").trim();

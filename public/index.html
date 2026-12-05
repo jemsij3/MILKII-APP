@@ -2792,6 +2792,48 @@
       margin-top: 2px;
     }
 
+    .mall-hero-card {
+      background: linear-gradient(135deg, rgba(16, 48, 34, 0.96) 0%, rgba(11, 24, 18, 0.98) 100%);
+      border: 1px solid rgba(44, 163, 104, 0.35);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .mall-shop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .mall-shop-card .shop-banner-cover {
+      margin-bottom: 10px;
+      max-height: 132px;
+    }
+
+    .mall-shop-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .mall-shop-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mall-shop-actions.single {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .admin-shop-box {
       margin-top: 10px;
       padding: 10px;
@@ -4147,7 +4189,21 @@
         brandTagline: "Your marketplace. Smarter with AI.",
         navHome: "Home",
         navPost: "Post Item",
-        navMessage: "Message",
+        navMall: "MALL",
+        mallTitle: "MALL",
+        mallSubtitle: "Verified VIP Elite Shops & Storefronts",
+        mallTabVipShops: "VIP Shops",
+        mallSearchPlaceholder: "Search shops, merchants, or @username...",
+        mallAllCities: "All Cities",
+        mallAllCategories: "All Categories",
+        mallActiveItems: "{n} Active Items",
+        mallActiveItemSingle: "1 Active Item",
+        mallVisitShopBtn: "Visit Shop",
+        mallChatTelegramBtn: "Chat on Telegram",
+        mallEmptyTitle: "No VIP Elite shops match your filters",
+        mallNoShopsYet: "No active VIP Elite shops yet.",
+        mallResetFilters: "Reset Filters",
+        mallVerifiedCount: "{n} VIP Shops",
         navAskAi: "Ask AI",
         navProfile: "My Profile",
         navBrowse: "Browse",
@@ -4988,7 +5044,21 @@
         brandTagline: "Gabaa keessan. AI waliin caalaatti qaroo.",
         navHome: "Mana",
         navPost: "Maxxansi",
-        navMessage: "Ergaa",
+        navMall: "MALL",
+        mallTitle: "MALL",
+        mallSubtitle: "Suuqaalee VIP Elite Mirkanaa'an fi Daldaltoota",
+        mallTabVipShops: "Suuqaalee VIP",
+        mallSearchPlaceholder: "Suuqii, daldalaa ykn @username barbaadi...",
+        mallAllCities: "Magaalaa Hunda",
+        mallAllCategories: "Gosa Hunda",
+        mallActiveItems: "Meeshaalee Hojii {n}",
+        mallActiveItemSingle: "Meeshaa Hojii 1",
+        mallVisitShopBtn: "Suuqii Daawwadhu",
+        mallChatTelegramBtn: "Telegram irratti Dubbisi",
+        mallEmptyTitle: "Suuqiin VIP Elite barbaacha keessaniin wal-simu hin jiru",
+        mallNoShopsYet: "Suuqiin VIP Elite hojii irra jiru amma hin jiru.",
+        mallResetFilters: "Filannoo Haqi",
+        mallVerifiedCount: "Suuqaalee VIP {n}",
         navAskAi: "AI Gaafadhu",
         navProfile: "Eenyummaa Koo",
         navBrowse: "Sakatta'i",
@@ -5829,7 +5899,21 @@
         brandTagline: "የእርስዎ ገበያ። በ AI የበለጠ ብልህ።",
         navHome: "መነሻ",
         navPost: "እቃ ለጥፍ",
-        navMessage: "መልዕክት",
+        navMall: "MALL",
+        mallTitle: "MALL",
+        mallSubtitle: "የተረጋገጡ VIP Elite ሱቆች እና መደብሮች",
+        mallTabVipShops: "VIP ሱቆች",
+        mallSearchPlaceholder: "ሱቅ፣ ነጋዴ ወይም @username ይፈልጉ...",
+        mallAllCities: "ሁሉም ከተሞች",
+        mallAllCategories: "ሁሉም ምድቦች",
+        mallActiveItems: "{n} ንቁ እቃዎች",
+        mallActiveItemSingle: "1 ንቁ እቃ",
+        mallVisitShopBtn: "ሱቅ ይጎብኙ",
+        mallChatTelegramBtn: "በ Telegram ያናግሩ",
+        mallEmptyTitle: "ከፍለጋዎ ጋር የሚዛመድ VIP Elite ሱቅ የለም",
+        mallNoShopsYet: "እስካሁን ንቁ VIP Elite ሱቆች የሉም።",
+        mallResetFilters: "ማጣሪያዎችን ዳግም አስጀምር",
+        mallVerifiedCount: "{n} VIP ሱቆች",
         navAskAi: "AI ጠይቅ",
         navProfile: "መገለጫዬ",
         navBrowse: "ገበያ",
@@ -7029,7 +7113,16 @@
         subcatFilter: "all",
         saved: loadSavedItems(),
         recentChats: loadRecentChats(),
-        msgSearch: "",
+        mall: {
+          tab: "vip_shops",
+          shops: [],
+          loading: false,
+          loadedOnce: false,
+          error: "",
+          search: "",
+          city: "all",
+          cat: "all"
+        },
         profileSection: "menu",
         mineLoadedOnce: false,
         aiMessages: [],
@@ -8996,11 +9089,11 @@
             icon: `<span class="bnav-post-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>`
           },
           {
-            id: "messages",
-            label: t("navMessage"),
+            id: "mall",
+            label: t("navMall"),
             cls: "",
             badge: 0,
-            icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>`
+            icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2.4-4.8A2 2 0 0 1 7.2 3h9.6a2 2 0 0 1 1.8 1.2L21 9"/><path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/><path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6"/></svg></span>`
           },
           {
             id: "ai",
@@ -9629,113 +9722,198 @@
         `;
       }
 
-      function renderMessagesView() {
-        const needle = state.msgSearch.trim().toLowerCase();
-        const cats = state.config ? state.config.categories : {};
-        const poolMap = new Map();
+      function isSafeMallBannerUrl(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        if (s.startsWith("/api/shops/")) return s;
+        if (/^https:\/\/res\.cloudinary\.com\//i.test(s) || /^https:\/\//i.test(s)) return s;
+        return "";
+      }
 
-        for (const s of state.saved) {
-          if (s && s.tg) poolMap.set(s.id, s);
+      function renderMallView() {
+        const mall = state.mall || { tab: "vip_shops", shops: [], loading: false, loadedOnce: false, error: "", search: "", city: "all", cat: "all" };
+        const allShops = Array.isArray(mall.shops) ? mall.shops : [];
+        const cats = state.config && state.config.categories ? state.config.categories : {};
+        const subTabs = [
+          { id: "vip_shops", label: t("mallTabVipShops") }
+        ];
+        const activeTab = subTabs.some((tb) => tb.id === mall.tab) ? mall.tab : "vip_shops";
+
+        // Derive unique cities from live active VIP shops
+        const citySet = new Set();
+        for (const sh of allShops) {
+          if (sh.primaryCity) citySet.add(sh.primaryCity);
+          if (Array.isArray(sh.cities)) {
+            for (const c of sh.cities) {
+              if (c) citySet.add(String(c));
+            }
+          }
         }
-        for (const it of state.items) {
-          if (it && it.tg && !poolMap.has(it.id)) poolMap.set(it.id, it);
+        const cityOptions = Array.from(citySet).sort((a, b) => a.localeCompare(b));
+        if (mall.city && mall.city !== "all" && !citySet.has(mall.city)) {
+          mall.city = "all";
+        }
+        if (mall.cat && mall.cat !== "all" && !cats[mall.cat]) {
+          mall.cat = "all";
         }
 
-        const listingRows = Array.from(poolMap.values()).filter((it) => {
-          if (!needle) return true;
-          return [it.title, it.tg, it.city, it.region].join(" ").toLowerCase().includes(needle);
+        const needle = String(mall.search || "").trim().toLowerCase();
+        const filteredShops = allShops.filter((sh) => {
+          if (mall.city && mall.city !== "all") {
+            const matchesCity =
+              sh.primaryCity === mall.city ||
+              (Array.isArray(sh.cities) && sh.cities.includes(mall.city));
+            if (!matchesCity) return false;
+          }
+          if (mall.cat && mall.cat !== "all") {
+            const matchesCat = Array.isArray(sh.categories) && sh.categories.includes(mall.cat);
+            if (!matchesCat) return false;
+          }
+          if (needle) {
+            const fullName = [sh.first_name, sh.last_name].filter(Boolean).join(" ").trim();
+            const hay = [
+              sh.shopName,
+              fullName,
+              sh.username,
+              "@" + (sh.username || ""),
+              sh.shopTagline,
+              sh.primaryCity,
+              sh.primaryRegion,
+              ...(Array.isArray(sh.cities) ? sh.cities : [])
+            ]
+              .join(" ")
+              .toLowerCase();
+            if (!hay.includes(needle)) return false;
+          }
+          return true;
         });
 
-        const recentRows = (state.recentChats || []).filter((c) => {
-          if (!needle) return true;
-          return [c.tg, c.title].join(" ").toLowerCase().includes(needle);
-        });
+        const hasActiveFilter = Boolean(needle || (mall.city && mall.city !== "all") || (mall.cat && mall.cat !== "all"));
 
         return `
+          <div class="home-mode-tabs" role="tablist" aria-label="MALL Modes">
+            ${subTabs
+              .map(
+                (tb) => `
+                  <button type="button" class="home-mode-pill${activeTab === tb.id ? " active" : ""}" data-mall-tab="${esc(tb.id)}" aria-selected="${activeTab === tb.id ? "true" : "false"}">
+                    🏬 ${esc(tb.label)}
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
           <main class="content">
-            <div class="section-card" style="margin-bottom:10px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                <h3 class="section-title" style="margin:0;">${esc(t("msgTitle"))}</h3>
-                <button type="button" id="contactSupportInAppBtn" class="btn btn-sm">🎧 ${esc(t("msgContactSupport"))}</button>
+            <div class="mall-hero-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <h2 style="margin:0;font-size:19px;font-weight:900;letter-spacing:0.4px;color:var(--text);">${esc(t("mallTitle"))}</h2>
+                    <span class="vip-badge">👑 ${esc(t("vipBadgeLabel"))}</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${esc(t("mallSubtitle"))}</div>
+                </div>
+                <span class="official-shop-badge" style="flex-shrink:0;">${esc(t("mallVerifiedCount", { n: allShops.length }))}</span>
               </div>
-              <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">${esc(t("msgDesc"))}</div>
-              <div class="search-box">
-                <input id="msgSearchInput" class="search-input" type="search" value="${esc(state.msgSearch)}" placeholder="${esc(t("msgSearchPlaceholder"))}" />
-                ${state.msgSearch ? `<button type="button" id="clearMsgSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
+              <div class="search-box" style="margin-top:10px;display:flex;align-items:center;gap:6px;">
+                <input id="mallSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(mall.search || "")}" placeholder="${esc(t("mallSearchPlaceholder"))}" />
+                ${mall.search ? `<button type="button" id="clearMallSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+              </div>
+              <div class="loc-filter-row" style="padding:8px 0 0;">
+                <select id="mallCityFilter" class="loc-select" aria-label="${esc(t("mallAllCities"))}">
+                  <option value="all">${esc(t("mallAllCities"))}</option>
+                  ${cityOptions
+                    .map(
+                      (c) => `<option value="${esc(c)}"${mall.city === c ? " selected" : ""}>📍 ${esc(c)}</option>`
+                    )
+                    .join("")}
+                </select>
+                <select id="mallCatFilter" class="loc-select" aria-label="${esc(t("mallAllCategories"))}">
+                  <option value="all">${esc(t("mallAllCategories"))}</option>
+                  ${Object.keys(cats)
+                    .map(
+                      (k) => `<option value="${esc(k)}"${mall.cat === k ? " selected" : ""}>${esc(cats[k].emoji || "")} ${esc(lval(cats[k].label))}</option>`
+                    )
+                    .join("")}
+                </select>
               </div>
             </div>
 
             ${
-              recentRows.length
-                ? `<div class="section-card">
-                     <h4 class="section-title">${esc(t("msgRecentChats"))}</h4>
-                     <div class="list-stack">
-                       ${recentRows
-                         .map((c) => {
-                           const rKey = c.key || getRecentChatKey(c.tg, c.itemId);
-                           return `
-                             <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
-                               <div class="row-main" style="align-items:center;justify-content:space-between;">
-                                 <div class="row-info">
-                                   <div class="row-title">@${esc(c.tg)}</div>
-                                   ${c.title ? `<div class="row-sub">${esc(c.title)}${typeof c.price === "number" && !Number.isNaN(c.price) ? " · " + esc(formatPrice(c.price)) : ""}</div>` : ""}
+              mall.loading && allShops.length === 0
+                ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                : mall.error && allShops.length === 0
+                ? `<div class="state-box">
+                     <div style="margin-bottom:10px;">${esc(mall.error)}</div>
+                     <button type="button" id="retryMallBtn" class="btn btn-sm btn-primary">${esc(t("retryBtn"))}</button>
+                   </div>`
+                : filteredShops.length === 0
+                ? `<div class="state-box">
+                     <span class="emoji">🏬</span>
+                     <div style="font-weight:700;margin-bottom:8px;">${esc(hasActiveFilter ? t("mallEmptyTitle") : t("mallNoShopsYet"))}</div>
+                     ${hasActiveFilter ? `<button type="button" id="resetMallFiltersBtn" class="btn btn-sm btn-primary">${esc(t("mallResetFilters"))}</button>` : ""}
+                   </div>`
+                : `<div class="list-stack">
+                     ${filteredShops
+                       .map((sh) => {
+                         const fullName = [sh.first_name, sh.last_name].filter(Boolean).join(" ").trim();
+                         const displayName = fullName || (sh.username ? "@" + sh.username : "#" + sh.id);
+                         const shopTitle = String(sh.shopName || "").trim() || displayName;
+                         const cleanTg = String(sh.username || "").replace(/[^a-zA-Z0-9_]/g, "");
+                         const bannerUrl = isSafeMallBannerUrl(sh.shopBannerUrl);
+                         const activeCount = Number(sh.activeItemsCount || 0);
+                         const activeLbl = activeCount === 1 ? t("mallActiveItemSingle") : t("mallActiveItems", { n: activeCount });
+                         const locStr = [sh.primaryCity, sh.primaryRegion ? getRegionLabel(sh.primaryRegion) : ""].filter(Boolean).join(", ");
+                         const hasSocial = sh.socialLinksStatus === "approved" && (sh.shopTiktokUrl || sh.shopTelegramChannelUrl);
+                         const ratingStr = Number(sh.review_count || 0) > 0 && sh.avg_rating !== null
+                           ? `★ ${Number(sh.avg_rating).toFixed(1)} (${Number(sh.review_count)})`
+                           : "";
+
+                         return `
+                           <article class="mall-shop-card">
+                             <div class="shop-banner-cover">
+                               ${
+                                 bannerUrl
+                                   ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(bannerUrl)}" alt="${esc(shopTitle)}" loading="lazy" />`
+                                   : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
+                               }
+                             </div>
+                             <div class="shop-header-row" style="margin-bottom:8px;">
+                               <div class="shop-header-main">
+                                 <h3 class="shop-header-title" style="font-size:16px;">${esc(shopTitle)}</h3>
+                                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                                   ${cleanTg ? `@${esc(cleanTg)}` : esc(displayName)}
+                                   ${locStr ? ` · 📍 ${esc(locStr)}` : ""}
                                  </div>
-                                 <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
-                                   <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(c.tg)}" data-msg-item-id="${esc(c.itemId || "")}">💬 ${esc(t("msgOpenTelegram"))}</button>
-                                   <button type="button" class="btn btn-sm btn-danger" data-del-recent-chat="${esc(rKey)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
-                                 </div>
+                                 ${sh.shopTagline ? `<div class="shop-tagline-text">${esc(sh.shopTagline)}</div>` : ""}
+                               </div>
+                               <div class="shop-header-badges">
+                                 <span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>
+                                 ${sh.vipShopAccess ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                                 ${renderVerifiedBadge(Boolean(sh.tg_verified))}
                                </div>
                              </div>
-                           `;
-                         })
-                         .join("")}
-                     </div>
+                             <div class="mall-shop-meta">
+                               <span style="color:var(--primary);font-weight:800;">📦 ${esc(activeLbl)}</span>
+                               ${ratingStr ? `<span>· <strong style="color:var(--text);">${esc(ratingStr)}</strong></span>` : ""}
+                             </div>
+                             ${
+                               hasSocial
+                                 ? `<div class="shop-social-row" style="margin-bottom:10px;">
+                                      ${sh.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(sh.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
+                                      ${sh.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(sh.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
+                                    </div>`
+                                 : ""
+                             }
+                             <div class="mall-shop-actions${cleanTg ? "" : " single"}">
+                               <button type="button" class="btn btn-sm btn-primary" data-mall-visit-shop="${esc(sh.id)}">🏬 ${esc(t("mallVisitShopBtn"))}</button>
+                               ${cleanTg ? `<button type="button" class="btn btn-sm" data-mall-tg-chat="${esc(cleanTg)}">✈️ ${esc(t("mallChatTelegramBtn"))}</button>` : ""}
+                             </div>
+                           </article>
+                         `;
+                       })
+                       .join("")}
                    </div>`
-                : ""
             }
-
-            <div class="section-card">
-              <h4 class="section-title">${esc(t("msgSellerDirectory"))}</h4>
-              ${
-                state.itemsLoading && listingRows.length === 0
-                  ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
-                  : listingRows.length === 0
-                  ? `<div class="state-box"><span class="emoji">💬</span>${esc(t("msgEmpty"))}</div>`
-                  : `<div class="list-stack">
-                      ${listingRows
-                        .slice(0, 40)
-                        .map((it) => {
-                          const cover = getCoverImage(it.media);
-                          const cat = cats[it.cat];
-                          const cleanTg = String(it.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
-                          if (!cleanTg) return "";
-                          return `
-                            <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
-                              <div class="row-main">
-                                <div class="row-thumb">
-                                  ${
-                                    cover
-                                      ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
-                                      : esc(cat ? cat.emoji : "📦")
-                                  }
-                                </div>
-                                <div class="row-info">
-                                  <div class="row-title">${esc(it.title)}</div>
-                                  <div class="row-sub">${esc(formatPrice(it.price))} · @${esc(cleanTg)}</div>
-                                  <div class="row-sub">📍 ${esc(formatItemLocation(it) || "-")}</div>
-                                </div>
-                              </div>
-                              <div class="row-actions">
-                                <button type="button" class="btn btn-sm" data-msg-open-item="${esc(it.id)}">${esc(t("btnView"))}</button>
-                                <button type="button" class="btn btn-sm btn-primary" data-msg-seller="${esc(cleanTg)}" data-msg-item-id="${esc(it.id)}">${esc(t("msgOpenTelegram"))} (@${esc(cleanTg)})</button>
-                              </div>
-                            </div>
-                          `;
-                        })
-                        .join("")}
-                    </div>`
-              }
-            </div>
           </main>
         `;
       }
@@ -14856,7 +15034,7 @@
           else if (state.view === "channel") mainHtml = renderChannelView();
           else if (state.view === "post") mainHtml = renderPostView();
           else if (state.view === "post_request") mainHtml = renderPostRequestView();
-          else if (state.view === "messages") mainHtml = renderMessagesView();
+          else if (state.view === "mall") mainHtml = renderMallView();
           else if (state.view === "ai") mainHtml = renderAiView();
           else if (state.view === "profile") mainHtml = renderProfileView();
           else {
@@ -18445,9 +18623,10 @@
               renderApp();
               return;
             }
-            if (target === "messages") {
-              state.view = "messages";
-              loadConversations();
+            if (target === "mall") {
+              state.view = "mall";
+              renderApp();
+              loadMallShops({ background: state.mall.loadedOnce });
               return;
             }
             if (target === "channel") {
@@ -18641,13 +18820,22 @@
           });
         }
 
-        const msgSearchInput = document.getElementById("msgSearchInput");
-        if (msgSearchInput) {
-          msgSearchInput.addEventListener("input", (e) => {
-            const pos = e.target.selectionStart;
-            state.msgSearch = e.target.value;
+        document.querySelectorAll("[data-mall-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tab = btn.getAttribute("data-mall-tab") || "vip_shops";
+            if (!state.mall) return;
+            state.mall.tab = tab;
             renderApp();
-            const again = document.getElementById("msgSearchInput");
+          });
+        });
+
+        const mallSearchInput = document.getElementById("mallSearchInput");
+        if (mallSearchInput) {
+          mallSearchInput.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart;
+            state.mall.search = e.target.value;
+            renderApp();
+            const again = document.getElementById("mallSearchInput");
             if (again) {
               again.focus();
               try { again.setSelectionRange(pos, pos); } catch {}
@@ -18655,13 +18843,60 @@
           });
         }
 
-        const clearMsgSearchBtn = document.getElementById("clearMsgSearchBtn");
-        if (clearMsgSearchBtn) {
-          clearMsgSearchBtn.addEventListener("click", () => {
-            state.msgSearch = "";
+        const clearMallSearchBtn = document.getElementById("clearMallSearchBtn");
+        if (clearMallSearchBtn) {
+          clearMallSearchBtn.addEventListener("click", () => {
+            state.mall.search = "";
             renderApp();
           });
         }
+
+        const mallCityFilter = document.getElementById("mallCityFilter");
+        if (mallCityFilter) {
+          mallCityFilter.addEventListener("change", (e) => {
+            state.mall.city = e.target.value || "all";
+            renderApp();
+          });
+        }
+
+        const mallCatFilter = document.getElementById("mallCatFilter");
+        if (mallCatFilter) {
+          mallCatFilter.addEventListener("change", (e) => {
+            state.mall.cat = e.target.value || "all";
+            renderApp();
+          });
+        }
+
+        const resetMallFiltersBtn = document.getElementById("resetMallFiltersBtn");
+        if (resetMallFiltersBtn) {
+          resetMallFiltersBtn.addEventListener("click", () => {
+            state.mall.search = "";
+            state.mall.city = "all";
+            state.mall.cat = "all";
+            renderApp();
+          });
+        }
+
+        const retryMallBtn = document.getElementById("retryMallBtn");
+        if (retryMallBtn) {
+          retryMallBtn.addEventListener("click", () => {
+            loadMallShops({ background: false });
+          });
+        }
+
+        document.querySelectorAll("[data-mall-visit-shop]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sid = btn.getAttribute("data-mall-visit-shop") || "";
+            if (sid) openSellerProfile(sid, null);
+          });
+        });
+
+        document.querySelectorAll("[data-mall-tg-chat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tg = btn.getAttribute("data-mall-tg-chat") || "";
+            if (tg) openSellerTelegram(tg, null);
+          });
+        });
 
         document.querySelectorAll("[data-notif-scope]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -18696,48 +18931,6 @@
             openConfirmDialog(t("confirmDeleteListingUpdate"), async () => {
               await deleteListingUpdateItem(itemId);
             });
-          });
-        });
-
-        const contactSupportInAppBtn = document.getElementById("contactSupportInAppBtn");
-        if (contactSupportInAppBtn) {
-          contactSupportInAppBtn.addEventListener("click", () => {
-            openAdminSupportTelegram();
-          });
-        }
-
-
-        document.querySelectorAll("[data-del-recent-chat]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const chatKey = btn.getAttribute("data-del-recent-chat") || "";
-            if (!chatKey) return;
-            openConfirmDialog(t("confirmDeleteRecentChat"), async () => {
-              await deleteRecentChatItem(chatKey);
-            });
-          });
-        });
-
-        document.querySelectorAll("[data-msg-seller]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const sellerTg = btn.getAttribute("data-msg-seller");
-            const itemId = Number(btn.getAttribute("data-msg-item-id"));
-            const item =
-              state.items.find((x) => x.id === itemId) ||
-              state.saved.find((x) => x.id === itemId) ||
-              (state.recentChats || []).find((c) => c.tg === sellerTg && (!itemId || c.itemId === itemId)) ||
-              null;
-            openSellerTelegram(sellerTg, item);
-            renderApp();
-          });
-        });
-
-        document.querySelectorAll("[data-msg-open-item]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = Number(btn.getAttribute("data-msg-open-item"));
-            const item =
-              state.items.find((x) => x.id === id) ||
-              state.saved.find((x) => x.id === id);
-            if (item) openItemSheet(item, false);
           });
         });
 
@@ -21973,11 +22166,6 @@
       function openNotificationTarget(notif) {
         const isAdmin = Boolean(state.me && state.me.isAdmin);
         if (notif.scope === "admin" && !isAdmin) return;
-        if (notif.ref_type === "conversation") {
-          state.view = "messages";
-          renderApp();
-          return;
-        }
         if (notif.scope === "admin" && isAdmin) {
           state.view = "profile";
           if (notif.ref_type === "wallet_topup") {
@@ -22026,7 +22214,6 @@
 
       function updateNavBadgesInDom() {
         const notifUnread = getTotalNotifUnread();
-        document.querySelectorAll('[data-nav-badge="messages"]').forEach((el) => el.remove());
         const btn = document.querySelector('.bnav-btn[data-nav="profile"] .bnav-icon-wrap');
         if (!btn) return;
         let badgeEl = btn.querySelector('[data-nav-badge="profile"]');
@@ -22127,8 +22314,6 @@
           if (unreadChanged) {
             if (state.view === "profile" && state.profileSection === "notifications") {
               renderApp();
-            } else if (state.view === "messages") {
-              await loadConversations(true);
             }
           }
         } catch {}
@@ -22226,34 +22411,27 @@
         }
       }
 
-      async function loadConversations(quiet = false) {
+      async function loadMallShops({ background = false } = {}) {
+        if (!state.mall) return false;
+        if (!background) {
+          state.mall.loading = true;
+          state.mall.error = "";
+          renderApp();
+        }
         try {
-          const rcRes = await api("/api/recent-chats").catch(() => null);
-          if (rcRes) {
-            mergeRecentChatsFromServer(rcRes.recent_chats, rcRes.deleted_keys);
-          }
-        } catch {}
-        if (!quiet) renderApp();
-      }
-
-      async function deleteRecentChatItem(chatKey) {
-        const cleanKey = String(chatKey || "").trim().toLowerCase();
-        if (!cleanKey) return;
-        const nextDeleted = Array.from(new Set([...loadDeletedRecentChatKeys(), cleanKey]));
-        saveDeletedRecentChatKeys(nextDeleted);
-        state.recentChats = (state.recentChats || []).filter(
-          (c) => (c.key ? c.key.toLowerCase() : getRecentChatKey(c.tg, c.itemId)) !== cleanKey
-        );
-        persistRecentChats();
-        renderApp();
-        try {
-          await api("/api/recent-chats/delete", {
-            method: "POST",
-            body: JSON.stringify({ chat_key: cleanKey })
-          });
-          showToast(t("recentChatDeleted"));
+          const data = await api("/api/mall/shops");
+          state.mall.shops = Array.isArray(data?.shops) ? data.shops : [];
+          state.mall.loadedOnce = true;
+          state.mall.error = "";
+          return true;
         } catch (e) {
-          showToast(e.message);
+          if (!background && state.mall.shops.length === 0) {
+            state.mall.error = e.message || "Failed to load VIP shops.";
+          }
+          return false;
+        } finally {
+          state.mall.loading = false;
+          if (state.view === "mall") renderApp();
         }
       }
 
@@ -22469,6 +22647,8 @@
               ? loadBuyerRequests({ background: state.buyerRequests.length > 0, quiet: true })
               : state.view === "channel"
               ? loadChannelFeed({ background: state.channel.posts.length > 0 })
+              : state.view === "mall"
+              ? loadMallShops({ background: state.mall.shops.length > 0 })
               : Promise.resolve(true)
           ]);
 
