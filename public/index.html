@@ -5079,6 +5079,170 @@
       border: 1px solid var(--border);
       background: var(--surface-alt);
     }
+
+    .rec-prop-section {
+      margin: 2px 0 12px;
+      padding: 10px 12px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .rec-prop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .rec-prop-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .rec-prop-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .rec-prop-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .rec-prop-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .rec-prop-card {
+      flex: 0 0 166px;
+      scroll-snap-align: start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rec-prop-card.vip-card {
+      border-color: rgba(255, 213, 74, 0.65);
+    }
+
+    .rec-prop-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .rec-prop-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .rec-prop-badge {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      background: rgba(11, 18, 15, 0.84);
+      border: 1px solid rgba(44, 163, 104, 0.65);
+      color: #a9f0c9;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      max-width: calc(100% - 12px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rec-prop-body {
+      padding: 7px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rec-prop-price {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .rec-prop-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .rec-prop-loc {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notif-item-card.notif-clickable {
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .notif-item-card.notif-clickable:active {
+      transform: scale(0.99);
+    }
+
+    .prop-alert-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 10px;
+    }
+
+    .prop-alert-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .prop-alert-switch input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -5176,6 +5340,28 @@
         acctSavedCount: "Saved items on this device",
         acctClearSavedBtn: "Clear saved items",
         acctClearedSaved: "Saved items cleared.",
+        recPropsTitle: "Recommended for You",
+        recPropsSub: "Properties matched to your interests",
+        recPropsViewAll: "All Properties",
+        recPropsTagFollow: "Followed Shop",
+        recPropsTagAlert: "Matches Alert",
+        recPropsTagInterest: "For You",
+        recPropsTagVip: "VIP Property",
+        propAlertsCardTitle: "New Property Alerts",
+        propAlertsCardDesc: "Get in-app and Telegram notifications when matching properties go live.",
+        propAlertsToggleLabel: "Enable New Property Alerts",
+        propAlertsRegionLabel: "Preferred Region",
+        propAlertsCityLabel: "Preferred City (optional)",
+        propAlertsCityPlaceholder: "e.g. Addis Ababa, Bole, Adama...",
+        propAlertsSubcatLabel: "Property Type",
+        propAlertsSubcatAll: "All Properties",
+        propAlertsSubcatCommercial: "Commercial (Offices, Shops, Warehouses)",
+        propAlertsSaveBtn: "Save Alert Preferences",
+        propAlertsSavingBtn: "Saving...",
+        propAlertsSavedToast: "Property alert preferences saved.",
+        propAlertsOnBadge: "ON",
+        propAlertsOffBadge: "OFF",
+        notifTapToOpen: "Tap to view →",
         msgTitle: "Messages",
         msgDesc: "Chat directly with sellers on Telegram.",
         msgSearchPlaceholder: "Search sellers, items, or @username...",
@@ -6087,6 +6273,28 @@
         acctSavedCount: "Meeshaalee kuufaman",
         acctClearSavedBtn: "Kan kuufaman haqi",
         acctClearedSaved: "Meeshaaleen kuufaman haqamaniiru.",
+        recPropsTitle: "Qabeenya Siif Filatame",
+        recPropsSub: "Qabeenya fedhii keessaniin wal simu",
+        recPropsViewAll: "Qabeenya Hunda",
+        recPropsTagFollow: "Suuqii Hordoftu",
+        recPropsTagAlert: "Beeksisa Keessan",
+        recPropsTagInterest: "Siif",
+        recPropsTagVip: "Qabeenya VIP",
+        propAlertsCardTitle: "Beeksisa Qabeenya Haaraa",
+        propAlertsCardDesc: "Yeroo qabeenyi haaraan maxxanfamu beeksisa appii fi Telegram argadhaa.",
+        propAlertsToggleLabel: "Beeksisa Qabeenya Haaraa Bani",
+        propAlertsRegionLabel: "Naannoo Filatame",
+        propAlertsCityLabel: "Magaalaa Filatame (dirqama miti)",
+        propAlertsCityPlaceholder: "fkn. Finfinnee, Adaamaa...",
+        propAlertsSubcatLabel: "Gosa Qabeenyaa",
+        propAlertsSubcatAll: "Qabeenya Hunda",
+        propAlertsSubcatCommercial: "Daldala (Waajjira, Suuqii, Kuusaa)",
+        propAlertsSaveBtn: "Filannoo Olkaa'i",
+        propAlertsSavingBtn: "Olkaa'aa jira...",
+        propAlertsSavedToast: "Filannoon beeksisa qabeenyaa olkaa'ameera.",
+        propAlertsOnBadge: "BANAADHA",
+        propAlertsOffBadge: "CUFAADHA",
+        notifTapToOpen: "Ilaaluuf tuqi →",
         msgTitle: "Ergaawwan",
         msgDesc: "Kallattiin Telegram irratti gurgurtoota dubbisaa.",
         msgSearchPlaceholder: "Gurgurtaa, meeshaa ykn @username barbaadi...",
@@ -6998,6 +7206,28 @@
         acctSavedCount: "በዚህ ስልክ የተቀመጡ እቃዎች",
         acctClearSavedBtn: "የተቀመጡትን አጽዳ",
         acctClearedSaved: "የተቀመጡ እቃዎች ተሰርዘዋል።",
+        recPropsTitle: "ለእርስዎ የተመረጡ ንብረቶች",
+        recPropsSub: "ከፍላጎትዎ ጋር የሚስማሙ ንብረቶች",
+        recPropsViewAll: "ሁሉም ንብረቶች",
+        recPropsTagFollow: "የሚከተሉት ሱቅ",
+        recPropsTagAlert: "ከማንቂያዎ ጋር ይስማማል",
+        recPropsTagInterest: "ለእርስዎ",
+        recPropsTagVip: "VIP ንብረት",
+        propAlertsCardTitle: "የአዲስ ንብረት ማንቂያዎች",
+        propAlertsCardDesc: "አዲስ የሚስማሙ ንብረቶች ሲለቀቁ በመተግበሪያ እና በTelegram ማሳወቂያ ያግኙ።",
+        propAlertsToggleLabel: "የአዲስ ንብረት ማንቂያዎችን አብራ",
+        propAlertsRegionLabel: "የተመረጠ ክልል",
+        propAlertsCityLabel: "የተመረጠ ከተማ (አማራጭ)",
+        propAlertsCityPlaceholder: "ምሳሌ፡ አዲስ አበባ፣ ቦሌ፣ አዳማ...",
+        propAlertsSubcatLabel: "የንብረት አይነት",
+        propAlertsSubcatAll: "ሁሉም ንብረቶች",
+        propAlertsSubcatCommercial: "የንግድ (ቢሮዎች፣ ሱቆች፣ መጋዘኖች)",
+        propAlertsSaveBtn: "ምርጫዎችን አስቀምጥ",
+        propAlertsSavingBtn: "በማስቀመጥ ላይ...",
+        propAlertsSavedToast: "የንብረት ማንቂያ ምርጫዎች ተቀምጠዋል።",
+        propAlertsOnBadge: "በርቷል",
+        propAlertsOffBadge: "ጠፍቷል",
+        notifTapToOpen: "ለመመልከት ይንኩ →",
         msgTitle: "መልዕክቶች",
         msgDesc: "በቀጥታ በ Telegram ከሻጮች ጋር ይነጋገሩ።",
         msgSearchPlaceholder: "ሻጭ፣ እቃ ወይም @username ይፈልጉ...",
@@ -8230,6 +8460,9 @@
         subcatFilter: "all",
         saved: loadSavedItems(),
         recentChats: loadRecentChats(),
+        propertyAlerts: { enabled: true, region: "", city: "", subcat: "all" },
+        propertyAlertsSaving: false,
+        propertyHistory: { subcats: [], regions: [], cities: [] },
         mall: {
           tab: "vip_shops",
           shops: [],
@@ -8841,7 +9074,243 @@
         try {
           localStorage.setItem(key, JSON.stringify(next));
         } catch {}
+        if (state.me && state.me.id && /^\d{1,20}$/.test(sid) && sid !== String(state.me.id)) {
+          api(`/api/shop-follows/${encodeURIComponent(sid)}`, {
+            method: "POST",
+            body: JSON.stringify({ following: !exists })
+          }).catch(() => {});
+        }
         return !exists;
+      }
+
+      function mergeFollowedShopsFromServer(serverIds) {
+        if (!Array.isArray(serverIds) || serverIds.length === 0) return;
+        const key = getScopedStorageKey("milkii_followed_shops");
+        const cur = getFollowedShopIds();
+        const merged = Array.from(new Set([...cur, ...serverIds.map((x) => String(x || "").trim()).filter(Boolean)])).slice(-300);
+        state.followedShopsMap[key] = merged;
+        try {
+          localStorage.setItem(key, JSON.stringify(merged));
+        } catch {}
+      }
+
+      const DEFAULT_PROPERTY_ALERTS = { enabled: true, region: "", city: "", subcat: "all" };
+      const PROPERTY_COMMERCIAL_SUBCATS = new Set([
+        "offices",
+        "shops",
+        "warehouses",
+        "hotels",
+        "commercial_buildings"
+      ]);
+
+      function normalizePropertyAlertsClient(raw) {
+        if (!raw || typeof raw !== "object") return { ...DEFAULT_PROPERTY_ALERTS };
+        return {
+          enabled: raw.enabled !== false && raw.enabled !== 0 && raw.enabled !== "0",
+          region: typeof raw.region === "string" ? raw.region.trim() : "",
+          city: typeof raw.city === "string" ? raw.city.trim().slice(0, 60) : "",
+          subcat: typeof raw.subcat === "string" && raw.subcat.trim() ? raw.subcat.trim().toLowerCase() : "all"
+        };
+      }
+
+      function loadPropertyAlertsPrefs() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_prop_alerts"));
+          if (!raw) return { ...DEFAULT_PROPERTY_ALERTS };
+          return normalizePropertyAlertsClient(JSON.parse(raw));
+        } catch {
+          return { ...DEFAULT_PROPERTY_ALERTS };
+        }
+      }
+
+      function savePropertyAlertsPrefsLocal(prefs) {
+        const clean = normalizePropertyAlertsClient(prefs);
+        state.propertyAlerts = clean;
+        try {
+          localStorage.setItem(getScopedStorageKey("milkii_prop_alerts"), JSON.stringify(clean));
+        } catch {}
+        return clean;
+      }
+
+      function loadPropertyHistory() {
+        try {
+          const raw = localStorage.getItem(getScopedStorageKey("milkii_prop_history"));
+          const parsed = raw ? JSON.parse(raw) : null;
+          return {
+            subcats: Array.isArray(parsed?.subcats) ? parsed.subcats.slice(0, 15) : [],
+            regions: Array.isArray(parsed?.regions) ? parsed.regions.slice(0, 10) : [],
+            cities: Array.isArray(parsed?.cities) ? parsed.cities.slice(0, 10) : []
+          };
+        } catch {
+          return { subcats: [], regions: [], cities: [] };
+        }
+      }
+
+      function recordPropertyInterest(item) {
+        if (!item || item.cat !== "properties") return;
+        const cur = state.propertyHistory && typeof state.propertyHistory === "object"
+          ? state.propertyHistory
+          : loadPropertyHistory();
+        const pushUnique = (arr, val, max) => {
+          const v = String(val || "").trim();
+          if (!v) return arr;
+          return [v, ...arr.filter((x) => String(x) !== v)].slice(0, max);
+        };
+        const next = {
+          subcats: pushUnique(cur.subcats || [], String(item.subcat || "").toLowerCase(), 15),
+          regions: pushUnique(cur.regions || [], String(item.region || ""), 10),
+          cities: pushUnique(cur.cities || [], String(item.city || "").trim().toLowerCase(), 10)
+        };
+        state.propertyHistory = next;
+        try {
+          localStorage.setItem(getScopedStorageKey("milkii_prop_history"), JSON.stringify(next));
+        } catch {}
+      }
+
+      function matchesAlertSubcatClient(itemSubcat, prefSubcat) {
+        const p = String(prefSubcat || "all").trim().toLowerCase();
+        if (!p || p === "all") return true;
+        const it = String(itemSubcat || "").trim().toLowerCase();
+        if (p === "commercial") return PROPERTY_COMMERCIAL_SUBCATS.has(it);
+        if (p === "land" || p === "land_plots") return it === "land_plots" || it === "land";
+        return it === p;
+      }
+
+      function getRecommendedProperties(items) {
+        const allProps = (Array.isArray(items) ? items : []).filter(
+          (it) => it && it.cat === "properties" && (!it.status || it.status === "approved")
+        );
+        if (allProps.length === 0) return [];
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
+        const pool = allProps.filter((it) => !myId || String(it.owner_id || "") !== myId);
+        const candidates = pool.length > 0 ? pool : allProps;
+
+        const followedSet = new Set(getFollowedShopIds().map((x) => String(x)));
+        const prefs = state.propertyAlerts || DEFAULT_PROPERTY_ALERTS;
+        const history = state.propertyHistory || { subcats: [], regions: [], cities: [] };
+        const savedProps = (Array.isArray(state.saved) ? state.saved : []).filter((s) => s && s.cat === "properties");
+
+        const interestSubcats = new Set([
+          ...(history.subcats || []).map((s) => String(s).toLowerCase()),
+          ...savedProps.map((s) => String(s.subcat || "").toLowerCase()).filter(Boolean)
+        ]);
+        const interestRegions = new Set([
+          ...(history.regions || []).map((r) => String(r)),
+          ...savedProps.map((s) => String(s.region || "")).filter(Boolean),
+          ...(state.regionFilter ? [String(state.regionFilter)] : [])
+        ]);
+        const interestCities = new Set([
+          ...(history.cities || []).map((c) => String(c).toLowerCase()),
+          ...savedProps.map((s) => String(s.city || "").trim().toLowerCase()).filter(Boolean),
+          ...(state.cityFilter && state.cityFilter.trim() ? [state.cityFilter.trim().toLowerCase()] : [])
+        ]);
+
+        const scored = candidates.map((item) => {
+          let score = 0;
+          let reasonKey = "recPropsTagInterest";
+          const sellerId = String(item.owner_id || "");
+          const itemSub = String(item.subcat || "").trim().toLowerCase();
+          const itemReg = String(item.region || "").trim();
+          const itemCity = String(item.city || item.place || "").trim().toLowerCase();
+          const isVip = Boolean(isPublicVipDisplayVisible(item.seller || {}) || item.vip_spotlight || item.featured);
+
+          if (sellerId && followedSet.has(sellerId)) {
+            score += 55;
+            reasonKey = "recPropsTagFollow";
+          }
+
+          let matchedAlert = false;
+          if (prefs.enabled) {
+            if (prefs.subcat && prefs.subcat !== "all" && matchesAlertSubcatClient(itemSub, prefs.subcat)) {
+              score += 32;
+              matchedAlert = true;
+            }
+            if (prefs.region && itemReg === prefs.region) {
+              score += 24;
+              matchedAlert = true;
+            }
+            if (prefs.city && itemCity && itemCity.includes(prefs.city.toLowerCase())) {
+              score += 20;
+              matchedAlert = true;
+            }
+          }
+          if (matchedAlert && reasonKey !== "recPropsTagFollow") {
+            reasonKey = "recPropsTagAlert";
+          }
+
+          if (itemSub && interestSubcats.has(itemSub)) {
+            score += 22;
+          }
+          if (itemReg && interestRegions.has(itemReg)) {
+            score += 15;
+          }
+          if (itemCity) {
+            for (const c of interestCities) {
+              if (c && itemCity.includes(c)) {
+                score += 14;
+                break;
+              }
+            }
+          }
+
+          if (isVip) {
+            score += 10;
+            if (score === 10) reasonKey = "recPropsTagVip";
+          }
+
+          const ts = Number(item.approved_at || item.created_at || 0);
+          return { item, score, ts, reasonKey };
+        });
+
+        scored.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
+        return scored.slice(0, 8);
+      }
+
+      function renderRecommendedPropertiesSection(recList) {
+        if (!Array.isArray(recList) || recList.length === 0) return "";
+        const showViewAll = state.catFilter !== "properties";
+        return `
+          <section class="rec-prop-section" aria-label="${esc(t("recPropsTitle"))}">
+            <div class="rec-prop-head">
+              <div style="min-width:0;">
+                <div class="rec-prop-title">🏠 ${esc(t("recPropsTitle"))}</div>
+                <div class="rec-prop-sub">${esc(t("recPropsSub"))}</div>
+              </div>
+              ${
+                showViewAll
+                  ? `<button type="button" id="recPropsViewAllBtn" class="btn btn-sm">${esc(t("recPropsViewAll"))}</button>`
+                  : ""
+              }
+            </div>
+            <div class="rec-prop-strip">
+              ${recList
+                .map(({ item, reasonKey }) => {
+                  const cover = getCoverImage(item.media);
+                  const disp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+                  const locTxt = item.city || item.place || (item.region ? getRegionLabel(item.region) : "Ethiopia");
+                  const isVip = Boolean(isPublicVipDisplayVisible(item.seller || {}) || item.vip_spotlight || item.featured);
+                  return `
+                    <article class="rec-prop-card${isVip ? " vip-card" : ""}" data-open-item="${esc(item.id)}">
+                      <div class="rec-prop-media">
+                        ${
+                          cover
+                            ? `<img src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(disp.title)}" loading="lazy" />`
+                            : `<span class="card-emoji" style="font-size:32px;">🏠</span>`
+                        }
+                        <span class="rec-prop-badge">${esc(t(reasonKey))}</span>
+                      </div>
+                      <div class="rec-prop-body">
+                        <div class="rec-prop-price">${esc(formatPrice(item.price))}</div>
+                        <div class="rec-prop-name">${esc(disp.title)}</div>
+                        <div class="rec-prop-loc">📍 ${esc(locTxt)}</div>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join("")}
+            </div>
+          </section>
+        `;
       }
 
       function getShopInitials(nameStr) {
@@ -8998,6 +9467,15 @@
         } catch {}
         state.recentChats = loadRecentChats();
         state.hiddenListingUpdateIds = loadDeletedListingUpdateIds();
+        state.propertyHistory = loadPropertyHistory();
+        if (state.me && state.me.property_alerts) {
+          savePropertyAlertsPrefsLocal(state.me.property_alerts);
+        } else {
+          state.propertyAlerts = loadPropertyAlertsPrefs();
+        }
+        if (state.me && Array.isArray(state.me.followed_shop_ids)) {
+          mergeFollowedShopsFromServer(state.me.followed_shop_ids);
+        }
       }
 
       function mergeRecentChatsFromServer(serverChats, serverDeletedKeys) {
@@ -10356,6 +10834,7 @@
           state.saved.splice(idx, 1);
         } else {
           state.saved.unshift(item);
+          recordPropertyInterest(item);
         }
         persistSavedItems();
       }
@@ -10865,6 +11344,13 @@
           }
         }
         const filtered = isRequestsMode ? [] : state.items.filter(itemMatchesFilters);
+        const recProps =
+          !isRequestsMode &&
+          (state.catFilter === "all" || state.catFilter === "properties") &&
+          !state.search.trim() &&
+          !state.imageSearchPhoto
+            ? getRecommendedProperties(state.items)
+            : [];
 
         return `
           <div class="home-mode-tabs" role="tablist" aria-label="Marketplace Mode">
@@ -10959,6 +11445,11 @@
                        })
                        .join("")}
                    </section>`
+                : ""
+            }
+            ${
+              !isRequestsMode && recProps.length > 0
+                ? renderRecommendedPropertiesSection(recProps)
                 : ""
             }
             ${
@@ -11903,6 +12394,65 @@
         `;
       }
 
+      function renderPropertyAlertsPrefCard() {
+        const prefs = state.propertyAlerts || DEFAULT_PROPERTY_ALERTS;
+        const regions = getRegions();
+        const propSubcats =
+          state.config &&
+          state.config.categories &&
+          state.config.categories.properties &&
+          Array.isArray(state.config.categories.properties.subcategories)
+            ? state.config.categories.properties.subcategories
+            : [];
+        return `
+          <div class="section-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <h3 class="section-title" style="margin:0;">🏠 ${esc(t("propAlertsCardTitle"))}</h3>
+              <span class="status-badge ${prefs.enabled ? "st-approved" : "st-pending"}" style="margin-top:0;">${esc(prefs.enabled ? t("propAlertsOnBadge") : t("propAlertsOffBadge"))}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.4;">${esc(t("propAlertsCardDesc"))}</div>
+            <div class="prop-alert-switch-row">
+              <label class="prop-alert-switch" for="propAlertsToggleInput" style="flex:1;">
+                <input id="propAlertsToggleInput" type="checkbox" ${prefs.enabled ? "checked" : ""} />
+                <span style="font-size:13px;font-weight:700;">${esc(t("propAlertsToggleLabel"))}</span>
+              </label>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="propAlertsRegionSelect"><span>${esc(t("propAlertsRegionLabel"))}</span></label>
+              <select id="propAlertsRegionSelect" class="select">
+                <option value="">${esc(t("allEthiopia"))}</option>
+                ${regions
+                  .map(
+                    (r) =>
+                      `<option value="${esc(r.v)}"${prefs.region === r.v ? " selected" : ""}>${esc(lval(r))}</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="propAlertsCityInput"><span>${esc(t("propAlertsCityLabel"))}</span></label>
+              <input id="propAlertsCityInput" class="input" type="text" maxlength="60" value="${esc(prefs.city || "")}" placeholder="${esc(t("propAlertsCityPlaceholder"))}" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="propAlertsSubcatSelect"><span>${esc(t("propAlertsSubcatLabel"))}</span></label>
+              <select id="propAlertsSubcatSelect" class="select">
+                <option value="all"${!prefs.subcat || prefs.subcat === "all" ? " selected" : ""}>${esc(t("propAlertsSubcatAll"))}</option>
+                <option value="commercial"${prefs.subcat === "commercial" ? " selected" : ""}>${esc(t("propAlertsSubcatCommercial"))}</option>
+                ${propSubcats
+                  .map(
+                    (s) =>
+                      `<option value="${esc(s.v)}"${prefs.subcat === s.v ? " selected" : ""}>${esc(lval(s.label))}</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+            <button type="button" id="savePropAlertsBtn" class="btn btn-primary" style="width:100%;" ${state.propertyAlertsSaving ? "disabled" : ""}>
+              ${esc(state.propertyAlertsSaving ? t("propAlertsSavingBtn") : t("propAlertsSaveBtn"))}
+            </button>
+          </div>
+        `;
+      }
+
       function renderProfileNotificationsSection() {
         const me = state.me || {};
         const isAdmin = Boolean(me.isAdmin);
@@ -11951,13 +12501,19 @@
                     ${inboxList
                       .map((n) => {
                         const icon = getNotifKindMeta(n.kind).icon;
+                        const isClickable = Boolean(
+                          n.ref_type === "item" ||
+                          n.ref_type === "buyer_request" ||
+                          n.ref_type === "wallet" ||
+                          n.scope === "admin"
+                        );
                         return `
-                          <div class="notif-item-card${n.is_read ? "" : " notif-unread"}">
+                          <div class="notif-item-card${n.is_read ? "" : " notif-unread"}${isClickable ? " notif-clickable" : ""}" ${isClickable ? `data-open-notif="${esc(n.id)}" role="button" tabindex="0"` : ""}>
                             <div class="notif-head">
                               <div style="min-width:0;flex:1;">
                                 <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(n.title)}</div>
                                 <div style="font-size:13px;margin-top:3px;word-break:break-word;">${esc(n.body)}</div>
-                                <div class="row-sub" style="margin-top:4px;">${esc(formatDateTime(n.created_at))}</div>
+                                <div class="row-sub" style="margin-top:4px;">${esc(formatDateTime(n.created_at))}${n.ref_type === "item" ? ` · <span style="color:var(--primary);font-weight:700;">${esc(t("notifTapToOpen"))}</span>` : ""}</div>
                               </div>
                               <button type="button" class="btn btn-sm btn-danger" data-del-notif="${esc(n.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
                             </div>
@@ -11980,6 +12536,8 @@
               }
             </div>
           </div>
+
+          ${renderPropertyAlertsPrefCard()}
 
           ${
             isAdmin && state.adminStats
@@ -12056,6 +12614,7 @@
               <input class="input" type="text" value="${esc(me.username ? "@" + me.username : t("profUsernameMissing"))}" readonly style="background:var(--surface-2);color:var(--text-muted);" />
             </div>
           </div>
+          ${renderPropertyAlertsPrefCard()}
           ${
             !me.isAdmin
               ? `<div class="section-card">
@@ -16921,6 +17480,7 @@
 
       async function recordItemView(item) {
         if (!item || !item.id || state.viewedIds.has(item.id)) return;
+        recordPropertyInterest(item);
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const ownerId = item.owner_id ? String(item.owner_id) : "";
         if (myId && ownerId && myId === ownerId) return;
@@ -21327,6 +21887,65 @@
           });
         }
 
+        const recPropsViewAllBtn = document.getElementById("recPropsViewAllBtn");
+        if (recPropsViewAllBtn) {
+          recPropsViewAllBtn.addEventListener("click", () => {
+            state.catFilter = "properties";
+            state.subcatFilter = "all";
+            renderApp();
+          });
+        }
+
+        const savePropertyAlertsFromUi = async (showSavedToast = true) => {
+          const toggleEl = document.getElementById("propAlertsToggleInput");
+          const regionEl = document.getElementById("propAlertsRegionSelect");
+          const cityEl = document.getElementById("propAlertsCityInput");
+          const subcatEl = document.getElementById("propAlertsSubcatSelect");
+          const nextPrefs = savePropertyAlertsPrefsLocal({
+            enabled: toggleEl ? toggleEl.checked : Boolean(state.propertyAlerts?.enabled),
+            region: regionEl ? regionEl.value : String(state.propertyAlerts?.region || ""),
+            city: cityEl ? cityEl.value : String(state.propertyAlerts?.city || ""),
+            subcat: subcatEl ? subcatEl.value : String(state.propertyAlerts?.subcat || "all")
+          });
+          if (!state.me || !state.me.id) {
+            if (showSavedToast) showToast(t("propAlertsSavedToast"));
+            renderApp();
+            return;
+          }
+          state.propertyAlertsSaving = true;
+          renderApp();
+          try {
+            const res = await api("/api/property-alerts", {
+              method: "PUT",
+              body: JSON.stringify(nextPrefs)
+            });
+            if (res && res.prefs) {
+              savePropertyAlertsPrefsLocal(res.prefs);
+              if (state.me) state.me.property_alerts = res.prefs;
+            }
+            if (showSavedToast) showToast(t("propAlertsSavedToast"));
+          } catch (e) {
+            showToast(e.message || "Failed to save preferences.");
+          } finally {
+            state.propertyAlertsSaving = false;
+            renderApp();
+          }
+        };
+
+        const propAlertsToggleInput = document.getElementById("propAlertsToggleInput");
+        if (propAlertsToggleInput) {
+          propAlertsToggleInput.addEventListener("change", () => {
+            savePropertyAlertsFromUi(true);
+          });
+        }
+
+        const savePropAlertsBtn = document.getElementById("savePropAlertsBtn");
+        if (savePropAlertsBtn) {
+          savePropAlertsBtn.addEventListener("click", () => {
+            savePropertyAlertsFromUi(true);
+          });
+        }
+
         const acctClearSavedBtn = document.getElementById("acctClearSavedBtn");
         if (acctClearSavedBtn) {
           acctClearSavedBtn.addEventListener("click", () => {
@@ -21568,12 +22187,34 @@
         }
 
         document.querySelectorAll("[data-del-notif]").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
             const notifId = Number(btn.getAttribute("data-del-notif"));
             if (!notifId) return;
             openConfirmDialog(t("confirmDeleteNotif"), async () => {
               await deleteNotificationItem(notifId);
             });
+          });
+        });
+
+        document.querySelectorAll("[data-open-notif]").forEach((card) => {
+          const handleOpenNotif = () => {
+            const notifId = Number(card.getAttribute("data-open-notif"));
+            if (!notifId) return;
+            const notif =
+              (state.notifications || []).find((n) => Number(n.id) === notifId) ||
+              (state.adminNotifications || []).find((n) => Number(n.id) === notifId);
+            if (notif) openNotificationTarget(notif);
+          };
+          card.addEventListener("click", (e) => {
+            if (e.target && e.target.closest && e.target.closest("[data-del-notif]")) return;
+            handleOpenNotif();
+          });
+          card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleOpenNotif();
+            }
           });
         });
 
@@ -24622,6 +25263,7 @@
           case "listing_expiring_soon": return { icon: "⏳", tone: "warn" };
           case "buyer_request_match": return { icon: "✨", tone: "ok" };
           case "buyer_request_offer": return { icon: "💬", tone: "ok" };
+          case "new_property_alert": return { icon: "🏠", tone: "ok" };
           case "new_listing":
           case "new_payment":
           case "new_feedback":
@@ -24695,9 +25337,42 @@
         setTimeout(() => dismissEventPopup(notif.id), 6500);
       }
 
+      function markSingleNotificationRead(notif) {
+        if (!notif || !notif.id || notif.is_read) return;
+        const nid = Number(notif.id);
+        notif.is_read = true;
+        if (notif.scope === "admin") {
+          state.adminNotifications = (state.adminNotifications || []).map((n) =>
+            Number(n.id) === nid ? { ...n, is_read: true } : n
+          );
+          if (state.unreadCounts && Number(state.unreadCounts.admin_notifications_unread || 0) > 0) {
+            state.unreadCounts.admin_notifications_unread = Math.max(
+              0,
+              Number(state.unreadCounts.admin_notifications_unread) - 1
+            );
+          }
+        } else {
+          state.notifications = (state.notifications || []).map((n) =>
+            Number(n.id) === nid ? { ...n, is_read: true } : n
+          );
+          if (state.unreadCounts && Number(state.unreadCounts.notifications_unread || 0) > 0) {
+            state.unreadCounts.notifications_unread = Math.max(
+              0,
+              Number(state.unreadCounts.notifications_unread) - 1
+            );
+          }
+        }
+        updateNavBadgesInDom();
+        if (state.me && state.me.id) {
+          api(`/api/notifications/${encodeURIComponent(String(nid))}/read`, { method: "POST" }).catch(() => {});
+        }
+      }
+
       function openNotificationTarget(notif) {
+        if (!notif) return;
         const isAdmin = Boolean(state.me && state.me.isAdmin);
         if (notif.scope === "admin" && !isAdmin) return;
+        markSingleNotificationRead(notif);
         if (notif.scope === "admin" && isAdmin) {
           state.view = "profile";
           if (notif.ref_type === "wallet_topup") {
@@ -24725,6 +25400,13 @@
           state.notifScopeTab = "admin";
           loadNotificationsInbox();
           return;
+        }
+        if (notif.ref_type === "item" && notif.ref_id) {
+          const itemId = Number(notif.ref_id);
+          if (Number.isInteger(itemId) && itemId > 0) {
+            openDeepLinkedItem(itemId);
+            return;
+          }
         }
         if (notif.ref_type === "wallet") {
           state.view = "profile";

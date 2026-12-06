@@ -2067,7 +2067,12 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS channel_post_reactions (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, reaction TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id, reaction))`,
   `CREATE TABLE IF NOT EXISTS channel_post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id TEXT NOT NULL, username TEXT, display_name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_channel_comments_post ON channel_post_comments(post_id, created_at, id)`,
-  `CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))`
+  `CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS property_alert_prefs (user_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, region TEXT DEFAULT '', city TEXT DEFAULT '', subcat TEXT DEFAULT 'all', updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_prop_alert_prefs_enabled ON property_alert_prefs(enabled)`,
+  `CREATE TABLE IF NOT EXISTS property_alert_logs (item_id INTEGER NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS shop_follows (user_id TEXT NOT NULL, seller_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, seller_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, user_id)`
 ];
 
 let schemaReady = false;
@@ -2129,6 +2134,30 @@ async function ensureShopSchemaRuntime(db) {
     "CREATE INDEX IF NOT EXISTS idx_shop_banner_reports_seller ON shop_banner_reports(seller_id, status, created_at)"
   ).run();
   await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS);
+}
+
+let propertyAlertsSchemaReady = false;
+
+async function ensurePropertyAlertsSchema(db) {
+  if (propertyAlertsSchemaReady || !db || typeof db.prepare !== "function") return;
+  try {
+    await db.prepare(
+      "CREATE TABLE IF NOT EXISTS property_alert_prefs (user_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, region TEXT DEFAULT '', city TEXT DEFAULT '', subcat TEXT DEFAULT 'all', updated_at INTEGER NOT NULL)"
+    ).run();
+    await db.prepare(
+      "CREATE INDEX IF NOT EXISTS idx_prop_alert_prefs_enabled ON property_alert_prefs(enabled)"
+    ).run();
+    await db.prepare(
+      "CREATE TABLE IF NOT EXISTS property_alert_logs (item_id INTEGER NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (item_id, user_id))"
+    ).run();
+    await db.prepare(
+      "CREATE TABLE IF NOT EXISTS shop_follows (user_id TEXT NOT NULL, seller_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (user_id, seller_id))"
+    ).run();
+    await db.prepare(
+      "CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, user_id)"
+    ).run();
+    propertyAlertsSchemaReady = true;
+  } catch {}
 }
 
 async function runWithShopSchemaRetry(db, fn, fallbackFn = null) {
@@ -4716,17 +4745,21 @@ function safeWaitUntil(context, promise) {
   }
 }
 
-async function sendTelegramMessage(env, chatId, text) {
+async function sendTelegramMessage(env, chatId, text, replyMarkup = null) {
   const botToken = getBotToken(env);
   if (!botToken || !chatId || !text) return;
   try {
+    const payload = {
+      chat_id: String(chatId),
+      text: String(text)
+    };
+    if (replyMarkup && typeof replyMarkup === "object") {
+      payload.reply_markup = replyMarkup;
+    }
     await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: String(chatId),
-        text: String(text)
-      })
+      body: JSON.stringify(payload)
     });
   } catch {
     // Ignore Telegram API errors
@@ -5947,10 +5980,29 @@ async function handleCreateItem(context, request, env, user) {
         subcat,
         title,
         price: priceNum,
+        region,
         city,
+        place: place || null,
         descr
       })
     );
+    if (cat === "properties") {
+      safeWaitUntil(
+        context,
+        notifyMatchingUsersForProperty(context, env, {
+          id: newId,
+          owner_id: user.id,
+          tg: user.username,
+          cat,
+          subcat,
+          title,
+          price: priceNum,
+          region,
+          city,
+          place: place || null
+        })
+      );
+    }
   }
 
   if (aiSafety && (aiSafety.risk_level === "medium" || aiSafety.risk_level === "high")) {
@@ -6190,6 +6242,295 @@ async function runAutoMatchForApprovedListing(context, env, itemRow) {
     }
   } catch {
     // Non-blocking deterministic auto-match
+  }
+}
+
+const PROPERTY_COMMERCIAL_SUBCATS = new Set([
+  "offices",
+  "shops",
+  "warehouses",
+  "hotels",
+  "commercial_buildings"
+]);
+
+function normalizePropertyAlertPrefInput(body) {
+  const enabled =
+    body && (body.enabled === false || body.enabled === 0 || body.enabled === "0") ? 0 : 1;
+  const rawRegion = typeof body?.region === "string" ? body.region.trim() : "";
+  const region = rawRegion && VALID_REGION_SET.has(rawRegion) ? rawRegion : "";
+  const city = typeof body?.city === "string" ? body.city.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  const rawSubcat = typeof body?.subcat === "string" ? body.subcat.trim().toLowerCase() : "all";
+  let subcat = "all";
+  if (rawSubcat === "land" || rawSubcat === "land_plots") {
+    subcat = "land_plots";
+  } else if (rawSubcat === "commercial") {
+    subcat = "commercial";
+  } else if (rawSubcat && rawSubcat !== "all" && getSubcategoryObj("properties", rawSubcat)) {
+    subcat = rawSubcat;
+  }
+  return { enabled, region, city, subcat };
+}
+
+function propertyMatchesAlertSubcat(itemSubcat, prefSubcat) {
+  const p = String(prefSubcat || "all").trim().toLowerCase();
+  if (!p || p === "all") return true;
+  const it = String(itemSubcat || "").trim().toLowerCase();
+  if (p === "commercial") return PROPERTY_COMMERCIAL_SUBCATS.has(it);
+  if (p === "land" || p === "land_plots") return it === "land_plots" || it === "land";
+  return it === p;
+}
+
+function propertyMatchesAlertLocation(itemRow, prefRegion, prefCity) {
+  const pReg = String(prefRegion || "").trim();
+  const pCity = String(prefCity || "").trim().toLowerCase();
+  const itemReg = String(itemRow?.region || "").trim();
+  const itemCity = String(itemRow?.city || "").trim().toLowerCase();
+  const itemPlace = String(itemRow?.place || "").trim().toLowerCase();
+  if (pReg && itemReg !== pReg) return false;
+  if (pCity) {
+    const locCombined = `${itemCity} ${itemPlace}`.trim();
+    if (!locCombined || !locCombined.includes(pCity)) return false;
+  }
+  return true;
+}
+
+function getPropertySubcategoryLabelEn(subcat) {
+  const obj = subcat ? getSubcategoryObj("properties", subcat) : null;
+  if (obj && obj.label && obj.label.en) return obj.label.en;
+  if (subcat === "commercial") return "Commercial";
+  if (subcat === "land") return "Land & Plots";
+  return "Property";
+}
+
+function formatPropertyAlertLocationText(itemRow) {
+  const city = String(itemRow?.city || itemRow?.place || "").trim();
+  const regObj = itemRow?.region ? REGIONS.find((r) => r.v === itemRow.region) : null;
+  const regEn = regObj ? regObj.en : String(itemRow?.region || "").trim();
+  if (city && regEn && city.toLowerCase() !== regEn.toLowerCase()) {
+    return `${city}, ${regEn}`;
+  }
+  return city || regEn || "Ethiopia";
+}
+
+async function getPropertyAlertPrefsForUser(db, userId) {
+  await ensurePropertyAlertsSchema(db);
+  try {
+    const row = await db.prepare(
+      "SELECT enabled, region, city, subcat, updated_at FROM property_alert_prefs WHERE user_id = ?"
+    )
+      .bind(String(userId))
+      .first();
+    if (!row) {
+      return { enabled: true, region: "", city: "", subcat: "all" };
+    }
+    return {
+      enabled: Number(row.enabled ?? 1) === 1,
+      region: String(row.region || ""),
+      city: String(row.city || ""),
+      subcat: String(row.subcat || "all") || "all"
+    };
+  } catch {
+    return { enabled: true, region: "", city: "", subcat: "all" };
+  }
+}
+
+async function notifyMatchingUsersForProperty(context, env, itemRow) {
+  try {
+    if (!itemRow || !itemRow.id || String(itemRow.cat || "") !== "properties") return;
+    await ensurePropertyAlertsSchema(env.DB);
+
+    const liveCheck = await env.DB.prepare(
+      "SELECT id, owner_id, status, cat, subcat, title, price, region, city, place FROM items WHERE id = ?"
+    )
+      .bind(Number(itemRow.id))
+      .first();
+    if (!liveCheck || liveCheck.status !== "approved" || liveCheck.cat !== "properties") return;
+
+    const ownerId = String(liveCheck.owner_id || "");
+    const itemId = Number(liveCheck.id);
+    const itemSubcat = String(liveCheck.subcat || "").trim().toLowerCase();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const interestCutoffSec = nowSec - 30 * 86400;
+
+    const [prefsRes, followersRes, invitesRes, viewsRes, reqsRes, alreadySentRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT p.user_id, p.enabled, p.region, p.city, p.subcat, COALESCE(u.can_dm, 0) AS can_dm
+         FROM property_alert_prefs p
+         JOIN users u ON u.user_id = p.user_id
+         LEFT JOIN banned b ON b.user_id = p.user_id
+         WHERE p.user_id != ? AND b.user_id IS NULL`
+      ).bind(ownerId).all(),
+      env.DB.prepare(
+        `SELECT f.user_id, COALESCE(u.can_dm, 0) AS can_dm
+         FROM shop_follows f
+         JOIN users u ON u.user_id = f.user_id
+         LEFT JOIN banned b ON b.user_id = f.user_id
+         WHERE f.seller_id = ? AND f.user_id != ? AND b.user_id IS NULL`
+      ).bind(ownerId, ownerId).all(),
+      env.DB.prepare(
+        `SELECT si.invited_user_id AS user_id, COALESCE(u.can_dm, 0) AS can_dm
+         FROM shop_invites si
+         JOIN users u ON u.user_id = si.invited_user_id
+         LEFT JOIN banned b ON b.user_id = si.invited_user_id
+         WHERE si.shop_owner_id = ? AND si.invited_user_id != ? AND b.user_id IS NULL`
+      ).bind(ownerId, ownerId).all(),
+      env.DB.prepare(
+        `SELECT iv.viewer_id AS user_id, COALESCE(u.can_dm, 0) AS can_dm,
+                i.subcat AS viewed_subcat, i.region AS viewed_region, i.city AS viewed_city
+         FROM item_views iv
+         JOIN items i ON i.id = iv.item_id
+         JOIN users u ON u.user_id = iv.viewer_id
+         LEFT JOIN banned b ON b.user_id = iv.viewer_id
+         WHERE i.cat = 'properties'
+           AND iv.viewer_id != ?
+           AND iv.created_at >= ?
+           AND b.user_id IS NULL
+         ORDER BY iv.created_at DESC
+         LIMIT 250`
+      ).bind(ownerId, interestCutoffSec).all(),
+      env.DB.prepare(
+        `SELECT br.owner_id AS user_id, COALESCE(u.can_dm, 0) AS can_dm,
+                br.subcat AS req_subcat, br.region AS req_region, br.city AS req_city
+         FROM buyer_requests br
+         JOIN users u ON u.user_id = br.owner_id
+         LEFT JOIN banned b ON b.user_id = br.owner_id
+         WHERE br.cat = 'properties'
+           AND br.status = 'approved'
+           AND br.owner_id != ?
+           AND b.user_id IS NULL
+         LIMIT 150`
+      ).bind(ownerId).all(),
+      env.DB.prepare("SELECT user_id FROM property_alert_logs WHERE item_id = ?")
+        .bind(itemId)
+        .all()
+    ]);
+
+    const alreadySentSet = new Set((alreadySentRes?.results || []).map((r) => String(r.user_id)));
+    const prefsByUser = new Map();
+    for (const r of prefsRes?.results || []) {
+      prefsByUser.set(String(r.user_id), {
+        enabled: Number(r.enabled ?? 1) === 1,
+        region: String(r.region || ""),
+        city: String(r.city || ""),
+        subcat: String(r.subcat || "all"),
+        can_dm: Number(r.can_dm || 0) === 1
+      });
+    }
+
+    const candidates = new Map(); // userId -> { can_dm, priority }
+    const upsertCandidate = (uidRaw, canDm, priority) => {
+      const uid = String(uidRaw || "").trim();
+      if (!uid || uid === ownerId || alreadySentSet.has(uid)) return;
+      const pref = prefsByUser.get(uid);
+      if (pref && !pref.enabled) return;
+      const prev = candidates.get(uid);
+      if (!prev || priority > prev.priority) {
+        candidates.set(uid, {
+          userId: uid,
+          canDm: Boolean(canDm || pref?.can_dm),
+          priority
+        });
+      }
+    };
+
+    // 1. Users following this VIP shop / seller
+    for (const r of followersRes?.results || []) {
+      upsertCandidate(r.user_id, Number(r.can_dm || 0) === 1, 3);
+    }
+    for (const r of invitesRes?.results || []) {
+      upsertCandidate(r.user_id, Number(r.can_dm || 0) === 1, 3);
+    }
+
+    // 2. Users with saved New Property Alert preferences that match location & subcategory
+    for (const [uid, pref] of prefsByUser.entries()) {
+      if (!pref.enabled) continue;
+      if (
+        propertyMatchesAlertLocation(liveCheck, pref.region, pref.city) &&
+        propertyMatchesAlertSubcat(itemSubcat, pref.subcat)
+      ) {
+        upsertCandidate(uid, pref.can_dm, 2);
+      }
+    }
+
+    // 3. Active buyers with recent property viewing or approved property request matching subcat/location
+    for (const r of viewsRes?.results || []) {
+      const subMatch = !r.viewed_subcat || !itemSubcat || String(r.viewed_subcat).toLowerCase() === itemSubcat;
+      const regMatch = !r.viewed_region || !liveCheck.region || String(r.viewed_region) === String(liveCheck.region);
+      if (subMatch && regMatch) {
+        upsertCandidate(r.user_id, Number(r.can_dm || 0) === 1, 1);
+      }
+    }
+    for (const r of reqsRes?.results || []) {
+      if (
+        propertyMatchesAlertLocation(liveCheck, r.req_region, r.req_city) &&
+        propertyMatchesAlertSubcat(itemSubcat, r.req_subcat || "all")
+      ) {
+        upsertCandidate(r.user_id, Number(r.can_dm || 0) === 1, 2);
+      }
+    }
+
+    if (candidates.size === 0) return;
+
+    const sortedRecipients = Array.from(candidates.values())
+      .sort((a, b) => b.priority - a.priority)
+      .slice(0, 100);
+
+    const subcatLabel = getPropertySubcategoryLabelEn(itemSubcat);
+    const locText = formatPropertyAlertLocationText(liveCheck);
+    const priceText = Number(liveCheck.price || 0).toLocaleString("en-US");
+    const notifTitle = "New Property Listed";
+    const notifBody = `${liveCheck.title} (${subcatLabel}) in ${locText} — ${priceText} Birr`;
+
+    const newlyAlerted = [];
+    for (const rec of sortedRecipients) {
+      try {
+        const ins = await env.DB.prepare(
+          "INSERT OR IGNORE INTO property_alert_logs (item_id, user_id, created_at) VALUES (?, ?, ?)"
+        )
+          .bind(itemId, rec.userId, nowSec)
+          .run();
+        if (ins?.meta && ins.meta.changes > 0) {
+          newlyAlerted.push(rec);
+        }
+      } catch {}
+    }
+
+    if (newlyAlerted.length === 0) return;
+
+    const notifStmts = newlyAlerted.map((rec) =>
+      env.DB.prepare(
+        `INSERT INTO notifications (user_id, scope, kind, title, body, ref_type, ref_id, is_read, is_deleted, created_at)
+         VALUES (?, 'user', 'new_property_alert', ?, ?, 'item', ?, 0, 0, ?)`
+      ).bind(rec.userId, notifTitle, notifBody, String(itemId), nowSec)
+    );
+    await batchStatements(env.DB, notifStmts);
+
+    if (getBotToken(env)) {
+      const botUsername = await getBotUsername(env);
+      const appOrigin = String(env.APP_URL || env.PUBLIC_ORIGIN || "").trim().replace(/\/+$/, "");
+      const deepLink = botUsername
+        ? `https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(itemId))}`
+        : "";
+      const replyMarkup = deepLink
+        ? { inline_keyboard: [[{ text: "🏠 View Property", url: deepLink }]] }
+        : appOrigin
+        ? { inline_keyboard: [[{ text: "🏠 View Property", web_app: { url: `${appOrigin}/?listing=${encodeURIComponent(String(itemId))}` } }]] }
+        : null;
+
+      const botMsg = [
+        "🏠 New Property Listed on MILKII!",
+        `${liveCheck.title} (${subcatLabel})`,
+        `📍 Location: ${locText}`,
+        `💰 Price: ${priceText} Birr`
+      ].join("\n");
+
+      const dmTargets = newlyAlerted.filter((rec) => rec.canDm).slice(0, 35);
+      await Promise.all(
+        dmTargets.map((rec) => sendTelegramMessage(env, rec.userId, botMsg, replyMarkup))
+      );
+    }
+  } catch {
+    // Non-blocking deterministic property alert
   }
 }
 
@@ -9489,6 +9830,15 @@ export async function onRequest(context) {
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
       const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans, vipActive);
       const userLimits = await getUserLimits(env.DB, user.id, settings);
+      await ensurePropertyAlertsSchema(env.DB);
+      const [propertyAlerts, followedRes] = await Promise.all([
+        getPropertyAlertPrefsForUser(env.DB, user.id),
+        env.DB.prepare("SELECT seller_id FROM shop_follows WHERE user_id = ? ORDER BY created_at DESC LIMIT 300")
+          .bind(user.id)
+          .all()
+          .catch(() => ({ results: [] }))
+      ]);
+      const followedShopIds = (followedRes?.results || []).map((r) => String(r.seller_id)).filter(Boolean);
 
       const jwtSecret = getJwtSecret(env);
       const token = jwtSecret
@@ -9536,6 +9886,8 @@ export async function onRequest(context) {
           review_count: revCnt
         },
         free_allowance: freeAllowance,
+        property_alerts: propertyAlerts,
+        followed_shop_ids: followedShopIds,
         ...(token ? { token } : {})
       });
     }
@@ -11647,6 +11999,94 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
+    // POST /api/notifications/:id/read
+    if (method === "POST" && route.length === 3 && route[0] === "notifications" && route[2] === "read") {
+      const notifId = Number(route[1]);
+      if (!Number.isInteger(notifId) || notifId <= 0) {
+        return err("Invalid notification ID.");
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        "UPDATE notifications SET is_read = 1, read_at = COALESCE(read_at, ?) WHERE id = ? AND user_id = ? AND is_deleted = 0"
+      ).bind(nowSec, notifId, user.id).run();
+      return json({ ok: true, id: notifId });
+    }
+
+    // GET /api/property-alerts
+    if (method === "GET" && route.length === 1 && route[0] === "property-alerts") {
+      const prefs = await getPropertyAlertPrefsForUser(env.DB, user.id);
+      return json({ ok: true, prefs });
+    }
+
+    // PUT|POST /api/property-alerts
+    if ((method === "PUT" || method === "POST") && route.length === 1 && route[0] === "property-alerts") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      await ensurePropertyAlertsSchema(env.DB);
+      const body = await readJsonBody(request);
+      const normalized = normalizePropertyAlertPrefInput(body);
+      const nowSec = Math.floor(Date.now() / 1000);
+      await env.DB.prepare(
+        `INSERT INTO property_alert_prefs (user_id, enabled, region, city, subcat, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           enabled = excluded.enabled,
+           region = excluded.region,
+           city = excluded.city,
+           subcat = excluded.subcat,
+           updated_at = excluded.updated_at`
+      )
+        .bind(user.id, normalized.enabled, normalized.region, normalized.city, normalized.subcat, nowSec)
+        .run();
+      return json({
+        ok: true,
+        prefs: {
+          enabled: normalized.enabled === 1,
+          region: normalized.region,
+          city: normalized.city,
+          subcat: normalized.subcat
+        }
+      });
+    }
+
+    // GET /api/shop-follows
+    if (method === "GET" && route.length === 1 && route[0] === "shop-follows") {
+      await ensurePropertyAlertsSchema(env.DB);
+      const { results } = await env.DB.prepare(
+        "SELECT seller_id FROM shop_follows WHERE user_id = ? ORDER BY created_at DESC LIMIT 300"
+      ).bind(user.id).all();
+      return json({
+        ok: true,
+        followed_shop_ids: (results || []).map((r) => String(r.seller_id)).filter(Boolean)
+      });
+    }
+
+    // POST /api/shop-follows/:sellerId
+    if (method === "POST" && route.length === 2 && route[0] === "shop-follows") {
+      if (await isUserBanned(env.DB, user.id)) {
+        return err("Your account has been banned.", 403);
+      }
+      const sellerId = String(route[1] || "").trim();
+      if (!/^\d{1,20}$/.test(sellerId) || sellerId === user.id) {
+        return err("Invalid shop ID.");
+      }
+      await ensurePropertyAlertsSchema(env.DB);
+      const body = await readJsonBody(request);
+      const shouldFollow = body?.following !== false;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (shouldFollow) {
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO shop_follows (user_id, seller_id, created_at) VALUES (?, ?, ?)"
+        ).bind(user.id, sellerId, nowSec).run();
+      } else {
+        await env.DB.prepare(
+          "DELETE FROM shop_follows WHERE user_id = ? AND seller_id = ?"
+        ).bind(user.id, sellerId).run();
+      }
+      return json({ ok: true, seller_id: sellerId, following: shouldFollow });
+    }
+
     // DELETE /api/notifications/:id
     if (method === "DELETE" && route.length === 2 && route[0] === "notifications") {
       const notifId = Number(route[1]);
@@ -12980,7 +13420,7 @@ export async function onRequest(context) {
         }
 
         const item = await env.DB.prepare(
-          `SELECT id, owner_id, tg, title, cat, subcat, price, city, descr, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
+          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, place, descr, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
            FROM items
            WHERE id = ?`
         )
@@ -13104,6 +13544,9 @@ export async function onRequest(context) {
 
           safeWaitUntil(context, notifySeller(env, item.owner_id, "approved", [item.title]));
           safeWaitUntil(context, runAutoMatchForApprovedListing(context, env, item));
+          if (item.cat === "properties") {
+            safeWaitUntil(context, notifyMatchingUsersForProperty(context, env, item));
+          }
           if (vipActivatedDays > 0) {
             safeWaitUntil(
               context,
