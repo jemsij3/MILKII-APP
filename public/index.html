@@ -5842,6 +5842,11 @@
         adminModStaffBanNote: "Admin / Owner account cannot be banned.",
         adminModLinksPendingTag: "Links Pending",
         adminModWarnedTag: "Warned",
+        vipDisplayToggleLabel: "VIP Profile Display",
+        vipDisplayHintOn: "Your VIP ELITE profile and storefront are visible in VERIFIED VIP.",
+        vipDisplayHintOff: "Hidden from VERIFIED VIP & public VIP display (paid VIP membership stays active).",
+        vipDisplayStateOn: "ON",
+        vipDisplayStateOff: "OFF",
         tabForSale: "🛍️ For Sale",
         tabBuyerRequests: "🎯 Buyer Requests",
         wantedBadge: "🎯 WANTED",
@@ -6748,6 +6753,11 @@
         adminModStaffBanNote: "Hisaabni Admin / Abbaa App hin cufamu.",
         adminModLinksPendingTag: "Liinkii Eegaa Jira",
         adminModWarnedTag: "Akeekkachiifame",
+        vipDisplayToggleLabel: "Mul'ata Profaayila VIP",
+        vipDisplayHintOn: "Profaayilli fi suuqiin keessan VIP ELITE VERIFIED VIP keessatti ni mul'ata.",
+        vipDisplayHintOff: "VERIFIED VIP fi mul'ata uummataa irraa dhokfameera (miseensummaan VIP kaffaltii hojii irra jira).",
+        vipDisplayStateOn: "ON",
+        vipDisplayStateOff: "OFF",
         tabForSale: "🛍️ Gurgurtaaf",
         tabBuyerRequests: "🎯 Gaaffii Bittootaa",
         wantedBadge: "🎯 BARBAADAMA",
@@ -7654,6 +7664,11 @@
         adminModStaffBanNote: "የአድሚን / ባለቤት መለያ አይታገድም።",
         adminModLinksPendingTag: "ሊንክ በመጠባበቅ",
         adminModWarnedTag: "ማስጠንቀቂያ ያለው",
+        vipDisplayToggleLabel: "የVIP መገለጫ ማሳያ",
+        vipDisplayHintOn: "የVIP ELITE መገለጫዎ እና ሱቅዎ በVERIFIED VIP ውስጥ ይታያሉ።",
+        vipDisplayHintOff: "ከVERIFIED VIP እና ከህዝብ VIP እይታ ተደብቋል (የVIP አባልነትዎ እንደነበረ ይቆያል)።",
+        vipDisplayStateOn: "በርቷል",
+        vipDisplayStateOff: "ጠፍቷል",
         tabForSale: "🛍️ የሚሸጡ",
         tabBuyerRequests: "🎯 የገዢ ጥያቄዎች",
         wantedBadge: "🎯 ተፈላጊ",
@@ -8138,6 +8153,7 @@
       const ADMIN_PRESENCE_STORAGE_KEY = "milkii_admin_presence_mode_v1";
       const ADMIN_WARNINGS_STORAGE_KEY = "milkii_admin_warnings_v1";
       const ADMIN_DELETED_SHOPS_KEY = "milkii_admin_deleted_shops_v1";
+      const VIP_DISPLAY_STORAGE_KEY = "milkii_vip_profile_display_v1";
 
       function loadAdminPresenceModeStorage() {
         try {
@@ -8168,6 +8184,7 @@
         adminPresenceMode: loadAdminPresenceModeStorage(),
         adminWarnings: loadJsonStorageMap(ADMIN_WARNINGS_STORAGE_KEY),
         adminDeletedShopSnapshots: loadJsonStorageMap(ADMIN_DELETED_SHOPS_KEY),
+        vipProfileDisplayMap: loadJsonStorageMap(VIP_DISPLAY_STORAGE_KEY),
         items: [],
         itemsLoading: true,
         offlineBanner: false,
@@ -9435,6 +9452,31 @@
         try { localStorage.setItem(ADMIN_PRESENCE_STORAGE_KEY, next); } catch {}
       }
 
+      function isVipProfileDisplayEnabled(uid = state.me?.id) {
+        const key = String(uid || "").trim();
+        if (!key || !state.vipProfileDisplayMap) return true;
+        return state.vipProfileDisplayMap[key] !== false;
+      }
+
+      function setVipProfileDisplayEnabled(enabled, uid = state.me?.id) {
+        const key = String(uid || "").trim();
+        if (!key) return;
+        if (!state.vipProfileDisplayMap) state.vipProfileDisplayMap = {};
+        if (enabled) {
+          delete state.vipProfileDisplayMap[key];
+        } else {
+          state.vipProfileDisplayMap[key] = false;
+        }
+        try { localStorage.setItem(VIP_DISPLAY_STORAGE_KEY, JSON.stringify(state.vipProfileDisplayMap)); } catch {}
+      }
+
+      function isPublicVipDisplayVisible(user) {
+        if (!isClientVipActive(user)) return false;
+        const uid = String(user?.id || user?.user_id || "").trim();
+        if (uid && !isVipProfileDisplayEnabled(uid)) return false;
+        return true;
+      }
+
       function getAdminWarningForUser(uid) {
         const key = String(uid || "").trim();
         if (!key || !state.adminWarnings) return null;
@@ -10518,7 +10560,7 @@
               <div class="card-price-row">
                 <span class="price-tag">${esc(formatPrice(item.price))}</span>
                 <div style="display:flex;align-items:center;gap:4px;">
-                  ${isClientVipActive(seller) && !badgeText.includes("VIP") ? `<span class="vip-chip-sm">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                  ${isPublicVipDisplayVisible(seller) && !badgeText.includes("VIP") ? `<span class="vip-chip-sm">${esc(t("vipBadgeLabel"))}</span>` : ""}
                   ${
                     item.status === "approved"
                       ? `<button type="button" class="card-share-btn" data-share-item="${esc(item.id)}" aria-label="${esc(t("shareBtnAria"))}" title="${esc(t("shareBtn"))}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>`
@@ -11538,7 +11580,7 @@
 
       function renderMallView() {
         const mall = state.mall || { tab: "vip_shops", shops: [], shopItemsMap: {}, sellerCache: {}, loading: false, loadedOnce: false, error: "", search: "", region: "all", city: "all", cityQuery: "", locOpen: false, locStep: "region", cat: "all" };
-        const allShops = Array.isArray(mall.shops) ? mall.shops : [];
+        const allShops = (Array.isArray(mall.shops) ? mall.shops : []).filter((sh) => isVipProfileDisplayEnabled(sh?.id));
         const cats = state.config && state.config.categories ? state.config.categories : {};
 
         if (mall.cat && mall.cat !== "all" && !cats[mall.cat]) {
@@ -11738,6 +11780,8 @@
         });
         const adminOffline = getAdminPresenceMode() === "offline";
         const myAdminWarning = getAdminWarningForUser(me.id);
+        const vipDisplayToggleOn = isVipProfileDisplayEnabled(me.id);
+        const vipDisplayVisible = isPublicVipDisplayVisible(me);
 
         return `
           ${
@@ -11751,6 +11795,21 @@
                      <input id="toggleAdminPresenceOverviewInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                      <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
                      <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
+                   </label>
+                 </div>`
+              : ""
+          }
+          ${
+            vipActive || me.isAdmin
+              ? `<div class="admin-presence-bar">
+                   <div style="min-width:0;flex:1;">
+                     <div style="font-size:13px;font-weight:800;">👑 ${esc(t("vipDisplayToggleLabel"))}</div>
+                     <div class="row-sub" style="margin-top:2px;">${esc(vipDisplayToggleOn ? t("vipDisplayHintOn") : t("vipDisplayHintOff"))}</div>
+                   </div>
+                   <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                     <input id="toggleVipProfileDisplayInput" type="checkbox"${vipDisplayToggleOn ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                     <span class="cmp-switch${vipDisplayToggleOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                     <span class="cmp-switch-text" style="color:${vipDisplayToggleOn ? "#4ade80" : "var(--text-muted)"};">${esc(vipDisplayToggleOn ? t("vipDisplayStateOn") : t("vipDisplayStateOff"))}</span>
                    </label>
                  </div>`
               : ""
@@ -11786,20 +11845,20 @@
                 <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
               </div>
               <div class="shop-header-badges">
-                ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                ${isShopApproved && vipDisplayToggleOn ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
                 ${renderVerifiedBadge(Boolean(me.tg_verified))}
               </div>
             </div>
             ${
-              vipActive && me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+              vipDisplayVisible && me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row">
                      ${me.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
                      ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
                    </div>`
-                : vipActive && me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                : vipDisplayVisible && me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
                 ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
-                : vipActive && me.socialLinksStatus === "rejected"
+                : vipDisplayVisible && me.socialLinksStatus === "rejected"
                 ? `<div class="shop-social-row"><span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span></div>`
                 : ""
             }
@@ -16995,12 +17054,14 @@
         const isTargetStaff = Boolean(s.isStaff || adminUser?.isStaff || (isSelf && (state.me.isAdmin || state.me.isOwner)));
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
-        const sellerVipActive = isClientVipActive(s);
-        const isShopApproved = Boolean(s.vipShopAccess);
-        const shopDisplayName = String(s.shopName || "").trim() || displayName;
+        const vipDisplayEnabled = isVipProfileDisplayEnabled(s.id);
+        const sellerVipActive = isPublicVipDisplayVisible(s);
+        const isShopApproved = Boolean(s.vipShopAccess) && vipDisplayEnabled;
+        const shopDisplayName = vipDisplayEnabled ? (String(s.shopName || "").trim() || displayName) : displayName;
         const cleanSellerTg = String(s.username || "").replace(/[^a-zA-Z0-9_]/g, "");
         const respLabel = formatResponseTimeLabel(s.avgResponseMinutes, s.responseSamplesCount);
-        const bannerUrl = isSafeMallBannerUrl(s.shopBannerUrl);
+        const rawBannerUrl = isSafeMallBannerUrl(s.shopBannerUrl);
+        const bannerUrl = vipDisplayEnabled ? rawBannerUrl : "";
         const avatarUrl = isSafeAvatarUrl(s.avatarUrl || s.photoUrl || s.photo_url);
         const isFollowed = isShopFollowed(s.id);
         const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
@@ -17228,7 +17289,7 @@
                                : ""
                            }
                            <div class="admin-mod-grid">
-                             <button type="button" id="adminModDeleteBannerBtn" class="btn btn-sm btn-danger"${!bannerUrl ? " disabled" : ""}>🗑️ ${esc(t("adminModDeleteBannerBtn"))}</button>
+                             <button type="button" id="adminModDeleteBannerBtn" class="btn btn-sm btn-danger"${!rawBannerUrl ? " disabled" : ""}>🗑️ ${esc(t("adminModDeleteBannerBtn"))}</button>
                              <button type="button" id="adminModApproveSocialBtn" class="btn btn-sm btn-primary"${!hasSubmittedSocials || socialStatus === "approved" ? " disabled" : ""}>✓ ${esc(t("adminModApproveSocialBtn"))}</button>
                              <button type="button" id="adminModDeleteSocialBtn" class="btn btn-sm btn-danger"${!hasSubmittedSocials ? " disabled" : ""}>✕ ${esc(t("adminModDeleteSocialBtn"))}</button>
                              <button type="button" id="adminModDeleteShopBtn" class="btn btn-sm btn-danger">🏬 ${esc(t("adminModDeleteShopBtn"))}</button>
@@ -17326,7 +17387,7 @@
                          </div>
                          <div class="shop-about-content">
                            <div class="shop-about-label">${esc(t("aboutShopDescLabel"))}</div>
-                           <div class="shop-about-value">${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
+                           <div class="shop-about-value">${esc(vipDisplayEnabled && s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
                          </div>
                        </div>
                        <div class="shop-about-row">
@@ -21219,6 +21280,14 @@
         if (toggleAdminPresenceOverviewInput) {
           toggleAdminPresenceOverviewInput.addEventListener("change", (e) => {
             setAdminPresenceMode(e.target.checked ? "active" : "offline");
+            renderApp();
+          });
+        }
+
+        const toggleVipProfileDisplayInput = document.getElementById("toggleVipProfileDisplayInput");
+        if (toggleVipProfileDisplayInput) {
+          toggleVipProfileDisplayInput.addEventListener("change", (e) => {
+            setVipProfileDisplayEnabled(Boolean(e.target.checked), state.me?.id);
             renderApp();
           });
         }
