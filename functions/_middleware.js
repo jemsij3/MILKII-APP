@@ -7,7 +7,7 @@ function removeBuyerRequestEmptyState(html) {
       const removePrompt = (root = document) => {
         const candidates = root.querySelectorAll ? root.querySelectorAll("button, a, [role=button]") : [];
         for (const element of candidates) {
-          const text = (element.innerText || element.textContent || "").replace(/\\s+/g, " ").trim().toLowerCase();
+          const text = (element.innerText || element.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
           if (text.includes(target)) element.remove();
         }
       };
@@ -26,7 +26,7 @@ function removeBuyerRequestEmptyState(html) {
     })();
   </script>`;
 
-  return html.replace(/<\\/body\\s*>/i, `${cleanupScript}</body>`);
+  return html.replace(/<\/body\s*>/i, `${cleanupScript}</body>`);
 }
 
 export async function onRequest(context) {
