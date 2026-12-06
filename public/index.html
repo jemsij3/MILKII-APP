@@ -518,13 +518,15 @@
     }
 
     .bnav-label {
-      font-size: 10px;
-      font-weight: 600;
-      line-height: 1.1;
+      font-size: clamp(8px, 2.25vw, 9.8px);
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.05;
       max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      text-align: center;
     }
 
     .bnav-btn.active .bnav-label {
@@ -749,6 +751,11 @@
       display: flex;
     }
 
+    .backdrop.backdrop-fullscreen {
+      align-items: stretch;
+      background: var(--bg);
+    }
+
     .sheet {
       width: 100%;
       max-width: 560px;
@@ -758,6 +765,22 @@
       overflow-y: auto;
       padding: 14px 16px calc(20px + var(--safe-bottom));
       box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .sheet.sheet-fullscreen {
+      width: 100vw;
+      max-width: 560px;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      box-shadow: none;
+      position: relative;
     }
 
     .sheet-handle {
@@ -2792,12 +2815,38 @@
       margin-top: 2px;
     }
 
-    .mall-hero-card {
-      background: linear-gradient(135deg, rgba(16, 48, 34, 0.96) 0%, rgba(11, 24, 18, 0.98) 100%);
-      border: 1px solid rgba(44, 163, 104, 0.35);
+    .mall-content {
+      padding: 6px 12px 18px;
+    }
+
+    .verified-vip-hero-banner {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(16, 48, 34, 0.92) 0%, rgba(11, 24, 18, 0.96) 100%);
+      margin-bottom: 8px;
+    }
+
+    .verified-vip-hero-banner.is-empty {
+      display: none;
+      margin-bottom: 0;
+      border: 0;
+    }
+
+    .verified-vip-hero-banner img {
+      width: 100%;
+      max-height: 136px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mall-filters-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 12px;
+      padding: 8px 10px 10px;
+      margin-bottom: 10px;
       box-shadow: var(--shadow);
     }
 
@@ -2805,33 +2854,211 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      overflow: hidden;
+      padding: 11px 12px;
       box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .mall-shop-card .shop-banner-cover {
-      margin-bottom: 10px;
-      max-height: 132px;
+    .mall-pro-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .mall-shop-meta {
+    .mall-pro-identity {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .mall-card-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(44, 163, 104, 0.6);
+      background: linear-gradient(135deg, #0d3d27 0%, #1d7a4d 100%);
+      color: #ecfdf5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .mall-card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mall-pro-name-wrap {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mall-pro-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .mall-pro-shop-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .mall-visit-pill {
+      flex-shrink: 0;
+      min-height: 32px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(44, 163, 104, 0.55);
+      background: rgba(44, 163, 104, 0.16);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mall-visit-pill:active {
+      transform: scale(0.97);
+    }
+
+    .mall-tagline-strip {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14) 0%, rgba(44, 163, 104, 0.12) 100%);
+      border-left: 3px solid #f59e0b;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2ebe4;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .mall-pro-banner {
+      width: 100%;
+      height: 110px;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #0b2e1e 0%, #165e3b 55%, #0f4229 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mall-pro-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mall-prod-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .mall-prod-tile {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .mall-prod-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      overflow: hidden;
+    }
+
+    .mall-prod-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .mall-prod-info {
+      padding: 5px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mall-prod-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mall-prod-price {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mall-trust-line {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 12px;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .mall-shop-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .mall-shop-actions.single {
-      grid-template-columns: minmax(0, 1fr);
+      padding-top: 2px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .mall-loc-trigger {
@@ -3169,32 +3396,227 @@
       margin-top: 12px;
     }
 
+    .shop-fs-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .shop-fs-tabs-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px 8px;
+      flex-shrink: 0;
+    }
+
     .shop-subtabs {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       padding: 4px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      margin-bottom: 12px;
+      margin-bottom: 0;
     }
 
     .shop-subtab-btn {
-      min-height: 38px;
-      padding: 7px 10px;
+      min-height: 36px;
+      padding: 6px 8px;
       border-radius: 7px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .shop-subtab-btn.active {
       background: var(--surface);
       border-color: rgba(44, 163, 104, 0.45);
+      color: var(--primary);
+    }
+
+    .shop-fs-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 12px 18px;
+    }
+
+    .shop-fs-bottombar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.32);
+      z-index: 6;
+    }
+
+    .shop-sticky-cats-btn {
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .shop-sticky-cta-btn {
+      flex: 1 1 0;
+      min-height: 44px;
+      font-weight: 800;
+    }
+
+    .shop-home-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+
+    .shop-home-section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .shop-home-cats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .shop-home-cat-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .shop-home-cat-card:active {
+      border-color: var(--primary);
+    }
+
+    .shop-home-cat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .shop-home-cat-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .shop-home-cat-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .shop-home-cat-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .shop-home-cat-count {
+      font-size: 11px;
+      color: var(--primary);
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .shop-cat-drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.58);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .shop-cat-drawer {
+      width: 100%;
+      max-height: 70vh;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 12px 14px calc(18px + var(--safe-bottom));
+      overflow-y: auto;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .shop-cat-drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .shop-cat-drawer-item {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .shop-cat-drawer-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
       color: var(--primary);
     }
 
@@ -4599,8 +5021,8 @@
         brandTagline: "Your marketplace. Smarter with AI.",
         navHome: "Home",
         navPost: "Post Item",
-        navMall: "MALL",
-        mallTitle: "MALL",
+        navMall: "VERIFIED VIP",
+        mallTitle: "VERIFIED VIP",
         mallSubtitle: "Verified VIP Elite Shops & Storefronts",
         mallTabVipShops: "VIP Shops",
         mallSearchPlaceholder: "Search shops, merchants, or @username...",
@@ -4616,6 +5038,7 @@
         mallActiveItems: "{n} Active Items",
         mallActiveItemSingle: "1 Active Item",
         mallVisitShopBtn: "Visit Shop",
+        mallVisitShopArrow: "Visit Shop →",
         mallChatTelegramBtn: "Chat on Telegram",
         mallEmptyTitle: "No VIP Elite shops match your filters",
         mallNoShopsYet: "No active VIP Elite shops yet.",
@@ -5038,8 +5461,13 @@
         shopFollowingBtn: "Following ✓",
         shopFollowerSingle: "Follower",
         shopFollowersLabel: "Followers",
+        shopTabHome: "Home",
         shopTabProducts: "Products",
         shopTabAbout: "About",
+        shopCategoriesHeading: "Shop Categories",
+        shopFeaturedProductsHeading: "Featured Products",
+        shopCategoriesDrawerBtn: "Categories",
+        shopAllProductsLabel: "All Products",
         aboutShopDescLabel: "Description of shop",
         shopLocationLabel: "Location",
         shopNoTaglineHint: "Verified Milkii seller storefront.",
@@ -5471,8 +5899,8 @@
         brandTagline: "Gabaa keessan. AI waliin caalaatti qaroo.",
         navHome: "Mana",
         navPost: "Maxxansi",
-        navMall: "MALL",
-        mallTitle: "MALL",
+        navMall: "VERIFIED VIP",
+        mallTitle: "VERIFIED VIP",
         mallSubtitle: "Suuqaalee VIP Elite Mirkanaa'an fi Daldaltoota",
         mallTabVipShops: "Suuqaalee VIP",
         mallSearchPlaceholder: "Suuqii, daldalaa ykn @username barbaadi...",
@@ -5488,6 +5916,7 @@
         mallActiveItems: "Meeshaalee Hojii {n}",
         mallActiveItemSingle: "Meeshaa Hojii 1",
         mallVisitShopBtn: "Suuqii Daawwadhu",
+        mallVisitShopArrow: "Suuqii Daawwadhu →",
         mallChatTelegramBtn: "Telegram irratti Dubbisi",
         mallEmptyTitle: "Suuqiin VIP Elite barbaacha keessaniin wal-simu hin jiru",
         mallNoShopsYet: "Suuqiin VIP Elite hojii irra jiru amma hin jiru.",
@@ -5910,8 +6339,13 @@
         shopFollowingBtn: "Hordofamaa ✓",
         shopFollowerSingle: "Hordofaa",
         shopFollowersLabel: "Hordoftoota",
+        shopTabHome: "Mana",
         shopTabProducts: "Meeshaalee",
         shopTabAbout: "Waa'ee Suuqii",
+        shopCategoriesHeading: "Gosaalee Suuqii",
+        shopFeaturedProductsHeading: "Meeshaalee Filatamoo",
+        shopCategoriesDrawerBtn: "Gosaalee",
+        shopAllProductsLabel: "Meeshaalee Hunda",
         aboutShopDescLabel: "Ibsa Suuqii",
         shopLocationLabel: "Bakka",
         shopNoTaglineHint: "Suuqii gurguraa Milkii mirkanaa'e.",
@@ -6343,8 +6777,8 @@
         brandTagline: "የእርስዎ ገበያ። በ AI የበለጠ ብልህ።",
         navHome: "መነሻ",
         navPost: "እቃ ለጥፍ",
-        navMall: "MALL",
-        mallTitle: "MALL",
+        navMall: "VERIFIED VIP",
+        mallTitle: "VERIFIED VIP",
         mallSubtitle: "የተረጋገጡ VIP Elite ሱቆች እና መደብሮች",
         mallTabVipShops: "VIP ሱቆች",
         mallSearchPlaceholder: "ሱቅ፣ ነጋዴ ወይም @username ይፈልጉ...",
@@ -6360,6 +6794,7 @@
         mallActiveItems: "{n} ንቁ እቃዎች",
         mallActiveItemSingle: "1 ንቁ እቃ",
         mallVisitShopBtn: "ሱቅ ይጎብኙ",
+        mallVisitShopArrow: "ሱቅ ይጎብኙ →",
         mallChatTelegramBtn: "በ Telegram ያናግሩ",
         mallEmptyTitle: "ከፍለጋዎ ጋር የሚዛመድ VIP Elite ሱቅ የለም",
         mallNoShopsYet: "እስካሁን ንቁ VIP Elite ሱቆች የሉም።",
@@ -6782,8 +7217,13 @@
         shopFollowingBtn: "በመከተል ላይ ✓",
         shopFollowerSingle: "ተከታይ",
         shopFollowersLabel: "ተከታዮች",
+        shopTabHome: "መነሻ",
         shopTabProducts: "ምርቶች",
         shopTabAbout: "ስለ ሱቁ",
+        shopCategoriesHeading: "የሱቅ ምድቦች",
+        shopFeaturedProductsHeading: "ተለይተው የቀረቡ ምርቶች",
+        shopCategoriesDrawerBtn: "ምድቦች",
+        shopAllProductsLabel: "ሁሉም ምርቶች",
         aboutShopDescLabel: "የሱቅ መግለጫ",
         shopLocationLabel: "አካባቢ",
         shopNoTaglineHint: "የተረጋገጠ የ Milkii ሻጭ መደብር።",
@@ -7577,6 +8017,8 @@
         mall: {
           tab: "vip_shops",
           shops: [],
+          shopItemsMap: {},
+          sellerCache: {},
           loading: false,
           loadedOnce: false,
           error: "",
@@ -7606,7 +8048,8 @@
         sellerProfile: null,
         sellerProfileLoading: false,
         sellerReturnItem: null,
-        sellerProfileTab: "products",
+        sellerProfileTab: "home",
+        sellerCatDrawerOpen: false,
         followedShopsMap: {},
         reviewRating: 5,
         reviewDealId: "",
@@ -8776,12 +9219,20 @@
         }
       }
 
+      function setSheetFullscreen(isFull) {
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (backdrop) backdrop.classList.toggle("backdrop-fullscreen", Boolean(isFull));
+        if (sheet) sheet.classList.toggle("sheet-fullscreen", Boolean(isFull));
+      }
+
       function openManageShopSheet(draftOverride = null) {
         const me = state.me || {};
         if (!me.id) return;
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
         if (!backdrop || !sheet) return;
+        setSheetFullscreen(false);
 
         const vipActive = isClientVipActive(me);
         const savedTiktok = String(me.shopTiktokUrl || "").trim();
@@ -10714,14 +11165,28 @@
         `;
       }
 
+      function getMallShopPreviewItems(sh) {
+        if (!sh || !sh.id) return [];
+        const sid = String(sh.id);
+        const cached = state.mall && state.mall.shopItemsMap ? state.mall.shopItemsMap[sid] : null;
+        if (Array.isArray(cached) && cached.length > 0) {
+          return cached.filter((it) => it && (!it.status || it.status === "approved")).slice(0, 3);
+        }
+        const fromFeed = Array.isArray(state.items)
+          ? state.items.filter(
+              (it) =>
+                it &&
+                String(it.owner_id || (it.seller && it.seller.id) || "") === sid &&
+                (!it.status || it.status === "approved")
+            )
+          : [];
+        return fromFeed.slice(0, 3);
+      }
+
       function renderMallView() {
-        const mall = state.mall || { tab: "vip_shops", shops: [], loading: false, loadedOnce: false, error: "", search: "", region: "all", city: "all", cityQuery: "", locOpen: false, locStep: "region", cat: "all" };
+        const mall = state.mall || { tab: "vip_shops", shops: [], shopItemsMap: {}, sellerCache: {}, loading: false, loadedOnce: false, error: "", search: "", region: "all", city: "all", cityQuery: "", locOpen: false, locStep: "region", cat: "all" };
         const allShops = Array.isArray(mall.shops) ? mall.shops : [];
         const cats = state.config && state.config.categories ? state.config.categories : {};
-        const subTabs = [
-          { id: "vip_shops", label: t("mallTabVipShops") }
-        ];
-        const activeTab = subTabs.some((tb) => tb.id === mall.tab) ? mall.tab : "vip_shops";
 
         if (mall.cat && mall.cat !== "all" && !cats[mall.cat]) {
           mall.cat = "all";
@@ -10761,32 +11226,16 @@
         const hasLocFilter = Boolean((mall.region && mall.region !== "all") || (mall.city && mall.city !== "all"));
         const hasActiveFilter = Boolean(needle || hasLocFilter || (mall.cat && mall.cat !== "all"));
         const locTriggerLabel = formatMallLocButtonLabel(mall);
+        const heroBannerUrl = isSafeMallBannerUrl((state.config && state.config.verifiedVipBannerUrl) || mall.heroBannerUrl || "");
 
         return `
-          <div class="home-mode-tabs" role="tablist" aria-label="MALL Modes">
-            ${subTabs
-              .map(
-                (tb) => `
-                  <button type="button" class="home-mode-pill${activeTab === tb.id ? " active" : ""}" data-mall-tab="${esc(tb.id)}" aria-selected="${activeTab === tb.id ? "true" : "false"}">
-                    🏬 ${esc(tb.label)}
-                  </button>
-                `
-              )
-              .join("")}
-          </div>
-          <main class="content">
-            <div class="mall-hero-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                <div style="min-width:0;flex:1;">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <h2 style="margin:0;font-size:19px;font-weight:900;letter-spacing:0.4px;color:var(--text);">${esc(t("mallTitle"))}</h2>
-                    <span class="vip-badge">👑 ${esc(t("vipBadgeLabel"))}</span>
-                  </div>
-                  <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${esc(t("mallSubtitle"))}</div>
-                </div>
-                <span class="official-shop-badge" style="flex-shrink:0;">${esc(t("mallVerifiedCount", { n: allShops.length }))}</span>
-              </div>
-              <div class="search-box" style="margin-top:10px;display:flex;align-items:center;gap:6px;">
+          <main class="content mall-content">
+            <div id="verified-vip-hero-banner" class="verified-vip-hero-banner${heroBannerUrl ? "" : " is-empty"}">
+              ${heroBannerUrl ? `<img class="select-none" draggable="false" src="${esc(heroBannerUrl)}" alt="VERIFIED VIP" loading="lazy" />` : ""}
+            </div>
+
+            <div class="mall-filters-card">
+              <div class="search-box" style="display:flex;align-items:center;gap:6px;">
                 <input id="mallSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(mall.search || "")}" placeholder="${esc(t("mallSearchPlaceholder"))}" />
                 ${mall.search ? `<button type="button" id="clearMallSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
               </div>
@@ -10827,56 +11276,81 @@
                          const fullName = [sh.first_name, sh.last_name].filter(Boolean).join(" ").trim();
                          const displayName = fullName || (sh.username ? "@" + sh.username : "#" + sh.id);
                          const shopTitle = String(sh.shopName || "").trim() || displayName;
-                         const cleanTg = String(sh.username || "").replace(/[^a-zA-Z0-9_]/g, "");
                          const bannerUrl = isSafeMallBannerUrl(sh.shopBannerUrl);
+                         const avatarUrl = isSafeAvatarUrl(sh.avatarUrl || sh.photoUrl || sh.photo_url);
                          const activeCount = Number(sh.activeItemsCount || 0);
                          const activeLbl = activeCount === 1 ? t("mallActiveItemSingle") : t("mallActiveItems", { n: activeCount });
                          const locStr = [sh.primaryCity, sh.primaryRegion ? getRegionLabel(sh.primaryRegion) : ""].filter(Boolean).join(", ");
-                         const hasSocial = sh.socialLinksStatus === "approved" && (sh.shopTiktokUrl || sh.shopTelegramChannelUrl);
                          const ratingStr = Number(sh.review_count || 0) > 0 && sh.avg_rating !== null
                            ? `★ ${Number(sh.avg_rating).toFixed(1)} (${Number(sh.review_count)})`
                            : "";
+                         const previewItems = getMallShopPreviewItems(sh);
+                         const trustParts = [
+                           locStr ? `📍 ${locStr}` : "",
+                           `📦 ${activeLbl}`,
+                           ratingStr
+                         ].filter(Boolean);
 
                          return `
                            <article class="mall-shop-card">
-                             <div class="shop-banner-cover">
+                             <div class="mall-pro-header">
+                               <div class="mall-pro-identity" role="button" tabindex="0" data-mall-visit-shop="${esc(sh.id)}">
+                                 <div class="mall-card-avatar" aria-hidden="true">
+                                   ${
+                                     avatarUrl
+                                       ? `<img class="select-none" draggable="false" src="${esc(avatarUrl)}" alt="${esc(shopTitle)}" loading="lazy" />`
+                                       : `<span>${esc(getShopInitials(shopTitle))}</span>`
+                                   }
+                                 </div>
+                                 <div class="mall-pro-name-wrap">
+                                   <div class="mall-pro-name-row">
+                                     <h3 class="mall-pro-shop-name">${esc(shopTitle)}</h3>
+                                     <span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>
+                                   </div>
+                                 </div>
+                               </div>
+                               <button type="button" class="mall-visit-pill" data-mall-visit-shop="${esc(sh.id)}">${esc(t("mallVisitShopArrow"))}</button>
+                             </div>
+
+                             ${sh.shopTagline ? `<div class="mall-tagline-strip">${esc(sh.shopTagline)}</div>` : ""}
+
+                             <div class="mall-pro-banner" role="button" tabindex="0" data-mall-visit-shop="${esc(sh.id)}">
                                ${
                                  bannerUrl
                                    ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(bannerUrl)}" alt="${esc(shopTitle)}" loading="lazy" />`
                                    : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
                                }
                              </div>
-                             <div class="shop-header-row" style="margin-bottom:8px;">
-                               <div class="shop-header-main">
-                                 <h3 class="shop-header-title" style="font-size:16px;">${esc(shopTitle)}</h3>
-                                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
-                                   ${cleanTg ? `@${esc(cleanTg)}` : esc(displayName)}
-                                   ${locStr ? ` · 📍 ${esc(locStr)}` : ""}
-                                 </div>
-                                 ${sh.shopTagline ? `<div class="shop-tagline-text">${esc(sh.shopTagline)}</div>` : ""}
-                               </div>
-                               <div class="shop-header-badges">
-                                 <span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>
-                                 ${sh.vipShopAccess ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                                 ${renderVerifiedBadge(Boolean(sh.tg_verified))}
-                               </div>
-                             </div>
-                             <div class="mall-shop-meta">
-                               <span style="color:var(--primary);font-weight:800;">📦 ${esc(activeLbl)}</span>
-                               ${ratingStr ? `<span>· <strong style="color:var(--text);">${esc(ratingStr)}</strong></span>` : ""}
-                             </div>
+
                              ${
-                               hasSocial
-                                 ? `<div class="shop-social-row" style="margin-bottom:10px;">
-                                      ${sh.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(sh.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
-                                      ${sh.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(sh.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
+                               previewItems.length > 0
+                                 ? `<div class="mall-prod-strip">
+                                      ${previewItems
+                                        .map((it) => {
+                                          const cover = getCoverImage(it.media);
+                                          const catObj = cats[it.cat];
+                                          return `
+                                            <button type="button" class="mall-prod-tile" data-mall-open-item="${esc(it.id)}" data-mall-seller-id="${esc(sh.id)}">
+                                              <div class="mall-prod-thumb">
+                                                ${
+                                                  cover
+                                                    ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />`
+                                                    : esc(catObj ? catObj.emoji : "📦")
+                                                }
+                                              </div>
+                                              <div class="mall-prod-info">
+                                                <div class="mall-prod-title">${esc(it.title)}</div>
+                                                <div class="mall-prod-price">${esc(formatPrice(it.price))}</div>
+                                              </div>
+                                            </button>
+                                          `;
+                                        })
+                                        .join("")}
                                     </div>`
                                  : ""
                              }
-                             <div class="mall-shop-actions${cleanTg ? "" : " single"}">
-                               <button type="button" class="btn btn-sm btn-primary" data-mall-visit-shop="${esc(sh.id)}">🏬 ${esc(t("mallVisitShopBtn"))}</button>
-                               ${cleanTg ? `<button type="button" class="btn btn-sm" data-mall-tg-chat="${esc(cleanTg)}">✈️ ${esc(t("mallChatTelegramBtn"))}</button>` : ""}
-                             </div>
+
+                             <div class="mall-trust-line">${esc(trustParts.join(" • "))}</div>
                            </article>
                          `;
                        })
@@ -15600,6 +16074,7 @@
           </div>
         `;
 
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
 
@@ -15790,6 +16265,7 @@
           </div>
         `;
 
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
 
@@ -16068,7 +16544,8 @@
         const sheet = document.getElementById("sheetContent");
         state.sellerReturnItem = returnItem || null;
         state.sellerListingCatFilter = "all";
-        state.sellerProfileTab = "products";
+        state.sellerProfileTab = "home";
+        state.sellerCatDrawerOpen = false;
         state.sellerProfileLoading = true;
         state.sellerReviewFormOpen = false;
         state.reviewRating = 5;
@@ -16077,13 +16554,18 @@
         state.reviewError = "";
         state.reviewSubmitting = false;
 
+        setSheetFullscreen(true);
         sheet.innerHTML = `
-          <div class="sheet-handle"></div>
-          <div class="sheet-header">
-            <h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>
-            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          <div class="shop-fs-topbar">
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">← ${esc(t("shopBackBtn"))}</button>
+            <div class="shop-nav-center">
+              <div class="shop-nav-title">${esc(t("sellerProfileTitle"))}</div>
+            </div>
+            <div class="shop-nav-spacer"></div>
           </div>
-          <div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>
+          <div class="shop-fs-scroll">
+            <div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>
+          </div>
         `;
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
@@ -16092,17 +16574,27 @@
         try {
           const data = await api(`/api/sellers/${encodeURIComponent(sid)}`);
           state.sellerProfile = data;
+          if (state.mall) {
+            if (!state.mall.shopItemsMap) state.mall.shopItemsMap = {};
+            if (!state.mall.sellerCache) state.mall.sellerCache = {};
+            state.mall.shopItemsMap[sid] = Array.isArray(data.items) ? data.items : [];
+            state.mall.sellerCache[sid] = data;
+          }
           const deals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
           state.reviewDealId = deals.length ? String(deals[0].id) : "";
         } catch (e) {
           state.sellerProfile = null;
           sheet.innerHTML = `
-            <div class="sheet-handle"></div>
-            <div class="sheet-header">
-              <h3 style="margin:0;">${esc(t("sellerProfileTitle"))}</h3>
-              <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+            <div class="shop-fs-topbar">
+              <button type="button" id="sheetCloseBtn" class="btn btn-sm">← ${esc(t("shopBackBtn"))}</button>
+              <div class="shop-nav-center">
+                <div class="shop-nav-title">${esc(t("sellerProfileTitle"))}</div>
+              </div>
+              <div class="shop-nav-spacer"></div>
             </div>
-            <div class="state-box">${esc(e.message)}</div>
+            <div class="shop-fs-scroll">
+              <div class="state-box">${esc(e.message)}</div>
+            </div>
           `;
           document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
           return;
@@ -16117,6 +16609,7 @@
         const sheet = document.getElementById("sheetContent");
         const data = state.sellerProfile;
         if (!sheet || !data || !data.seller) return;
+        setSheetFullscreen(true);
         const s = data.seller;
         const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
@@ -16134,34 +16627,63 @@
         const isFollowed = isShopFollowed(s.id);
         const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
         const shopLocationStr = deriveSellerLocationStr(s, activeItems);
-        const activeTab = state.sellerProfileTab === "about" ? "about" : "products";
+        const activeTab =
+          state.sellerProfileTab === "about"
+            ? "about"
+            : state.sellerProfileTab === "products"
+            ? "products"
+            : "home";
 
         const catCountMap = new Map();
+        const catThumbMap = new Map();
         for (const it of activeItems) {
           const cKey = String(it.cat || "").trim();
-          if (cKey) catCountMap.set(cKey, (catCountMap.get(cKey) || 0) + 1);
+          if (!cKey) continue;
+          catCountMap.set(cKey, (catCountMap.get(cKey) || 0) + 1);
+          if (!catThumbMap.has(cKey)) {
+            const cov = getCoverImage(it.media);
+            if (cov && cov.id) catThumbMap.set(cKey, cov.id);
+          }
         }
         const shopCategories = Array.from(catCountMap.entries()).map(([k, count]) => ({
           key: k,
           count,
-          label: cats[k] ? `${cats[k].emoji || ""} ${lval(cats[k].label)}`.trim() : k
+          emoji: cats[k] ? (cats[k].emoji || "📦") : "📦",
+          nameOnly: cats[k] ? lval(cats[k].label) : k,
+          label: cats[k] ? `${cats[k].emoji || ""} ${lval(cats[k].label)}`.trim() : k,
+          thumbId: catThumbMap.get(k) || ""
         }));
-        const showCatPills = shopCategories.length > 1;
         if (state.sellerListingCatFilter !== "all" && !catCountMap.has(state.sellerListingCatFilter)) {
           state.sellerListingCatFilter = "all";
         }
-        const filteredItems = showCatPills && state.sellerListingCatFilter !== "all"
+        const showCatPills = shopCategories.length > 1 || state.sellerListingCatFilter !== "all";
+        const filteredItems = state.sellerListingCatFilter !== "all"
           ? activeItems.filter((it) => it.cat === state.sellerListingCatFilter)
           : activeItems;
 
         const hasApprovedTgChannel = Boolean(sellerVipActive && s.socialLinksStatus === "approved" && s.shopTelegramChannelUrl);
         const hasApprovedTiktok = Boolean(sellerVipActive && s.socialLinksStatus === "approved" && s.shopTiktokUrl);
 
-        sheet.innerHTML = `
-          <div class="sheet-handle"></div>
+        const renderProductCardHtml = (it) => {
+          const cover = getCoverImage(it.media);
+          const cat = cats[it.cat];
+          return `
+            <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
+              <div class="shop-product-thumb">
+                ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+              </div>
+              <div class="shop-product-body">
+                <div class="shop-product-title">${esc(it.title)}</div>
+                <div class="shop-product-price">${esc(formatPrice(it.price))}</div>
+                <div class="shop-product-meta">👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
+              </div>
+            </button>
+          `;
+        };
 
-          <!-- Zone 1: Top Navigation Bar -->
-          <div class="sheet-header sheet-header-vip-shop">
+        sheet.innerHTML = `
+          <!-- Sticky Top Bar -->
+          <div class="shop-fs-topbar">
             <button type="button" id="sellerBackBtn" class="btn btn-sm">← ${esc(t("shopBackBtn"))}</button>
             <div class="shop-nav-center">
               <div class="shop-nav-title">${esc(shopDisplayName)}</div>
@@ -16169,224 +16691,300 @@
             <button type="button" id="sellerShareShopBtn" class="btn btn-sm" aria-label="${esc(t("vipShopShareBtn"))}" title="${esc(t("vipShopShareBtn"))}">📤</button>
           </div>
 
-          <!-- Zone 2: Branded Hero Header (Banner + Overlapping Badge + Follow Control) -->
-          <div class="shop-hero-wrap">
-            <div class="shop-banner-cover" style="margin-bottom:0;">
-              ${
-                bannerUrl
-                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(bannerUrl)}" alt="${esc(shopDisplayName)}" />`
-                  : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
-              }
-              ${
-                !isSelf && bannerUrl
-                  ? `<button type="button" id="reportShopBannerBtn" class="shop-banner-report-btn">🚩 ${esc(t("reportBannerBtn"))}</button>`
-                  : ""
-              }
-            </div>
-            <div class="shop-hero-bar">
-              <div class="shop-avatar-badge" aria-hidden="true">
-                ${
-                  avatarUrl
-                    ? `<img class="select-none" draggable="false" src="${esc(avatarUrl)}" alt="${esc(shopDisplayName)}" />`
-                    : `<span>${esc(getShopInitials(shopDisplayName))}</span>`
-                }
-              </div>
+          <!-- Top 3 Storefront Tabs (Home | Products | About) -->
+          <div class="shop-fs-tabs-bar">
+            <div class="shop-subtabs" role="tablist" aria-label="Storefront sections">
+              <button type="button" class="shop-subtab-btn${activeTab === "home" ? " active" : ""}" data-seller-tab="home" role="tab" aria-selected="${activeTab === "home" ? "true" : "false"}">
+                🏠 ${esc(t("shopTabHome"))}
+              </button>
+              <button type="button" class="shop-subtab-btn${activeTab === "products" ? " active" : ""}" data-seller-tab="products" role="tab" aria-selected="${activeTab === "products" ? "true" : "false"}">
+                📦 ${esc(t("shopTabProducts"))} (${esc(activeItems.length)})
+              </button>
+              <button type="button" class="shop-subtab-btn${activeTab === "about" ? " active" : ""}" data-seller-tab="about" role="tab" aria-selected="${activeTab === "about" ? "true" : "false"}">
+                ℹ️ ${esc(t("shopTabAbout"))}
+              </button>
             </div>
           </div>
 
-          <!-- Zone 3: Store Identity, Badges & Action Row -->
-          <div class="shop-identity-block">
-            <div class="shop-identity-header-row">
-              <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
-              <div class="shop-hero-follow-cluster">
-                <span class="shop-follower-count" id="sellerFollowerCount">👥 ${esc(followerCount)} ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}</span>
-                <button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
-              </div>
-            </div>
+          <!-- Scrollable Tab Body -->
+          <div id="shopFsScroll" class="shop-fs-scroll">
             ${
-              sellerVipActive || s.tg_verified || isShopApproved
-                ? `<div class="shop-badges-row">
-                     ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                     ${renderVerifiedBadge(Boolean(s.tg_verified))}
-                     ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+              activeTab === "home"
+                ? `
+                  <!-- Hero Identity (Banner + Overlapping Avatar + Follow + Badges + VIP Socials) -->
+                  <div class="shop-hero-wrap">
+                    <div class="shop-banner-cover" style="margin-bottom:0;">
+                      ${
+                        bannerUrl
+                          ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(bannerUrl)}" alt="${esc(shopDisplayName)}" />`
+                          : `<span class="shop-banner-fallback-label">${esc(shopDisplayName)}</span>`
+                      }
+                      ${
+                        !isSelf && bannerUrl
+                          ? `<button type="button" id="reportShopBannerBtn" class="shop-banner-report-btn">🚩 ${esc(t("reportBannerBtn"))}</button>`
+                          : ""
+                      }
+                    </div>
+                    <div class="shop-hero-bar">
+                      <div class="shop-avatar-badge" aria-hidden="true">
+                        ${
+                          avatarUrl
+                            ? `<img class="select-none" draggable="false" src="${esc(avatarUrl)}" alt="${esc(shopDisplayName)}" />`
+                            : `<span>${esc(getShopInitials(shopDisplayName))}</span>`
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="shop-identity-block">
+                    <div class="shop-identity-header-row">
+                      <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
+                      <div class="shop-hero-follow-cluster">
+                        <span class="shop-follower-count" id="sellerFollowerCount">👥 ${esc(followerCount)} ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}</span>
+                        <button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
+                      </div>
+                    </div>
+                    ${
+                      sellerVipActive || s.tg_verified || isShopApproved
+                        ? `<div class="shop-badges-row">
+                             ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                             ${renderVerifiedBadge(Boolean(s.tg_verified))}
+                             ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                           </div>`
+                        : ""
+                    }
+                    ${
+                      isSelf && s.bannerRemovalReason
+                        ? `<div class="banner-warning-box" style="margin-top:10px;margin-bottom:0;">
+                             <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(s.bannerRemovalReason)}
+                             ${s.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(s.bannerRemovedAt))}</div>` : ""}
+                             <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                           </div>`
+                        : ""
+                    }
+                    ${
+                      hasApprovedTgChannel || hasApprovedTiktok
+                        ? `<div class="shop-action-row">
+                             ${
+                               hasApprovedTgChannel
+                                 ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>`
+                                 : ""
+                             }
+                             ${
+                               hasApprovedTiktok
+                                 ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>`
+                                 : ""
+                             }
+                           </div>`
+                        : ""
+                    }
+                    ${
+                      isSelf && sellerVipActive && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
+                        ? `<div style="margin-top:8px;"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
+                        : ""
+                    }
+                  </div>
+
+                  <!-- Shop Categories (Auto-Grouped) -->
+                  ${
+                    shopCategories.length > 0
+                      ? `<div class="shop-home-section-head">
+                           <h4 class="shop-home-section-title">${esc(t("shopCategoriesHeading"))}</h4>
+                         </div>
+                         <div class="shop-home-cats-grid">
+                           ${shopCategories
+                             .map(
+                               (c) => `
+                                 <button type="button" class="shop-home-cat-card" data-shop-home-cat="${esc(c.key)}">
+                                   <div class="shop-home-cat-icon" aria-hidden="true">
+                                     ${c.thumbId ? `<img class="select-none" draggable="false" src="${esc(cloudThumbUrl(c.thumbId))}" alt="" loading="lazy" />` : esc(c.emoji)}
+                                   </div>
+                                   <div class="shop-home-cat-info">
+                                     <div class="shop-home-cat-name">${esc(c.nameOnly)} (${esc(c.count)})</div>
+                                     <div class="shop-home-cat-count">${esc(c.count === 1 ? t("mallActiveItemSingle") : t("mallActiveItems", { n: c.count }))}</div>
+                                   </div>
+                                 </button>
+                               `
+                             )
+                             .join("")}
+                         </div>`
+                      : ""
+                  }
+
+                  <!-- Featured Products -->
+                  <div class="shop-home-section-head">
+                    <h4 class="shop-home-section-title">${esc(t("shopFeaturedProductsHeading"))}</h4>
+                  </div>
+                  ${
+                    activeItems.length === 0
+                      ? `<div class="section-card" style="margin-bottom:0;">
+                           <div class="state-box" style="padding:20px 10px;">
+                             <span class="emoji">📦</span>
+                             <div style="font-size:13px;color:var(--text-muted);">${esc(t("sellerNoActiveListings"))}</div>
+                           </div>
+                         </div>`
+                      : `<div class="shop-products-grid">
+                           ${activeItems.map(renderProductCardHtml).join("")}
+                         </div>`
+                  }
+                `
+                : activeTab === "products"
+                ? `<div class="section-card" style="margin-bottom:0;">
+                     ${
+                       showCatPills
+                         ? `<div class="shop-cat-pills">
+                              <button type="button" class="chip${state.sellerListingCatFilter === "all" ? " active" : ""}" data-shop-cat-filter="all">${esc(t("tabAll"))} (${esc(activeItems.length)})</button>
+                              ${shopCategories
+                                .map(
+                                  (c) =>
+                                    `<button type="button" class="chip${state.sellerListingCatFilter === c.key ? " active" : ""}" data-shop-cat-filter="${esc(c.key)}">${esc(c.label)} (${esc(c.count)})</button>`
+                                )
+                                .join("")}
+                            </div>`
+                         : ""
+                     }
+                     ${
+                       filteredItems.length === 0
+                         ? `<div class="state-box" style="padding:20px 10px;">
+                              <span class="emoji">📦</span>
+                              <div style="font-size:13px;color:var(--text-muted);">${esc(t("sellerNoActiveListings"))}</div>
+                            </div>`
+                         : `<div class="shop-products-grid">
+                              ${filteredItems.map(renderProductCardHtml).join("")}
+                            </div>`
+                     }
                    </div>`
-                : ""
-            }
-            ${
-              isSelf && s.bannerRemovalReason
-                ? `<div class="banner-warning-box" style="margin-top:10px;margin-bottom:0;">
-                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(s.bannerRemovalReason)}
-                     ${s.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(s.bannerRemovedAt))}</div>` : ""}
-                     <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                : `<div class="section-card" style="margin-bottom:0; padding:12px 14px;">
+                     <div class="shop-about-list">
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("aboutShopDescLabel"))}</div>
+                           <div class="shop-about-value">${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("profFullName"))}</div>
+                           <div class="shop-about-value">${esc(fullName || displayName)}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("profUsername"))}</div>
+                           <div class="shop-about-value">${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("shopLocationLabel"))}</div>
+                           <div class="shop-about-value">${shopLocationStr ? esc(shopLocationStr) : "—"}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("vipShopBuyersServed"))}</div>
+                           <div class="shop-about-value">${esc(Number(s.buyersServedCount || 0))}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("vipShopResponseTime"))}</div>
+                           <div class="shop-about-value">${esc(respLabel)}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("profMemberSince"))}</div>
+                           <div class="shop-about-value">${esc(formatDateOnly(s.member_since))}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("profPublishedAds"))}</div>
+                           <div class="shop-about-value">${esc(Number(s.total_listings || 0))}</div>
+                         </div>
+                       </div>
+                       <div class="shop-about-row">
+                         <div class="shop-about-icon" aria-hidden="true">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                         </div>
+                         <div class="shop-about-content">
+                           <div class="shop-about-label">${esc(t("profSellerRating"))}</div>
+                           <div class="shop-about-value">${esc(ratingText)}</div>
+                         </div>
+                       </div>
+                     </div>
+                     ${s.tg_verified ? `<div class="verified-hint" style="margin-top:10px;">${esc(t("verifiedTgHint"))}</div>` : ""}
                    </div>`
-                : ""
-            }
-            <div class="shop-action-row">
-              ${
-                isSelf
-                  ? `<button type="button" id="sellerManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>`
-                  : cleanSellerTg
-                  ? `<button type="button" id="sellerTgChatBtn" class="btn btn-sm btn-primary">✈️ ${esc(t("mallChatTelegramBtn"))}</button>`
-                  : ""
-              }
-              ${
-                hasApprovedTgChannel
-                  ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>`
-                  : ""
-              }
-              ${
-                hasApprovedTiktok
-                  ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(s.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>`
-                  : ""
-              }
-            </div>
-            ${
-              isSelf && sellerVipActive && s.socialLinksStatus === "pending" && (s.shopTiktokUrl || s.shopTelegramChannelUrl)
-                ? `<div style="margin-top:8px;"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
-                : ""
             }
           </div>
 
-          <!-- Zone 4: Storefront Sub-Tabs (Products | About) -->
-          <div class="shop-subtabs" role="tablist" aria-label="Storefront sections">
-            <button type="button" class="shop-subtab-btn${activeTab === "products" ? " active" : ""}" data-seller-tab="products" role="tab" aria-selected="${activeTab === "products" ? "true" : "false"}">
-              📦 ${esc(t("shopTabProducts"))} (${esc(activeItems.length)})
+          <!-- Sticky Bottom Action Bar -->
+          <div class="shop-fs-bottombar">
+            <button type="button" id="shopStickyCatsBtn" class="shop-sticky-cats-btn" aria-haspopup="dialog" aria-expanded="${state.sellerCatDrawerOpen ? "true" : "false"}">
+              ☰ ${esc(t("shopCategoriesDrawerBtn"))}
             </button>
-            <button type="button" class="shop-subtab-btn${activeTab === "about" ? " active" : ""}" data-seller-tab="about" role="tab" aria-selected="${activeTab === "about" ? "true" : "false"}">
-              ℹ️ ${esc(t("shopTabAbout"))}
-            </button>
+            ${
+              isSelf
+                ? `<button type="button" id="sellerManageShopBtn" class="btn btn-primary shop-sticky-cta-btn">⚙️ ${esc(t("vipShopManageBtn"))}</button>`
+                : cleanSellerTg
+                ? `<button type="button" id="sellerTgChatBtn" class="btn btn-primary shop-sticky-cta-btn">✈️ ${esc(t("mallChatTelegramBtn"))}</button>`
+                : `<button type="button" class="btn btn-primary shop-sticky-cta-btn" disabled>✈️ ${esc(t("mallChatTelegramBtn"))}</button>`
+            }
           </div>
 
           ${
-            activeTab === "products"
-              ? `<div class="section-card" style="margin-bottom:0;">
-                   ${
-                     showCatPills
-                       ? `<div class="shop-cat-pills">
-                            <button type="button" class="chip${state.sellerListingCatFilter === "all" ? " active" : ""}" data-shop-cat-filter="all">${esc(t("tabAll"))} (${esc(activeItems.length)})</button>
-                            ${shopCategories
-                              .map(
-                                (c) =>
-                                  `<button type="button" class="chip${state.sellerListingCatFilter === c.key ? " active" : ""}" data-shop-cat-filter="${esc(c.key)}">${esc(c.label)} (${esc(c.count)})</button>`
-                              )
-                              .join("")}
-                          </div>`
-                       : ""
-                   }
-                   ${
-                     filteredItems.length === 0
-                       ? `<div class="state-box" style="padding:20px 10px;">
-                            <span class="emoji">📦</span>
-                            <div style="font-size:13px;color:var(--text-muted);">${esc(t("sellerNoActiveListings"))}</div>
-                          </div>`
-                       : `<div class="shop-products-grid">
-                            ${filteredItems
-                              .map((it) => {
-                                const cover = getCoverImage(it.media);
-                                const cat = cats[it.cat];
-                                return `
-                                  <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
-                                    <div class="shop-product-thumb">
-                                      ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
-                                    </div>
-                                    <div class="shop-product-body">
-                                      <div class="shop-product-title">${esc(it.title)}</div>
-                                      <div class="shop-product-price">${esc(formatPrice(it.price))}</div>
-                                      <div class="shop-product-meta">👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
-                                    </div>
-                                  </button>
-                                `;
-                              })
-                              .join("")}
-                          </div>`
-                   }
-                 </div>`
-              : `<div class="section-card" style="margin-bottom:0; padding:12px 14px;">
-                   <div class="shop-about-list">
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("aboutShopDescLabel"))}</div>
-                         <div class="shop-about-value">${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
-                       </div>
+            state.sellerCatDrawerOpen
+              ? `<div id="shopCatDrawerBackdrop" class="shop-cat-drawer-backdrop" role="dialog" aria-label="${esc(t("shopCategoriesHeading"))}">
+                   <div class="shop-cat-drawer">
+                     <div class="sheet-handle"></div>
+                     <div class="sheet-header" style="margin-bottom:6px;">
+                       <h4 style="margin:0;font-size:15px;font-weight:800;">${esc(t("shopCategoriesHeading"))}</h4>
+                       <button type="button" id="closeShopCatDrawerBtn" class="btn btn-sm">${esc(t("close"))}</button>
                      </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("profFullName"))}</div>
-                         <div class="shop-about-value">${esc(fullName || displayName)}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("profUsername"))}</div>
-                         <div class="shop-about-value">${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("shopLocationLabel"))}</div>
-                         <div class="shop-about-value">${shopLocationStr ? esc(shopLocationStr) : "—"}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("vipShopBuyersServed"))}</div>
-                         <div class="shop-about-value">${esc(Number(s.buyersServedCount || 0))}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("vipShopResponseTime"))}</div>
-                         <div class="shop-about-value">${esc(respLabel)}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("profMemberSince"))}</div>
-                         <div class="shop-about-value">${esc(formatDateOnly(s.member_since))}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("profPublishedAds"))}</div>
-                         <div class="shop-about-value">${esc(Number(s.total_listings || 0))}</div>
-                       </div>
-                     </div>
-                     <div class="shop-about-row">
-                       <div class="shop-about-icon" aria-hidden="true">
-                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                       </div>
-                       <div class="shop-about-content">
-                         <div class="shop-about-label">${esc(t("profSellerRating"))}</div>
-                         <div class="shop-about-value">${esc(ratingText)}</div>
-                       </div>
+                     <div class="shop-cat-drawer-list">
+                       <button type="button" class="shop-cat-drawer-item${state.sellerListingCatFilter === "all" && activeTab === "products" ? " active" : ""}" data-shop-drawer-cat="all">
+                         <span>📦 ${esc(t("shopAllProductsLabel"))}</span>
+                         <span>(${esc(activeItems.length)})</span>
+                       </button>
+                       ${shopCategories
+                         .map(
+                           (c) => `
+                             <button type="button" class="shop-cat-drawer-item${state.sellerListingCatFilter === c.key && activeTab === "products" ? " active" : ""}" data-shop-drawer-cat="${esc(c.key)}">
+                               <span>${esc(c.label)}</span>
+                               <span>(${esc(c.count)})</span>
+                             </button>
+                           `
+                         )
+                         .join("")}
                      </div>
                    </div>
-                   ${s.tg_verified ? `<div class="verified-hint" style="margin-top:10px;">${esc(t("verifiedTgHint"))}</div>` : ""}
                  </div>`
+              : ""
           }
         `;
 
@@ -16453,9 +17051,20 @@
 
         sheet.querySelectorAll("[data-seller-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const tab = btn.getAttribute("data-seller-tab") === "about" ? "about" : "products";
+            const rawTab = btn.getAttribute("data-seller-tab");
+            const tab = rawTab === "about" ? "about" : rawTab === "products" ? "products" : "home";
             if (state.sellerProfileTab === tab) return;
             state.sellerProfileTab = tab;
+            state.sellerCatDrawerOpen = false;
+            renderSellerProfileSheet();
+          });
+        });
+
+        sheet.querySelectorAll("[data-shop-home-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.sellerListingCatFilter = btn.getAttribute("data-shop-home-cat") || "all";
+            state.sellerProfileTab = "products";
+            state.sellerCatDrawerOpen = false;
             renderSellerProfileSheet();
           });
         });
@@ -16463,6 +17072,41 @@
         sheet.querySelectorAll("[data-shop-cat-filter]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.sellerListingCatFilter = btn.getAttribute("data-shop-cat-filter") || "all";
+            renderSellerProfileSheet();
+          });
+        });
+
+        const stickyCatsBtn = document.getElementById("shopStickyCatsBtn");
+        if (stickyCatsBtn) {
+          stickyCatsBtn.addEventListener("click", () => {
+            state.sellerCatDrawerOpen = !state.sellerCatDrawerOpen;
+            renderSellerProfileSheet();
+          });
+        }
+
+        const catDrawerBackdrop = document.getElementById("shopCatDrawerBackdrop");
+        if (catDrawerBackdrop) {
+          catDrawerBackdrop.addEventListener("click", (e) => {
+            if (e.target.id === "shopCatDrawerBackdrop") {
+              state.sellerCatDrawerOpen = false;
+              renderSellerProfileSheet();
+            }
+          });
+        }
+
+        const closeDrawerBtn = document.getElementById("closeShopCatDrawerBtn");
+        if (closeDrawerBtn) {
+          closeDrawerBtn.addEventListener("click", () => {
+            state.sellerCatDrawerOpen = false;
+            renderSellerProfileSheet();
+          });
+        }
+
+        sheet.querySelectorAll("[data-shop-drawer-cat]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.sellerListingCatFilter = btn.getAttribute("data-shop-drawer-cat") || "all";
+            state.sellerProfileTab = "products";
+            state.sellerCatDrawerOpen = false;
             renderSellerProfileSheet();
           });
         });
@@ -16969,6 +17613,7 @@
           loadItemReviewsSection(item);
         }
 
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
 
@@ -17217,6 +17862,7 @@
           </div>
         `;
 
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
 
@@ -17533,6 +18179,8 @@
 
       function closeSheet() {
         closePhotoLightbox();
+        state.sellerCatDrawerOpen = false;
+        setSheetFullscreen(false);
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
         backdrop.classList.remove("open");
@@ -17846,6 +18494,7 @@
             </button>
           </div>
         `;
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
         document.getElementById("sheetCloseBtn").onclick = closeSheet;
@@ -18227,6 +18876,7 @@
         };
 
         renderSheet();
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
       }
@@ -19954,6 +20604,32 @@
           btn.addEventListener("click", () => {
             const sid = btn.getAttribute("data-mall-visit-shop") || "";
             if (sid) openSellerProfile(sid, null);
+          });
+          if (btn.getAttribute("role") === "button") {
+            btn.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                const sid = btn.getAttribute("data-mall-visit-shop") || "";
+                if (sid) openSellerProfile(sid, null);
+              }
+            });
+          }
+        });
+
+        document.querySelectorAll("[data-mall-open-item]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const itemId = Number(btn.getAttribute("data-mall-open-item"));
+            const sid = btn.getAttribute("data-mall-seller-id") || "";
+            const cachedList = sid && state.mall && state.mall.shopItemsMap ? state.mall.shopItemsMap[sid] : null;
+            const target =
+              (Array.isArray(cachedList) ? cachedList.find((x) => Number(x.id) === itemId) : null) ||
+              (Array.isArray(state.items) ? state.items.find((x) => Number(x.id) === itemId) : null);
+            if (target) {
+              openItemSheet(target, false);
+            } else if (sid) {
+              openSellerProfile(sid, null);
+            }
           });
         });
 
@@ -23477,6 +24153,38 @@
         }
       }
 
+      async function hydrateMallShopPreviewItems(shops) {
+        if (!state.mall || !Array.isArray(shops) || shops.length === 0) return;
+        if (!state.mall.shopItemsMap) state.mall.shopItemsMap = {};
+        if (!state.mall.sellerCache) state.mall.sellerCache = {};
+        const needed = shops.filter((sh) => {
+          if (!sh || !sh.id || Number(sh.activeItemsCount || 0) <= 0) return false;
+          const sid = String(sh.id);
+          if (state.mall.sellerCache[sid]) return false;
+          return getMallShopPreviewItems(sh).length < Math.min(3, Number(sh.activeItemsCount || 0));
+        });
+        if (needed.length === 0) return;
+        let updated = false;
+        const batchSize = 4;
+        for (let i = 0; i < needed.length; i += batchSize) {
+          const batch = needed.slice(i, i + batchSize);
+          await Promise.allSettled(
+            batch.map(async (sh) => {
+              const sid = String(sh.id);
+              const data = await api(`/api/sellers/${encodeURIComponent(sid)}`);
+              if (data && data.seller) {
+                state.mall.sellerCache[sid] = data;
+                state.mall.shopItemsMap[sid] = Array.isArray(data.items) ? data.items : [];
+                updated = true;
+              }
+            })
+          );
+        }
+        if (updated && state.view === "mall") {
+          renderApp();
+        }
+      }
+
       async function loadMallShops({ background = false } = {}) {
         if (!state.mall) return false;
         if (!background) {
@@ -23486,9 +24194,11 @@
         }
         try {
           const data = await api("/api/mall/shops");
-          state.mall.shops = Array.isArray(data?.shops) ? data.shops : [];
+          const shops = Array.isArray(data?.shops) ? data.shops : [];
+          state.mall.shops = shops;
           state.mall.loadedOnce = true;
           state.mall.error = "";
+          hydrateMallShopPreviewItems(shops);
           return true;
         } catch (e) {
           if (!background && state.mall.shops.length === 0) {
@@ -23576,6 +24286,7 @@
             <button type="button" id="unavailableBackBtn" class="btn btn-primary" style="width:100%;">${esc(t("unavailableReturnBtn"))}</button>
           </div>
         `;
+        setSheetFullscreen(false);
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
