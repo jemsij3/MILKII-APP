@@ -3388,6 +3388,95 @@
       margin-top: 8px;
     }
 
+    .presence-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .presence-pill.is-active {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.42);
+      color: #4ade80;
+    }
+
+    .presence-pill.is-offline {
+      background: rgba(148, 163, 184, 0.1);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: var(--text-muted);
+    }
+
+    .presence-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .admin-presence-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 10px;
+    }
+
+    .admin-mod-card {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, var(--surface) 100%);
+    }
+
+    .admin-mod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 420px) {
+      .admin-mod-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .admin-mod-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .admin-mod-warning-box {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
     .shop-action-row {
       display: flex;
       align-items: center;
@@ -5725,6 +5814,34 @@
         vipSocialReplaceBtn: "Replace",
         vipEliteBenefitsHeading: "VIP ELITE — VIP Merchant Membership Benefits",
         vipEliteSocialBenefitLine: "Shop Social Media Links: 1 TikTok link + 1 Telegram Channel link on profile (Admin approval required when added or replaced)",
+        presenceActive: "Active",
+        presenceLastSeenHours: "Last seen {n}h ago",
+        presenceLastSeenDays: "Last seen {n}d ago",
+        presenceLastSeenRecently: "Last seen recently",
+        presenceAdminOfflineLabel: "Offline (Last seen recently)",
+        adminPresenceToggleLabel: "Admin Visibility Status",
+        adminPresenceHintActive: "Visible as Active to users while online.",
+        adminPresenceHintOffline: "Users see 'Last seen recently' while you are online. You can still see all online and offline users.",
+        adminModActionsTitle: "Moderation Actions",
+        adminModDeleteBannerBtn: "Delete Banner",
+        adminModApproveSocialBtn: "Approve Social Media Link",
+        adminModDeleteSocialBtn: "Delete Social Media Link",
+        adminModDeleteShopBtn: "Delete Shop",
+        adminModWriteWarningBtn: "Write Warning",
+        adminModRemoveWarningBtn: "Remove Warning",
+        adminModConfirmDeleteShop: "Delete this shop profile (clears shop setup, banner, social links, and official badge)?",
+        adminModAlsoDeleteItemsLabel: "Also permanently delete all {n} listing(s) in this shop",
+        adminModShopDeletedOk: "Shop deleted cleanly.",
+        adminModWarningTitle: "Write Warning",
+        adminModWarningLabel: "Warning message shown on shop / user moderation",
+        adminModWarningPlaceholder: "e.g. Prohibited content or misleading shop claims",
+        adminModWarningSendDmLabel: "Also send this warning via direct chat message",
+        adminModWarningActiveTitle: "Active Warning",
+        adminModWarningSavedOk: "Warning saved.",
+        adminModWarningRemovedOk: "Warning removed.",
+        adminModStaffBanNote: "Admin / Owner account cannot be banned.",
+        adminModLinksPendingTag: "Links Pending",
+        adminModWarnedTag: "Warned",
         tabForSale: "🛍️ For Sale",
         tabBuyerRequests: "🎯 Buyer Requests",
         wantedBadge: "🎯 WANTED",
@@ -6603,6 +6720,34 @@
         vipSocialReplaceBtn: "Bakka Buusi",
         vipEliteBenefitsHeading: "Faayidaalee VIP ELITE — Miseensummaa Daldaalaa",
         vipEliteSocialBenefitLine: "Liinkiiwwan Hawaasummaa Suuqii: TikTok 1 + Chaanala Telegram 1 (yeroo dabalame/jijjiirame eeyyama Admintiin)",
+        presenceActive: "Toora irra jira",
+        presenceLastSeenHours: "Sa'aatii {n} dura ture",
+        presenceLastSeenDays: "Guyyaa {n} dura ture",
+        presenceLastSeenRecently: "Dhiyoo kana ture",
+        presenceAdminOfflineLabel: "Cufaa (Dhiyoo kana ture)",
+        adminPresenceToggleLabel: "Mul'ata Haala Admin",
+        adminPresenceHintActive: "Yeroo toora irra jirtu fayyadamtootatti 'Toora irra jira' jedhee mul'ata.",
+        adminPresenceHintOffline: "Fayyadamtoonni 'Dhiyoo kana ture' jedhanii argu. Ati garuu fayyadamtoota hunda ni argita.",
+        adminModActionsTitle: "Tarkaanfiiwwan To'annoo",
+        adminModDeleteBannerBtn: "Baanaarii Haqi",
+        adminModApproveSocialBtn: "Liinkii Hawaasummaa Eeyyami",
+        adminModDeleteSocialBtn: "Liinkii Hawaasummaa Haqi",
+        adminModDeleteShopBtn: "Suuqii Haqi",
+        adminModWriteWarningBtn: "Akeekkachiisa Barreessi",
+        adminModRemoveWarningBtn: "Akeekkachiisa Haqi",
+        adminModConfirmDeleteShop: "Suuqii kana haquu (maqaa, ibsa, baanaarii fi liinkii hunda ni haqa)?",
+        adminModAlsoDeleteItemsLabel: "Beeksisaalee suuqii kanaa {n} hunda haqi",
+        adminModShopDeletedOk: "Suuqiin haqameera.",
+        adminModWarningTitle: "Akeekkachiisa Barreessi",
+        adminModWarningLabel: "Ergaa akeekkachiisaa",
+        adminModWarningPlaceholder: "Fkn. Qabiyyee dhorkamaa ykn odeeffannoo dogoggoraa haqaa",
+        adminModWarningSendDmLabel: "Ergaa kallattiidhaanis ergi",
+        adminModWarningActiveTitle: "Akeekkachiisa Jiru",
+        adminModWarningSavedOk: "Akeekkachiisni ol-kaa'ameera.",
+        adminModWarningRemovedOk: "Akeekkachiisni haqameera.",
+        adminModStaffBanNote: "Hisaabni Admin / Abbaa App hin cufamu.",
+        adminModLinksPendingTag: "Liinkii Eegaa Jira",
+        adminModWarnedTag: "Akeekkachiifame",
         tabForSale: "🛍️ Gurgurtaaf",
         tabBuyerRequests: "🎯 Gaaffii Bittootaa",
         wantedBadge: "🎯 BARBAADAMA",
@@ -7481,6 +7626,34 @@
         vipSocialReplaceBtn: "ቀይር",
         vipEliteBenefitsHeading: "የVIP ELITE — VIP ነጋዴ አባልነት ጥቅሞች",
         vipEliteSocialBenefitLine: "የሱቅ ማህበራዊ ሚዲያ ሊንኮች፦ 1 ቲክቶክ + 1 ቴሌግራም ቻናል ሊንክ (ሲታከል ወይም ሲቀየር በአድሚን የሚጸድቅ)",
+        presenceActive: "ንቁ",
+        presenceLastSeenHours: "ከ{n} ሰዓት በፊት ታይቷል",
+        presenceLastSeenDays: "ከ{n} ቀን በፊት ታይቷል",
+        presenceLastSeenRecently: "በቅርቡ ታይቷል",
+        presenceAdminOfflineLabel: "ከመስመር ውጭ (በቅርቡ ታይቷል)",
+        adminPresenceToggleLabel: "የአድሚን የመታየት ሁኔታ",
+        adminPresenceHintActive: "በመስመር ላይ ሲሆኑ ለተጠቃሚዎች 'ንቁ' ሆነው ይታያሉ።",
+        adminPresenceHintOffline: "መስመር ላይ ቢሆኑም ለተጠቃሚዎች 'በቅርቡ ታይቷል' ይታያል። እርስዎ ግን ሁሉንም ተጠቃሚዎች ማየት ይችላሉ።",
+        adminModActionsTitle: "የአድሚን የቁጥጥር እርምጃዎች",
+        adminModDeleteBannerBtn: "ባነር አጥፋ",
+        adminModApproveSocialBtn: "ማህበራዊ ሊንክ አጽድቅ",
+        adminModDeleteSocialBtn: "ማህበራዊ ሊንክ አጥፋ",
+        adminModDeleteShopBtn: "ሱቅ አጥፋ",
+        adminModWriteWarningBtn: "ማስጠንቀቂያ ጻፍ",
+        adminModRemoveWarningBtn: "ማስጠንቀቂያ አስወግድ",
+        adminModConfirmDeleteShop: "ይህን የሱቅ መገለጫ መሰረዝ ይፈልጋሉ (የሱቅ መረጃ፣ ባነር እና ሊንኮችን ያጠፋል)?",
+        adminModAlsoDeleteItemsLabel: "በዚህ ሱቅ ውስጥ ያሉትን {n} ማስታወቂያዎች በሙሉ በቋሚነት አጥፋ",
+        adminModShopDeletedOk: "ሱቁ በተሳካ ሁኔታ ተሰርዟል።",
+        adminModWarningTitle: "ማስጠንቀቂያ ጻፍ",
+        adminModWarningLabel: "የማስጠንቀቂያ መልዕክት",
+        adminModWarningPlaceholder: "ምሳሌ፦ የተከለከሉ ዕቃዎችን ወይም አሳሳች መረጃዎችን ያስወግዱ",
+        adminModWarningSendDmLabel: "ይህን ማስጠንቀቂያ በቀጥታ መልዕክትም ላክ",
+        adminModWarningActiveTitle: "ያለ ማስጠንቀቂያ",
+        adminModWarningSavedOk: "ማስጠንቀቂያው ተቀምጧል።",
+        adminModWarningRemovedOk: "ማስጠንቀቂያው ተወግዷል።",
+        adminModStaffBanNote: "የአድሚን / ባለቤት መለያ አይታገድም።",
+        adminModLinksPendingTag: "ሊንክ በመጠባበቅ",
+        adminModWarnedTag: "ማስጠንቀቂያ ያለው",
         tabForSale: "🛍️ የሚሸጡ",
         tabBuyerRequests: "🎯 የገዢ ጥያቄዎች",
         wantedBadge: "🎯 ተፈላጊ",
@@ -7962,6 +8135,28 @@
         saveScopedTranslationCache(CHANNEL_TR_STORAGE_KEY, mapObj, 250);
       }
 
+      const ADMIN_PRESENCE_STORAGE_KEY = "milkii_admin_presence_mode_v1";
+      const ADMIN_WARNINGS_STORAGE_KEY = "milkii_admin_warnings_v1";
+      const ADMIN_DELETED_SHOPS_KEY = "milkii_admin_deleted_shops_v1";
+
+      function loadAdminPresenceModeStorage() {
+        try {
+          return localStorage.getItem(ADMIN_PRESENCE_STORAGE_KEY) === "offline" ? "offline" : "active";
+        } catch {
+          return "active";
+        }
+      }
+
+      function loadJsonStorageMap(key) {
+        try {
+          const raw = localStorage.getItem(key);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
       const savedRegion = localStorage.getItem("milkii_region") || "";
       const state = {
         lang: savedLang,
@@ -7969,6 +8164,10 @@
         showSplash: true,
         config: null,
         me: null,
+        meLastActiveAt: Math.floor(Date.now() / 1000),
+        adminPresenceMode: loadAdminPresenceModeStorage(),
+        adminWarnings: loadJsonStorageMap(ADMIN_WARNINGS_STORAGE_KEY),
+        adminDeletedShopSnapshots: loadJsonStorageMap(ADMIN_DELETED_SHOPS_KEY),
         items: [],
         itemsLoading: true,
         offlineBanner: false,
@@ -9213,10 +9412,161 @@
         if (!shopData || typeof shopData !== "object") return;
         if (state.me) {
           Object.assign(state.me, shopData);
+          if (state.me.id && (shopData.shopName || shopData.shopTagline || shopData.shopBannerUrl)) {
+            const uid = String(state.me.id);
+            if (state.adminDeletedShopSnapshots && state.adminDeletedShopSnapshots[uid]) {
+              delete state.adminDeletedShopSnapshots[uid];
+              try { localStorage.setItem(ADMIN_DELETED_SHOPS_KEY, JSON.stringify(state.adminDeletedShopSnapshots)); } catch {}
+            }
+          }
         }
         if (state.sellerProfile && state.sellerProfile.seller && state.me && String(state.sellerProfile.seller.id) === String(state.me.id)) {
           Object.assign(state.sellerProfile.seller, shopData);
         }
+      }
+
+      function getAdminPresenceMode() {
+        return state.adminPresenceMode === "offline" ? "offline" : "active";
+      }
+
+      function setAdminPresenceMode(mode) {
+        const next = mode === "offline" ? "offline" : "active";
+        state.adminPresenceMode = next;
+        try { localStorage.setItem(ADMIN_PRESENCE_STORAGE_KEY, next); } catch {}
+      }
+
+      function getAdminWarningForUser(uid) {
+        const key = String(uid || "").trim();
+        if (!key || !state.adminWarnings) return null;
+        const entry = state.adminWarnings[key];
+        return entry && entry.text ? entry : null;
+      }
+
+      function setAdminWarningForUser(uid, text) {
+        const key = String(uid || "").trim();
+        if (!key) return;
+        if (!state.adminWarnings) state.adminWarnings = {};
+        const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 240);
+        if (clean) {
+          state.adminWarnings[key] = { text: clean, createdAt: Math.floor(Date.now() / 1000) };
+        } else {
+          delete state.adminWarnings[key];
+        }
+        try { localStorage.setItem(ADMIN_WARNINGS_STORAGE_KEY, JSON.stringify(state.adminWarnings)); } catch {}
+      }
+
+      function markShopDeletedSnapshot(uid, userObj) {
+        const key = String(uid || "").trim();
+        if (!key) return;
+        if (!state.adminDeletedShopSnapshots) state.adminDeletedShopSnapshots = {};
+        state.adminDeletedShopSnapshots[key] = {
+          shopName: String(userObj?.shopName || ""),
+          shopTagline: String(userObj?.shopTagline || ""),
+          deletedAt: Math.floor(Date.now() / 1000)
+        };
+        try { localStorage.setItem(ADMIN_DELETED_SHOPS_KEY, JSON.stringify(state.adminDeletedShopSnapshots)); } catch {}
+      }
+
+      function applyDeletedShopMask(obj, uidOverride = "") {
+        if (!obj || typeof obj !== "object") return obj;
+        const uid = String(uidOverride || obj.id || obj.user_id || "").trim();
+        const snap = uid && state.adminDeletedShopSnapshots ? state.adminDeletedShopSnapshots[uid] : null;
+        if (!snap) return obj;
+        const curName = String(obj.shopName || "");
+        const curTag = String(obj.shopTagline || "");
+        if (curName === snap.shopName && curTag === snap.shopTagline && !obj.shopBannerUrl && !obj.vipShopAccess && !obj.shopTiktokUrl && !obj.shopTelegramChannelUrl) {
+          return Object.assign({}, obj, { shopName: "", shopTagline: "" });
+        }
+        return obj;
+      }
+
+      function syncAdminUserRecordToCaches(uid, patch) {
+        const key = String(uid || "").trim();
+        if (!key || !patch || typeof patch !== "object") return;
+        if (Array.isArray(state.users)) {
+          for (const u of state.users) {
+            if (u && String(u.user_id) === key) {
+              Object.assign(u, patch);
+            }
+          }
+        }
+        if (state.mall && Array.isArray(state.mall.shops)) {
+          for (const sh of state.mall.shops) {
+            if (sh && String(sh.id) === key) {
+              Object.assign(sh, patch);
+            }
+          }
+        }
+        if (state.sellerProfile && state.sellerProfile.seller && String(state.sellerProfile.seller.id) === key) {
+          Object.assign(state.sellerProfile.seller, patch);
+        }
+        if (state.me && String(state.me.id) === key) {
+          syncShopDataToState(patch);
+        }
+      }
+
+      function resolveKnownLastSeen(uid, explicitTs = 0) {
+        const key = String(uid || "").trim();
+        const direct = Number(explicitTs || 0);
+        if (direct > 0) return direct;
+        if (key && Array.isArray(state.users)) {
+          const u = state.users.find((x) => x && String(x.user_id) === key);
+          if (u && Number(u.last_seen || 0) > 0) return Number(u.last_seen);
+        }
+        if (key && state.mall && Array.isArray(state.mall.shops)) {
+          const sh = state.mall.shops.find((x) => x && String(x.id) === key);
+          if (sh && Number(sh.last_seen || 0) > 0) return Number(sh.last_seen);
+        }
+        if (key && state.me && String(state.me.id) === key) {
+          return Number(state.meLastActiveAt || Math.floor(Date.now() / 1000));
+        }
+        return 0;
+      }
+
+      function formatUserPresence(lastSeenTs, opts = {}) {
+        const isTargetSelf = Boolean(opts.isTargetSelf);
+        const isTargetStaff = Boolean(opts.isTargetStaff);
+        const viewerIsAdmin = Boolean(opts.viewerIsAdmin);
+        const allowRecentFallback = Boolean(opts.allowRecentFallback);
+        const adminMode = getAdminPresenceMode();
+
+        if ((isTargetSelf || isTargetStaff) && adminMode === "offline") {
+          if (viewerIsAdmin && isTargetSelf) {
+            return { state: "offline", label: t("presenceAdminOfflineLabel"), isActive: false };
+          }
+          if (!viewerIsAdmin) {
+            return { state: "offline", label: t("presenceLastSeenRecently"), isActive: false };
+          }
+        }
+
+        const ts = Number(lastSeenTs || 0);
+        if (!ts) {
+          if (isTargetSelf) {
+            return { state: "active", label: t("presenceActive"), isActive: true };
+          }
+          return {
+            state: "unknown",
+            label: allowRecentFallback ? t("presenceLastSeenRecently") : "—",
+            isActive: false
+          };
+        }
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const diffSec = Math.max(0, nowSec - ts);
+        if (diffSec <= 300) {
+          return { state: "active", label: t("presenceActive"), isActive: true };
+        }
+        if (diffSec < 86400) {
+          const h = Math.max(1, Math.floor(diffSec / 3600));
+          return { state: "offline", label: t("presenceLastSeenHours", { n: h }), isActive: false };
+        }
+        const d = Math.max(1, Math.floor(diffSec / 86400));
+        return { state: "offline", label: t("presenceLastSeenDays", { n: d }), isActive: false };
+      }
+
+      function renderPresenceBadgeHtml(presenceObj) {
+        if (!presenceObj || !presenceObj.label || presenceObj.label === "—") return "";
+        return `<span class="presence-pill ${presenceObj.isActive ? "is-active" : "is-offline"}"><span class="presence-dot"></span>${esc(presenceObj.label)}</span>`;
       }
 
       function setSheetFullscreen(isFull) {
@@ -9822,6 +10172,9 @@
                 throw httpErr;
               }
               if (state.offlineBanner) state.offlineBanner = false;
+              if (state.me && state.me.id) {
+                state.meLastActiveAt = Math.floor(Date.now() / 1000);
+              }
               return data;
             }
             if (!res.ok) {
@@ -11272,7 +11625,8 @@
                    </div>`
                 : `<div class="list-stack">
                      ${filteredShops
-                       .map((sh) => {
+                       .map((shRaw) => {
+                         const sh = applyDeletedShopMask(shRaw, shRaw.id);
                          const fullName = [sh.first_name, sh.last_name].filter(Boolean).join(" ").trim();
                          const displayName = fullName || (sh.username ? "@" + sh.username : "#" + sh.id);
                          const shopTitle = String(sh.shopName || "").trim() || displayName;
@@ -11362,7 +11716,8 @@
       }
 
       function renderProfileOverviewSection() {
-        const me = state.me || {};
+        const meRaw = state.me || {};
+        const me = applyDeletedShopMask(meRaw, meRaw.id);
         const roleText = me.isOwner
           ? t("profRoleOwner")
           : me.isAdmin
@@ -11376,8 +11731,30 @@
         const isShopApproved = Boolean(me.vipShopAccess);
         const shopTitle = String(me.shopName || "").trim() || fullName || (me.username ? "@" + me.username : "#" + (me.id || ""));
         const respLabel = formatResponseTimeLabel(me.avgResponseMinutes, me.responseSamplesCount);
+        const myPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
+          isTargetSelf: true,
+          isTargetStaff: Boolean(me.isAdmin),
+          viewerIsAdmin: Boolean(me.isAdmin)
+        });
+        const adminOffline = getAdminPresenceMode() === "offline";
+        const myAdminWarning = getAdminWarningForUser(me.id);
 
         return `
+          ${
+            me.isAdmin
+              ? `<div class="admin-presence-bar">
+                   <div style="min-width:0;flex:1;">
+                     <div style="font-size:13px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
+                     <div class="row-sub" style="margin-top:2px;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+                   </div>
+                   <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                     <input id="toggleAdminPresenceOverviewInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                     <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                     <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
+                   </label>
+                 </div>`
+              : ""
+          }
           <div class="section-card">
             <div class="shop-banner-cover">
               ${
@@ -11395,10 +11772,18 @@
                    </div>`
                 : ""
             }
+            ${
+              myAdminWarning
+                ? `<div class="admin-mod-warning-box" style="margin-bottom:10px;">
+                     <strong>⚠️ ${esc(t("adminModWarningActiveTitle"))}:</strong> ${esc(myAdminWarning.text)}
+                   </div>`
+                : ""
+            }
             <div class="shop-header-row">
               <div class="shop-header-main">
                 <h3 class="shop-header-title">${esc(shopTitle)}</h3>
                 ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
               </div>
               <div class="shop-header-badges">
                 ${vipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
@@ -12140,6 +12525,11 @@
             : isAdmin
             ? t("profRoleAdmin")
             : t("profRoleUser");
+          const menuPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
+            isTargetSelf: true,
+            isTargetStaff: isAdmin,
+            viewerIsAdmin: isAdmin
+          });
           return `
             <main class="content">
               <div class="profile-header-card">
@@ -12150,6 +12540,7 @@
                     ${renderVerifiedBadge(Boolean(me.tg_verified))}
                   </div>
                   <div class="row-sub">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleBadge)}</div>
+                  <div style="margin-top:5px;">${renderPresenceBadgeHtml(menuPresence)}</div>
                 </div>
               </div>
               <div class="profile-menu">
@@ -12416,7 +12807,19 @@
           { id: "reported_banners", label: "🚩 " + t("adminReportedBannersFilter") },
           { id: "banned", label: t("usersFilterBanned") }
         ];
+        const adminOffline = getAdminPresenceMode() === "offline";
         return `
+          <div class="admin-presence-bar">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12.5px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
+              <div class="row-sub" style="margin-top:2px;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+            </div>
+            <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+              <input id="toggleAdminPresenceUsersInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+              <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+              <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
+            </label>
+          </div>
           <div class="search-box" style="margin-bottom:8px;">
             <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
             ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
@@ -12436,104 +12839,49 @@
               ? `<div class="state-box"><span class="emoji">👤</span>${esc(t("usersEmpty"))}</div>`
               : `<div class="list-stack">
                   ${state.users
-                    .map((u) => {
+                    .map((uRaw) => {
+                      const u = applyDeletedShopMask(uRaw, uRaw.user_id);
                       const handle = u.username ? "@" + u.username : u.first_name || "#" + u.user_id;
                       const isVipSubscriber = isClientVipActive(u);
                       const isShopApproved = Boolean(u.vipShopAccess);
-                      const hasSocial = Boolean(u.shopTiktokUrl || u.shopTelegramChannelUrl);
+                      const hasSocialPending = Boolean(u.socialLinksStatus === "pending" && (u.shopTiktokUrl || u.shopTelegramChannelUrl));
                       const pendingBannerRep = Number(u.pendingBannerReports || 0);
-                      const respLabel = formatResponseTimeLabel(u.avgResponseMinutes, u.responseSamplesCount);
+                      const activeWarn = getAdminWarningForUser(u.user_id);
+                      const hasAnyWarning = Boolean(activeWarn || u.bannerRemovalReason);
+                      const isTargetSelf = state.me && String(state.me.id) === String(u.user_id);
+                      const uPresence = formatUserPresence(resolveKnownLastSeen(u.user_id, u.last_seen), {
+                        isTargetSelf,
+                        isTargetStaff: Boolean(u.isStaff),
+                        viewerIsAdmin: true
+                      });
                       return `
                         <div class="row-card">
-                          <div class="row-main">
+                          <div class="row-main" style="align-items:center;justify-content:space-between;gap:10px;">
                             <div class="row-info">
-                              <div class="row-title">
-                                ${esc(handle)}
-                                ${isVipSubscriber ? `<span class="vip-badge" style="margin-left:6px;">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                                ${isShopApproved ? `<span class="official-shop-badge" style="margin-left:6px;">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                                ${u.isStaff ? `<span class="neg-badge" style="margin-left:6px;">${esc(t("staffBadge"))}</span>` : ""}
-                                ${u.banned ? `<span class="user-badge-banned" style="margin-left:6px;">${esc(t("bannedBadge"))}</span>` : ""}
+                              <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span>${esc(handle)}</span>
+                                ${isVipSubscriber ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                                ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                                ${u.isStaff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
+                                ${u.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                                ${hasSocialPending ? `<span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("adminModLinksPendingTag"))}</span>` : ""}
+                                ${pendingBannerRep > 0 ? `<span class="status-badge st-rejected" style="margin-top:0;">🚩 ${esc(pendingBannerRep)}</span>` : ""}
+                                ${hasAnyWarning ? `<span class="status-badge st-pending" style="margin-top:0;">⚠️ ${esc(t("adminModWarnedTag"))}</span>` : ""}
                               </div>
                               <div class="row-sub">
-                                ID: ${esc(u.user_id)}${u.first_name && u.username ? " · " + esc(u.first_name) : ""}
+                                ID: ${esc(u.user_id)}${u.first_name && u.username ? " · " + esc(u.first_name) : ""}${u.shopName ? " · 🏬 " + esc(u.shopName) : ""}
                               </div>
-                              <div class="row-sub">
-                                ${esc(t("usersItemsCount"))}: ${esc(u.itemCount)} (${esc(t("usersApprovedCount"))}: ${esc(u.approvedCount)}) · ${esc(t("usersLastSeen"))}: ${esc(formatDateTime(u.last_seen))}
+                              <div class="row-sub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                                <span>${esc(t("usersItemsCount"))}: ${esc(u.itemCount)} (${esc(t("usersApprovedCount"))}: ${esc(u.approvedCount)})</span>
+                                ${renderPresenceBadgeHtml(uPresence)}
                               </div>
                               ${
                                 u.banned && u.banReason
-                                  ? `<div class="field-error">${esc(t("reasonPrefix") + u.banReason)}</div>`
+                                  ? `<div class="field-error" style="margin-top:4px;">${esc(t("reasonPrefix") + u.banReason)}</div>`
                                   : ""
                               }
                             </div>
-                          </div>
-                          <div class="row-actions" style="align-items:center;justify-content:space-between;">
-                            <button type="button" class="toggle-switch-btn${isShopApproved ? " on" : ""}" data-user-vip-shop="${esc(u.user_id)}" data-vip-shop-next="${isShopApproved ? "0" : "1"}">
-                              🏬 ${esc(t("vipShopAccessLabel"))}: <strong>${esc(isShopApproved ? t("vipShopOn") : t("vipShopOff"))}</strong>
-                            </button>
-                            ${
-                              u.banned
-                                ? `<button type="button" class="btn btn-sm btn-primary" data-user-unban="${esc(u.user_id)}">${esc(t("btnUnban"))}</button>`
-                                : !u.isStaff
-                                ? `<button type="button" class="btn btn-sm btn-danger" data-user-ban="${esc(u.user_id)}">${esc(t("btnBan"))}</button>`
-                                : ""
-                            }
-                          </div>
-                          <div class="admin-shop-box">
-                            <div class="row-title" style="font-size:13px;">
-                              🏬 ${esc(u.shopName || u.first_name || handle)}
-                            </div>
-                            ${u.shopTagline ? `<div class="row-sub" style="margin-top:2px;">${esc(u.shopTagline)}</div>` : ""}
-                            ${
-                              pendingBannerRep > 0
-                                ? `<div class="banner-warning-box" style="margin-top:6px;margin-bottom:6px;">
-                                     <strong>🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
-                                     ${u.latestBannerReportReason ? `<div style="margin-top:2px;">${esc(t("reasonPrefix") + u.latestBannerReportReason)}</div>` : ""}
-                                     <div style="margin-top:6px;">
-                                       <button type="button" class="btn btn-sm" data-admin-dismiss-banner-reports="${esc(u.user_id)}">✓ ${esc(t("adminDismissReportsBtn"))}</button>
-                                     </div>
-                                   </div>`
-                                : ""
-                            }
-                            ${
-                              u.shopBannerUrl
-                                ? `<img class="admin-shop-banner-thumb select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(u.shopBannerUrl)}" alt="${esc(u.shopName || handle)}" loading="lazy" />
-                                   <div style="margin-bottom:6px;">
-                                     <button type="button" class="btn btn-sm btn-danger" data-admin-remove-banner="${esc(u.user_id)}">🗑 ${esc(t("vipShopRemoveBannerBtn"))}</button>
-                                   </div>`
-                                : `<div class="row-sub" style="margin:6px 0;">🖼️ ${esc(t("vipShopNoBannerPreview"))}</div>`
-                            }
-                            ${
-                              u.bannerRemovalReason
-                                ? `<div class="banner-warning-box" style="margin-bottom:6px;">
-                                     <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(u.bannerRemovalReason)}
-                                   </div>`
-                                : ""
-                            }
-                            <div class="row-sub" style="margin-bottom:6px;">
-                              👥 ${esc(t("vipShopInvitedFollowers"))}: <strong>${esc(Number(u.invitedFollowersCount || 0))}</strong> ·
-                              🤝 ${esc(t("vipShopBuyersServed"))}: <strong>${esc(Number(u.buyersServedCount || 0))}</strong> ·
-                              ⏱️ ${esc(t("vipShopResponseTime"))}: <strong>${esc(respLabel)}</strong>
-                            </div>
-                            ${
-                              hasSocial
-                                ? `<div style="border-top:1px solid var(--border);padding-top:8px;margin-top:6px;">
-                                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                                       <span class="status-badge ${u.socialLinksStatus === "approved" ? "st-approved" : u.socialLinksStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
-                                         ${esc(u.socialLinksStatus === "approved" ? t("vipShopSocialApprovedBadge") : u.socialLinksStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
-                                       </span>
-                                     </div>
-                                     <div class="shop-social-row" style="margin-bottom:8px;">
-                                       ${u.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(u.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(u.shopTiktokUrl)}</button>` : ""}
-                                       ${u.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(u.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(u.shopTelegramChannelUrl)}</button>` : ""}
-                                     </div>
-                                     <div class="row-actions">
-                                       <button type="button" class="btn btn-sm btn-primary" data-admin-approve-social="${esc(u.user_id)}">✓ ${esc(t("vipShopApproveSocialBtn"))}</button>
-                                       <button type="button" class="btn btn-sm btn-danger" data-admin-reject-social="${esc(u.user_id)}">✕ ${esc(t("vipShopRejectSocialBtn"))}</button>
-                                     </div>
-                                   </div>`
-                                : `<div class="row-sub">🔗 ${esc(t("vipShopNoSocialPreview"))}</div>`
-                            }
+                            <button type="button" class="btn btn-sm btn-primary" style="flex-shrink:0;" data-admin-view-user="${esc(u.user_id)}">${esc(t("btnView"))}</button>
                           </div>
                         </div>
                       `;
@@ -16537,7 +16885,7 @@
         } catch {}
       }
 
-      async function openSellerProfile(sellerId, returnItem = null) {
+      async function openSellerProfile(sellerId, returnItem = null, opts = {}) {
         const sid = String(sellerId || "").trim();
         if (!sid) return;
         const backdrop = document.getElementById("sheetBackdrop");
@@ -16572,7 +16920,34 @@
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
 
         try {
-          const data = await api(`/api/sellers/${encodeURIComponent(sid)}`);
+          const isAdminViewer = Boolean(state.me && state.me.isAdmin);
+          const cachedAdminUser = isAdminViewer && Array.isArray(state.users)
+            ? state.users.find((u) => u && String(u.user_id) === sid) || null
+            : null;
+          const adminLookupPromise = isAdminViewer && (!cachedAdminUser || opts.adminView)
+            ? api(`/api/admin/users?q=${encodeURIComponent(sid)}&filter=all&limit=10&offset=0`).catch(() => null)
+            : Promise.resolve(null);
+
+          const [data, adminLookupRes] = await Promise.all([
+            api(`/api/sellers/${encodeURIComponent(sid)}`),
+            adminLookupPromise
+          ]);
+
+          const fetchedAdminUser = adminLookupRes && Array.isArray(adminLookupRes.users)
+            ? adminLookupRes.users.find((u) => u && String(u.user_id) === sid) || null
+            : null;
+          const adminUser = fetchedAdminUser || cachedAdminUser || null;
+          if (adminUser && data && data.seller) {
+            data.adminUser = adminUser;
+            data.seller.last_seen = adminUser.last_seen ?? data.seller.last_seen ?? null;
+            data.seller.banReason = adminUser.banReason ?? data.seller.banReason ?? null;
+            data.seller.pendingBannerReports = Number(adminUser.pendingBannerReports || 0);
+            data.seller.latestBannerReportReason = String(adminUser.latestBannerReportReason || "");
+            data.seller.itemCount = Number(adminUser.itemCount ?? data.seller.total_listings ?? 0);
+            data.seller.approvedCount = Number(adminUser.approvedCount ?? (Array.isArray(data.items) ? data.items.length : 0));
+            data.seller.isStaff = Boolean(adminUser.isStaff);
+          }
+
           state.sellerProfile = data;
           if (state.mall) {
             if (!state.mall.shopItemsMap) state.mall.shopItemsMap = {};
@@ -16610,11 +16985,14 @@
         const data = state.sellerProfile;
         if (!sheet || !data || !data.seller) return;
         setSheetFullscreen(true);
-        const s = data.seller;
+        const s = applyDeletedShopMask(data.seller, data.seller.id);
+        const adminUser = data.adminUser || (Array.isArray(state.users) ? state.users.find((u) => u && String(u.user_id) === String(s.id)) : null);
+        const viewerIsAdmin = Boolean(state.me && state.me.isAdmin);
         const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
         const ratingText = formatRatingText(s.avg_rating, s.review_count);
-        const isSelf = state.me && String(state.me.id) === String(s.id);
+        const isSelf = Boolean(state.me && String(state.me.id) === String(s.id));
+        const isTargetStaff = Boolean(s.isStaff || adminUser?.isStaff || (isSelf && (state.me.isAdmin || state.me.isOwner)));
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
         const sellerVipActive = isClientVipActive(s);
@@ -16627,6 +17005,20 @@
         const isFollowed = isShopFollowed(s.id);
         const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
         const shopLocationStr = deriveSellerLocationStr(s, activeItems);
+        const sellerPresence = formatUserPresence(resolveKnownLastSeen(s.id, s.last_seen ?? adminUser?.last_seen), {
+          isTargetSelf: isSelf,
+          isTargetStaff,
+          viewerIsAdmin,
+          allowRecentFallback: true
+        });
+        const activeWarning = getAdminWarningForUser(s.id);
+        const banReasonText = String(s.banReason || adminUser?.banReason || "").trim();
+        const pendingBannerRep = Number(s.pendingBannerReports ?? adminUser?.pendingBannerReports ?? 0);
+        const latestBannerRepReason = String(s.latestBannerReportReason || adminUser?.latestBannerReportReason || "").trim();
+        const totalItemsCount = Math.max(activeItems.length, Number(s.itemCount ?? adminUser?.itemCount ?? s.total_listings ?? 0));
+        const approvedItemsCount = Math.max(activeItems.length, Number(s.approvedCount ?? adminUser?.approvedCount ?? activeItems.length));
+        const hasSubmittedSocials = Boolean(s.shopTiktokUrl || s.shopTelegramChannelUrl);
+        const socialStatus = String(s.socialLinksStatus || "none").toLowerCase();
         const activeTab =
           state.sellerProfileTab === "about"
             ? "about"
@@ -16745,20 +17137,38 @@
                       </div>
                     </div>
                     ${
-                      sellerVipActive || s.tg_verified || isShopApproved
+                      sellerVipActive || s.tg_verified || isShopApproved || (viewerIsAdmin && isTargetStaff) || s.banned
                         ? `<div class="shop-badges-row">
                              ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
                              ${renderVerifiedBadge(Boolean(s.tg_verified))}
                              ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                             ${viewerIsAdmin && isTargetStaff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
+                             ${s.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                           </div>`
+                        : ""
+                    }
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                      ${renderPresenceBadgeHtml(sellerPresence)}
+                      ${viewerIsAdmin ? `<span class="row-sub" style="margin:0;">ID: ${esc(s.id)}</span>` : ""}
+                    </div>
+                    ${
+                      (viewerIsAdmin || isSelf) && s.banned && banReasonText
+                        ? `<div class="field-error" style="margin-top:8px;">${esc(t("reasonPrefix") + banReasonText)}</div>`
+                        : ""
+                    }
+                    ${
+                      (isSelf || viewerIsAdmin) && activeWarning
+                        ? `<div class="admin-mod-warning-box" style="margin-top:10px;margin-bottom:0;">
+                             <strong>⚠️ ${esc(t("adminModWarningActiveTitle"))}:</strong> ${esc(activeWarning.text)}
                            </div>`
                         : ""
                     }
                     ${
-                      isSelf && s.bannerRemovalReason
+                      (isSelf || viewerIsAdmin) && s.bannerRemovalReason
                         ? `<div class="banner-warning-box" style="margin-top:10px;margin-bottom:0;">
                              <strong>⚠️ ${esc(t("bannerRemovedWarningTitle"))}:</strong> ${esc(s.bannerRemovalReason)}
                              ${s.bannerRemovedAt ? `<div style="margin-top:2px;font-size:11.5px;opacity:0.85;">${esc(formatDateTime(s.bannerRemovedAt))}</div>` : ""}
-                             <div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>
+                             ${isSelf ? `<div style="margin-top:3px;opacity:0.9;">${esc(t("bannerRemovedWarningHint"))}</div>` : ""}
                            </div>`
                         : ""
                     }
@@ -16784,6 +17194,60 @@
                         : ""
                     }
                   </div>
+
+                  ${
+                    viewerIsAdmin
+                      ? `<div class="section-card admin-mod-card" style="margin-top:12px;margin-bottom:4px;">
+                           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                             <div style="font-size:13.5px;font-weight:800;">🛡️ ${esc(t("adminModActionsTitle"))}</div>
+                             <div class="row-sub" style="margin:0;">${esc(t("usersItemsCount"))}: ${esc(totalItemsCount)} (${esc(t("usersApprovedCount"))}: ${esc(approvedItemsCount)})</div>
+                           </div>
+                           ${
+                             pendingBannerRep > 0
+                               ? `<div class="admin-mod-kv" style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                      <strong style="color:#fca5a5;">🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
+                                      <button type="button" id="adminModDismissReportsBtn" class="btn btn-sm">${esc(t("adminDismissBannerReportsBtn"))}</button>
+                                    </div>
+                                    ${latestBannerRepReason ? `<div class="row-sub">${esc(t("reasonPrefix") + latestBannerRepReason)}</div>` : ""}
+                                  </div>`
+                               : ""
+                           }
+                           ${
+                             hasSubmittedSocials
+                               ? `<div class="admin-mod-kv">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                      <strong>🔗 Social Media Links</strong>
+                                      <span class="status-badge ${socialStatus === "approved" ? "st-approved" : socialStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
+                                        ${esc(socialStatus === "approved" ? t("vipShopSocialApprovedBadge") : socialStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
+                                      </span>
+                                    </div>
+                                    ${s.shopTelegramChannelUrl ? `<div class="row-sub" style="word-break:break-all;">📢 ${esc(s.shopTelegramChannelUrl)}</div>` : ""}
+                                    ${s.shopTiktokUrl ? `<div class="row-sub" style="word-break:break-all;">🎵 ${esc(s.shopTiktokUrl)}</div>` : ""}
+                                  </div>`
+                               : ""
+                           }
+                           <div class="admin-mod-grid">
+                             <button type="button" id="adminModDeleteBannerBtn" class="btn btn-sm btn-danger"${!bannerUrl ? " disabled" : ""}>🗑️ ${esc(t("adminModDeleteBannerBtn"))}</button>
+                             <button type="button" id="adminModApproveSocialBtn" class="btn btn-sm btn-primary"${!hasSubmittedSocials || socialStatus === "approved" ? " disabled" : ""}>✓ ${esc(t("adminModApproveSocialBtn"))}</button>
+                             <button type="button" id="adminModDeleteSocialBtn" class="btn btn-sm btn-danger"${!hasSubmittedSocials ? " disabled" : ""}>✕ ${esc(t("adminModDeleteSocialBtn"))}</button>
+                             <button type="button" id="adminModDeleteShopBtn" class="btn btn-sm btn-danger">🏬 ${esc(t("adminModDeleteShopBtn"))}</button>
+                             <button type="button" id="adminModWriteWarningBtn" class="btn btn-sm btn-warn">⚠️ ${esc(t("adminModWriteWarningBtn"))}</button>
+                             <button type="button" id="adminModRemoveWarningBtn" class="btn btn-sm"${!(activeWarning || s.bannerRemovalReason) ? " disabled" : ""}>🧹 ${esc(t("adminModRemoveWarningBtn"))}</button>
+                             ${
+                               s.banned
+                                 ? `<button type="button" id="adminModUnbanBtn" class="btn btn-sm btn-primary" style="grid-column:1 / -1;">✓ ${esc(t("btnUnban"))}</button>`
+                                 : `<button type="button" id="adminModBanBtn" class="btn btn-sm btn-danger" style="grid-column:1 / -1;"${isTargetStaff || isSelf ? " disabled" : ""}>🚫 ${esc(t("btnBan"))}</button>`
+                             }
+                           </div>
+                           ${
+                             (isTargetStaff || isSelf) && !s.banned
+                               ? `<div class="row-sub" style="margin-top:6px;">${esc(t("adminModStaffBanNote"))}</div>`
+                               : ""
+                           }
+                         </div>`
+                      : ""
+                  }
 
                   <!-- Shop Categories (Auto-Grouped) -->
                   ${
@@ -17118,6 +17582,309 @@
             if (target) openItemSheet(target, false);
           });
         });
+
+        if (viewerIsAdmin) {
+          const uid = String(s.id || "");
+          const refreshAfterModeration = () => {
+            renderSellerProfileSheet();
+            loadMallShops({ background: true });
+            if (state.tab === "admin" && state.adminSection === "users") {
+              loadAdminUsers(false);
+            } else if (state.tab === "profile") {
+              renderApp();
+            }
+          };
+
+          const adminModDismissReportsBtn = document.getElementById("adminModDismissReportsBtn");
+          if (adminModDismissReportsBtn) {
+            adminModDismissReportsBtn.addEventListener("click", async () => {
+              adminModDismissReportsBtn.disabled = true;
+              try {
+                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/dismiss-reports`, { method: "POST" });
+                syncAdminUserRecordToCaches(uid, { pendingBannerReports: 0, latestBannerReportReason: "" });
+                if (data.adminUser) {
+                  data.adminUser.pendingBannerReports = 0;
+                  data.adminUser.latestBannerReportReason = "";
+                }
+                showToast(t("adminBannerReportsDismissedOk"));
+                refreshAfterModeration();
+              } catch (e) {
+                adminModDismissReportsBtn.disabled = false;
+                showToast(e.message);
+              }
+            });
+          }
+
+          const adminModDeleteBannerBtn = document.getElementById("adminModDeleteBannerBtn");
+          if (adminModDeleteBannerBtn) {
+            adminModDeleteBannerBtn.addEventListener("click", () => {
+              openBannerRemoveDialog(async (reason) => {
+                try {
+                  let patch = {
+                    shopBannerUrl: "",
+                    pendingBannerReports: 0,
+                    latestBannerReportReason: ""
+                  };
+                  if (isSelf && !reason) {
+                    await api("/api/shop/banner", { method: "DELETE" });
+                    patch.bannerRemovalReason = "";
+                    patch.bannerRemovedAt = 0;
+                  } else {
+                    const res = await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, {
+                      method: "POST",
+                      body: JSON.stringify({ reason })
+                    });
+                    patch.bannerRemovalReason = res.bannerRemovalReason || reason || "";
+                    patch.bannerRemovedAt = Number(res.bannerRemovedAt || Math.floor(Date.now() / 1000));
+                  }
+                  syncAdminUserRecordToCaches(uid, patch);
+                  if (data.adminUser) Object.assign(data.adminUser, patch);
+                  showToast(t("vipShopBannerRemovedOk"));
+                  refreshAfterModeration();
+                } catch (e) {
+                  showToast(e.message);
+                }
+              });
+            });
+          }
+
+          const adminModApproveSocialBtn = document.getElementById("adminModApproveSocialBtn");
+          if (adminModApproveSocialBtn) {
+            adminModApproveSocialBtn.addEventListener("click", async () => {
+              adminModApproveSocialBtn.disabled = true;
+              try {
+                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
+                  method: "POST",
+                  body: JSON.stringify({ decision: "approve" })
+                });
+                syncAdminUserRecordToCaches(uid, { socialLinksStatus: "approved" });
+                if (data.adminUser) data.adminUser.socialLinksStatus = "approved";
+                showToast(t("vipShopSocialApprovedOk"));
+                refreshAfterModeration();
+              } catch (e) {
+                adminModApproveSocialBtn.disabled = false;
+                showToast(e.message);
+              }
+            });
+          }
+
+          const adminModDeleteSocialBtn = document.getElementById("adminModDeleteSocialBtn");
+          if (adminModDeleteSocialBtn) {
+            adminModDeleteSocialBtn.addEventListener("click", () => {
+              openConfirmDialog(t("adminModDeleteSocialBtn") + "?", async () => {
+                try {
+                  await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
+                    method: "POST",
+                    body: JSON.stringify({ decision: "reject" })
+                  });
+                  const patch = { shopTiktokUrl: "", shopTelegramChannelUrl: "", socialLinksStatus: "rejected" };
+                  syncAdminUserRecordToCaches(uid, patch);
+                  if (data.adminUser) Object.assign(data.adminUser, patch);
+                  showToast(t("vipShopSocialRejectedOk"));
+                  refreshAfterModeration();
+                } catch (e) {
+                  showToast(e.message);
+                }
+              });
+            });
+          }
+
+          const adminModDeleteShopBtn = document.getElementById("adminModDeleteShopBtn");
+          if (adminModDeleteShopBtn) {
+            adminModDeleteShopBtn.addEventListener("click", () => {
+              openDeleteShopDialog(totalItemsCount, async (deleteItems) => {
+                try {
+                  await api(`/api/admin/users/${encodeURIComponent(uid)}/vip-shop`, {
+                    method: "POST",
+                    body: JSON.stringify({ enabled: false })
+                  }).catch(() => {});
+
+                  if (isSelf) {
+                    await api("/api/shop", {
+                      method: "PUT",
+                      body: JSON.stringify({
+                        shopName: "",
+                        shopTagline: "",
+                        shopTiktokUrl: "",
+                        shopTelegramChannelUrl: ""
+                      })
+                    });
+                    if (s.shopBannerUrl || s.bannerRemovalReason) {
+                      await api("/api/shop/banner", { method: "DELETE" }).catch(() => {});
+                    }
+                  } else {
+                    markShopDeletedSnapshot(uid, s);
+                    if (s.shopBannerUrl || pendingBannerRep > 0) {
+                      await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, {
+                        method: "POST",
+                        body: JSON.stringify({ reason: "Shop removed by admin moderation." })
+                      }).catch(() => {});
+                    }
+                    if (hasSubmittedSocials) {
+                      await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
+                        method: "POST",
+                        body: JSON.stringify({ decision: "reject" })
+                      }).catch(() => {});
+                    }
+                  }
+
+                  const deletedIds = new Set();
+                  if (deleteItems) {
+                    const idSet = new Set(activeItems.map((it) => Number(it.id)).filter((id) => id > 0));
+                    if (totalItemsCount > idSet.size) {
+                      try {
+                        const allAdminRes = await api(`/api/admin/items?status=all&limit=100`);
+                        const allAdminList = Array.isArray(allAdminRes?.items) ? allAdminRes.items : [];
+                        for (const it of allAdminList) {
+                          if (it && String(it.owner_id) === uid && Number(it.id) > 0) {
+                            idSet.add(Number(it.id));
+                          }
+                        }
+                      } catch {}
+                    }
+                    for (const itemId of idSet) {
+                      try {
+                        await api(`/api/items/${itemId}/delete`, { method: "POST" });
+                        deletedIds.add(itemId);
+                      } catch {}
+                    }
+                  }
+
+                  const shopPatch = {
+                    vipShopAccess: false,
+                    shopName: "",
+                    shopTagline: "",
+                    shopBannerUrl: "",
+                    bannerRemovalReason: "",
+                    bannerRemovedAt: 0,
+                    shopTiktokUrl: "",
+                    shopTelegramChannelUrl: "",
+                    socialLinksStatus: "none",
+                    pendingBannerReports: 0,
+                    latestBannerReportReason: ""
+                  };
+                  if (deleteItems) {
+                    shopPatch.itemCount = Math.max(0, totalItemsCount - deletedIds.size);
+                    shopPatch.approvedCount = 0;
+                    shopPatch.total_listings = 0;
+                    data.items = activeItems.filter((it) => !deletedIds.has(Number(it.id)));
+                    if (state.mall && state.mall.shopItemsMap) {
+                      state.mall.shopItemsMap[uid] = [];
+                    }
+                    state.items = state.items.filter((it) => !deletedIds.has(Number(it.id)));
+                    state.myItems = state.myItems.filter((it) => !deletedIds.has(Number(it.id)));
+                  }
+                  if (state.mall && Array.isArray(state.mall.shops)) {
+                    state.mall.shops = state.mall.shops.filter((sh) => sh && String(sh.id) !== uid);
+                  }
+                  syncAdminUserRecordToCaches(uid, shopPatch);
+                  if (data.adminUser) Object.assign(data.adminUser, shopPatch);
+
+                  showToast(t("adminModShopDeletedOk"));
+                  renderSellerProfileSheet();
+                  loadMallShops({ background: true });
+                  loadFeed();
+                  if (state.tab === "admin") {
+                    if (state.adminSection === "users") loadAdminUsers(false);
+                    else loadAdminItems();
+                  } else if (state.tab === "profile") {
+                    renderApp();
+                  }
+                } catch (e) {
+                  showToast(e.message);
+                }
+              });
+            });
+          }
+
+          const adminModWriteWarningBtn = document.getElementById("adminModWriteWarningBtn");
+          if (adminModWriteWarningBtn) {
+            adminModWriteWarningBtn.addEventListener("click", () => {
+              const curText = activeWarning ? activeWarning.text : (s.bannerRemovalReason || "");
+              openWarningDialog(curText, !isSelf, async (warningText, sendDm) => {
+                setAdminWarningForUser(uid, warningText);
+                if (sendDm && !isSelf) {
+                  try {
+                    await api("/api/messages", {
+                      method: "POST",
+                      body: JSON.stringify({
+                        recipient_key: uid,
+                        body: "⚠️ Admin Warning: " + warningText
+                      })
+                    });
+                  } catch {}
+                }
+                showToast(t("adminModWarningSavedOk"));
+                renderSellerProfileSheet();
+                if (state.tab === "admin" || state.tab === "profile") {
+                  renderApp();
+                }
+              });
+            });
+          }
+
+          const adminModRemoveWarningBtn = document.getElementById("adminModRemoveWarningBtn");
+          if (adminModRemoveWarningBtn) {
+            adminModRemoveWarningBtn.addEventListener("click", async () => {
+              adminModRemoveWarningBtn.disabled = true;
+              setAdminWarningForUser(uid, "");
+              if (s.bannerRemovalReason) {
+                if (isSelf && !s.shopBannerUrl) {
+                  try {
+                    await api("/api/shop/banner", { method: "DELETE" });
+                  } catch {}
+                }
+                const warnPatch = { bannerRemovalReason: "", bannerRemovedAt: 0 };
+                syncAdminUserRecordToCaches(uid, warnPatch);
+                if (data.adminUser) Object.assign(data.adminUser, warnPatch);
+              }
+              showToast(t("adminModWarningRemovedOk"));
+              renderSellerProfileSheet();
+              if (state.tab === "admin" || state.tab === "profile") {
+                renderApp();
+              }
+            });
+          }
+
+          const adminModBanBtn = document.getElementById("adminModBanBtn");
+          if (adminModBanBtn) {
+            adminModBanBtn.addEventListener("click", () => {
+              openBanDialog(async (reason) => {
+                try {
+                  await api(`/api/admin/users/${encodeURIComponent(uid)}/ban`, {
+                    method: "POST",
+                    body: JSON.stringify({ reason })
+                  });
+                  const patch = { banned: true, banReason: reason || null };
+                  syncAdminUserRecordToCaches(uid, patch);
+                  if (data.adminUser) Object.assign(data.adminUser, patch);
+                  showToast(t("bannedOk"));
+                  refreshAfterModeration();
+                } catch (e) {
+                  showToast(e.message);
+                }
+              });
+            });
+          }
+
+          const adminModUnbanBtn = document.getElementById("adminModUnbanBtn");
+          if (adminModUnbanBtn) {
+            adminModUnbanBtn.addEventListener("click", () => {
+              openConfirmDialog(t("confirmUnban"), async () => {
+                try {
+                  await api(`/api/admin/users/${encodeURIComponent(uid)}/unban`, { method: "POST" });
+                  const patch = { banned: false, banReason: null };
+                  syncAdminUserRecordToCaches(uid, patch);
+                  if (data.adminUser) Object.assign(data.adminUser, patch);
+                  showToast(t("unbannedOk"));
+                  refreshAfterModeration();
+                } catch (e) {
+                  showToast(e.message);
+                }
+              });
+            });
+          }
+        }
       }
 
       let activeLightboxCleanup = null;
@@ -18324,6 +19091,73 @@
           const reason = document.getElementById("adminBannerRemoveReasonInput").value.trim();
           closeDialog();
           await onConfirmRemove(reason);
+        };
+      }
+
+      function openWarningDialog(currentWarning, showSendDmOption, onSaveWarning) {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        dc.innerHTML = `
+          <h3 style="margin:0 0 10px;">⚠️ ${esc(t("adminModWarningTitle"))}</h3>
+          <div class="field-group">
+            <label class="field-label" for="adminWriteWarningInput"><span>${esc(t("adminModWarningLabel"))}</span></label>
+            <textarea id="adminWriteWarningInput" class="textarea" maxlength="240" placeholder="${esc(t("adminModWarningPlaceholder"))}">${esc(currentWarning || "")}</textarea>
+          </div>
+          ${
+            showSendDmOption
+              ? `<label class="check-pill" style="width:100%;margin-bottom:12px;">
+                   <input id="adminWriteWarningSendDm" type="checkbox" checked />
+                   <span>${esc(t("adminModWarningSendDmLabel"))}</span>
+                 </label>`
+              : ""
+          }
+          <div class="action-row">
+            <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
+            <button type="button" id="dlgConfirm" class="btn btn-warn">${esc(t("confirm"))}</button>
+          </div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("dlgCancel").onclick = closeDialog;
+        document.getElementById("dlgConfirm").onclick = async () => {
+          const warningText = document.getElementById("adminWriteWarningInput").value.trim();
+          if (!warningText) {
+            showToast(t("adminModWarningPlaceholder"));
+            return;
+          }
+          const sendDm = Boolean(document.getElementById("adminWriteWarningSendDm")?.checked);
+          closeDialog();
+          await onSaveWarning(warningText, sendDm);
+        };
+      }
+
+      function openDeleteShopDialog(itemsCount, onConfirmDelete) {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        const n = Number(itemsCount || 0);
+        dc.innerHTML = `
+          <h3 style="margin:0 0 10px;">🗑️ ${esc(t("adminModDeleteShopBtn"))}</h3>
+          <div style="font-size:13.5px;color:var(--text-muted);line-height:1.45;margin-bottom:12px;">${esc(t("adminModConfirmDeleteShop"))}</div>
+          ${
+            n > 0
+              ? `<label class="check-pill" style="width:100%;margin-bottom:12px;">
+                   <input id="adminDeleteShopItemsChk" type="checkbox" checked />
+                   <span>${esc(t("adminModAlsoDeleteItemsLabel", { n }))}</span>
+                 </label>`
+              : ""
+          }
+          <div class="action-row">
+            <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
+            <button type="button" id="dlgConfirm" class="btn btn-danger">${esc(t("adminModDeleteShopBtn"))}</button>
+          </div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("dlgCancel").onclick = closeDialog;
+        document.getElementById("dlgConfirm").onclick = async () => {
+          const deleteItems = Boolean(document.getElementById("adminDeleteShopItemsChk")?.checked);
+          closeDialog();
+          await onConfirmDelete(deleteItems);
         };
       }
 
@@ -20381,6 +21215,14 @@
           viewMyFullShopBtn.addEventListener("click", () => openSellerProfile(state.me.id, null));
         }
 
+        const toggleAdminPresenceOverviewInput = document.getElementById("toggleAdminPresenceOverviewInput");
+        if (toggleAdminPresenceOverviewInput) {
+          toggleAdminPresenceOverviewInput.addEventListener("change", (e) => {
+            setAdminPresenceMode(e.target.checked ? "active" : "offline");
+            renderApp();
+          });
+        }
+
         document.querySelectorAll("[data-shop-open-external]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const url = btn.getAttribute("data-shop-open-external") || "";
@@ -21141,139 +21983,18 @@
           });
         });
 
-        document.querySelectorAll("[data-user-ban]").forEach((btn) => {
+        const toggleAdminPresenceUsersInput = document.getElementById("toggleAdminPresenceUsersInput");
+        if (toggleAdminPresenceUsersInput) {
+          toggleAdminPresenceUsersInput.addEventListener("change", (e) => {
+            setAdminPresenceMode(e.target.checked ? "active" : "offline");
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-admin-view-user]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const uid = btn.getAttribute("data-user-ban");
-            openBanDialog(async (reason) => {
-              try {
-                await api(`/api/admin/users/${encodeURIComponent(uid)}/ban`, {
-                  method: "POST",
-                  body: JSON.stringify({ reason })
-                });
-                showToast(t("bannedOk"));
-                loadAdminUsers(false);
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
-          });
-        });
-
-        document.querySelectorAll("[data-user-unban]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const uid = btn.getAttribute("data-user-unban");
-            openConfirmDialog(t("confirmUnban"), async () => {
-              try {
-                await api(`/api/admin/users/${encodeURIComponent(uid)}/unban`, { method: "POST" });
-                showToast(t("unbannedOk"));
-                loadAdminUsers(false);
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
-          });
-        });
-
-        document.querySelectorAll("[data-user-vip-shop]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const uid = btn.getAttribute("data-user-vip-shop");
-            const nextOn = btn.getAttribute("data-vip-shop-next") === "1";
-            if (!uid) return;
-            btn.disabled = true;
-            try {
-              await api(`/api/admin/users/${encodeURIComponent(uid)}/vip-shop`, {
-                method: "POST",
-                body: JSON.stringify({ enabled: nextOn })
-              });
-              showToast(nextOn ? t("vipShopAccessGrantedOk") : t("vipShopAccessRevokedOk"));
-              if (state.me && String(state.me.id) === String(uid)) {
-                state.me.vipShopAccess = nextOn;
-              }
-              loadAdminUsers(false);
-            } catch (e) {
-              btn.disabled = false;
-              showToast(e.message);
-            }
-          });
-        });
-
-        document.querySelectorAll("[data-admin-remove-banner]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const uid = btn.getAttribute("data-admin-remove-banner");
-            if (!uid) return;
-            openBannerRemoveDialog(async (reason) => {
-              try {
-                const res = await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/remove`, {
-                  method: "POST",
-                  body: JSON.stringify({ reason })
-                });
-                if (state.me && String(state.me.id) === String(uid)) {
-                  syncShopDataToState({
-                    shopBannerUrl: "",
-                    bannerRemovalReason: res.bannerRemovalReason || reason || "",
-                    bannerRemovedAt: Number(res.bannerRemovedAt || 0)
-                  });
-                }
-                showToast(t("vipShopBannerRemovedOk"));
-                loadAdminUsers(false);
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
-          });
-        });
-
-        document.querySelectorAll("[data-admin-dismiss-banner-reports]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const uid = btn.getAttribute("data-admin-dismiss-banner-reports");
-            if (!uid) return;
-            btn.disabled = true;
-            try {
-              await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-banner/dismiss-reports`, { method: "POST" });
-              showToast(t("adminBannerReportsDismissedOk"));
-              loadAdminUsers(false);
-            } catch (e) {
-              btn.disabled = false;
-              showToast(e.message);
-            }
-          });
-        });
-
-        document.querySelectorAll("[data-admin-approve-social]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const uid = btn.getAttribute("data-admin-approve-social");
-            if (!uid) return;
-            btn.disabled = true;
-            try {
-              await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
-                method: "POST",
-                body: JSON.stringify({ decision: "approve" })
-              });
-              showToast(t("vipShopSocialApprovedOk"));
-              loadAdminUsers(false);
-            } catch (e) {
-              btn.disabled = false;
-              showToast(e.message);
-            }
-          });
-        });
-
-        document.querySelectorAll("[data-admin-reject-social]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const uid = btn.getAttribute("data-admin-reject-social");
-            if (!uid) return;
-            openConfirmDialog(t("vipShopRejectSocialBtn") + "?", async () => {
-              try {
-                await api(`/api/admin/users/${encodeURIComponent(uid)}/shop-social/moderate`, {
-                  method: "POST",
-                  body: JSON.stringify({ decision: "reject" })
-                });
-                showToast(t("vipShopSocialRejectedOk"));
-                loadAdminUsers(false);
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
+            const uid = btn.getAttribute("data-admin-view-user");
+            if (uid) openSellerProfile(uid, null, { adminView: true });
           });
         });
 
