@@ -2441,11 +2441,18 @@ async function ensureSchema(env) {
           { name: "views_count", def: "views_count INTEGER DEFAULT 0" },
           { name: "receipt_hash", def: "receipt_hash TEXT" },
           { name: "receipt_ai", def: "receipt_ai TEXT" },
-          { name: "ai_safety", def: "ai_safety TEXT" }
+          { name: "ai_safety", def: "ai_safety TEXT" },
+          { name: "phone", def: "phone TEXT" }
         ]);
       } catch {
         criticalSchemaOk = false;
       }
+
+      try {
+        await ensureMissingColumns(env.DB, "buyer_requests", [
+          { name: "phone", def: "phone TEXT" }
+        ]);
+      } catch {}
 
       try {
         await ensureMissingColumns(env.DB, "users", [
@@ -5253,6 +5260,7 @@ function serializePublicItem(row, plansCfg = null) {
     attrs: safeJsonParse(row.attrs, {}),
     media: safeJsonParse(row.media, []),
     tg: row.tg,
+    phone: row.phone || "",
     featured: isFeaturedActive,
     starter_boost: isStarterBoostActive,
     vip_spotlight: Boolean(!isExpired && sellerVipActive),
@@ -5638,6 +5646,8 @@ async function handleCreateItem(context, request, env, user) {
     return err("Description must be between 10 and 300 characters.");
   }
 
+  const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : "";
+
   const textLang = typeof body.text_lang === "string" ? body.text_lang.trim().toLowerCase() : "";
   if (textLang !== "en" && textLang !== "om" && textLang !== "am") {
     return err("Please select the language of your title and description.");
@@ -5828,13 +5838,14 @@ async function handleCreateItem(context, request, env, user) {
   try {
     result = await env.DB.prepare(
       `INSERT INTO items (
-        owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
+        owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
         attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, text_lang, views_count
-      ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
         user.username,
+        phone || null,
         cat,
         subcat,
         title,
@@ -6076,6 +6087,7 @@ function serializeBuyerRequest(row, maxOffers = 5) {
     id: Number(row.id),
     owner_id: String(row.owner_id || ""),
     tg: row.tg || row.u_username || "",
+    phone: row.phone || "",
     cat: row.cat,
     subcat: row.subcat || "",
     title: row.title,
@@ -9982,7 +9994,7 @@ export async function onRequest(context) {
       }
 
       const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                          i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                          i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                           i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                           u.tg_verified AS u_tg_verified,
@@ -10023,7 +10035,7 @@ export async function onRequest(context) {
       const [row, settings] = await Promise.all([
         env.DB.prepare(
           `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                   i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                   u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                   u.tg_verified AS u_tg_verified,
@@ -11877,7 +11889,7 @@ export async function onRequest(context) {
       }
 
       const stmt = env.DB.prepare(
-        `SELECT r.id, r.owner_id, r.tg, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
+        `SELECT r.id, r.owner_id, r.tg, r.phone, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
                 r.region, r.city, r.place, r.descr, r.media, r.status, r.offers_count,
                 r.auto_match_count, r.created_at, r.approved_at,
                 u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
@@ -12048,6 +12060,8 @@ export async function onRequest(context) {
         return err("Details must be between 10 and 400 characters.");
       }
 
+      const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : "";
+
       const rawMedia = Array.isArray(body.media) ? body.media : [];
       if (rawMedia.length > 6) {
         return err("At most 6 reference photos are allowed on a Buyer Request.");
@@ -12068,11 +12082,12 @@ export async function onRequest(context) {
       const nowSec = Math.floor(Date.now() / 1000);
       const ins = await env.DB.prepare(
         `INSERT INTO buyer_requests (
-           owner_id, tg, cat, subcat, title, budget_etb, urgency, region, city, place, descr, media, status, offers_count, auto_match_count, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)`
+           owner_id, tg, phone, cat, subcat, title, budget_etb, urgency, region, city, place, descr, media, status, offers_count, auto_match_count, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)`
       ).bind(
         user.id,
         user.username,
+        phone || null,
         cat,
         subcat,
         title,

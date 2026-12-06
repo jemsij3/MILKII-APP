@@ -5334,6 +5334,7 @@
         textLangErr: "Please select the language of your title and description.",
         negotiableLabel: "Price is negotiable",
         sellerTgLabel: "Your Telegram username",
+        phoneOptionalLabel: "Phone Number (optional)",
         noTgUsername: "You need a Telegram username to post. Open Telegram Settings > Username, set one, then reopen MILKII APP.",
         detailsHeading: "Details",
         messageSeller: "Message seller",
@@ -6253,6 +6254,7 @@
         textLangErr: "Maaloo afaan mata dureefi ibsi keessanii filadhaa.",
         negotiableLabel: "Gatiin ni mari'atama",
         sellerTgLabel: "Maqaa fayyadamaa Telegram keessanii",
+        phoneOptionalLabel: "Lakkoofsa Bilbilaa (dirqama miti)",
         noTgUsername: "Maxxansuuf maqaa fayyadamaa Telegram (username) qabaachuu qabdu. Telegram Settings > Username keessatti saagaa.",
         detailsHeading: "Bal'ina",
         messageSeller: "Gurgurtoota dubbisi",
@@ -7172,6 +7174,7 @@
         textLangErr: "እባክዎ የርዕስዎን እና የመግለጫዎን ቋንቋ ይምረጡ።",
         negotiableLabel: "ዋጋው ይደራደራል",
         sellerTgLabel: "የእርስዎ Telegram username",
+        phoneOptionalLabel: "ስልክ ቁጥር (አማራጭ)",
         noTgUsername: "ለመለጠፍ Telegram username ያስፈልጋል። Telegram Settings > Username ውስጥ አዘጋጅተው እንደገና MILKII APP ይክፈቱ።",
         detailsHeading: "ዝርዝር መረጃ",
         messageSeller: "ሻጩን ያናግሩ",
@@ -8574,6 +8577,7 @@
           price: "",
           negotiable: false,
           desc: "",
+          phone: "",
           errors: {},
           plan: "free",
           paySource: "wallet",
@@ -8602,6 +8606,7 @@
           place: "",
           desc: "",
           media: [],
+          phone: "",
           errors: {},
           submitting: false,
           submitted: false
@@ -10987,6 +10992,11 @@
                        ${reqTr.desc ? `<div>${esc(reqTr.desc)}</div>` : ""}
                        <div style="margin-top:4px;font-size:10.5px;color:var(--text-muted);">${esc(t("machineTranslationNote"))}</div>
                      </div>`
+                : ""
+            }
+            ${
+              req.phone
+                ? `<a href="tel:${esc(req.phone)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 Call Buyer (${esc(req.phone)})</a>`
                 : ""
             }
             <div>${actionHtml}</div>
@@ -14908,6 +14918,10 @@
               <label class="field-label"><span>${esc(t("sellerTgLabel"))}</span></label>
               <input class="input" type="text" value="${esc(username || "-")}" readonly style="background:var(--surface-2);color:var(--text-muted);" />
             </div>
+            <div class="field-group">
+              <label class="field-label"><span>${esc(t("phoneOptionalLabel"))}</span></label>
+              <input id="fPhone" class="input" type="tel" maxlength="25" value="${esc(p.phone || "")}" placeholder="+251 9... or 09..." />
+            </div>
           `;
         } else if (p.step === 4) {
           const vipActive = Boolean(state.me?.vipStatus || state.me?.vip_status);
@@ -15391,6 +15405,10 @@
               <div class="field-group">
                 <label class="field-label"><span>${esc(t("placeLabel"))}</span></label>
                 <input id="reqPlaceInput" class="input" type="text" maxlength="40" value="${esc(pr.place)}" placeholder="${esc(t("placePlaceholder"))}" />
+              </div>
+              <div class="field-group">
+                <label class="field-label"><span>${esc(t("phoneOptionalLabel"))}</span></label>
+                <input id="reqPhoneInput" class="input" type="tel" maxlength="25" value="${esc(pr.phone || "")}" placeholder="+251 9... or 09..." />
               </div>
 
               <div class="field-group">
@@ -18708,6 +18726,11 @@
           }
           <div class="action-stack">
             ${
+              item.phone
+                ? `<a href="tel:${esc(item.phone)}" class="btn btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call Seller (${esc(item.phone)})</a>`
+                : ""
+            }
+            ${
               cleanTg
                 ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
                 : ""
@@ -20620,6 +20643,7 @@
             price: Number(p.price),
             negotiable: Boolean(p.negotiable),
             desc: p.desc.trim(),
+            phone: p.phone ? p.phone.trim() : "",
             attrs: p.attrs,
             media: p.media
               .filter((m) => m.status === "done" && m.id)
@@ -20828,6 +20852,7 @@
               region: pr.region,
               city,
               place: String(pr.place || "").trim(),
+              phone: String(pr.phone || "").trim(),
               desc,
               media: verifiedMedia
             })
@@ -23979,6 +24004,13 @@
           });
         }
 
+        const fPhone = document.getElementById("fPhone");
+        if (fPhone) {
+          fPhone.addEventListener("input", () => {
+            state.post.phone = fPhone.value;
+          });
+        }
+
         const fDesc = document.getElementById("fDesc");
         if (fDesc) {
           fDesc.addEventListener("input", () => {
@@ -24238,6 +24270,13 @@
         if (reqBudgetInput) {
           reqBudgetInput.addEventListener("input", () => {
             state.postRequest.budget = reqBudgetInput.value;
+          });
+        }
+
+        const reqPhoneInput = document.getElementById("reqPhoneInput");
+        if (reqPhoneInput) {
+          reqPhoneInput.addEventListener("input", () => {
+            state.postRequest.phone = reqPhoneInput.value;
           });
         }
 
