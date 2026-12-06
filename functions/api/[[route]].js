@@ -1997,7 +1997,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2102,6 +2102,8 @@ const USERS_SHOP_COLUMNS = [
   { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
   { name: "shop_name", def: "shop_name TEXT" },
   { name: "shop_tagline", def: "shop_tagline TEXT" },
+  { name: "shop_region", def: "shop_region TEXT" },
+  { name: "shop_city", def: "shop_city TEXT" },
   { name: "shop_banner_url", def: "shop_banner_url TEXT" },
   { name: "banner_removal_reason", def: "banner_removal_reason TEXT" },
   { name: "banner_removed_at", def: "banner_removed_at INTEGER" },
@@ -2462,6 +2464,8 @@ async function ensureSchema(env) {
           { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
           { name: "shop_name", def: "shop_name TEXT" },
           { name: "shop_tagline", def: "shop_tagline TEXT" },
+          { name: "shop_region", def: "shop_region TEXT" },
+          { name: "shop_city", def: "shop_city TEXT" },
           { name: "shop_banner_url", def: "shop_banner_url TEXT" },
           { name: "banner_removal_reason", def: "banner_removal_reason TEXT" },
           { name: "banner_removed_at", def: "banner_removed_at INTEGER" },
@@ -3332,10 +3336,17 @@ function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverr
       ? Number(Number(avgRaw).toFixed(1))
       : null;
 
+  const shopRegion = String(row?.shop_region || "").trim();
+  const shopCity = String(row?.shop_city || "").trim();
+
   return {
     vipShopAccess,
     shopName: String(row?.shop_name || ""),
     shopTagline: String(row?.shop_tagline || ""),
+    shopRegion,
+    shopCity,
+    shop_region: shopRegion,
+    shop_city: shopCity,
     shopBannerUrl: String(row?.shop_banner_url || ""),
     bannerRemovalReason: includePrivateSocial ? String(row?.banner_removal_reason || "") : "",
     bannerRemovedAt: includePrivateSocial ? Number(row?.banner_removed_at || 0) : 0,
@@ -9446,7 +9457,7 @@ export async function onRequest(context) {
           () =>
             env.DB.prepare(
               `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
-                      vip_shop_access, shop_name, shop_tagline, shop_banner_url, banner_removal_reason, banner_removed_at,
+                      vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
@@ -9457,7 +9468,7 @@ export async function onRequest(context) {
           () =>
             env.DB.prepare(
               `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
-                      vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+                      vip_shop_access, shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
@@ -9547,7 +9558,7 @@ export async function onRequest(context) {
       }
       const shopOwnerRow = await runWithShopSchemaRetry(env.DB, () =>
         env.DB.prepare(
-          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url,
                   banner_removal_reason, banner_removed_at,
                   shop_tiktok_url, shop_telegram_channel_url, social_links_status,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
@@ -9569,6 +9580,27 @@ export async function onRequest(context) {
       const shopTagline = typeof body?.shopTagline === "string" ? body.shopTagline.replace(/\s+/g, " ").trim() : "";
       if (shopTagline.length > 100) {
         return err("Shop tagline must be 100 characters or fewer.");
+      }
+
+      const hasRegionField = typeof body?.shopRegion === "string";
+      const hasCityField = typeof body?.shopCity === "string";
+      let nextRegion = String(shopOwnerRow.shop_region || "").trim();
+      let nextCity = String(shopOwnerRow.shop_city || "").trim();
+
+      if (hasRegionField) {
+        let rawReg = body.shopRegion.trim();
+        if (rawReg === "South West Ethiopia Peoples'") rawReg = "South West Ethiopia";
+        if (rawReg && !VALID_REGION_SET.has(rawReg)) {
+          return err("Please select a valid region.");
+        }
+        nextRegion = rawReg;
+      }
+      if (hasCityField) {
+        const rawCity = body.shopCity.replace(/\s+/g, " ").trim();
+        if (rawCity.length > 40) {
+          return err("Shop city/area must be 40 characters or fewer.");
+        }
+        nextCity = rawCity;
       }
 
       const prevTt = String(shopOwnerRow.shop_tiktok_url || "").trim();
@@ -9609,20 +9641,24 @@ export async function onRequest(context) {
         nextSocialStatus = "pending";
       }
 
-      await env.DB.prepare(
-        `UPDATE users
-         SET shop_name = ?, shop_tagline = ?, shop_tiktok_url = ?, shop_telegram_channel_url = ?, social_links_status = ?
-         WHERE user_id = ?`
-      )
-        .bind(
-          shopName || null,
-          shopTagline || null,
-          nextTt || null,
-          nextTg || null,
-          nextSocialStatus,
-          user.id
+      await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare(
+          `UPDATE users
+           SET shop_name = ?, shop_tagline = ?, shop_region = ?, shop_city = ?, shop_tiktok_url = ?, shop_telegram_channel_url = ?, social_links_status = ?
+           WHERE user_id = ?`
         )
-        .run();
+          .bind(
+            shopName || null,
+            shopTagline || null,
+            nextRegion || null,
+            nextCity || null,
+            nextTt || null,
+            nextTg || null,
+            nextSocialStatus,
+            user.id
+          )
+          .run()
+      );
 
       if (addedOrReplacedSocial) {
         safeWaitUntil(
@@ -9636,7 +9672,7 @@ export async function onRequest(context) {
 
       const updatedRow = await runWithShopSchemaRetry(env.DB, () =>
         env.DB.prepare(
-          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_banner_url,
+          `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url,
                   banner_removal_reason, banner_removed_at,
                   shop_tiktok_url, shop_telegram_channel_url, social_links_status,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
@@ -10100,7 +10136,7 @@ export async function onRequest(context) {
       return handleCreateItem(context, request, env, user);
     }
 
-    // GET /api/mall/shops (directory of active VIP ELITE merchants with live active item counts, categories, and locations)
+    // GET /api/mall/shops (directory of active VIP ELITE merchants with live active item counts, categories, and explicit shop locations)
     if (method === "GET" && route.length === 2 && route[0] === "mall" && route[1] === "shops") {
       const nowSec = Math.floor(Date.now() / 1000);
       const [vipUsersRes, approvedItemsRes, reviewsRes] = await Promise.all([
@@ -10110,7 +10146,7 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
                       u.vip_status, u.vip_expires_at,
-                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
@@ -10128,7 +10164,7 @@ export async function onRequest(context) {
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
                       u.vip_status, u.vip_expires_at,
                       COALESCE(u.vip_shop_access, 0) AS vip_shop_access,
-                      u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
@@ -10142,7 +10178,7 @@ export async function onRequest(context) {
               .all()
         ),
         env.DB.prepare(
-          `SELECT i.owner_id, i.cat, i.region, i.city
+          `SELECT i.owner_id, i.cat
            FROM items i
            INNER JOIN users u ON u.user_id = i.owner_id
            LEFT JOIN banned b ON b.user_id = i.owner_id
@@ -10150,8 +10186,7 @@ export async function onRequest(context) {
              AND COALESCE(u.vip_status, 0) = 1
              AND COALESCE(u.vip_expires_at, 0) > ?
              AND b.user_id IS NULL
-             AND COALESCE(u.security_status, 'normal') != 'blocked'
-           ORDER BY i.created_at DESC, i.id DESC`
+             AND COALESCE(u.security_status, 'normal') != 'blocked'`
         )
           .bind(nowSec)
           .all(),
@@ -10176,26 +10211,12 @@ export async function onRequest(context) {
         if (!st) {
           st = {
             count: 0,
-            cats: new Set(),
-            cityCounts: new Map(),
-            regionCounts: new Map(),
-            latestCity: "",
-            latestRegion: ""
+            cats: new Set()
           };
           statsByOwner.set(oid, st);
         }
         st.count += 1;
         if (it.cat) st.cats.add(String(it.cat));
-        const cityClean = typeof it.city === "string" ? it.city.trim() : "";
-        const regClean = typeof it.region === "string" ? it.region.trim() : "";
-        if (cityClean) {
-          if (!st.latestCity) st.latestCity = cityClean;
-          st.cityCounts.set(cityClean, (st.cityCounts.get(cityClean) || 0) + 1);
-        }
-        if (regClean) {
-          if (!st.latestRegion) st.latestRegion = regClean;
-          st.regionCounts.set(regClean, (st.regionCounts.get(regClean) || 0) + 1);
-        }
       }
 
       const reviewsBySeller = new Map();
@@ -10207,18 +10228,6 @@ export async function onRequest(context) {
         reviewsBySeller.set(sid, { avg_rating: avg, review_count: cnt });
       }
 
-      const pickTopKey = (countMap, fallback) => {
-        let best = fallback || "";
-        let bestCnt = 0;
-        for (const [k, c] of countMap.entries()) {
-          if (c > bestCnt) {
-            best = k;
-            bestCnt = c;
-          }
-        }
-        return best;
-      };
-
       const shops = [];
       for (const r of vipUsersRes.results || []) {
         if (!isUserVipActive(r, nowSec)) continue;
@@ -10226,8 +10235,6 @@ export async function onRequest(context) {
         if (!uid) continue;
         const st = statsByOwner.get(uid);
         const rev = reviewsBySeller.get(uid);
-        const cities = st ? Array.from(st.cityCounts.keys()) : [];
-        const regions = st ? Array.from(st.regionCounts.keys()) : [];
         shops.push({
           id: uid,
           username: r.username || "",
@@ -10241,10 +10248,6 @@ export async function onRequest(context) {
           ...serializeShopFields(r, false, true),
           activeItemsCount: st ? st.count : 0,
           categories: st ? Array.from(st.cats) : [],
-          cities,
-          regions,
-          primaryCity: st ? pickTopKey(st.cityCounts, st.latestCity) : "",
-          primaryRegion: st ? pickTopKey(st.regionCounts, st.latestRegion) : "",
           avg_rating: rev ? rev.avg_rating : null,
           review_count: rev ? rev.review_count : 0,
           last_seen: Number(r.last_seen || 0)
@@ -10277,7 +10280,7 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
                       u.vip_status, u.vip_expires_at,
-                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.banner_removal_reason, u.banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
@@ -10293,7 +10296,7 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
                       u.vip_status, u.vip_expires_at,
-                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
@@ -12508,15 +12511,29 @@ export async function onRequest(context) {
           binds.push(Number(folderParam));
         }
         const whereSql = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
-        const postsSql = `SELECT id, folder_id, author_id, author_name, title, body, source_lang, media, is_meme, is_pinned,
-                                 views_count, helpful_count, fire_count, funny_count, comments_count, created_at, updated_at
-                          FROM channel_posts
-                          ${whereSql}
-                          ORDER BY is_pinned DESC, created_at DESC, id DESC
-                          LIMIT 120`;
-        const postsStmt = binds.length ? env.DB.prepare(postsSql).bind(...binds) : env.DB.prepare(postsSql);
-        const postsRes = await postsStmt.all();
-        const rawPosts = postsRes.results || [];
+        const pinnedWhereSql = whereParts.length ? `${whereSql} AND is_pinned = 1` : "WHERE is_pinned = 1";
+        const latestSql = `SELECT id, folder_id, author_id, author_name, title, body, source_lang, media, is_meme, is_pinned,
+                                  views_count, helpful_count, fire_count, funny_count, comments_count, created_at, updated_at
+                           FROM channel_posts
+                           ${whereSql}
+                           ORDER BY created_at DESC, id DESC
+                           LIMIT 120`;
+        const pinnedSql = `SELECT id, folder_id, author_id, author_name, title, body, source_lang, media, is_meme, is_pinned,
+                                  views_count, helpful_count, fire_count, funny_count, comments_count, created_at, updated_at
+                           FROM channel_posts
+                           ${pinnedWhereSql}
+                           ORDER BY created_at ASC, id ASC`;
+        const latestStmt = binds.length ? env.DB.prepare(latestSql).bind(...binds) : env.DB.prepare(latestSql);
+        const pinnedStmt = binds.length ? env.DB.prepare(pinnedSql).bind(...binds) : env.DB.prepare(pinnedSql);
+        const [latestRes, pinnedRes] = await Promise.all([latestStmt.all(), pinnedStmt.all()]);
+        const postMap = new Map();
+        for (const p of [...(pinnedRes.results || []), ...(latestRes.results || [])]) {
+          const pid = Number(p.id);
+          if (pid && !postMap.has(pid)) postMap.set(pid, p);
+        }
+        const rawPosts = Array.from(postMap.values()).sort(
+          (a, b) => (Number(a.created_at || 0) - Number(b.created_at || 0)) || (Number(a.id || 0) - Number(b.id || 0))
+        );
 
         const postIds = rawPosts.map((p) => Number(p.id));
         const myReactionsMap = new Map();
@@ -13216,7 +13233,7 @@ export async function onRequest(context) {
         const listStmt = env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
                   u.vip_status, u.vip_expires_at,
-                  u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                  u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                   u.banner_removal_reason, u.banner_removed_at,
                   u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                   u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
@@ -13258,7 +13275,7 @@ export async function onRequest(context) {
             const safeListStmt = env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
                       u.vip_status, u.vip_expires_at,
-                      u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_banner_url,
+                      u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,

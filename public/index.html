@@ -4753,6 +4753,101 @@
       padding-bottom: 16px;
     }
 
+    .channel-pinned-bar {
+      position: sticky;
+      top: var(--topbar-h, 58px);
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(44, 163, 104, 0.44);
+      background: rgba(16, 26, 20, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .channel-pinned-rails {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 3px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .channel-pinned-rail {
+      flex: 1 1 0;
+      width: 3px;
+      min-height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      transition: background 0.18s ease;
+    }
+
+    .channel-pinned-rail.is-active {
+      background: var(--primary);
+    }
+
+    .channel-pinned-main {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .channel-pinned-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .channel-pinned-count {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .channel-pinned-snippet {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .channel-pinned-next-btn {
+      min-width: 32px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     .channel-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -4762,11 +4857,25 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
+      scroll-margin-top: calc(var(--topbar-h, 58px) + 64px);
     }
 
     .channel-card.is-pinned {
       border-color: rgba(44, 163, 104, 0.58);
       background: linear-gradient(180deg, rgba(44, 163, 104, 0.1), var(--surface) 64px);
+    }
+
+    @keyframes channelJumpHighlight {
+      0% {
+        box-shadow: 0 0 0 2px rgba(44, 163, 104, 0.85), 0 0 18px rgba(44, 163, 104, 0.32);
+      }
+      100% {
+        box-shadow: var(--shadow);
+      }
+    }
+
+    .channel-card.is-jump-highlight {
+      animation: channelJumpHighlight 1.5s ease-out;
     }
 
     .channel-card-top {
@@ -5559,6 +5668,11 @@
         shopAllProductsLabel: "All Products",
         aboutShopDescLabel: "Description of shop",
         shopLocationLabel: "Location",
+        shopLocationRegionLabel: "Shop Region",
+        shopLocationCityLabel: "City / Area (optional)",
+        shopLocationRegionNone: "Not set (hide location)",
+        shopLocationCityPlaceholder: "e.g. Bole, Adama, Hawassa",
+        shopLocationNoApprovalHint: "Saves immediately to your shop card & profile (no admin approval needed).",
         shopNoTaglineHint: "Verified Milkii seller storefront.",
         sellerListingsHeading: "Published listings",
         sellerReviewsHeading: "Customer reviews",
@@ -6014,7 +6128,10 @@
         channelHourAgo: "h ago",
         channelDayAgo: "d ago",
         channelReadMore: "Read more",
-        channelShowLess: "Show less"
+        channelShowLess: "Show less",
+        channelPinnedHeader: "Pinned Message",
+        channelPinnedPhotoSnippet: "Photo",
+        channelPinnedNextLabel: "Next pinned post"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -6470,6 +6587,11 @@
         shopAllProductsLabel: "Meeshaalee Hunda",
         aboutShopDescLabel: "Ibsa Suuqii",
         shopLocationLabel: "Bakka",
+        shopLocationRegionLabel: "Naannoo Suuqii",
+        shopLocationCityLabel: "Magaalaa / Naannoo (dirqama miti)",
+        shopLocationRegionNone: "Hin kaa'amne (bakka dhoksi)",
+        shopLocationCityPlaceholder: "fkn. Bole, Adaamaa, Hawaasaa",
+        shopLocationNoApprovalHint: "Battalumatti kaardii suuqii fi piroofaayilii irratti mul'ata (hayyama bulchaa hin barbaadu).",
         shopNoTaglineHint: "Suuqii gurguraa Milkii mirkanaa'e.",
         sellerListingsHeading: "Meeshaalee maxxanfaman",
         sellerReviewsHeading: "Yaada maamiltootaa",
@@ -6925,7 +7047,10 @@
         channelHourAgo: "s dura",
         channelDayAgo: "g dura",
         channelReadMore: "Dabalata dubbisi",
-        channelShowLess: "Xiqqeessi"
+        channelShowLess: "Xiqqeessi",
+        channelPinnedHeader: "Ergaa Maxxanfame",
+        channelPinnedPhotoSnippet: "Suuraa",
+        channelPinnedNextLabel: "Maxxansa maxxanfame itti aanu"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -7381,6 +7506,11 @@
         shopAllProductsLabel: "ሁሉም ምርቶች",
         aboutShopDescLabel: "የሱቅ መግለጫ",
         shopLocationLabel: "አካባቢ",
+        shopLocationRegionLabel: "የሱቅ ክልል",
+        shopLocationCityLabel: "ከተማ / አካባቢ (አማራጭ)",
+        shopLocationRegionNone: "አልተመረጠም (አካባቢ ደብቅ)",
+        shopLocationCityPlaceholder: "ምሳሌ፡ ቦሌ፣ አዳማ፣ ሀዋሳ",
+        shopLocationNoApprovalHint: "በሱቅ ካርድዎ እና መገለጫዎ ላይ ወዲያውኑ ይታያል (የአስተዳዳሪ ማረጋገጫ አያስፈልግም)።",
         shopNoTaglineHint: "የተረጋገጠ የ Milkii ሻጭ መደብር።",
         sellerListingsHeading: "የተለጠፉ እቃዎች",
         sellerReviewsHeading: "የደንበኞች ግምገማ",
@@ -7836,7 +7966,10 @@
         channelHourAgo: "ሰ በፊት",
         channelDayAgo: "ቀ በፊት",
         channelReadMore: "ተጨማሪ ያንብቡ",
-        channelShowLess: "ያሳንሱ"
+        channelShowLess: "ያሳንሱ",
+        channelPinnedHeader: "የተሰካ መልዕክት",
+        channelPinnedPhotoSnippet: "ፎቶ",
+        channelPinnedNextLabel: "ቀጣይ የተሰካ ልጥፍ"
       }
     };
 
@@ -8398,6 +8531,7 @@
           activeFolder: "all",
           search: "",
           openCommentsPostId: null,
+          pinnedIndex: 0,
           commentsByPost: {},
           showOriginalByPost: {},
           expandedByPost: {},
@@ -8859,30 +8993,19 @@
         return /^https:\/\//i.test(s) ? s : "";
       }
 
-      function deriveSellerLocationStr(s, activeItems) {
-        const directCity = String(s?.primaryCity || s?.city || "").trim();
-        const directRegion = String(s?.primaryRegion || s?.region || "").trim();
-        if (directCity || directRegion) {
-          const regLbl = directRegion ? getMallRegionLabel(directRegion) : "";
-          return [directCity, regLbl && normalizeMallLocStr(regLbl) !== normalizeMallLocStr(directCity) ? regLbl : ""].filter(Boolean).join(", ");
+      function formatExplicitShopLocation(s) {
+        const directRegion = String(s?.shopRegion || s?.shop_region || "").trim();
+        const directCity = String(s?.shopCity || s?.shop_city || "").trim();
+        if (!directRegion && !directCity) return "";
+        const regLbl = directRegion ? getRegionLabel(directRegion) : "";
+        if (directCity && regLbl && normalizeMallLocStr(regLbl) === normalizeMallLocStr(directCity)) {
+          return directCity;
         }
-        if (s?.location) return String(s.location).trim();
-        const mallMatch = Array.isArray(state.mall?.shops)
-          ? state.mall.shops.find((sh) => String(sh.id) === String(s?.id))
-          : null;
-        if (mallMatch && (mallMatch.primaryCity || mallMatch.primaryRegion)) {
-          const regLbl = mallMatch.primaryRegion ? getMallRegionLabel(mallMatch.primaryRegion) : "";
-          return [mallMatch.primaryCity, regLbl && normalizeMallLocStr(regLbl) !== normalizeMallLocStr(mallMatch.primaryCity) ? regLbl : ""].filter(Boolean).join(", ");
-        }
-        if (Array.isArray(activeItems) && activeItems.length > 0) {
-          const firstWithLoc = activeItems.find((it) => it.city || it.region);
-          if (firstWithLoc) {
-            const c = String(firstWithLoc.city || "").trim();
-            const r = firstWithLoc.region ? getMallRegionLabel(firstWithLoc.region) : "";
-            return [c, r && normalizeMallLocStr(r) !== normalizeMallLocStr(c) ? r : ""].filter(Boolean).join(", ");
-          }
-        }
-        return "";
+        return [directCity, regLbl].filter(Boolean).join(", ");
+      }
+
+      function deriveSellerLocationStr(s) {
+        return formatExplicitShopLocation(s);
       }
 
       function getRecentChatKey(cleanTg, itemId = null) {
@@ -9427,17 +9550,24 @@
 
       function syncShopDataToState(shopData) {
         if (!shopData || typeof shopData !== "object") return;
+        const myUid = state.me && state.me.id ? String(state.me.id) : "";
         if (state.me) {
           Object.assign(state.me, shopData);
-          if (state.me.id && (shopData.shopName || shopData.shopTagline || shopData.shopBannerUrl)) {
-            const uid = String(state.me.id);
-            if (state.adminDeletedShopSnapshots && state.adminDeletedShopSnapshots[uid]) {
-              delete state.adminDeletedShopSnapshots[uid];
+          if (myUid && (shopData.shopName || shopData.shopTagline || shopData.shopRegion || shopData.shopCity || shopData.shopBannerUrl)) {
+            if (state.adminDeletedShopSnapshots && state.adminDeletedShopSnapshots[myUid]) {
+              delete state.adminDeletedShopSnapshots[myUid];
               try { localStorage.setItem(ADMIN_DELETED_SHOPS_KEY, JSON.stringify(state.adminDeletedShopSnapshots)); } catch {}
             }
           }
         }
-        if (state.sellerProfile && state.sellerProfile.seller && state.me && String(state.sellerProfile.seller.id) === String(state.me.id)) {
+        if (myUid && state.mall && Array.isArray(state.mall.shops)) {
+          for (const sh of state.mall.shops) {
+            if (sh && String(sh.id) === myUid) {
+              Object.assign(sh, shopData);
+            }
+          }
+        }
+        if (state.sellerProfile && state.sellerProfile.seller && myUid && String(state.sellerProfile.seller.id) === myUid) {
           Object.assign(state.sellerProfile.seller, shopData);
         }
       }
@@ -9504,6 +9634,8 @@
         state.adminDeletedShopSnapshots[key] = {
           shopName: String(userObj?.shopName || ""),
           shopTagline: String(userObj?.shopTagline || ""),
+          shopRegion: String(userObj?.shopRegion || userObj?.shop_region || ""),
+          shopCity: String(userObj?.shopCity || userObj?.shop_city || ""),
           deletedAt: Math.floor(Date.now() / 1000)
         };
         try { localStorage.setItem(ADMIN_DELETED_SHOPS_KEY, JSON.stringify(state.adminDeletedShopSnapshots)); } catch {}
@@ -9516,8 +9648,19 @@
         if (!snap) return obj;
         const curName = String(obj.shopName || "");
         const curTag = String(obj.shopTagline || "");
-        if (curName === snap.shopName && curTag === snap.shopTagline && !obj.shopBannerUrl && !obj.vipShopAccess && !obj.shopTiktokUrl && !obj.shopTelegramChannelUrl) {
-          return Object.assign({}, obj, { shopName: "", shopTagline: "" });
+        const curRegion = String(obj.shopRegion || obj.shop_region || "");
+        const curCity = String(obj.shopCity || obj.shop_city || "");
+        if (
+          curName === snap.shopName &&
+          curTag === snap.shopTagline &&
+          curRegion === (snap.shopRegion || "") &&
+          curCity === (snap.shopCity || "") &&
+          !obj.shopBannerUrl &&
+          !obj.vipShopAccess &&
+          !obj.shopTiktokUrl &&
+          !obj.shopTelegramChannelUrl
+        ) {
+          return Object.assign({}, obj, { shopName: "", shopTagline: "", shopRegion: "", shopCity: "", shop_region: "", shop_city: "" });
         }
         return obj;
       }
@@ -9633,11 +9776,17 @@
         const draft = draftOverride || {
           shopName: String(me.shopName || ""),
           shopTagline: String(me.shopTagline || ""),
+          shopRegion: String(me.shopRegion || me.shop_region || ""),
+          shopCity: String(me.shopCity || me.shop_city || ""),
           shopTiktokUrl: savedTiktok,
           shopTelegramChannelUrl: savedTgChannel,
           unlockTiktok: !savedTiktok,
           unlockTgChannel: !savedTgChannel
         };
+
+        const regionsList = getRegions().length ? getRegions() : MALL_ETHIOPIA_REGIONS;
+        const selectedRegObj = regionsList.find((r) => r && r.v === draft.shopRegion) || null;
+        const regionCitySuggestions = selectedRegObj && Array.isArray(selectedRegObj.cities) ? selectedRegObj.cities : [];
 
         const bannerUrl = String(me.shopBannerUrl || "");
         const bannerWarn = String(me.bannerRemovalReason || "").trim();
@@ -9706,6 +9855,39 @@
               <input id="shopTaglineInput" class="input" type="text" maxlength="100" value="${esc(draft.shopTagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
             </div>
 
+            <div class="field-group">
+              <label class="field-label" for="shopRegionSelect"><span>📍 ${esc(t("shopLocationRegionLabel"))}</span></label>
+              <select id="shopRegionSelect" class="select">
+                <option value="">${esc(t("shopLocationRegionNone"))}</option>
+                ${regionsList
+                  .map(
+                    (r) =>
+                      `<option value="${esc(r.v)}"${draft.shopRegion === r.v ? " selected" : ""}>${esc(lval(r))}</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="shopCityInput">
+                <span>${esc(t("shopLocationCityLabel"))}</span>
+                <span id="shopCityCount" class="char-count">${esc(draft.shopCity.length)}/40</span>
+              </label>
+              <input id="shopCityInput" class="input" type="text" maxlength="40" value="${esc(draft.shopCity)}" placeholder="${esc(t("shopLocationCityPlaceholder"))}" />
+              ${
+                regionCitySuggestions.length
+                  ? `<div class="quick-places">
+                      ${regionCitySuggestions
+                        .map(
+                          (c) => `<button type="button" class="quick-place-btn" data-shop-pick-city="${esc(c)}">${esc(c)}</button>`
+                        )
+                        .join("")}
+                    </div>`
+                  : ""
+              }
+              <div class="row-sub" style="margin-top:4px;">${esc(t("shopLocationNoApprovalHint"))}</div>
+            </div>
+
             ${
               vipActive
                 ? `
@@ -9763,11 +9945,15 @@
 
         const nameEl = document.getElementById("shopNameInput");
         const taglineEl = document.getElementById("shopTaglineInput");
+        const regionEl = document.getElementById("shopRegionSelect");
+        const cityEl = document.getElementById("shopCityInput");
         const tiktokEl = document.getElementById("shopTiktokInput");
         const tgChEl = document.getElementById("shopTgChannelInput");
         const getCurrentDraft = () => ({
           shopName: nameEl ? nameEl.value : draft.shopName,
           shopTagline: taglineEl ? taglineEl.value : draft.shopTagline,
+          shopRegion: regionEl ? regionEl.value : draft.shopRegion,
+          shopCity: cityEl ? cityEl.value : draft.shopCity,
           shopTiktokUrl: tiktokEl ? tiktokEl.value : draft.shopTiktokUrl,
           shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl,
           unlockTiktok: Boolean(draft.unlockTiktok),
@@ -9780,6 +9966,31 @@
             if (cnt) cnt.textContent = `${taglineEl.value.length}/100`;
           });
         }
+
+        if (regionEl) {
+          regionEl.addEventListener("change", () => {
+            const d = getCurrentDraft();
+            openManageShopSheet(d);
+          });
+        }
+
+        if (cityEl) {
+          cityEl.addEventListener("input", () => {
+            const cnt = document.getElementById("shopCityCount");
+            if (cnt) cnt.textContent = `${cityEl.value.length}/40`;
+          });
+        }
+
+        sheet.querySelectorAll("[data-shop-pick-city]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const val = btn.getAttribute("data-shop-pick-city") || "";
+            if (cityEl) {
+              cityEl.value = val;
+              const cnt = document.getElementById("shopCityCount");
+              if (cnt) cnt.textContent = `${val.length}/40`;
+            }
+          });
+        });
 
         const replaceTtBtn = document.getElementById("replaceTiktokBtn");
         if (replaceTtBtn) {
@@ -9809,6 +10020,8 @@
                 body: JSON.stringify({
                   shopName: String(d.shopName || "").trim(),
                   shopTagline: String(d.shopTagline || "").trim(),
+                  shopRegion: String(d.shopRegion || "").trim(),
+                  shopCity: String(d.shopCity || "").trim(),
                   shopTiktokUrl: "",
                   shopTelegramChannelUrl: String(d.shopTelegramChannelUrl || "").trim()
                 })
@@ -9853,6 +10066,8 @@
                 body: JSON.stringify({
                   shopName: String(d.shopName || "").trim(),
                   shopTagline: String(d.shopTagline || "").trim(),
+                  shopRegion: String(d.shopRegion || "").trim(),
+                  shopCity: String(d.shopCity || "").trim(),
                   shopTiktokUrl: String(d.shopTiktokUrl || "").trim(),
                   shopTelegramChannelUrl: ""
                 })
@@ -9934,7 +10149,9 @@
             try {
               const payload = {
                 shopName: String(currentDraft.shopName || "").trim(),
-                shopTagline: String(currentDraft.shopTagline || "").trim()
+                shopTagline: String(currentDraft.shopTagline || "").trim(),
+                shopRegion: String(currentDraft.shopRegion || "").trim(),
+                shopCity: String(currentDraft.shopCity || "").trim()
               };
               if (vipActive) {
                 payload.shopTiktokUrl = String(currentDraft.shopTiktokUrl || "").trim();
@@ -11304,21 +11521,16 @@
 
       function extractMallShopLocParts(sh) {
         const rawRegions = [
-          sh?.primaryRegion,
-          sh?.region,
-          ...(Array.isArray(sh?.regions) ? sh.regions : [])
+          sh?.shopRegion,
+          sh?.shop_region
         ].filter(Boolean).map((x) => String(x).trim());
         const rawCities = [
-          sh?.primaryCity,
-          sh?.city,
-          ...(Array.isArray(sh?.cities) ? sh.cities : [])
+          sh?.shopCity,
+          sh?.shop_city
         ].filter(Boolean).map((x) => String(x).trim());
-        const rawLocs = [
-          sh?.location,
-          sh?.shopLocation
-        ].filter(Boolean).map((x) => String(x).trim());
+        const rawLocs = [];
         const segments = [];
-        for (const str of [...rawRegions, ...rawCities, ...rawLocs]) {
+        for (const str of [...rawRegions, ...rawCities]) {
           segments.push(str);
           for (const part of str.split(/[,/]+/)) {
             const p = part.trim();
@@ -11598,18 +11810,17 @@
           }
           if (needle) {
             const fullName = [sh.first_name, sh.last_name].filter(Boolean).join(" ").trim();
+            const explicitReg = sh.shopRegion || sh.shop_region || "";
+            const explicitCity = sh.shopCity || sh.shop_city || "";
             const hay = [
               sh.shopName,
               fullName,
               sh.username,
               "@" + (sh.username || ""),
               sh.shopTagline,
-              sh.primaryCity,
-              sh.primaryRegion,
-              sh.city,
-              sh.region,
-              sh.location,
-              ...(Array.isArray(sh.cities) ? sh.cities : [])
+              explicitCity,
+              explicitReg,
+              explicitReg ? getRegionLabel(explicitReg) : ""
             ]
               .join(" ")
               .toLowerCase();
@@ -11676,7 +11887,7 @@
                          const avatarUrl = isSafeAvatarUrl(sh.avatarUrl || sh.photoUrl || sh.photo_url);
                          const activeCount = Number(sh.activeItemsCount || 0);
                          const activeLbl = activeCount === 1 ? t("mallActiveItemSingle") : t("mallActiveItems", { n: activeCount });
-                         const locStr = [sh.primaryCity, sh.primaryRegion ? getRegionLabel(sh.primaryRegion) : ""].filter(Boolean).join(", ");
+                         const locStr = formatExplicitShopLocation(sh);
                          const ratingStr = Number(sh.review_count || 0) > 0 && sh.avg_rating !== null
                            ? `★ ${Number(sh.avg_rating).toFixed(1)} (${Number(sh.review_count)})`
                            : "";
@@ -11842,6 +12053,7 @@
               <div class="shop-header-main">
                 <h3 class="shop-header-title">${esc(shopTitle)}</h3>
                 ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                ${formatExplicitShopLocation(me) ? `<div class="row-sub" style="margin-top:4px;">📍 ${esc(formatExplicitShopLocation(me))}</div>` : ""}
                 <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
               </div>
               <div class="shop-header-badges">
@@ -15792,15 +16004,82 @@
         const ch = state.channel;
         const activeFolder = String(ch.activeFolder || "all");
         const q = String(ch.search || "").trim().toLowerCase();
-        return (ch.posts || []).filter((p) => {
-          if (activeFolder !== "all" && String(p.folder_id) !== activeFolder) {
-            return false;
-          }
-          if (!q) return true;
-          const fObj = (ch.folders || []).find((f) => Number(f.id) === Number(p.folder_id));
-          const fLbl = getChannelFolderLabel(fObj) || p.folder_name || "";
-          const hay = `${p.title || ""} ${p.body || ""} ${fLbl}`.toLowerCase();
-          return hay.includes(q);
+        return (ch.posts || [])
+          .filter((p) => {
+            if (activeFolder !== "all" && String(p.folder_id) !== activeFolder) {
+              return false;
+            }
+            if (!q) return true;
+            const fObj = (ch.folders || []).find((f) => Number(f.id) === Number(p.folder_id));
+            const fLbl = getChannelFolderLabel(fObj) || p.folder_name || "";
+            const hay = `${p.title || ""} ${p.body || ""} ${fLbl}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .sort((a, b) => (Number(a.created_at || 0) - Number(b.created_at || 0)) || (Number(a.id || 0) - Number(b.id || 0)));
+      }
+
+      function getChannelPinnedPostSnippet(post) {
+        if (!post) return "";
+        const disp = getChannelPostDisplay(post);
+        const raw = [disp.title, disp.body].filter(Boolean).join(" — ").replace(/\s+/g, " ").trim();
+        if (raw) return raw.slice(0, 120);
+        const hasPhotos = Array.isArray(post.media) && post.media.some((m) => m && m.type === "image" && m.id);
+        return hasPhotos ? `📷 ${t("channelPinnedPhotoSnippet")}` : `#${post.id}`;
+      }
+
+      function renderChannelPinnedBarHtml(pinnedPosts, rawIdx = 0) {
+        if (!Array.isArray(pinnedPosts) || pinnedPosts.length === 0) return "";
+        const total = pinnedPosts.length;
+        const safeIdx = ((Number(rawIdx) || 0) % total + total) % total;
+        const activePinned = pinnedPosts[safeIdx];
+        const snippet = getChannelPinnedPostSnippet(activePinned);
+        return `
+          <div id="channelPinnedBar" class="channel-pinned-bar">
+            <div class="channel-pinned-rails" aria-hidden="true">
+              ${pinnedPosts
+                .map((_, idx) => `<span class="channel-pinned-rail${idx === safeIdx ? " is-active" : ""}"></span>`)
+                .join("")}
+            </div>
+            <button type="button" class="channel-pinned-main" data-ch-pinned-jump="${esc(activePinned.id)}">
+              <div class="channel-pinned-label">
+                <span>📌 ${esc(t("channelPinnedHeader"))}</span>
+                ${total > 1 ? `<span class="channel-pinned-count">#${esc(safeIdx + 1)}/${esc(total)}</span>` : ""}
+              </div>
+              <div class="channel-pinned-snippet">${esc(snippet)}</div>
+            </button>
+            ${
+              total > 1
+                ? `<button type="button" class="channel-pinned-next-btn" data-ch-pinned-next="1" title="${esc(t("channelPinnedNextLabel"))}" aria-label="${esc(t("channelPinnedNextLabel"))}">↻</button>`
+                : ""
+            }
+          </div>
+        `;
+      }
+
+      function syncChannelPinnedBarDom() {
+        if (state.view !== "channel") return;
+        const existingBar = document.getElementById("channelPinnedBar");
+        if (!existingBar) return;
+        const filteredPosts = getFilteredChannelPosts();
+        const pinnedPosts = filteredPosts.filter((p) => Boolean(p && p.is_pinned));
+        if (pinnedPosts.length === 0) {
+          existingBar.remove();
+          return;
+        }
+        const total = pinnedPosts.length;
+        const safeIdx = ((Number(state.channel.pinnedIndex) || 0) % total + total) % total;
+        state.channel.pinnedIndex = safeIdx;
+        const activePinned = pinnedPosts[safeIdx];
+        const jumpBtn = existingBar.querySelector("[data-ch-pinned-jump]");
+        if (jumpBtn) {
+          jumpBtn.setAttribute("data-ch-pinned-jump", String(activePinned.id));
+          const cntEl = jumpBtn.querySelector(".channel-pinned-count");
+          if (cntEl && total > 1) cntEl.textContent = `#${safeIdx + 1}/${total}`;
+          const snipEl = jumpBtn.querySelector(".channel-pinned-snippet");
+          if (snipEl) snipEl.textContent = getChannelPinnedPostSnippet(activePinned);
+        }
+        existingBar.querySelectorAll(".channel-pinned-rail").forEach((el, idx) => {
+          el.classList.toggle("is-active", idx === safeIdx);
         });
       }
 
@@ -15812,6 +16091,13 @@
         const folders = Array.isArray(ch.folders) ? ch.folders : [];
         const activeFolder = String(ch.activeFolder || "all");
         const filteredPosts = getFilteredChannelPosts();
+        const pinnedPosts = filteredPosts.filter((p) => Boolean(p && p.is_pinned));
+        if (pinnedPosts.length === 0) {
+          ch.pinnedIndex = 0;
+        } else {
+          ch.pinnedIndex = ((Number(ch.pinnedIndex) || 0) % pinnedPosts.length + pinnedPosts.length) % pinnedPosts.length;
+        }
+        const pinnedBarHtml = renderChannelPinnedBarHtml(pinnedPosts, ch.pinnedIndex);
         const folderById = new Map(folders.map((f) => [Number(f.id), f]));
 
         let bodyHtml = "";
@@ -15995,6 +16281,7 @@
                 )
                 .join("")}
             </div>
+            ${pinnedBarHtml}
             ${bodyHtml}
           </main>
         `;
@@ -16037,19 +16324,21 @@
             }
           }
 
-          ch.posts = incomingPosts.map((p) => {
-            if (!p || typeof p !== "object") return p;
-            const cleanPost = Object.assign({}, p);
-            delete cleanPost.title_tr;
-            delete cleanPost.body_tr;
-            delete cleanPost.tr_lang;
-            return cleanPost;
-          });
+          ch.posts = incomingPosts
+            .map((p) => {
+              if (!p || typeof p !== "object") return p;
+              const cleanPost = Object.assign({}, p);
+              delete cleanPost.title_tr;
+              delete cleanPost.body_tr;
+              delete cleanPost.tr_lang;
+              return cleanPost;
+            })
+            .sort((a, b) => (Number(a?.created_at || 0) - Number(b?.created_at || 0)) || (Number(a?.id || 0) - Number(b?.id || 0)));
           ch.loadedOnce = true;
 
           writeOfflineCache(OFFLINE_CACHE_KEYS.channel, {
             folders: ch.folders,
-            posts: ch.posts.slice(0, 60),
+            posts: ch.posts.slice(-60),
             savedAt: Date.now()
           });
         } catch (e) {
@@ -16169,6 +16458,7 @@
 
         const existingTrRow = card.querySelector(".channel-tr-row");
         if (existingTrRow) existingTrRow.remove();
+        if (post.is_pinned) syncChannelPinnedBarDom();
         return true;
       }
 
@@ -16895,6 +17185,11 @@
           }
 
           root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
+          const shellEl = root.querySelector(".app-shell");
+          const topbarEl = root.querySelector(".topbar");
+          if (shellEl && topbarEl && topbarEl.offsetHeight > 0) {
+            shellEl.style.setProperty("--topbar-h", `${topbarEl.offsetHeight}px`);
+          }
           bindEvents();
 
           if (state.view === "channel") {
@@ -17065,7 +17360,7 @@
         const avatarUrl = isSafeAvatarUrl(s.avatarUrl || s.photoUrl || s.photo_url);
         const isFollowed = isShopFollowed(s.id);
         const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
-        const shopLocationStr = deriveSellerLocationStr(s, activeItems);
+        const shopLocationStr = deriveSellerLocationStr(s);
         const sellerPresence = formatUserPresence(resolveKnownLastSeen(s.id, s.last_seen ?? adminUser?.last_seen), {
           isTargetSelf: isSelf,
           isTargetStaff,
@@ -17766,6 +18061,8 @@
                       body: JSON.stringify({
                         shopName: "",
                         shopTagline: "",
+                        shopRegion: "",
+                        shopCity: "",
                         shopTiktokUrl: "",
                         shopTelegramChannelUrl: ""
                       })
@@ -24437,8 +24734,45 @@
         document.querySelectorAll("[data-ch-folder]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.channel.activeFolder = btn.getAttribute("data-ch-folder") || "all";
+            state.channel.pinnedIndex = 0;
             renderApp();
           });
+        });
+
+        document.querySelector("[data-ch-pinned-jump]")?.addEventListener("click", () => {
+          const filteredPosts = getFilteredChannelPosts();
+          const pinnedPosts = filteredPosts.filter((p) => Boolean(p && p.is_pinned));
+          if (pinnedPosts.length === 0) return;
+          const total = pinnedPosts.length;
+          const curIdx = ((Number(state.channel.pinnedIndex) || 0) % total + total) % total;
+          const targetPost = pinnedPosts[curIdx];
+          const cardEl = targetPost
+            ? document.querySelector(`[data-ch-post-card="${targetPost.id}"]`)
+            : null;
+          if (cardEl && typeof cardEl.scrollIntoView === "function") {
+            cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            cardEl.classList.remove("is-jump-highlight");
+            void cardEl.offsetWidth;
+            cardEl.classList.add("is-jump-highlight");
+            setTimeout(() => {
+              cardEl.classList.remove("is-jump-highlight");
+            }, 1600);
+          }
+          if (total > 1) {
+            state.channel.pinnedIndex = (curIdx + 1) % total;
+            syncChannelPinnedBarDom();
+          }
+        });
+
+        document.querySelector("[data-ch-pinned-next]")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const filteredPosts = getFilteredChannelPosts();
+          const pinnedPosts = filteredPosts.filter((p) => Boolean(p && p.is_pinned));
+          if (pinnedPosts.length <= 1) return;
+          const total = pinnedPosts.length;
+          const curIdx = ((Number(state.channel.pinnedIndex) || 0) % total + total) % total;
+          state.channel.pinnedIndex = (curIdx + 1) % total;
+          syncChannelPinnedBarDom();
         });
 
         document.getElementById("chAdminNewPostBtn")?.addEventListener("click", () => {
