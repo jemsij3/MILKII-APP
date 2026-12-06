@@ -3041,14 +3041,12 @@
     }
 
     .shop-hero-follow-cluster {
-      flex: 1;
-      min-width: 0;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
       flex-wrap: wrap;
-      padding-top: 32px;
     }
 
     .shop-follower-count {
@@ -3072,12 +3070,76 @@
       margin-bottom: 12px;
     }
 
+    .shop-identity-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .shop-identity-name {
       margin: 0;
+      flex: 1 1 140px;
+      min-width: 0;
       font-size: 17px;
       font-weight: 800;
       color: var(--text);
       line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .shop-about-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shop-about-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .shop-about-row:first-child {
+      padding-top: 2px;
+    }
+
+    .shop-about-row:last-of-type {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .shop-about-icon {
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .shop-about-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .shop-about-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .shop-about-value {
+      font-size: 13.5px;
+      color: var(--text);
+      font-weight: 700;
+      margin-top: 2px;
+      line-height: 1.4;
       word-break: break-word;
     }
 
@@ -4978,7 +5040,7 @@
         shopFollowersLabel: "Followers",
         shopTabProducts: "Products",
         shopTabAbout: "About",
-        aboutShopDescLabel: "Shop Description",
+        aboutShopDescLabel: "Description of shop",
         shopLocationLabel: "Location",
         shopNoTaglineHint: "Verified Milkii seller storefront.",
         sellerListingsHeading: "Published listings",
@@ -8787,72 +8849,7 @@
             </div>
           </div>
 
-          <div class="section-card"                : `<div class="section-card" style="margin-bottom:0; padding:12px 16px;">
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">📝</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("aboutShopDescLabel"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; line-height:1.4; word-break:break-word;">${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">👤</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("profFullName"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(fullName || shopDisplayName)}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">🏷️</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("profUsername"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">📍</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("shopLocationLabel"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${shopLocationStr ? esc(shopLocationStr) : "—"}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">🤝</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("vipShopBuyersServed"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(Number(s.buyersServedCount || 0))}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">⚡</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("vipShopResponseTime"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(respLabel)}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">📅</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("profMemberSince"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(formatDateOnly(s.member_since))}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">📦</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("profPublishedAds"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(Number(s.total_listings || 0))}</div>
-                      </div>
-                    </div>
-                    <div style="display:flex; align-items:flex-start; gap:12px; padding:10px 0;">
-                      <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.12); display:flex; align-items:center; justify-content:center; color:#10b981; font-size:15px; flex-shrink:0;">⭐</div>
-                      <div style="flex:1; min-width:0;">
-                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">${esc(t("profSellerRating"))}</div>
-                        <div style="font-size:13.5px; color:var(--text-main); font-weight:600; margin-top:2px; word-break:break-word;">${esc(ratingText)}</div>
-                      </div>
-                    </div>
-                    ${s.tg_verified ? `<div class="verified-hint" style="margin-top:12px;">${esc(t("verifiedTgHint"))}</div>` : ""}
-                  </div><!-- old block replaced -->>
+          <div class="section-card" style="margin-bottom:0;">
             <div class="field-group">
               <label class="field-label" for="shopNameInput"><span>${esc(t("vipShopNameLabel"))}</span></label>
               <input id="shopNameInput" class="input" type="text" maxlength="80" value="${esc(draft.shopName)}" placeholder="${esc(t("vipShopNamePlaceholder"))}" />
@@ -16199,9 +16196,9 @@
 
           <!-- Zone 3: Store Identity, Badges & Action Row -->
           <div class="shop-identity-block">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-              <h3 class="shop-identity-name" style="margin:0;">${esc(shopDisplayName)}</h3>
-              <div class="shop-hero-follow-cluster" style="margin:0; display:flex; align-items:center; gap:8px;">
+            <div class="shop-identity-header-row">
+              <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
+              <div class="shop-hero-follow-cluster">
                 <span class="shop-follower-count" id="sellerFollowerCount">👥 ${esc(followerCount)} ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}</span>
                 <button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
               </div>
@@ -16304,33 +16301,91 @@
                           </div>`
                    }
                  </div>`
-              : `<div class="section-card" style="margin-bottom:0;">
-                   <p class="shop-tagline-text shop-tagline-wide" style="margin-bottom:12px;">
-                     ${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}
-                   </p>
-                   <div class="shop-trust-grid">
-                     <div class="shop-trust-cell">
-                       <div class="shop-trust-val">${esc(followerCount)}</div>
-                       <div class="shop-trust-lbl">${esc(t("shopFollowersLabel"))}</div>
+              : `<div class="section-card" style="margin-bottom:0; padding:12px 14px;">
+                   <div class="shop-about-list">
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("aboutShopDescLabel"))}</div>
+                         <div class="shop-about-value">${esc(s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
+                       </div>
                      </div>
-                     <div class="shop-trust-cell">
-                       <div class="shop-trust-val">${esc(Number(s.buyersServedCount || 0))}</div>
-                       <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("profFullName"))}</div>
+                         <div class="shop-about-value">${esc(fullName || displayName)}</div>
+                       </div>
                      </div>
-                     <div class="shop-trust-cell">
-                       <div class="shop-trust-val">${esc(respLabel)}</div>
-                       <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("profUsername"))}</div>
+                         <div class="shop-about-value">${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("shopLocationLabel"))}</div>
+                         <div class="shop-about-value">${shopLocationStr ? esc(shopLocationStr) : "—"}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("vipShopBuyersServed"))}</div>
+                         <div class="shop-about-value">${esc(Number(s.buyersServedCount || 0))}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("vipShopResponseTime"))}</div>
+                         <div class="shop-about-value">${esc(respLabel)}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("profMemberSince"))}</div>
+                         <div class="shop-about-value">${esc(formatDateOnly(s.member_since))}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("profPublishedAds"))}</div>
+                         <div class="shop-about-value">${esc(Number(s.total_listings || 0))}</div>
+                       </div>
+                     </div>
+                     <div class="shop-about-row">
+                       <div class="shop-about-icon" aria-hidden="true">
+                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                       </div>
+                       <div class="shop-about-content">
+                         <div class="shop-about-label">${esc(t("profSellerRating"))}</div>
+                         <div class="shop-about-value">${esc(ratingText)}</div>
+                       </div>
                      </div>
                    </div>
-                   <table class="details-table" style="margin-bottom:0;">
-                     ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
-                     <tr><th>${esc(t("profUsername"))}</th><td>${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</td></tr>
-                     ${shopLocationStr ? `<tr><th>${esc(t("shopLocationLabel"))}</th><td>📍 ${esc(shopLocationStr)}</td></tr>` : ""}
-                     <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(s.member_since))}</td></tr>
-                     <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(s.total_listings || 0))}</td></tr>
-                     ${Number(s.review_count || 0) > 0 ? `<tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>` : ""}
-                   </table>
-                   ${s.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
+                   ${s.tg_verified ? `<div class="verified-hint" style="margin-top:10px;">${esc(t("verifiedTgHint"))}</div>` : ""}
                  </div>`
           }
         `;
