@@ -5558,13 +5558,13 @@
         navMine: "My items",
         navAi: "AI",
         navAdmin: "Admin",
-        profMenuProfile: "Account & Stats",
+        profMenuProfile: "My Profile",
         profMenuNotifications: "Notifications",
         profMenuMyItems: "My Items",
         profMenuSavedItems: "Saved Items",
         profMenuAdminDashboard: "Admin Dashboard",
         profMenuAccountSettings: "Account Settings",
-        backToProfile: "Back",
+        backToProfile: "My Profile",
         profUserId: "Telegram ID",
         profUsername: "Username",
         profUsernameMissing: "Not set in Telegram",
@@ -6502,13 +6502,13 @@
         navMine: "Koo",
         navAi: "AI Gaafadhu",
         navAdmin: "Bulchaa",
-        profMenuProfile: "Herrega fi Istaatistiksii",
+        profMenuProfile: "Eenyummaa Koo",
         profMenuNotifications: "Beeksisoota",
         profMenuMyItems: "Meeshaalee Koo",
         profMenuSavedItems: "Kan Kuufaman",
         profMenuAdminDashboard: "Bulchiinsa (Admin)",
         profMenuAccountSettings: "Qindaa'ina Herregaa",
-        backToProfile: "Deebi'i",
+        backToProfile: "Eenyummaa Koo",
         profUserId: "ID Telegram",
         profUsername: "Maqaa fayyadamaa",
         profUsernameMissing: "Telegram keessatti hin saagamne",
@@ -7446,13 +7446,13 @@
         navMine: "የእኔ",
         navAi: "AI ጠይቅ",
         navAdmin: "አስተዳዳሪ",
-        profMenuProfile: "መለያ እና ስታቲስቲክስ",
+        profMenuProfile: "መገለጫዬ",
         profMenuNotifications: "ማሳወቂያዎች",
         profMenuMyItems: "የእኔ እቃዎች",
         profMenuSavedItems: "የተቀመጡ እቃዎች",
         profMenuAdminDashboard: "የአስተዳዳሪ ዳሽቦርድ",
         profMenuAccountSettings: "የመለያ ቅንብሮች",
-        backToProfile: "ተመለስ",
+        backToProfile: "መገለጫዬ",
         profUserId: "የ Telegram መለያ (ID)",
         profUsername: "የተጠቃሚ ስም (Username)",
         profUsernameMissing: "በ Telegram አልተዘጋጀም",
@@ -12668,11 +12668,13 @@
           ? t("profRoleAdmin")
           : t("profRoleUser");
         const fullName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim();
-        const displayName = fullName || (me.username ? "@" + me.username : me.id ? "#" + me.id : "User");
-        const initials = (fullName || me.username || "M").slice(0, 1).toUpperCase();
-        const avatarUrl = isSafeAvatarUrl(me.avatarUrl || me.photoUrl || me.photo_url);
         const stats = me.stats || {};
+        const ratingText = formatRatingText(stats.avg_rating, stats.review_count);
+        const vipActive = isClientVipActive(me);
+        const vipExp = Number(me.vipExpiresAt || me.vip_expires_at || 0);
         const isShopApproved = Boolean(me.vipShopAccess);
+        const shopTitle = String(me.shopName || "").trim() || fullName || (me.username ? "@" + me.username : "#" + (me.id || ""));
+        const respLabel = formatResponseTimeLabel(me.avgResponseMinutes, me.responseSamplesCount);
         const isAdminOrOwner = Boolean(me.isAdmin || me.isOwner);
         const myPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
           isTargetSelf: true,
@@ -12713,24 +12715,12 @@
               : ""
           }
           <div class="section-card">
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-              <div class="profile-avatar" style="overflow:hidden;">
-                ${
-                  avatarUrl
-                    ? `<img class="select-none" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;" src="${esc(avatarUrl)}" alt="${esc(displayName)}" />`
-                    : esc(initials)
-                }
-              </div>
-              <div style="flex:1;min-width:0;">
-                <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span>${esc(displayName)}</span>
-                  ${renderVerifiedBadge(Boolean(me.tg_verified))}
-                  ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                  ${isShopApproved && vipDisplayVisible ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                </div>
-                <div class="row-sub" style="margin-top:3px;">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleText)}</div>
-                <div style="margin-top:5px;">${renderPresenceBadgeHtml(myPresence)}</div>
-              </div>
+            <div class="shop-banner-cover">
+              ${
+                me.shopBannerUrl
+                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(me.shopBannerUrl)}" alt="${esc(shopTitle)}" />`
+                  : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
+              }
             </div>
             ${
               me.bannerRemovalReason
@@ -12743,12 +12733,37 @@
             }
             ${
               myAdminWarning
-                ? `<div class="admin-mod-warning-box" style="margin-bottom:12px;">
+                ? `<div class="admin-mod-warning-box" style="margin-bottom:10px;">
                      <strong>⚠️ ${esc(t("adminModWarningActiveTitle"))}:</strong> ${esc(myAdminWarning.text)}
                    </div>`
                 : ""
             }
-            <div class="shop-trust-grid">
+            <div class="shop-header-row">
+              <div class="shop-header-main">
+                <h3 class="shop-header-title">${esc(shopTitle)}</h3>
+                ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                ${formatExplicitShopLocation(me) ? `<div class="row-sub" style="margin-top:4px;">📍 ${esc(formatExplicitShopLocation(me))}</div>` : ""}
+                <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
+              </div>
+              <div class="shop-header-badges">
+                ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                ${isShopApproved && vipDisplayVisible ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                ${renderVerifiedBadge(Boolean(me.tg_verified))}
+              </div>
+            </div>
+            ${
+              vipDisplayVisible && me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                ? `<div class="shop-social-row">
+                     ${me.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
+                     ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
+                   </div>`
+                : vipDisplayVisible && me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
+                ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
+                : vipDisplayVisible && me.socialLinksStatus === "rejected"
+                ? `<div class="shop-social-row"><span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span></div>`
+                : ""
+            }
+            <div class="shop-trust-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
               <button type="button" id="overviewFollowersBtn" class="shop-trust-cell shop-trust-cell-btn">
                 <div class="shop-trust-val">${esc(Number(me.followers_count || 0))}</div>
                 <div class="shop-trust-lbl">${esc(t("shopFollowersLabel"))}</div>
@@ -12758,14 +12773,37 @@
                 <div class="shop-trust-lbl">${esc(t("shopFollowingLabel"))}</div>
               </button>
               <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(stats.published_count || 0))}</div>
-                <div class="shop-trust-lbl">${esc(t("profPublishedAds"))}</div>
+                <div class="shop-trust-val">${esc(Number(me.buyersServedCount || 0))}</div>
+                <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
+              </div>
+              <div class="shop-trust-cell">
+                <div class="shop-trust-val">${esc(respLabel)}</div>
+                <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
               </div>
             </div>
-            <div class="action-row" style="margin-bottom:0;">
+            <div class="action-row" style="margin-bottom:14px;">
               <button type="button" id="openManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
+              <button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>
+              <button type="button" id="copyInviteLinkOverviewBtn" class="btn btn-sm">🔗 ${esc(t("copyInviteLinkBtn"))}</button>
               <button type="button" id="viewMyFullShopBtn" class="btn btn-sm">🏬 ${esc(t("vipShopViewFullBtn"))}</button>
             </div>
+            ${
+              vipActive && vipExp > 0
+                ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
+                : ""
+            }
+
+            <table class="details-table" style="margin-bottom:0;">
+              ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
+              <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
+              <tr><th>${esc(t("profUserId"))}</th><td>${esc(me.id || "-")}</td></tr>
+              <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(me.first_seen))}</td></tr>
+              <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(stats.published_count || 0))}</td></tr>
+              <tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>
+              <tr><th>${esc(t("profRoleLabel"))}</th><td>${esc(roleText)}</td></tr>
+              <tr><th>${esc(t("notifTgStatus"))}</th><td>${esc(me.canDm ? t("notifEnabled") : t("notifDisabled"))}</td></tr>
+            </table>
+            ${me.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
           </div>
           ${!me.username ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
         `;
@@ -18066,7 +18104,7 @@
         const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
         const ratingText = formatRatingText(s.avg_rating, s.review_count);
-        const isSelf = Boolean(state.me && state.me.id && s.id && String(state.me.id) === String(s.id));
+        const isSelf = Boolean(state.me && String(state.me.id) === String(s.id));
         const isTargetStaff = Boolean(s.isStaff || adminUser?.isStaff || (isSelf && (state.me.isAdmin || state.me.isOwner)));
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
@@ -22522,6 +22560,11 @@
           openManageShopBtn.addEventListener("click", () => openManageShopSheet());
         }
 
+        const shareMyShopBtn = document.getElementById("shareMyShopBtn");
+        if (shareMyShopBtn && state.me) {
+          shareMyShopBtn.addEventListener("click", () => shareShop(state.me));
+        }
+
         const viewMyFullShopBtn = document.getElementById("viewMyFullShopBtn");
         if (viewMyFullShopBtn && state.me && state.me.id) {
           viewMyFullShopBtn.addEventListener("click", () => openSellerProfile(state.me.id, null));
@@ -22550,6 +22593,11 @@
         const overviewFollowingBtn = document.getElementById("overviewFollowingBtn");
         if (overviewFollowingBtn && state.me && state.me.id) {
           overviewFollowingBtn.addEventListener("click", () => openFollowsModal(state.me.id, "following"));
+        }
+
+        const copyInviteLinkOverviewBtn = document.getElementById("copyInviteLinkOverviewBtn");
+        if (copyInviteLinkOverviewBtn && state.me && state.me.id) {
+          copyInviteLinkOverviewBtn.addEventListener("click", () => copyUserInviteLink(state.me.id));
         }
 
         const toggleAdminPresenceOverviewInput = document.getElementById("toggleAdminPresenceOverviewInput");
