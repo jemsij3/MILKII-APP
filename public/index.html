@@ -13547,17 +13547,6 @@
                   </div>
                   <div class="row-sub">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleBadge)}</div>
                   <div style="margin-top:5px;">${renderPresenceBadgeHtml(menuPresence)}</div>
-                  <div class="profile-follow-pills">
-                    <button type="button" id="menuFollowersBtn" class="profile-follow-pill">
-                      <strong>${esc(Number(me.followers_count || 0))}</strong> ${esc(t("shopFollowersLabel"))}
-                    </button>
-                    <button type="button" id="menuFollowingBtn" class="profile-follow-pill">
-                      <strong>${esc(Number(me.following_count || 0))}</strong> ${esc(t("shopFollowingLabel"))}
-                    </button>
-                    <button type="button" id="copyInviteLinkMenuBtn" class="profile-follow-pill">
-                      🔗 ${esc(t("copyInviteLinkBtn"))}
-                    </button>
-                  </div>
                 </div>
               </div>
               <div class="profile-menu">
