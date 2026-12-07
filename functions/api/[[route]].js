@@ -1988,7 +1988,7 @@ const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
@@ -1997,7 +1997,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2047,7 +2047,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_wallet_topups_status ON wallet_topups(status, created_at)`,
   `CREATE TABLE IF NOT EXISTS wallet_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, ref_type TEXT, ref_id TEXT, title TEXT NOT NULL, pay_method TEXT, pay_ref TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_wallet_tx_user ON wallet_transactions(user_id, created_at)`,
-  `CREATE TABLE IF NOT EXISTS buyer_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, cat TEXT NOT NULL, subcat TEXT, title TEXT NOT NULL, budget_etb INTEGER NOT NULL, urgency TEXT NOT NULL DEFAULT 'this_week', region TEXT, city TEXT, place TEXT, descr TEXT NOT NULL, media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, offers_count INTEGER NOT NULL DEFAULT 0, auto_match_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, approved_at INTEGER, fulfilled_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS buyer_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, title TEXT NOT NULL, budget_etb INTEGER NOT NULL, urgency TEXT NOT NULL DEFAULT 'this_week', region TEXT, city TEXT, place TEXT, descr TEXT NOT NULL, media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, offers_count INTEGER NOT NULL DEFAULT 0, auto_match_count INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, approved_at INTEGER, fulfilled_at INTEGER)`,
   `CREATE INDEX IF NOT EXISTS idx_buyer_req_status ON buyer_requests(status, cat, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_buyer_req_owner ON buyer_requests(owner_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS buyer_request_offers (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id INTEGER NOT NULL, seller_id TEXT NOT NULL, seller_tg TEXT NOT NULL, seller_name TEXT, offer_price INTEGER NOT NULL, message TEXT NOT NULL, fee INTEGER NOT NULL DEFAULT 0, pay_source TEXT NOT NULL DEFAULT 'manual', pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, created_at INTEGER NOT NULL, approved_at INTEGER, UNIQUE(request_id, seller_id))`,
@@ -2100,6 +2100,8 @@ const USERS_SHOP_COLUMNS = [
   { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
   { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" },
   { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
+  { name: "vip_display", def: "vip_display INTEGER DEFAULT 1" },
+  { name: "hide_online", def: "hide_online INTEGER DEFAULT 0" },
   { name: "shop_name", def: "shop_name TEXT" },
   { name: "shop_tagline", def: "shop_tagline TEXT" },
   { name: "shop_region", def: "shop_region TEXT" },
@@ -2131,6 +2133,8 @@ async function ensureShopSchemaRuntime(db) {
     "CREATE INDEX IF NOT EXISTS idx_shop_banner_reports_seller ON shop_banner_reports(seller_id, status, created_at)"
   ).run();
   await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS);
+  await ensureMissingColumns(db, "items", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
+  await ensureMissingColumns(db, "buyer_requests", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
 }
 
 async function runWithShopSchemaRetry(db, fn, fallbackFn = null) {
@@ -2388,7 +2392,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "shop_banner_moderation_v1";
+const SCHEMA_REV = "milkii_schema_v2_phone_vip_presence";
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
@@ -2442,7 +2446,7 @@ async function ensureSchema(env) {
           { name: "receipt_hash", def: "receipt_hash TEXT" },
           { name: "receipt_ai", def: "receipt_ai TEXT" },
           { name: "ai_safety", def: "ai_safety TEXT" },
-          { name: "phone", def: "phone TEXT" }
+          { name: "phone", def: "phone TEXT DEFAULT ''" }
         ]);
       } catch {
         criticalSchemaOk = false;
@@ -2450,9 +2454,11 @@ async function ensureSchema(env) {
 
       try {
         await ensureMissingColumns(env.DB, "buyer_requests", [
-          { name: "phone", def: "phone TEXT" }
+          { name: "phone", def: "phone TEXT DEFAULT ''" }
         ]);
-      } catch {}
+      } catch {
+        criticalSchemaOk = false;
+      }
 
       try {
         await ensureMissingColumns(env.DB, "users", [
@@ -2469,6 +2475,8 @@ async function ensureSchema(env) {
           { name: "vip_status", def: "vip_status INTEGER DEFAULT 0" },
           { name: "vip_expires_at", def: "vip_expires_at INTEGER DEFAULT 0" },
           { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
+          { name: "vip_display", def: "vip_display INTEGER DEFAULT 1" },
+          { name: "hide_online", def: "hide_online INTEGER DEFAULT 0" },
           { name: "shop_name", def: "shop_name TEXT" },
           { name: "shop_tagline", def: "shop_tagline TEXT" },
           { name: "shop_region", def: "shop_region TEXT" },
@@ -3256,6 +3264,23 @@ function isUserVipActive(row, nowSec = Math.floor(Date.now() / 1000)) {
   const status = Number(row.vip_status ?? row.u_vip_status ?? 0) === 1;
   const exp = Number(row.vip_expires_at ?? row.u_vip_expires_at ?? 0);
   return status && Number.isFinite(exp) && exp > nowSec;
+}
+
+function isVipDisplayEnabled(row) {
+  if (!row) return true;
+  const raw = row.u_vip_display ?? row.vip_display;
+  if (raw === undefined || raw === null) return true;
+  return Number(raw) !== 0;
+}
+
+function isUserPublicVipActive(row, nowSec = Math.floor(Date.now() / 1000)) {
+  return isUserVipActive(row, nowSec) && isVipDisplayEnabled(row);
+}
+
+function isHideOnlineEnabled(row) {
+  if (!row) return false;
+  const raw = row.u_hide_online ?? row.hide_online;
+  return Number(raw || 0) === 1;
 }
 
 const VALID_SOCIAL_STATUS_SET = new Set(["none", "pending", "approved", "rejected"]);
@@ -5212,13 +5237,14 @@ function serializePublicItem(row, plansCfg = null) {
   const standardDuration = getPlanPublicationDays(plansCfg, "standard");
   const featuredDuration = getPlanPublicationDays(plansCfg, "featured");
 
-  const sellerVipActive = isUserVipActive(row, nowSec);
+  const vipDisplayOn = isVipDisplayEnabled(row);
+  const sellerVipActive = isUserVipActive(row, nowSec) && vipDisplayOn;
   const sellerVipExpiresAt = sellerVipActive ? Number(row.u_vip_expires_at ?? row.vip_expires_at ?? 0) : 0;
 
   let isExpired = false;
   let isFeaturedActive = false;
   let isStarterBoostActive = false;
-  const isVipTier = Boolean(!isExpired && (sellerVipActive || planName === "vip_elite" || planName === "vip_unlimited"));
+  const isVipTier = Boolean(!isExpired && vipDisplayOn && (sellerVipActive || planName === "vip_elite" || planName === "vip_unlimited"));
   const isFeaturedTier = Boolean(!isExpired && (isFeaturedActive || planName === "premium" || planName === "featured" || planName === "standard"));
   const isStarterTier = Boolean(!isExpired && (isStarterBoostActive || planName === "starter"));
 
@@ -5260,7 +5286,7 @@ function serializePublicItem(row, plansCfg = null) {
     attrs: safeJsonParse(row.attrs, {}),
     media: safeJsonParse(row.media, []),
     tg: row.tg,
-    phone: row.phone || "",
+    phone: row.phone ? String(row.phone) : "",
     featured: isFeaturedActive,
     starter_boost: isStarterBoostActive,
     vip_spotlight: Boolean(!isExpired && sellerVipActive),
@@ -5279,6 +5305,7 @@ function serializePublicItem(row, plansCfg = null) {
       first_name: row.u_first_name || "",
       last_name: row.u_last_name || "",
       tg_verified: Boolean(row.u_tg_verified),
+      vip_display: vipDisplayOn,
       vipStatus: sellerVipActive,
       vipExpiresAt: sellerVipExpiresAt,
       avg_rating: avgRating,
@@ -5834,9 +5861,8 @@ async function handleCreateItem(context, request, env, user) {
   const initialApprovedAt = isWalletInstant ? createdAt : null;
   const initialVerified = isWalletInstant ? 1 : 0;
 
-  let result;
-  try {
-    result = await env.DB.prepare(
+  const runItemInsert = () =>
+    env.DB.prepare(
       `INSERT INTO items (
         owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
         attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, text_lang, views_count
@@ -5872,6 +5898,16 @@ async function handleCreateItem(context, request, env, user) {
         textLang
       )
       .run();
+
+  let result;
+  try {
+    try {
+      result = await runItemInsert();
+    } catch (firstErr) {
+      if (!isMissingSchemaError(firstErr)) throw firstErr;
+      await ensureShopSchemaRuntime(env.DB);
+      result = await runItemInsert();
+    }
   } catch (e) {
     if (isWalletInstant) {
       await env.DB.prepare(
@@ -6087,7 +6123,7 @@ function serializeBuyerRequest(row, maxOffers = 5) {
     id: Number(row.id),
     owner_id: String(row.owner_id || ""),
     tg: row.tg || row.u_username || "",
-    phone: row.phone || "",
+    phone: row.phone ? String(row.phone) : "",
     cat: row.cat,
     subcat: row.subcat || "",
     title: row.title,
@@ -6884,11 +6920,12 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
     ...extraConditions
   ];
   const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                      i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
+                      i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                       i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                       u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                       u.tg_verified AS u_tg_verified,
                       u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                      COALESCE(u.vip_display, 1) AS u_vip_display,
                       sr.avg_rating AS seller_avg_rating,
                       COALESCE(sr.review_count, 0) AS seller_review_count
                FROM items i
@@ -6903,7 +6940,7 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                WHERE ${conditions.join(" AND ")}
                ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                LIMIT ?`;
-  const res = await db.prepare(sql).bind(...extraBindings, poolLimit).all();
+  const res = await runWithShopSchemaRetry(db, () => db.prepare(sql).bind(...extraBindings, poolLimit).all());
   return (res.results || [])
     .map((row) => serializePublicItem(row, settings?.plans))
     .filter((item) => !item.is_expired)
@@ -9468,8 +9505,9 @@ export async function onRequest(context) {
           env.DB,
           () =>
             env.DB.prepare(
-              `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
-                      vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
+              `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
+                      vip_shop_access, COALESCE(vip_display, 1) AS vip_display, COALESCE(hide_online, 0) AS hide_online,
+                      shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
@@ -9479,8 +9517,9 @@ export async function onRequest(context) {
               .first(),
           () =>
             env.DB.prepare(
-              `SELECT first_name, last_name, first_seen, tg_verified, security_status, vip_status, vip_expires_at,
-                      vip_shop_access, shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
+              `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
+                      vip_shop_access, 1 AS vip_display, 0 AS hide_online,
+                      shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
@@ -9510,6 +9549,8 @@ export async function onRequest(context) {
       ]);
       const vipActive = isUserVipActive(meRow, nowSec);
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
+      const vipDisplayOn = isVipDisplayEnabled(meRow);
+      const hideOnlineOn = isHideOnlineEnabled(meRow);
       const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans, vipActive);
       const userLimits = await getUserLimits(env.DB, user.id, settings);
 
@@ -9537,11 +9578,16 @@ export async function onRequest(context) {
         first_name: meRow?.first_name || user.firstName || "",
         last_name: meRow?.last_name || user.lastName || "",
         first_seen: meRow?.first_seen || nowSec,
+        last_seen: Number(meRow?.last_seen || nowSec),
         tg_verified: Boolean(meRow?.tg_verified || user.tgVerified),
         vip_status: vipActive,
         vip_expires_at: vipExpiresAt,
         vipStatus: vipActive,
         vipExpiresAt: vipExpiresAt,
+        vip_display: vipDisplayOn,
+        vipDisplay: vipDisplayOn,
+        hide_online: hideOnlineOn,
+        hideOnline: hideOnlineOn,
         ...serializeShopFields(meRow, true, vipActive),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
@@ -9560,6 +9606,50 @@ export async function onRequest(context) {
         },
         free_allowance: freeAllowance,
         ...(token ? { token } : {})
+      });
+    }
+
+    // PUT or POST /api/me/visibility (Admin/Owner only: persists VIP Profile Display & Admin Visibility Status in D1)
+    if ((method === "PUT" || method === "POST") && route.length === 2 && route[0] === "me" && route[1] === "visibility") {
+      if (!user.isAdmin) {
+        return err("Admin access required.", 403);
+      }
+      const body = await readJsonBody(request);
+      if (!body || typeof body !== "object") {
+        return err("Invalid request body.");
+      }
+      const hasVipDisplay = typeof body.vip_display === "boolean" || typeof body.vipDisplay === "boolean";
+      const hasHideOnline = typeof body.hide_online === "boolean" || typeof body.hideOnline === "boolean";
+      if (!hasVipDisplay && !hasHideOnline) {
+        return err("No visibility fields provided.");
+      }
+      const currentRow = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare("SELECT COALESCE(vip_display, 1) AS vip_display, COALESCE(hide_online, 0) AS hide_online FROM users WHERE user_id = ?")
+          .bind(user.id)
+          .first()
+      );
+      if (!currentRow) {
+        return err("User record not found.", 404);
+      }
+      const nextVipDisplay = hasVipDisplay
+        ? (typeof body.vip_display === "boolean" ? body.vip_display : body.vipDisplay)
+        : isVipDisplayEnabled(currentRow);
+      const nextHideOnline = hasHideOnline
+        ? (typeof body.hide_online === "boolean" ? body.hide_online : body.hideOnline)
+        : isHideOnlineEnabled(currentRow);
+
+      await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare("UPDATE users SET vip_display = ?, hide_online = ? WHERE user_id = ?")
+          .bind(nextVipDisplay ? 1 : 0, nextHideOnline ? 1 : 0, user.id)
+          .run()
+      );
+
+      return json({
+        ok: true,
+        vip_display: Boolean(nextVipDisplay),
+        vipDisplay: Boolean(nextVipDisplay),
+        hide_online: Boolean(nextHideOnline),
+        hideOnline: Boolean(nextHideOnline)
       });
     }
 
@@ -9999,6 +10089,7 @@ export async function onRequest(context) {
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                           u.tg_verified AS u_tg_verified,
                           u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                          COALESCE(u.vip_display, 1) AS u_vip_display,
                           sr.avg_rating AS seller_avg_rating,
                           COALESCE(sr.review_count, 0) AS seller_review_count
                    FROM items i
@@ -10013,10 +10104,12 @@ export async function onRequest(context) {
                    ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                    LIMIT 250`;
 
-      const stmt = env.DB.prepare(sql);
       const [settings, { results }] = await Promise.all([
         getSettings(env.DB),
-        bindings.length ? stmt.bind(...bindings).all() : stmt.all()
+        runWithShopSchemaRetry(env.DB, () => {
+          const stmt = env.DB.prepare(sql);
+          return bindings.length ? stmt.bind(...bindings).all() : stmt.all();
+        })
       ]);
       const items = (results || [])
         .map((row) => serializePublicItem(row, settings?.plans))
@@ -10033,32 +10126,35 @@ export async function onRequest(context) {
       }
 
       const [row, settings] = await Promise.all([
-        env.DB.prepare(
-          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                  i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                  u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                  u.tg_verified AS u_tg_verified,
-                  u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
-                  sr.avg_rating AS seller_avg_rating,
-                  COALESCE(sr.review_count, 0) AS seller_review_count
-           FROM items i
-           LEFT JOIN users u ON u.user_id = i.owner_id
-           LEFT JOIN banned b ON b.user_id = i.owner_id
-           LEFT JOIN (
-             SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
-             FROM seller_reviews
-             WHERE status = 'valid'
-             GROUP BY seller_id
-           ) sr ON sr.seller_id = i.owner_id
-           WHERE i.id = ?
-             AND i.status = 'approved'
-             AND b.user_id IS NULL
-             AND COALESCE(u.security_status, 'normal') != 'blocked'
-           LIMIT 1`
-        )
-          .bind(itemId)
-          .first(),
+        runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
+                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                    u.tg_verified AS u_tg_verified,
+                    u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                    COALESCE(u.vip_display, 1) AS u_vip_display,
+                    sr.avg_rating AS seller_avg_rating,
+                    COALESCE(sr.review_count, 0) AS seller_review_count
+             FROM items i
+             LEFT JOIN users u ON u.user_id = i.owner_id
+             LEFT JOIN banned b ON b.user_id = i.owner_id
+             LEFT JOIN (
+               SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+               FROM seller_reviews
+               WHERE status = 'valid'
+               GROUP BY seller_id
+             ) sr ON sr.seller_id = i.owner_id
+             WHERE i.id = ?
+               AND i.status = 'approved'
+               AND b.user_id IS NULL
+               AND COALESCE(u.security_status, 'normal') != 'blocked'
+             LIMIT 1`
+          )
+            .bind(itemId)
+            .first()
+        ),
         getSettings(env.DB)
       ]);
 
@@ -10078,30 +10174,33 @@ export async function onRequest(context) {
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
       const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
         getSettings(env.DB),
-        env.DB.prepare(
-          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured, i.status,
-                  i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
-                  CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
-                  i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                  u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                  u.tg_verified AS u_tg_verified,
-                  u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
-                  sr.avg_rating AS seller_avg_rating,
-                  COALESCE(sr.review_count, 0) AS seller_review_count
-           FROM items i
-           LEFT JOIN users u ON u.user_id = i.owner_id
-           LEFT JOIN (
-             SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
-             FROM seller_reviews
-             WHERE status = 'valid'
-             GROUP BY seller_id
-           ) sr ON sr.seller_id = i.owner_id
-           WHERE i.owner_id = ?
-           ORDER BY i.created_at DESC, i.id DESC`
-        )
-          .bind(user.id)
-          .all(),
+        runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured, i.status,
+                    i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
+                    CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
+                    i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                    u.tg_verified AS u_tg_verified,
+                    u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                    COALESCE(u.vip_display, 1) AS u_vip_display,
+                    sr.avg_rating AS seller_avg_rating,
+                    COALESCE(sr.review_count, 0) AS seller_review_count
+             FROM items i
+             LEFT JOIN users u ON u.user_id = i.owner_id
+             LEFT JOIN (
+               SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+               FROM seller_reviews
+               WHERE status = 'valid'
+               GROUP BY seller_id
+             ) sr ON sr.seller_id = i.owner_id
+             WHERE i.owner_id = ?
+             ORDER BY i.created_at DESC, i.id DESC`
+          )
+            .bind(user.id)
+            .all()
+        ),
         env.DB.prepare(
           `SELECT d.id, d.item_id, d.buyer_id, d.status, d.created_at, d.completed_at,
                   bu.username AS buyer_username, bu.first_name AS buyer_first_name, bu.last_name AS buyer_last_name
@@ -10158,6 +10257,8 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
                       u.vip_status, u.vip_expires_at,
+                      COALESCE(u.vip_display, 1) AS vip_display,
+                      COALESCE(u.hide_online, 0) AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
@@ -10166,6 +10267,7 @@ export async function onRequest(context) {
                LEFT JOIN banned b ON b.user_id = u.user_id
                WHERE COALESCE(u.vip_status, 0) = 1
                  AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND COALESCE(u.vip_display, 1) != 0
                  AND b.user_id IS NULL
                  AND COALESCE(u.security_status, 'normal') != 'blocked'`
             )
@@ -10175,6 +10277,8 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified,
                       u.vip_status, u.vip_expires_at,
+                      1 AS vip_display,
+                      0 AS hide_online,
                       COALESCE(u.vip_shop_access, 0) AS vip_shop_access,
                       u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
@@ -10189,46 +10293,97 @@ export async function onRequest(context) {
               .bind(nowSec)
               .all()
         ),
-        env.DB.prepare(
-          `SELECT i.owner_id, i.cat
-           FROM items i
-           INNER JOIN users u ON u.user_id = i.owner_id
-           LEFT JOIN banned b ON b.user_id = i.owner_id
-           WHERE i.status = 'approved'
-             AND COALESCE(u.vip_status, 0) = 1
-             AND COALESCE(u.vip_expires_at, 0) > ?
-             AND b.user_id IS NULL
-             AND COALESCE(u.security_status, 'normal') != 'blocked'`
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT i.id, i.owner_id, i.cat, i.title, i.price, i.media, i.plan, i.featured, i.status, i.created_at, i.approved_at
+               FROM items i
+               INNER JOIN users u ON u.user_id = i.owner_id
+               LEFT JOIN banned b ON b.user_id = i.owner_id
+               WHERE i.status = 'approved'
+                 AND COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND COALESCE(u.vip_display, 1) != 0
+                 AND b.user_id IS NULL
+                 AND COALESCE(u.security_status, 'normal') != 'blocked'
+               ORDER BY i.featured DESC, i.created_at DESC, i.id DESC`
+            )
+              .bind(nowSec)
+              .all(),
+          () =>
+            env.DB.prepare(
+              `SELECT i.id, i.owner_id, i.cat, i.title, i.price, i.media, i.plan, i.featured, i.status, i.created_at, i.approved_at
+               FROM items i
+               INNER JOIN users u ON u.user_id = i.owner_id
+               LEFT JOIN banned b ON b.user_id = i.owner_id
+               WHERE i.status = 'approved'
+                 AND COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND b.user_id IS NULL
+               ORDER BY i.featured DESC, i.created_at DESC, i.id DESC`
+            )
+              .bind(nowSec)
+              .all()
+        ),
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT r.seller_id, AVG(r.rating) AS avg_rating, COUNT(*) AS review_count
+               FROM seller_reviews r
+               INNER JOIN users u ON u.user_id = r.seller_id
+               WHERE r.status = 'valid'
+                 AND COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+                 AND COALESCE(u.vip_display, 1) != 0
+               GROUP BY r.seller_id`
+            )
+              .bind(nowSec)
+              .all(),
+          () =>
+            env.DB.prepare(
+              `SELECT r.seller_id, AVG(r.rating) AS avg_rating, COUNT(*) AS review_count
+               FROM seller_reviews r
+               INNER JOIN users u ON u.user_id = r.seller_id
+               WHERE r.status = 'valid'
+                 AND COALESCE(u.vip_status, 0) = 1
+                 AND COALESCE(u.vip_expires_at, 0) > ?
+               GROUP BY r.seller_id`
+            )
+              .bind(nowSec)
+              .all()
         )
-          .bind(nowSec)
-          .all(),
-        env.DB.prepare(
-          `SELECT r.seller_id, AVG(r.rating) AS avg_rating, COUNT(*) AS review_count
-           FROM seller_reviews r
-           INNER JOIN users u ON u.user_id = r.seller_id
-           WHERE r.status = 'valid'
-             AND COALESCE(u.vip_status, 0) = 1
-             AND COALESCE(u.vip_expires_at, 0) > ?
-           GROUP BY r.seller_id`
-        )
-          .bind(nowSec)
-          .all()
       ]);
 
       const statsByOwner = new Map();
       for (const it of approvedItemsRes.results || []) {
+        if (String(it.status || "") !== "approved") continue;
         const oid = String(it.owner_id || "");
         if (!oid) continue;
         let st = statsByOwner.get(oid);
         if (!st) {
           st = {
             count: 0,
-            cats: new Set()
+            cats: new Set(),
+            items: []
           };
           statsByOwner.set(oid, st);
         }
         st.count += 1;
         if (it.cat) st.cats.add(String(it.cat));
+        if (st.items.length < 3) {
+          st.items.push({
+            id: Number(it.id),
+            owner_id: oid,
+            cat: it.cat || "",
+            title: it.title || "",
+            price: Number(it.price || 0),
+            media: safeJsonParse(it.media, []),
+            status: "approved",
+            created_at: Number(it.created_at || 0)
+          });
+        }
       }
 
       const reviewsBySeller = new Map();
@@ -10242,27 +10397,31 @@ export async function onRequest(context) {
 
       const shops = [];
       for (const r of vipUsersRes.results || []) {
-        if (!isUserVipActive(r, nowSec)) continue;
+        if (!isUserPublicVipActive(r, nowSec)) continue;
         const uid = String(r.user_id || "");
         if (!uid) continue;
         const st = statsByOwner.get(uid);
         const rev = reviewsBySeller.get(uid);
+        const targetHideOnline = isHideOnlineEnabled(r);
         shops.push({
           id: uid,
           username: r.username || "",
           first_name: r.first_name || "",
           last_name: r.last_name || "",
           tg_verified: Boolean(r.tg_verified),
+          vip_display: true,
           vip_status: true,
           vip_expires_at: Number(r.vip_expires_at || 0),
           vipStatus: true,
           vipExpiresAt: Number(r.vip_expires_at || 0),
+          hide_online: targetHideOnline,
           ...serializeShopFields(r, false, true),
           activeItemsCount: st ? st.count : 0,
+          previewItems: st ? st.items : [],
           categories: st ? Array.from(st.cats) : [],
           avg_rating: rev ? rev.avg_rating : null,
           review_count: rev ? rev.review_count : 0,
-          last_seen: Number(r.last_seen || 0)
+          last_seen: targetHideOnline && !user.isAdmin ? 0 : Number(r.last_seen || 0)
         });
       }
 
@@ -10290,8 +10449,10 @@ export async function onRequest(context) {
           env.DB,
           () =>
             env.DB.prepare(
-              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen, u.last_seen,
                       u.vip_status, u.vip_expires_at,
+                      COALESCE(u.vip_display, 1) AS vip_display,
+                      COALESCE(u.hide_online, 0) AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.banner_removal_reason, u.banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
@@ -10306,8 +10467,10 @@ export async function onRequest(context) {
               .first(),
           () =>
             env.DB.prepare(
-              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen,
+              `SELECT u.user_id, u.username, u.first_name, u.last_name, u.tg_verified, u.first_seen, u.last_seen,
                       u.vip_status, u.vip_expires_at,
+                      1 AS vip_display,
+                      0 AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
@@ -10344,17 +10507,19 @@ export async function onRequest(context) {
         )
           .bind(sellerId)
           .all(),
-        env.DB.prepare(
-          `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
-                  i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
-           FROM items i
-           WHERE i.owner_id = ? AND i.status = 'approved'
-           ORDER BY i.featured DESC, i.created_at DESC
-           LIMIT 100`
-        )
-          .bind(sellerId)
-          .all(),
+        runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
+                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
+             FROM items i
+             WHERE i.owner_id = ? AND i.status = 'approved'
+             ORDER BY i.featured DESC, i.created_at DESC
+             LIMIT 100`
+          )
+            .bind(sellerId)
+            .all()
+        ),
         user.id !== sellerId
           ? env.DB.prepare(
               `SELECT d.id, d.item_id, d.completed_at, i.title AS item_title
@@ -10381,8 +10546,12 @@ export async function onRequest(context) {
           : null;
 
       const nowSec = Math.floor(Date.now() / 1000);
-      const sellerVipActive = isUserVipActive(sellerRow, nowSec);
+      const sellerVipSubscribed = isUserVipActive(sellerRow, nowSec);
+      const sellerVipDisplay = isVipDisplayEnabled(sellerRow);
+      const sellerVipActive = sellerVipSubscribed && sellerVipDisplay;
       const sellerVipExpiresAt = sellerVipActive ? Number(sellerRow.vip_expires_at || 0) : 0;
+      const sellerHideOnline = isHideOnlineEnabled(sellerRow);
+      const isSelfOrAdmin = user.id === sellerId || user.isAdmin;
 
       const sellerSummary = {
         id: sellerRow.user_id,
@@ -10390,11 +10559,14 @@ export async function onRequest(context) {
         first_name: sellerRow.first_name || "",
         last_name: sellerRow.last_name || "",
         tg_verified: Boolean(sellerRow.tg_verified),
+        vip_display: sellerVipDisplay,
         vip_status: sellerVipActive,
         vip_expires_at: sellerVipExpiresAt,
         vipStatus: sellerVipActive,
         vipExpiresAt: sellerVipExpiresAt,
-        ...serializeShopFields(sellerRow, user.id === sellerId || user.isAdmin, sellerVipActive),
+        hide_online: sellerHideOnline,
+        last_seen: sellerHideOnline && !user.isAdmin ? 0 : Number(sellerRow.last_seen || 0),
+        ...serializeShopFields(sellerRow, isSelfOrAdmin, sellerVipActive),
         member_since: sellerRow.first_seen || null,
         total_listings: Number(countRow?.published_count || 0),
         avg_rating: avgRating,
@@ -10425,6 +10597,7 @@ export async function onRequest(context) {
             u_first_name: sellerSummary.first_name,
             u_last_name: sellerSummary.last_name,
             u_tg_verified: sellerSummary.tg_verified ? 1 : 0,
+            u_vip_display: sellerVipDisplay ? 1 : 0,
             u_vip_status: sellerVipActive ? 1 : 0,
             u_vip_expires_at: sellerVipExpiresAt,
             seller_avg_rating: avgRating,
@@ -11888,24 +12061,26 @@ export async function onRequest(context) {
         bindings.push(subcatParam);
       }
 
-      const stmt = env.DB.prepare(
-        `SELECT r.id, r.owner_id, r.tg, r.phone, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
-                r.region, r.city, r.place, r.descr, r.media, r.status, r.offers_count,
-                r.auto_match_count, r.created_at, r.approved_at,
-                u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                u.tg_verified AS u_tg_verified
-         FROM buyer_requests r
-         LEFT JOIN users u ON u.user_id = r.owner_id
-         LEFT JOIN banned b ON b.user_id = r.owner_id
-         WHERE ${conditions.join(" AND ")}
-           AND b.user_id IS NULL
-           AND COALESCE(u.security_status, 'normal') != 'blocked'
-         ORDER BY CASE WHEN r.urgency = 'urgent_today' THEN 0 ELSE 1 END,
-                  COALESCE(r.approved_at, r.created_at) DESC, r.id DESC
-         LIMIT 200`
-      );
       const [{ results }, myOffersRes] = await Promise.all([
-        bindings.length ? stmt.bind(...bindings).all() : stmt.all(),
+        runWithShopSchemaRetry(env.DB, () => {
+          const stmt = env.DB.prepare(
+            `SELECT r.id, r.owner_id, r.tg, r.phone, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
+                    r.region, r.city, r.place, r.descr, r.media, r.status, r.offers_count,
+                    r.auto_match_count, r.created_at, r.approved_at,
+                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                    u.tg_verified AS u_tg_verified
+             FROM buyer_requests r
+             LEFT JOIN users u ON u.user_id = r.owner_id
+             LEFT JOIN banned b ON b.user_id = r.owner_id
+             WHERE ${conditions.join(" AND ")}
+               AND b.user_id IS NULL
+               AND COALESCE(u.security_status, 'normal') != 'blocked'
+             ORDER BY CASE WHEN r.urgency = 'urgent_today' THEN 0 ELSE 1 END,
+                      COALESCE(r.approved_at, r.created_at) DESC, r.id DESC
+             LIMIT 200`
+          );
+          return bindings.length ? stmt.bind(...bindings).all() : stmt.all();
+        }),
         env.DB.prepare(
           "SELECT request_id, status FROM buyer_request_offers WHERE seller_id = ? AND status IN ('pending', 'approved')"
         ).bind(user.id).all()
@@ -11928,14 +12103,16 @@ export async function onRequest(context) {
     if (method === "GET" && route.length === 2 && route[0] === "buyer-requests" && route[1] === "mine") {
       const [settings, reqRes, offersRes, matchesRes] = await Promise.all([
         getSettings(env.DB),
-        env.DB.prepare(
-          `SELECT r.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name, u.tg_verified AS u_tg_verified
-           FROM buyer_requests r
-           LEFT JOIN users u ON u.user_id = r.owner_id
-           WHERE r.owner_id = ?
-           ORDER BY r.created_at DESC, r.id DESC
-           LIMIT 100`
-        ).bind(user.id).all(),
+        runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT r.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name, u.tg_verified AS u_tg_verified
+             FROM buyer_requests r
+             LEFT JOIN users u ON u.user_id = r.owner_id
+             WHERE r.owner_id = ?
+             ORDER BY r.created_at DESC, r.id DESC
+             LIMIT 100`
+          ).bind(user.id).all()
+        ),
         env.DB.prepare(
           `SELECT o.id, o.request_id, o.seller_id, o.seller_tg, o.seller_name, o.offer_price, o.message, o.created_at, o.approved_at
            FROM buyer_request_offers o
@@ -11944,26 +12121,29 @@ export async function onRequest(context) {
            ORDER BY COALESCE(o.approved_at, o.created_at) DESC, o.id DESC
            LIMIT 300`
         ).bind(user.id).all(),
-        env.DB.prepare(
-          `SELECT m.request_id, m.match_score, m.is_near_budget, m.created_at AS matched_at,
-                  i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                  i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.featured,
-                  i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                  u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                  u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
-                  sr.avg_rating AS seller_avg_rating, COALESCE(sr.review_count, 0) AS seller_review_count
-           FROM buyer_request_matches m
-           INNER JOIN buyer_requests r ON r.id = m.request_id
-           INNER JOIN items i ON i.id = m.item_id
-           LEFT JOIN users u ON u.user_id = i.owner_id
-           LEFT JOIN (
-             SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
-             FROM seller_reviews WHERE status = 'valid' GROUP BY seller_id
-           ) sr ON sr.seller_id = i.owner_id
-           WHERE r.owner_id = ? AND i.status = 'approved'
-           ORDER BY m.created_at DESC, m.id DESC
-           LIMIT 200`
-        ).bind(user.id).all()
+        runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT m.request_id, m.match_score, m.is_near_budget, m.created_at AS matched_at,
+                    i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
+                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                    u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                    COALESCE(u.vip_display, 1) AS u_vip_display,
+                    sr.avg_rating AS seller_avg_rating, COALESCE(sr.review_count, 0) AS seller_review_count
+             FROM buyer_request_matches m
+             INNER JOIN buyer_requests r ON r.id = m.request_id
+             INNER JOIN items i ON i.id = m.item_id
+             LEFT JOIN users u ON u.user_id = i.owner_id
+             LEFT JOIN (
+               SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
+               FROM seller_reviews WHERE status = 'valid' GROUP BY seller_id
+             ) sr ON sr.seller_id = i.owner_id
+             WHERE r.owner_id = ? AND i.status = 'approved'
+             ORDER BY m.created_at DESC, m.id DESC
+             LIMIT 200`
+          ).bind(user.id).all()
+        )
       ]);
 
       const offersByReq = new Map();
@@ -12080,26 +12260,28 @@ export async function onRequest(context) {
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
-      const ins = await env.DB.prepare(
-        `INSERT INTO buyer_requests (
-           owner_id, tg, phone, cat, subcat, title, budget_etb, urgency, region, city, place, descr, media, status, offers_count, auto_match_count, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)`
-      ).bind(
-        user.id,
-        user.username,
-        phone || null,
-        cat,
-        subcat,
-        title,
-        budgetEtb,
-        urgency,
-        region,
-        city,
-        place || null,
-        descr,
-        JSON.stringify(verifiedMedia),
-        nowSec
-      ).run();
+      const ins = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare(
+          `INSERT INTO buyer_requests (
+             owner_id, tg, phone, cat, subcat, title, budget_etb, urgency, region, city, place, descr, media, status, offers_count, auto_match_count, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)`
+        ).bind(
+          user.id,
+          user.username,
+          phone || null,
+          cat,
+          subcat,
+          title,
+          budgetEtb,
+          urgency,
+          region,
+          city,
+          place || null,
+          descr,
+          JSON.stringify(verifiedMedia),
+          nowSec
+        ).run()
+      );
 
       const reqId = ins?.meta?.last_row_id || null;
       const catLabel = CATEGORIES[cat]?.label?.en || cat;
@@ -12921,16 +13103,18 @@ export async function onRequest(context) {
           orderClause = "ORDER BY created_at DESC, id DESC";
         }
 
-        const { results } = await env.DB.prepare(
-          `SELECT id, owner_id, tg, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media,
-                  status, reject_reason, reports, featured, plan, fee, pay_method, pay_ref, verified, receipt_hash, receipt_ai, ai_safety,
-                  CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
-                  created_at, approved_at
-           FROM items
-           ${whereClause}
-           ${orderClause}
-           ${limitClause}`
-        ).all();
+        const { results } = await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `SELECT id, owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media,
+                    status, reject_reason, reports, featured, plan, fee, pay_method, pay_ref, verified, receipt_hash, receipt_ai, ai_safety,
+                    CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
+                    created_at, approved_at
+             FROM items
+             ${whereClause}
+             ${orderClause}
+             ${limitClause}`
+          ).all()
+        );
 
         const [settings, statsRow, incomeRow] = await Promise.all([
           getSettings(env.DB),
@@ -13248,6 +13432,8 @@ export async function onRequest(context) {
         const listStmt = env.DB.prepare(
           `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
                   u.vip_status, u.vip_expires_at,
+                  COALESCE(u.vip_display, 1) AS vip_display,
+                  COALESCE(u.hide_online, 0) AS hide_online,
                   u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                   u.banner_removal_reason, u.banner_removed_at,
                   u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
@@ -13290,6 +13476,8 @@ export async function onRequest(context) {
             const safeListStmt = env.DB.prepare(
               `SELECT u.user_id, u.username, u.first_name, u.first_seen, u.last_seen,
                       u.vip_status, u.vip_expires_at,
+                      1 AS vip_display,
+                      0 AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
@@ -13326,6 +13514,8 @@ export async function onRequest(context) {
             last_seen: r.last_seen || null,
             vipStatus: vipActive,
             vipExpiresAt: vipActive ? Number(r.vip_expires_at || 0) : 0,
+            vip_display: isVipDisplayEnabled(r),
+            hide_online: isHideOnlineEnabled(r),
             ...serializeShopFields(r, true, vipActive),
             pendingBannerReports: Number(r.pendingBannerReports || 0),
             latestBannerReportAt: Number(r.latestBannerReportAt || 0),

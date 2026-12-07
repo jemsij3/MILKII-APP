@@ -7987,162 +7987,37 @@
       return window.Telegram?.WebApp || null;
     }
 
-    function resolveInitData() {
+    function hasStrictTelegramWebApp() {
       try {
-        const sdkData = window.Telegram?.WebApp?.initData;
-        if (sdkData && typeof sdkData === "string" && sdkData.trim()) {
-          try { sessionStorage.setItem("milkii_tg_init_data", sdkData); } catch {}
-          return sdkData;
-        }
-      } catch {}
-      try {
-        if (window.location.hash && window.location.hash.length > 1) {
-          const hp = new URLSearchParams(window.location.hash.slice(1));
-          const hd = hp.get("tgWebAppData");
-          if (hd && hd.trim()) {
-            try { sessionStorage.setItem("milkii_tg_init_data", hd); } catch {}
-            return hd;
-          }
-        }
-      } catch {}
-      try {
-        if (window.location.search && window.location.search.length > 1) {
-          const sp = new URLSearchParams(window.location.search);
-          const sd = sp.get("tgWebAppData");
-          if (sd && sd.trim()) {
-            try { sessionStorage.setItem("milkii_tg_init_data", sd); } catch {}
-            return sd;
-          }
-        }
-      } catch {}
-      try {
-        const rawTgParams = sessionStorage.getItem("__telegram__initParams");
-        if (rawTgParams) {
-          const parsed = JSON.parse(rawTgParams);
-          if (parsed && typeof parsed.tgWebAppData === "string" && parsed.tgWebAppData.trim()) {
-            return parsed.tgWebAppData;
-          }
-        }
-      } catch {}
-      try {
-        const cached = sessionStorage.getItem("milkii_tg_init_data");
-        if (cached && cached.trim()) return cached;
-      } catch {}
-      return "";
-    }
-
-    const PREVIEW_MOCK_USER = {
-      id: 999999,
-      first_name: "Preview Admin",
-      username: "preview_admin"
-    };
-
-    function isAiStudioPreviewHost() {
-      try {
-        const hosts = [];
-        if (window.location && window.location.hostname) {
-          hosts.push(String(window.location.hostname).toLowerCase());
-        }
-        if (window.location && window.location.protocol === "about:" && window.self !== window.top) {
-          try {
-            if (window.parent && window.parent.location && window.parent.location.hostname) {
-              hosts.push(String(window.parent.location.hostname).toLowerCase());
-            }
-          } catch {}
-          try {
-            if (window.top && window.top.location && window.top.location.hostname) {
-              hosts.push(String(window.top.location.hostname).toLowerCase());
-            }
-          } catch {}
-        }
-        try {
-          if (document.referrer) {
-            const refHost = new URL(document.referrer).hostname.toLowerCase();
-            if (refHost) hosts.push(refHost);
-          }
-        } catch {}
-
-        for (const h of hosts) {
-          if (!h) continue;
-          if (h === "milkii-app.pages.dev" || h.endsWith(".pages.dev")) {
-            return false;
-          }
-        }
-
-        const matchesPreviewHost = (h) =>
-          h.includes("usercontent.goog") ||
-          h.includes("aistudio.google.com") ||
-          h === "localhost" ||
-          h === "127.0.0.1" ||
-          (/^ais-(?:dev|pre)-/i.test(h) && h.endsWith(".run.app"));
-
-        if (hosts.some(matchesPreviewHost)) return true;
-        if (window.location && window.location.protocol === "about:" && window.self !== window.top && hosts.length === 0) {
-          return true;
-        }
+        return Boolean(
+          window.Telegram &&
+          window.Telegram.WebApp &&
+          typeof window.Telegram.WebApp.initData === "string" &&
+          window.Telegram.WebApp.initData.trim().length > 0
+        );
       } catch {}
       return false;
     }
 
-    function createPreviewMockMe() {
-      return {
-        id: String(PREVIEW_MOCK_USER.id),
-        firstName: PREVIEW_MOCK_USER.first_name,
-        first_name: PREVIEW_MOCK_USER.first_name,
-        username: PREVIEW_MOCK_USER.username,
-        isAdmin: false,
-        isOwner: false,
-        vipStatus: false,
-        vipShopAccess: false,
-        shopName: "",
-        shopTagline: "",
-        shopBannerUrl: "",
-        bannerRemovalReason: "",
-        bannerRemovedAt: 0,
-        shopTiktokUrl: "",
-        shopTelegramChannelUrl: "",
-        socialLinksStatus: "none",
-        invitedFollowersCount: 0,
-        buyersServedCount: 0,
-        avgResponseMinutes: null,
-        responseSamplesCount: 0,
-        stats: { published_count: 0, avg_rating: null, review_count: 0 },
-        wallet_balance_etb: 0
-      };
+    function resolveInitData() {
+      try {
+        if (hasStrictTelegramWebApp()) {
+          return String(window.Telegram.WebApp.initData).trim();
+        }
+      } catch {}
+      return "";
     }
 
     let tg = getTg();
     let initData = resolveInitData();
-    let isPreviewMode = !initData && isAiStudioPreviewHost();
     let tgEventsBound = false;
     let tgSdkSettled = Boolean(window.Telegram?.WebApp);
     let appBooted = false;
 
     function initTelegramSdk() {
       tg = getTg();
-      const freshInit = resolveInitData();
-      if (freshInit) {
-        initData = freshInit;
-        isPreviewMode = false;
-      } else {
-        isPreviewMode = isAiStudioPreviewHost();
-      }
-      if (isPreviewMode) {
-        window.__milkiiPreviewUser = PREVIEW_MOCK_USER;
-        if (!tg) {
-          try {
-            window.Telegram = window.Telegram || {};
-            window.Telegram.WebApp = {
-              initData: "",
-              initDataUnsafe: { user: PREVIEW_MOCK_USER },
-              ready() {},
-              expand() {}
-            };
-            tg = getTg();
-          } catch {}
-        }
-      }
-      if (!tg) return;
+      initData = resolveInitData();
+      if (!tg || !initData) return;
       try { tg?.ready?.(); } catch {}
       try { tg?.expand?.(); } catch {}
       applyLockedDarkTheme();
@@ -8164,8 +8039,10 @@
     window.__milkiiOnTgSdkReady = () => {
       tgSdkSettled = true;
       initTelegramSdk();
-      if (!appBooted && (initData || isPreviewMode) && typeof window.__milkiiStartBoot === "function") {
+      if (!appBooted && hasStrictTelegramWebApp() && typeof window.__milkiiStartBoot === "function") {
         window.__milkiiStartBoot();
+      } else if (!appBooted && typeof window.__milkiiShowGateFallback === "function") {
+        window.__milkiiShowGateFallback();
       } else if (appBooted && typeof window.__milkiiRecoverConnectivity === "function") {
         window.__milkiiRecoverConnectivity("tg_sdk_ready");
       }
@@ -8174,7 +8051,7 @@
     window.__milkiiOnTgSdkError = () => {
       tgSdkSettled = true;
       initTelegramSdk();
-      if (!appBooted && !initData && !isPreviewMode && typeof window.__milkiiShowGateFallback === "function") {
+      if (!appBooted && !hasStrictTelegramWebApp() && typeof window.__milkiiShowGateFallback === "function") {
         window.__milkiiShowGateFallback();
       }
     };
@@ -9578,6 +9455,9 @@
       }
 
       function getAdminPresenceMode() {
+        if (state.me && state.me.hide_online !== undefined) {
+          return state.me.hide_online ? "offline" : "active";
+        }
         return state.adminPresenceMode === "offline" ? "offline" : "active";
       }
 
@@ -9587,8 +9467,19 @@
         try { localStorage.setItem(ADMIN_PRESENCE_STORAGE_KEY, next); } catch {}
       }
 
-      function isVipProfileDisplayEnabled(uid = state.me?.id) {
+      function isVipProfileDisplayEnabled(uid = state.me?.id, userObj = null) {
+        if (userObj) {
+          if (userObj.vip_display === false || userObj.vip_display === 0 || userObj.vipDisplay === false) {
+            return false;
+          }
+          if (userObj.vip_display === true || userObj.vip_display === 1 || userObj.vipDisplay === true) {
+            return true;
+          }
+        }
         const key = String(uid || "").trim();
+        if (key && state.me && String(state.me.id) === key && state.me.vip_display !== undefined) {
+          return state.me.vip_display !== false && state.me.vip_display !== 0;
+        }
         if (!key || !state.vipProfileDisplayMap) return true;
         return state.vipProfileDisplayMap[key] !== false;
       }
@@ -9607,9 +9498,124 @@
 
       function isPublicVipDisplayVisible(user) {
         if (!isClientVipActive(user)) return false;
+        if (user && (user.vip_display === false || user.vip_display === 0 || user.vipDisplay === false)) return false;
         const uid = String(user?.id || user?.user_id || "").trim();
-        if (uid && !isVipProfileDisplayEnabled(uid)) return false;
+        if (uid && !isVipProfileDisplayEnabled(uid, user)) return false;
         return true;
+      }
+
+      async function updateAdminVisibilitySettings(patch = {}) {
+        if (!state.me || (!state.me.isAdmin && !state.me.isOwner)) return;
+        const prevVipDisplay = isVipProfileDisplayEnabled(state.me.id, state.me);
+        const prevHideOnline = getAdminPresenceMode() === "offline";
+        const nextVipDisplay = typeof patch.vip_display === "boolean" ? patch.vip_display : prevVipDisplay;
+        const nextHideOnline = typeof patch.hide_online === "boolean" ? patch.hide_online : prevHideOnline;
+
+        state.me.vip_display = nextVipDisplay;
+        state.me.vipDisplay = nextVipDisplay;
+        state.me.hide_online = nextHideOnline;
+        state.me.hideOnline = nextHideOnline;
+        setAdminPresenceMode(nextHideOnline ? "offline" : "active");
+        setVipProfileDisplayEnabled(nextVipDisplay, state.me.id);
+        syncAdminUserRecordToCaches(state.me.id, {
+          vip_display: nextVipDisplay,
+          hide_online: nextHideOnline
+        });
+        renderApp();
+
+        try {
+          const res = await api("/api/me/visibility", {
+            method: "PUT",
+            body: JSON.stringify({
+              vip_display: nextVipDisplay,
+              hide_online: nextHideOnline
+            })
+          });
+          const finalVip = typeof res?.vip_display === "boolean" ? res.vip_display : nextVipDisplay;
+          const finalHide = typeof res?.hide_online === "boolean" ? res.hide_online : nextHideOnline;
+          state.me.vip_display = finalVip;
+          state.me.vipDisplay = finalVip;
+          state.me.hide_online = finalHide;
+          state.me.hideOnline = finalHide;
+          setAdminPresenceMode(finalHide ? "offline" : "active");
+          setVipProfileDisplayEnabled(finalVip, state.me.id);
+          writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          syncAdminUserRecordToCaches(state.me.id, {
+            vip_display: finalVip,
+            hide_online: finalHide
+          });
+          if (typeof patch.vip_display === "boolean") {
+            if (state.mall && state.mall.sellerCache) {
+              delete state.mall.sellerCache[String(state.me.id)];
+            }
+            loadMallShops({ background: true });
+            loadBrowseItems({ background: true, quiet: true });
+          }
+          renderApp();
+        } catch (e) {
+          state.me.vip_display = prevVipDisplay;
+          state.me.vipDisplay = prevVipDisplay;
+          state.me.hide_online = prevHideOnline;
+          state.me.hideOnline = prevHideOnline;
+          setAdminPresenceMode(prevHideOnline ? "offline" : "active");
+          setVipProfileDisplayEnabled(prevVipDisplay, state.me.id);
+          syncAdminUserRecordToCaches(state.me.id, {
+            vip_display: prevVipDisplay,
+            hide_online: prevHideOnline
+          });
+          renderApp();
+          showToast(e.message || "Failed to update visibility.");
+        }
+      }
+
+      function purgeItemFromClientCaches(itemId, nextStatus = "deleted") {
+        const numId = Number(itemId);
+        if (!Number.isInteger(numId) || numId <= 0) return;
+        const keepIfLive = (it) => Number(it?.id) !== numId;
+        if (Array.isArray(state.items)) {
+          state.items = state.items.filter(keepIfLive);
+        }
+        if (Array.isArray(state.saved)) {
+          state.saved = state.saved.filter(keepIfLive);
+        }
+        if (Array.isArray(state.mine)) {
+          if (nextStatus === "sold") {
+            state.mine = state.mine.map((it) => (Number(it?.id) === numId ? Object.assign({}, it, { status: "sold" }) : it));
+          } else {
+            state.mine = state.mine.filter(keepIfLive);
+          }
+        }
+        if (state.mall) {
+          if (state.mall.shopItemsMap) {
+            for (const sid of Object.keys(state.mall.shopItemsMap)) {
+              if (Array.isArray(state.mall.shopItemsMap[sid])) {
+                state.mall.shopItemsMap[sid] = state.mall.shopItemsMap[sid].filter(keepIfLive);
+              }
+            }
+          }
+          if (state.mall.sellerCache) {
+            for (const sid of Object.keys(state.mall.sellerCache)) {
+              const entry = state.mall.sellerCache[sid];
+              if (entry && Array.isArray(entry.items)) {
+                entry.items = entry.items.filter(keepIfLive);
+              }
+            }
+          }
+          if (Array.isArray(state.mall.shops)) {
+            for (const sh of state.mall.shops) {
+              if (sh && Array.isArray(sh.previewItems)) {
+                const beforeLen = sh.previewItems.length;
+                sh.previewItems = sh.previewItems.filter(keepIfLive);
+                if (sh.previewItems.length < beforeLen && Number(sh.activeItemsCount || 0) > 0) {
+                  sh.activeItemsCount = Math.max(0, Number(sh.activeItemsCount) - 1);
+                }
+              }
+            }
+          }
+          if (state.mall.loadedOnce) {
+            loadMallShops({ background: true });
+          }
+        }
       }
 
       function getAdminWarningForUser(uid) {
@@ -9718,9 +9724,10 @@
         const isTargetStaff = Boolean(opts.isTargetStaff);
         const viewerIsAdmin = Boolean(opts.viewerIsAdmin);
         const allowRecentFallback = Boolean(opts.allowRecentFallback);
-        const adminMode = getAdminPresenceMode();
+        const explicitHidden = Boolean(opts.hideOnline);
+        const adminSelfOffline = isTargetSelf && getAdminPresenceMode() === "offline";
 
-        if ((isTargetSelf || isTargetStaff) && adminMode === "offline") {
+        if (explicitHidden || adminSelfOffline) {
           if (viewerIsAdmin && isTargetSelf) {
             return { state: "offline", label: t("presenceAdminOfflineLabel"), isActive: false };
           }
@@ -10452,9 +10459,6 @@
                 continue;
               }
               throw httpErr;
-            }
-            if (isPreviewMode && typeof path === "string" && path.startsWith("/api/")) {
-              throw new Error("Preview API unavailable");
             }
             if (state.offlineBanner) state.offlineBanner = false;
             return res;
@@ -11216,8 +11220,7 @@
                      </div>`
                   : `<div class="state-box">
                        <span class="emoji">🔍</span>
-                       <div style="margin-bottom:12px;">${esc(t("emptyBrowse"))}</div>
-                       <button type="button" id="emptyBrowsePostReqBtn" class="btn btn-primary">${esc(t("emptySearchRequestCta"))}</button>
+                       <div>${esc(t("emptyBrowse"))}</div>
                      </div>`
                 : `<div class="grid">${filtered.map(renderCard).join("")}</div>`
             }
@@ -11785,24 +11788,40 @@
       function getMallShopPreviewItems(sh) {
         if (!sh || !sh.id) return [];
         const sid = String(sh.id);
+        const isMyShop = Boolean(state.mineLoadedOnce && state.me && String(state.me.id) === sid && Array.isArray(state.mine));
+        const mineApprovedIds = isMyShop
+          ? new Set(state.mine.filter((m) => m && m.status === "approved").map((m) => Number(m.id)))
+          : null;
+        const filterLiveApproved = (arr) =>
+          (Array.isArray(arr) ? arr : [])
+            .filter((it) => {
+              if (!it || it.status !== "approved") return false;
+              if (mineApprovedIds && !mineApprovedIds.has(Number(it.id))) return false;
+              return true;
+            })
+            .slice(0, 3);
+
+        if (Array.isArray(sh.previewItems)) {
+          return filterLiveApproved(sh.previewItems);
+        }
         const cached = state.mall && state.mall.shopItemsMap ? state.mall.shopItemsMap[sid] : null;
         if (Array.isArray(cached) && cached.length > 0) {
-          return cached.filter((it) => it && (!it.status || it.status === "approved")).slice(0, 3);
+          return filterLiveApproved(cached);
         }
         const fromFeed = Array.isArray(state.items)
           ? state.items.filter(
               (it) =>
                 it &&
                 String(it.owner_id || (it.seller && it.seller.id) || "") === sid &&
-                (!it.status || it.status === "approved")
+                it.status === "approved"
             )
           : [];
-        return fromFeed.slice(0, 3);
+        return filterLiveApproved(fromFeed);
       }
 
       function renderMallView() {
         const mall = state.mall || { tab: "vip_shops", shops: [], shopItemsMap: {}, sellerCache: {}, loading: false, loadedOnce: false, error: "", search: "", region: "all", city: "all", cityQuery: "", locOpen: false, locStep: "region", cat: "all" };
-        const allShops = (Array.isArray(mall.shops) ? mall.shops : []).filter((sh) => isVipProfileDisplayEnabled(sh?.id));
+        const allShops = (Array.isArray(mall.shops) ? mall.shops : []).filter((sh) => isPublicVipDisplayVisible(sh));
         const cats = state.config && state.config.categories ? state.config.categories : {};
 
         if (mall.cat && mall.cat !== "all" && !cats[mall.cat]) {
@@ -11994,19 +12013,21 @@
         const isShopApproved = Boolean(me.vipShopAccess);
         const shopTitle = String(me.shopName || "").trim() || fullName || (me.username ? "@" + me.username : "#" + (me.id || ""));
         const respLabel = formatResponseTimeLabel(me.avgResponseMinutes, me.responseSamplesCount);
+        const isAdminOrOwner = Boolean(me.isAdmin || me.isOwner);
         const myPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
           isTargetSelf: true,
-          isTargetStaff: Boolean(me.isAdmin),
-          viewerIsAdmin: Boolean(me.isAdmin)
+          isTargetStaff: isAdminOrOwner,
+          viewerIsAdmin: isAdminOrOwner,
+          hideOnline: Boolean(me.hide_online ?? (getAdminPresenceMode() === "offline"))
         });
         const adminOffline = getAdminPresenceMode() === "offline";
         const myAdminWarning = getAdminWarningForUser(me.id);
-        const vipDisplayToggleOn = isVipProfileDisplayEnabled(me.id);
+        const vipDisplayToggleOn = isVipProfileDisplayEnabled(me.id, me);
         const vipDisplayVisible = isPublicVipDisplayVisible(me);
 
         return `
           ${
-            me.isAdmin
+            isAdminOrOwner
               ? `<div class="admin-presence-bar">
                    <div style="min-width:0;flex:1;">
                      <div style="font-size:13px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
@@ -12017,12 +12038,8 @@
                      <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
                      <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
                    </label>
-                 </div>`
-              : ""
-          }
-          ${
-            vipActive || me.isAdmin
-              ? `<div class="admin-presence-bar">
+                 </div>
+                 <div class="admin-presence-bar">
                    <div style="min-width:0;flex:1;">
                      <div style="font-size:13px;font-weight:800;">👑 ${esc(t("vipDisplayToggleLabel"))}</div>
                      <div class="row-sub" style="margin-top:2px;">${esc(vipDisplayToggleOn ? t("vipDisplayHintOn") : t("vipDisplayHintOff"))}</div>
@@ -12068,7 +12085,7 @@
               </div>
               <div class="shop-header-badges">
                 ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                ${isShopApproved && vipDisplayToggleOn ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                ${isShopApproved && vipDisplayVisible ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
                 ${renderVerifiedBadge(Boolean(me.tg_verified))}
               </div>
             </div>
@@ -12809,7 +12826,8 @@
           const menuPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
             isTargetSelf: true,
             isTargetStaff: isAdmin,
-            viewerIsAdmin: isAdmin
+            viewerIsAdmin: isAdmin,
+            hideOnline: Boolean(me.hide_online ?? (getAdminPresenceMode() === "offline"))
           });
           return `
             <main class="content">
@@ -13133,7 +13151,8 @@
                       const uPresence = formatUserPresence(resolveKnownLastSeen(u.user_id, u.last_seen), {
                         isTargetSelf,
                         isTargetStaff: Boolean(u.isStaff),
-                        viewerIsAdmin: true
+                        viewerIsAdmin: true,
+                        hideOnline: Boolean(u.hide_online)
                       });
                       return `
                         <div class="row-card">
@@ -17367,7 +17386,7 @@
         const isTargetStaff = Boolean(s.isStaff || adminUser?.isStaff || (isSelf && (state.me.isAdmin || state.me.isOwner)));
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
-        const vipDisplayEnabled = isVipProfileDisplayEnabled(s.id);
+        const vipDisplayEnabled = isVipProfileDisplayEnabled(s.id, s);
         const sellerVipActive = isPublicVipDisplayVisible(s);
         const isShopApproved = Boolean(s.vipShopAccess) && vipDisplayEnabled;
         const shopDisplayName = vipDisplayEnabled ? (String(s.shopName || "").trim() || displayName) : displayName;
@@ -17383,7 +17402,8 @@
           isTargetSelf: isSelf,
           isTargetStaff,
           viewerIsAdmin,
-          allowRecentFallback: true
+          allowRecentFallback: true,
+          hideOnline: Boolean(s.hide_online ?? adminUser?.hide_online)
         });
         const activeWarning = getAdminWarningForUser(s.id);
         const banReasonText = String(s.banReason || adminUser?.banReason || "").trim();
@@ -18147,8 +18167,12 @@
                     if (state.mall && state.mall.shopItemsMap) {
                       state.mall.shopItemsMap[uid] = [];
                     }
-                    state.items = state.items.filter((it) => !deletedIds.has(Number(it.id)));
-                    state.myItems = state.myItems.filter((it) => !deletedIds.has(Number(it.id)));
+                    for (const deletedId of deletedIds) {
+                      purgeItemFromClientCaches(deletedId, "deleted");
+                    }
+                    if (Array.isArray(state.myItems)) {
+                      state.myItems = state.myItems.filter((it) => !deletedIds.has(Number(it.id)));
+                    }
                   }
                   if (state.mall && Array.isArray(state.mall.shops)) {
                     state.mall.shops = state.mall.shops.filter((sh) => sh && String(sh.id) !== uid);
@@ -20721,9 +20745,7 @@
           syncSavedWithLive();
           return true;
         } catch (e) {
-          if (isPreviewMode) {
-            state.offlineBanner = false;
-          } else if (isLikelyNetworkError(e)) {
+          if (isLikelyNetworkError(e)) {
             state.offlineBanner = true;
             if (!quiet && state.items.length === 0) showToast(e.message);
           } else if (!quiet) {
@@ -21601,16 +21623,14 @@
         const toggleAdminPresenceOverviewInput = document.getElementById("toggleAdminPresenceOverviewInput");
         if (toggleAdminPresenceOverviewInput) {
           toggleAdminPresenceOverviewInput.addEventListener("change", (e) => {
-            setAdminPresenceMode(e.target.checked ? "active" : "offline");
-            renderApp();
+            updateAdminVisibilitySettings({ hide_online: !e.target.checked });
           });
         }
 
         const toggleVipProfileDisplayInput = document.getElementById("toggleVipProfileDisplayInput");
         if (toggleVipProfileDisplayInput) {
           toggleVipProfileDisplayInput.addEventListener("change", (e) => {
-            setVipProfileDisplayEnabled(Boolean(e.target.checked), state.me?.id);
-            renderApp();
+            updateAdminVisibilitySettings({ vip_display: Boolean(e.target.checked) });
           });
         }
 
@@ -22077,6 +22097,7 @@
             openConfirmDialog(t("confirmSold"), async () => {
               try {
                 await api(`/api/items/${id}/sold`, { method: "POST" });
+                purgeItemFromClientCaches(id, "sold");
                 loadMineItems();
               } catch (e) {
                 showToast(e.message);
@@ -22091,6 +22112,7 @@
             openConfirmDialog(t("confirmDelete"), async () => {
               try {
                 await api(`/api/items/${id}/delete`, { method: "POST" });
+                purgeItemFromClientCaches(id, "deleted");
                 loadMineItems();
               } catch (e) {
                 showToast(e.message);
@@ -22333,6 +22355,7 @@
             openConfirmDialog(t("confirmDelete"), async () => {
               try {
                 await api(`/api/items/${id}/delete`, { method: "POST" });
+                purgeItemFromClientCaches(id, "deleted");
                 loadAdminItems();
               } catch (e) {
                 showToast(e.message);
@@ -22377,8 +22400,7 @@
         const toggleAdminPresenceUsersInput = document.getElementById("toggleAdminPresenceUsersInput");
         if (toggleAdminPresenceUsersInput) {
           toggleAdminPresenceUsersInput.addEventListener("change", (e) => {
-            setAdminPresenceMode(e.target.checked ? "active" : "offline");
-            renderApp();
+            updateAdminVisibilitySettings({ hide_online: !e.target.checked });
           });
         }
 
@@ -24108,11 +24130,6 @@
           renderApp();
         };
 
-        const emptyBrowsePostReqBtn = document.getElementById("emptyBrowsePostReqBtn");
-        if (emptyBrowsePostReqBtn) {
-          emptyBrowsePostReqBtn.addEventListener("click", () => openPostRequestPrefilled(state.search.trim()));
-        }
-
         const emptyRequestsPostBtn = document.getElementById("emptyRequestsPostBtn");
         if (emptyRequestsPostBtn) {
           emptyRequestsPostBtn.addEventListener("click", () => openPostRequestPrefilled(""));
@@ -25322,6 +25339,9 @@
         if (!state.mall.sellerCache) state.mall.sellerCache = {};
         const needed = shops.filter((sh) => {
           if (!sh || !sh.id || Number(sh.activeItemsCount || 0) <= 0) return false;
+          if (Array.isArray(sh.previewItems) && sh.previewItems.length >= Math.min(3, Number(sh.activeItemsCount || 0))) {
+            return false;
+          }
           const sid = String(sh.id);
           if (state.mall.sellerCache[sid]) return false;
           return getMallShopPreviewItems(sh).length < Math.min(3, Number(sh.activeItemsCount || 0));
@@ -25621,10 +25641,14 @@
 
           if (meRes && typeof meRes === "object") {
             state.me = meRes;
+            if (meRes.hide_online !== undefined) {
+              setAdminPresenceMode(meRes.hide_online ? "offline" : "active");
+            }
+            if (meRes.vip_display !== undefined) {
+              setVipProfileDisplayEnabled(meRes.vip_display !== false, meRes.id);
+            }
             writeOfflineCache(OFFLINE_CACHE_KEYS.me, meRes);
             try { hydrateUserScopedStores(); } catch {}
-          } else if (isPreviewMode && !state.me) {
-            state.me = createPreviewMockMe();
           }
 
           if (state.config && state.regionFilter && !getRegionObj(state.regionFilter)) {
@@ -25637,9 +25661,9 @@
             state.offlineBanner = false;
             state.hasSyncedLive = true;
             lastSyncAt = Date.now();
-          } else if (anyNetworkFailure && !isPreviewMode) {
+          } else if (anyNetworkFailure) {
             state.offlineBanner = true;
-          } else if (isPreviewMode || cfgRes || meRes || browseOk) {
+          } else if (cfgRes || meRes || browseOk) {
             state.offlineBanner = false;
           }
 
@@ -25705,12 +25729,8 @@
 
       async function handleConnectivityRecovery(reason = "auto") {
         if (!appBooted) return;
-        const freshInit = resolveInitData();
-        if (freshInit) {
-          initData = freshInit;
-          isPreviewMode = false;
-        }
-        if (!initData && !isPreviewMode) return;
+        initData = resolveInitData();
+        if (!hasStrictTelegramWebApp()) return;
 
         const isManualRetry = reason === "manual_retry";
 
@@ -25734,23 +25754,30 @@
 
       async function boot() {
         if (appBooted) return;
+        if (!hasStrictTelegramWebApp()) {
+          window.__milkiiShowGateFallback();
+          return;
+        }
         appBooted = true;
         initTelegramSdk();
         hydrateOfflineCache();
-        if (isPreviewMode && !state.me) {
-          state.me = createPreviewMockMe();
+        if (state.me && state.me.hide_online !== undefined) {
+          setAdminPresenceMode(state.me.hide_online ? "offline" : "active");
+        }
+        if (state.me && state.me.vip_display !== undefined) {
+          setVipProfileDisplayEnabled(state.me.vip_display !== false, state.me.id);
         }
         state.showSplash = false;
         state.itemsLoading = state.items.length === 0;
         state.offlineBanner = false;
 
-        // Render main app shell immediately before waiting for any backend/API calls
+        // Render main app shell immediately inside active Telegram Mini App session
         renderApp();
         registerConnectivityListeners();
 
         // Non-blocking background sync with cached offline fallback
         syncStartupData({ handleDeepLink: true }).catch((err) => {
-          if (!isPreviewMode && isLikelyNetworkError(err)) state.offlineBanner = true;
+          if (isLikelyNetworkError(err)) state.offlineBanner = true;
           state.itemsLoading = false;
           renderApp();
         });
@@ -25759,34 +25786,47 @@
       window.__milkiiStartBoot = boot;
 
       window.__milkiiShowGateFallback = () => {
-        if (appBooted || initData || isPreviewMode) return;
+        if (appBooted || hasStrictTelegramWebApp()) return;
         const rootEl = document.getElementById("root");
-        if (rootEl) {
-          rootEl.innerHTML = '<div class="gate-message">Please open MILKII APP from Telegram.</div>';
-        }
+        if (!rootEl) return;
+        let botUser = "";
+        try {
+          const cachedCfg = readOfflineCache(OFFLINE_CACHE_KEYS.config);
+          const rawBot = String(cachedCfg?.bot_username || "").trim().replace(/^@/, "");
+          if (/^[a-zA-Z0-9_]{3,64}$/.test(rawBot)) botUser = rawBot;
+        } catch {}
+        const launchBtnHtml = botUser
+          ? `<a href="https://t.me/${encodeURIComponent(botUser)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:100%;">✈️ Open in Telegram</a>`
+          : "";
+        rootEl.innerHTML =
+          '<div class="gate-message" style="background:#0f1a14;color:#eef3ef;">' +
+            '<div style="max-width:360px;width:100%;background:#1b221e;border:1px solid #2e3933;border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,0.4);">' +
+              '<div style="font-size:32px;margin-bottom:10px;">✈️</div>' +
+              '<div style="font-size:17px;font-weight:800;line-height:1.35;margin-bottom:' + (launchBtnHtml ? '16px' : '4px') + ';">Please open Milkii App inside Telegram</div>' +
+              launchBtnHtml +
+            '</div>' +
+          '</div>';
       };
 
-      if (initData || isPreviewMode) {
+      if (hasStrictTelegramWebApp()) {
         boot();
       } else if (tgSdkSettled) {
         window.__milkiiShowGateFallback();
       } else {
-        // SDK is loading asynchronously: render dark-emerald shell & skeleton immediately without blocking
-        hydrateOfflineCache();
-        state.showSplash = false;
-        state.itemsLoading = state.items.length === 0;
-        renderApp();
+        const rootEl = document.getElementById("root");
+        if (rootEl) {
+          rootEl.innerHTML = '<div class="gate-message" style="background:#0f1a14;color:#9eb0a3;font-size:14px;">Loading...</div>';
+        }
         setTimeout(() => {
-          if (!appBooted && !initData && !isPreviewMode) {
-            const lateInit = resolveInitData();
-            if (lateInit) {
-              initData = lateInit;
+          if (!appBooted) {
+            initTelegramSdk();
+            if (hasStrictTelegramWebApp()) {
               boot();
             } else {
               window.__milkiiShowGateFallback();
             }
           }
-        }, 2500);
+        }, 1800);
       }
     }
   </script>
