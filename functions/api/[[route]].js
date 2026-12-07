@@ -6224,15 +6224,22 @@ function extractMatchTokens(str) {
   return Array.from(new Set(raw));
 }
 
-function serializeBuyerRequest(row, maxOffers = 5) {
+function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
   const fullName = [row.u_first_name, row.u_last_name].filter(Boolean).join(" ").trim();
   const urgency = row.urgency === "urgent_today" ? "urgent_today" : "this_week";
   const offersCount = Math.max(0, Number(row.offers_count || 0));
+  const isOwner = Boolean(viewerAccess && viewerAccess.isOwner);
+  const isAdmin = Boolean(viewerAccess && viewerAccess.isAdmin);
+  const isUnlocked = Boolean(viewerAccess && viewerAccess.isUnlocked);
+  const canViewPhone = isOwner || isAdmin || isUnlocked;
+  const rawPhone = row.phone ? String(row.phone).trim() : "";
   return {
     id: Number(row.id),
     owner_id: String(row.owner_id || ""),
     tg: row.tg || row.u_username || "",
-    phone: row.phone ? String(row.phone) : "",
+    phone: canViewPhone ? rawPhone : null,
+    has_phone: Boolean(rawPhone),
+    is_unlocked: canViewPhone,
     cat: row.cat,
     subcat: row.subcat || "",
     title: row.title,
@@ -12592,9 +12599,17 @@ export async function onRequest(context) {
         myOfferMap.set(Number(o.request_id), o.status);
       }
 
+      const isAdminViewer = Boolean(user.isAdmin);
       const requests = (results || []).map((row) => {
-        const s = serializeBuyerRequest(row);
-        s.my_offer_status = myOfferMap.get(s.id) || null;
+        const myStatus = myOfferMap.get(Number(row.id)) || null;
+        const isOwner = String(row.owner_id || "") === String(user.id);
+        const isUnlocked = myStatus === "approved";
+        const s = serializeBuyerRequest(row, 5, {
+          isOwner,
+          isAdmin: isAdminViewer,
+          isUnlocked
+        });
+        s.my_offer_status = myStatus;
         return s;
       });
       return json({ requests });
@@ -12673,8 +12688,13 @@ export async function onRequest(context) {
         matchesByReq.get(rid).push(serialized);
       }
 
+      const maxOffers = Number(settings?.plans?.max_offers ?? 5);
       const requests = (reqRes.results || []).map((row) => {
-        const base = serializeBuyerRequest(row);
+        const base = serializeBuyerRequest(row, maxOffers, {
+          isOwner: true,
+          isAdmin: Boolean(user.isAdmin),
+          isUnlocked: true
+        });
         base.offers = offersByReq.get(base.id) || [];
         base.matches = matchesByReq.get(base.id) || [];
         return base;
@@ -15834,7 +15854,15 @@ export async function onRequest(context) {
         ).all();
         const settings = await getSettings(env.DB);
        const maxOffers = Number(settings?.plans?.max_offers ?? 5);
-       return json({ requests: (results || []).map((row) => serializeBuyerRequest(row, maxOffers)) });
+       return json({
+         requests: (results || []).map((row) =>
+           serializeBuyerRequest(row, maxOffers, {
+             isOwner: false,
+             isAdmin: true,
+             isUnlocked: true
+           })
+         )
+       });
       }
 
       // POST /api/admin/buyer-requests/:id/(approve|reject|ban|delete)

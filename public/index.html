@@ -546,13 +546,13 @@
       max-width: 560px;
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      align-items: end;
-      gap: 1px;
+      align-items: center;
+      gap: 2px;
     }
 
     .bnav-btn {
       min-height: 48px;
-      padding: 4px 1px 2px;
+      padding: 4px 2px 3px;
       border: 0;
       background: transparent;
       color: var(--text-muted);
@@ -583,7 +583,7 @@
     }
 
     .bnav-label {
-      font-size: clamp(8px, 2.25vw, 9.8px);
+      font-size: clamp(8px, 2.2vw, 9.6px);
       font-weight: 700;
       letter-spacing: -0.2px;
       line-height: 1.05;
@@ -599,30 +599,33 @@
     }
 
     .bnav-post-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--primary);
-      color: #ffffff;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #22c55e;
+      border: 1px solid rgba(34, 197, 94, 0.38);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 10px rgba(31, 122, 77, 0.35);
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .bnav-btn-post.active .bnav-post-icon {
-      background: var(--primary-hover);
+      background: #22c55e;
+      color: #ffffff;
+      border-color: #22c55e;
     }
 
     .bnav-btn-post .bnav-label {
-      color: var(--primary);
+      color: #22c55e;
       font-weight: 700;
     }
 
     .bnav-ai-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       background: var(--primary-soft);
       color: var(--primary);
       border: 1px solid rgba(44, 163, 104, 0.38);
@@ -6051,6 +6054,9 @@
         offerSentBadge: "✓ Offer Sent",
         offerPendingBadge: "⏳ Offer Pending Approval",
         ownRequestBadge: "✓ Your Request",
+        callBuyerBtn: "Call Buyer",
+        reqPhoneLockedHint: "Phone hidden — Unlock offer to view contact",
+        reqPhonePendingHint: "Phone hidden — Awaiting unlock payment approval",
         buyerBudgetBanner: "💰 Buyer Budget: {amount} ETB",
         emptyRequests: "No active buyer requests match your filters yet.",
         emptySearchRequestCta: "Can't find it? Post a free Buyer Request",
@@ -6984,6 +6990,9 @@
         offerSentBadge: "✓ Dhiyeessiin Ergameera",
         offerPendingBadge: "⏳ Hayyama Eegaa Jira",
         ownRequestBadge: "✓ Gaaffii Kee",
+        callBuyerBtn: "Bitaaf Bilbili",
+        reqPhoneLockedHint: "Bilbilli dhokfameera — Dhiyeessii baniitii argadhu",
+        reqPhonePendingHint: "Bilbilli dhokfameera — Hayyama kaffaltii eegaa jira",
         buyerBudgetBanner: "💰 Baajata Bitaa: {amount} ETB",
         emptyRequests: "Gaaffiin bittootaa argame hin jiru.",
         emptySearchRequestCta: "Hin argannee? Gaaffii Bitaa Bilisaa Maxxansi",
@@ -7917,6 +7926,9 @@
         offerSentBadge: "✓ ዋጋ ተልኳል",
         offerPendingBadge: "⏳ ፍቃድ በመጠባበቅ ላይ",
         ownRequestBadge: "✓ የእርስዎ ጥያቄ",
+        callBuyerBtn: "ለገዢው ይደውሉ",
+        reqPhoneLockedHint: "ስልክ ተደብቋል — እውቂያውን ለማየት ጥያቄውን ይክፈቱ",
+        reqPhonePendingHint: "ስልክ ተደብቋል — የክፍያ ማረጋገጫ እየጠበቀ ነው",
         buyerBudgetBanner: "💰 የገዢው በጀት: {amount} ETB",
         emptyRequests: "በዚህ ማጣሪያ ምንም የገዢ ጥያቄ አልተገኘም።",
         emptySearchRequestCta: "አልተገኘም? ነጻ የገዢ ጥያቄ ይለጥፉ",
@@ -10857,18 +10869,11 @@
             icon: `<span class="bnav-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>`
           },
           {
-            id: "channel",
-            label: t("navChannel"),
-            cls: "",
-            badge: 0,
-            icon: `<span class="bnav-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg></span>`
-          },
-          {
             id: "post",
             label: t("navPost"),
             cls: "bnav-btn-post",
             badge: 0,
-            icon: `<span class="bnav-post-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>`
+            icon: `<span class="bnav-post-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>`
           },
           {
             id: "mall",
@@ -10882,7 +10887,14 @@
             label: t("navAskAi"),
             cls: "bnav-btn-ai",
             badge: 0,
-            icon: `<span class="bnav-ai-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.2L20.3 10.3l-6.2 2.1L12 18.6l-2.1-6.2L3.7 10.3l6.2-2.1L12 2zm7.2 13.5l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9z"/></svg></span>`
+            icon: `<span class="bnav-ai-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.2L20.3 10.3l-6.2 2.1L12 18.6l-2.1-6.2L3.7 10.3l6.2-2.1L12 2zm7.2 13.5l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1 1-2.9z"/></svg></span>`
+          },
+          {
+            id: "channel",
+            label: t("navChannel"),
+            cls: "",
+            badge: 0,
+            icon: `<span class="bnav-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg></span>`
           },
           {
             id: "profile",
@@ -11074,6 +11086,8 @@
         const cover = photos[0] || null;
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const canViewPhone = Boolean(req.is_unlocked || isOwn || isAdmin || req.my_offer_status === "approved");
         const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         const offersCount = Math.max(0, Number(req.offers_count || 0));
         const slotsLeft = Math.max(0, maxOffers - offersCount);
@@ -11162,8 +11176,10 @@
                 : ""
             }
             ${
-              req.phone
-                ? `<a href="tel:${esc(req.phone)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 Call Buyer (${esc(req.phone)})</a>`
+              canViewPhone && req.phone
+                ? `<a href="tel:${esc(req.phone)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(req.phone)})</a>`
+                : !canViewPhone && req.has_phone
+                ? `<div class="notice-box" style="margin:0 0 8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:6px;">🔒 ${esc(req.my_offer_status === "pending" ? t("reqPhonePendingHint") : t("reqPhoneLockedHint"))}</div>`
                 : ""
             }
             <div>${actionHtml}</div>
@@ -14506,6 +14522,7 @@
                               <div class="row-sub">
                                 @${esc(req.tg || "-")} · ${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}
                               </div>
+                              ${req.phone ? `<div class="row-sub">📞 ${esc(req.phone)}</div>` : ""}
                               <div class="row-sub">
                                 <span class="status-badge ${stClass}" style="margin-top:0;">${esc(req.status)}</span>
                               </div>
@@ -19170,6 +19187,7 @@
           ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
           <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
           <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</td></tr>
+          ${req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(req.phone)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
           ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
         `;
 
