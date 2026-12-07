@@ -2072,7 +2072,10 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, follower_id)`,
   `CREATE TABLE IF NOT EXISTS user_search_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, query_text TEXT NOT NULL DEFAULT '', norm_query TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', subcat TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, UNIQUE(user_id, norm_query, cat, subcat))`,
   `CREATE INDEX IF NOT EXISTS idx_user_search_signals_user ON user_search_signals(user_id, updated_at)`,
-  `CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)`
+  `CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS follows (id INTEGER PRIMARY KEY AUTOINCREMENT, follower_id TEXT NOT NULL, following_id TEXT NOT NULL, source TEXT DEFAULT 'manual', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(follower_id, following_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id)`
 ];
 
 let schemaReady = false;
@@ -2155,6 +2158,20 @@ async function ensureShopSchemaRuntime(db) {
   ).run().catch(() => {});
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS follows (id INTEGER PRIMARY KEY AUTOINCREMENT, follower_id TEXT NOT NULL, following_id TEXT NOT NULL, source TEXT DEFAULT 'manual', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(follower_id, following_id))"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id)"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id)"
+  ).run().catch(() => {});
+  await db.prepare(
+    `INSERT OR IGNORE INTO follows (follower_id, following_id, source, created_at)
+     SELECT follower_id, seller_id, 'manual', datetime(COALESCE(created_at, unixepoch()), 'unixepoch')
+     FROM shop_follows`
   ).run().catch(() => {});
   await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS).catch(() => {});
   await ensureMissingColumns(db, "items", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
@@ -3496,6 +3513,184 @@ function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverr
     buyersServedCount: Math.max(0, Number(row?.buyers_served_count || 0)),
     avgResponseMinutes,
     responseSamplesCount: Math.max(0, samples)
+  };
+}
+
+let followsBackfillDone = false;
+async function ensureFollowsTableAndBackfill(db) {
+  if (!db || typeof db.prepare !== "function") return;
+  if (followsBackfillDone) return;
+  followsBackfillDone = true;
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS follows (id INTEGER PRIMARY KEY AUTOINCREMENT, follower_id TEXT NOT NULL, following_id TEXT NOT NULL, source TEXT DEFAULT 'manual', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(follower_id, following_id))"
+  ).run().catch(() => {});
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id)").run().catch(() => {});
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id)").run().catch(() => {});
+  await db.prepare(
+    `INSERT OR IGNORE INTO follows (follower_id, following_id, source, created_at)
+     SELECT follower_id, seller_id, 'manual', datetime(COALESCE(created_at, unixepoch()), 'unixepoch')
+     FROM shop_follows`
+  ).run().catch(() => {});
+}
+
+async function getUserFollowCounts(db, targetUserId, viewerId = null) {
+  const uid = String(targetUserId || "").trim();
+  const vid = String(viewerId || "").trim();
+  if (!db || !uid) return { followers_count: 0, following_count: 0, is_following: false };
+  await ensureFollowsTableAndBackfill(db);
+  return runWithShopSchemaRetry(
+    db,
+    async () => {
+      const [countsRow, relRow] = await Promise.all([
+        db.prepare(
+          `SELECT
+             (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS followers_count,
+             (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following_count`
+        ).bind(uid, uid).first(),
+        vid && vid !== uid
+          ? db.prepare("SELECT 1 AS hit FROM follows WHERE follower_id = ? AND following_id = ? LIMIT 1")
+              .bind(vid, uid)
+              .first()
+          : Promise.resolve(null)
+      ]);
+      return {
+        followers_count: Math.max(0, Number(countsRow?.followers_count || 0)),
+        following_count: Math.max(0, Number(countsRow?.following_count || 0)),
+        is_following: Boolean(relRow && relRow.hit)
+      };
+    },
+    () => Promise.resolve({ followers_count: 0, following_count: 0, is_following: false })
+  );
+}
+
+async function getFollowSummaryMaps(db, targetUserIds = [], viewerId = null) {
+  const countsMap = new Map();
+  const viewerFollowingSet = new Set();
+  if (!db) return { countsMap, viewerFollowingSet };
+  await ensureFollowsTableAndBackfill(db);
+  const cleanIds = Array.from(new Set((targetUserIds || []).map((x) => String(x || "").trim()).filter(Boolean)));
+  const vid = String(viewerId || "").trim();
+  try {
+    const [aggRes, viewerRes] = await Promise.all([
+      runWithShopSchemaRetry(
+        db,
+        () => {
+          if (cleanIds.length > 0 && cleanIds.length <= 80) {
+            const ph = cleanIds.map(() => "?").join(", ");
+            return db.prepare(`SELECT following_id, COUNT(*) AS cnt FROM follows WHERE following_id IN (${ph}) GROUP BY following_id`)
+              .bind(...cleanIds)
+              .all();
+          }
+          return db.prepare("SELECT following_id, COUNT(*) AS cnt FROM follows GROUP BY following_id").all();
+        },
+        () => Promise.resolve({ results: [] })
+      ),
+      vid
+        ? runWithShopSchemaRetry(
+            db,
+            () => db.prepare("SELECT following_id FROM follows WHERE follower_id = ? LIMIT 1000").bind(vid).all(),
+            () => Promise.resolve({ results: [] })
+          )
+        : Promise.resolve({ results: [] })
+    ]);
+    for (const r of aggRes?.results || []) {
+      const k = String(r.following_id || "").trim();
+      if (k) countsMap.set(k, Math.max(0, Number(r.cnt || 0)));
+    }
+    for (const r of viewerRes?.results || []) {
+      const k = String(r.following_id || "").trim();
+      if (k) viewerFollowingSet.add(k);
+    }
+  } catch {}
+  return { countsMap, viewerFollowingSet };
+}
+
+async function setFollowRelation(context, env, { followerId, followingId, action = "toggle", source = "manual" }) {
+  const fid = String(followerId || "").trim();
+  const tid = String(followingId || "").trim();
+  if (!fid || !tid) return { ok: false, status: 400, error: "Invalid user ID." };
+  if (fid === tid) return { ok: false, status: 400, error: "You cannot follow yourself." };
+
+  await ensureFollowsTableAndBackfill(env.DB);
+  const targetUser = await env.DB.prepare(
+    "SELECT user_id, username, first_name, last_name FROM users WHERE user_id = ?"
+  ).bind(tid).first();
+  if (!targetUser) {
+    return { ok: false, status: 404, error: "User not found." };
+  }
+
+  const cleanSource = source === "invite_link" ? "invite_link" : "manual";
+  const existing = await runWithShopSchemaRetry(
+    env.DB,
+    () => env.DB.prepare("SELECT id FROM follows WHERE follower_id = ? AND following_id = ? LIMIT 1").bind(fid, tid).first(),
+    () => Promise.resolve(null)
+  );
+
+  let targetFollow;
+  if (action === "follow") targetFollow = true;
+  else if (action === "unfollow") targetFollow = false;
+  else targetFollow = !Boolean(existing);
+
+  let created = false;
+  if (targetFollow) {
+    const ins = await runWithShopSchemaRetry(env.DB, () =>
+      env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, following_id, source) VALUES (?, ?, ?)")
+        .bind(fid, tid, cleanSource)
+        .run()
+    );
+    created = Boolean(ins?.meta && ins.meta.changes > 0);
+    if (created) {
+      safeWaitUntil(
+        context,
+        (async () => {
+          try {
+            const followerRow = await env.DB.prepare(
+              "SELECT username, first_name, last_name FROM users WHERE user_id = ?"
+            ).bind(fid).first();
+            const fullName = [followerRow?.first_name, followerRow?.last_name].filter(Boolean).join(" ").trim();
+            const followerLabel = fullName || (followerRow?.username ? `@${followerRow.username}` : `User #${fid}`);
+            await createNotification(env.DB, {
+              userId: tid,
+              scope: "user",
+              kind: "new_follower",
+              title: "👥 New Follower",
+              body: cleanSource === "invite_link"
+                ? `${followerLabel} joined via your invite link and is now following you.`
+                : `${followerLabel} started following you.`,
+              refType: "user",
+              refId: fid
+            });
+          } catch {}
+        })()
+      );
+    }
+  } else {
+    await runWithShopSchemaRetry(env.DB, () =>
+      env.DB.prepare("DELETE FROM follows WHERE follower_id = ? AND following_id = ?")
+        .bind(fid, tid)
+        .run()
+    );
+  }
+
+  const [targetCounts, viewerFollowingRow] = await Promise.all([
+    getUserFollowCounts(env.DB, tid, fid),
+    runWithShopSchemaRetry(
+      env.DB,
+      () => env.DB.prepare("SELECT COUNT(*) AS cnt FROM follows WHERE follower_id = ?").bind(fid).first(),
+      () => Promise.resolve({ cnt: 0 })
+    )
+  ]);
+
+  return {
+    ok: true,
+    created,
+    source: cleanSource,
+    target_user_id: tid,
+    is_following: targetCounts.is_following,
+    followed: targetCounts.is_following,
+    followers_count: targetCounts.followers_count,
+    following_count: targetCounts.following_count,
+    viewer_following_count: Math.max(0, Number(viewerFollowingRow?.cnt || 0))
   };
 }
 
@@ -6443,15 +6638,16 @@ async function notifySmartNewListingMatches(context, env, itemRow) {
 
     // 1. Followed Sellers / Shops
     try {
+      await ensureFollowsTableAndBackfill(env.DB);
       const followersRes = await runWithShopSchemaRetry(
         env.DB,
         () =>
           env.DB.prepare(
             `SELECT f.follower_id, COALESCE(u.notify_new_listings, 1) AS notify_new_listings
-             FROM shop_follows f
+             FROM follows f
              LEFT JOIN users u ON u.user_id = f.follower_id
-             WHERE f.seller_id = ? AND f.follower_id != ?
-             ORDER BY f.created_at DESC
+             WHERE f.following_id = ? AND f.follower_id != ?
+             ORDER BY f.id DESC
              LIMIT 150`
           ).bind(sellerId, sellerId).all(),
         () => Promise.resolve({ results: [] })
@@ -9761,7 +9957,7 @@ export async function onRequest(context) {
       const nowSec = Math.floor(Date.now() / 1000);
       const urlObj = new URL(request.url);
       const rawInvitedBy = (urlObj.searchParams.get("invited_by") || "").trim();
-      const invitedShopMatch = rawInvitedBy.match(/^(?:shop_)?(\d{1,20})$/);
+      const invitedShopMatch = rawInvitedBy.match(/^(?:inv_|shop_)?(\d{1,20})$/);
       const invitedShopId = invitedShopMatch ? invitedShopMatch[1] : "";
 
       const existingUser = await env.DB.prepare(
@@ -9924,11 +10120,21 @@ export async function onRequest(context) {
         )
           .bind(user.id, user.id, dayAgoSec, user.id, today)
           .first(),
-        runWithShopSchemaRetry(
-          env.DB,
-          () => env.DB.prepare("SELECT seller_id FROM shop_follows WHERE follower_id = ? ORDER BY created_at DESC LIMIT 300").bind(user.id).all(),
-          () => Promise.resolve({ results: [] })
-        ).catch(() => ({ results: [] }))
+        (async () => {
+          await ensureFollowsTableAndBackfill(env.DB);
+          return runWithShopSchemaRetry(
+            env.DB,
+            () => Promise.all([
+              env.DB.prepare("SELECT following_id FROM follows WHERE follower_id = ? ORDER BY id DESC LIMIT 500").bind(user.id).all(),
+              env.DB.prepare(
+                `SELECT
+                   (SELECT COUNT(*) FROM follows WHERE following_id = ?) AS followers_count,
+                   (SELECT COUNT(*) FROM follows WHERE follower_id = ?) AS following_count`
+              ).bind(user.id, user.id).first()
+            ]),
+            () => Promise.resolve([{ results: [] }, { followers_count: 0, following_count: 0 }])
+          ).catch(() => [{ results: [] }, { followers_count: 0, following_count: 0 }]);
+        })()
       ]);
       const vipActive = isUserVipActive(meRow, nowSec);
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
@@ -9972,7 +10178,9 @@ export async function onRequest(context) {
         hide_online: hideOnlineOn,
         hideOnline: hideOnlineOn,
         notification_prefs: serializeNotificationPrefs(meRow),
-        followed_shop_ids: (followsRes?.results || []).map((f) => String(f.seller_id)).filter(Boolean),
+        followed_shop_ids: (followsRes?.[0]?.results || []).map((f) => String(f.following_id)).filter(Boolean),
+        followers_count: Math.max(0, Number(followsRes?.[1]?.followers_count || 0)),
+        following_count: Math.max(0, Number(followsRes?.[1]?.following_count || 0)),
         ...serializeShopFields(meRow, true, vipActive),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
@@ -10073,6 +10281,123 @@ export async function onRequest(context) {
       }
     }
 
+    // POST /api/follow (Follow / Unfollow any user or record invite_link auto-follow in D1 follows table)
+    if (method === "POST" && route.length === 1 && route[0] === "follow") {
+      const body = await readJsonBody(request);
+      if (!body || typeof body !== "object") {
+        return err("Invalid request body.");
+      }
+      const targetId = String(body.following_id || body.target_user_id || body.seller_id || "").trim();
+      const action =
+        typeof body.followed === "boolean"
+          ? body.followed ? "follow" : "unfollow"
+          : body.action === "follow" || body.action === "unfollow"
+          ? body.action
+          : "toggle";
+      const source = body.source === "invite_link" ? "invite_link" : "manual";
+      const result = await setFollowRelation(context, env, {
+        followerId: user.id,
+        followingId: targetId,
+        action,
+        source
+      });
+      if (!result.ok) {
+        return err(result.error, result.status || 400);
+      }
+      return json(result);
+    }
+
+    // GET /api/follows/:userId (Real D1 followers_count, following_count, is_following, and user arrays)
+    if (method === "GET" && route.length === 2 && route[0] === "follows") {
+      const targetId = String(route[1] || "").trim();
+      if (!targetId || targetId.length > 64) {
+        return err("Invalid user ID.");
+      }
+      await ensureFollowsTableAndBackfill(env.DB);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const [counts, followersRes, followingRes] = await Promise.all([
+        getUserFollowCounts(env.DB, targetId, user.id),
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT f.follower_id AS uid, f.source, f.created_at AS followed_at,
+                      u.username, u.first_name, u.last_name, u.tg_verified,
+                      u.vip_status, u.vip_expires_at, COALESCE(u.vip_display, 1) AS vip_display,
+                      u.shop_name,
+                      EXISTS(
+                        SELECT 1 FROM follows vf WHERE vf.follower_id = ? AND vf.following_id = f.follower_id
+                      ) AS viewer_follows
+               FROM follows f
+               INNER JOIN users u ON u.user_id = f.follower_id
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE f.following_id = ?
+                 AND b.user_id IS NULL
+                 AND COALESCE(u.security_status, 'normal') != 'blocked'
+               ORDER BY f.id DESC
+               LIMIT 250`
+            ).bind(user.id, targetId).all(),
+          () => Promise.resolve({ results: [] })
+        ),
+        runWithShopSchemaRetry(
+          env.DB,
+          () =>
+            env.DB.prepare(
+              `SELECT f.following_id AS uid, f.source, f.created_at AS followed_at,
+                      u.username, u.first_name, u.last_name, u.tg_verified,
+                      u.vip_status, u.vip_expires_at, COALESCE(u.vip_display, 1) AS vip_display,
+                      u.shop_name,
+                      EXISTS(
+                        SELECT 1 FROM follows vf WHERE vf.follower_id = ? AND vf.following_id = f.following_id
+                      ) AS viewer_follows
+               FROM follows f
+               INNER JOIN users u ON u.user_id = f.following_id
+               LEFT JOIN banned b ON b.user_id = u.user_id
+               WHERE f.follower_id = ?
+                 AND b.user_id IS NULL
+                 AND COALESCE(u.security_status, 'normal') != 'blocked'
+               ORDER BY f.id DESC
+               LIMIT 250`
+            ).bind(user.id, targetId).all(),
+          () => Promise.resolve({ results: [] })
+        )
+      ]);
+
+      const mapFollowUser = (r) => {
+        const uid = String(r.uid || "");
+        const fullName = [r.first_name, r.last_name].filter(Boolean).join(" ").trim();
+        const vipDisplayOn = isVipDisplayEnabled(r);
+        const vipActive = isUserPublicVipActive(r, nowSec);
+        return {
+          id: uid,
+          user_id: uid,
+          username: r.username || "",
+          first_name: r.first_name || "",
+          last_name: r.last_name || "",
+          name: fullName || (r.username ? `@${r.username}` : `#${uid}`),
+          shop_name: vipDisplayOn ? String(r.shop_name || "") : "",
+          tg_verified: Boolean(r.tg_verified),
+          vip_status: vipActive,
+          source: r.source || "manual",
+          followed_at: r.followed_at || null,
+          is_following: Boolean(r.viewer_follows),
+          is_self: uid === String(user.id)
+        };
+      };
+
+      const followers = (followersRes?.results || []).map(mapFollowUser);
+      const following = (followingRes?.results || []).map(mapFollowUser);
+      return json({
+        ok: true,
+        user_id: targetId,
+        followers_count: counts.followers_count,
+        following_count: counts.following_count,
+        is_following: counts.is_following,
+        followers,
+        following
+      });
+    }
+
     // POST /api/shops/follows/sync
     if (method === "POST" && route.length === 3 && route[0] === "shops" && route[1] === "follows" && route[2] === "sync") {
       const body = await readJsonBody(request);
@@ -10081,13 +10406,13 @@ export async function onRequest(context) {
         new Set(rawIds.map((x) => String(x || "").trim()).filter((x) => x && x !== user.id))
       ).slice(0, 100);
       if (cleanIds.length > 0) {
-        const nowSec = Math.floor(Date.now() / 1000);
+        await ensureFollowsTableAndBackfill(env.DB);
         await runWithShopSchemaRetry(env.DB, () =>
           env.DB.batch(
             cleanIds.map((sid) =>
               env.DB.prepare(
-                "INSERT OR IGNORE INTO shop_follows (follower_id, seller_id, created_at) VALUES (?, ?, ?)"
-              ).bind(user.id, sid, nowSec)
+                "INSERT OR IGNORE INTO follows (follower_id, following_id, source) VALUES (?, ?, 'manual')"
+              ).bind(user.id, sid)
             )
           )
         ).catch(() => {});
@@ -10098,28 +10423,18 @@ export async function onRequest(context) {
     // POST /api/shops/:id/follow
     if (method === "POST" && route.length === 3 && route[0] === "shops" && route[2] === "follow") {
       const sellerId = String(route[1] || "").trim();
-      if (!sellerId || sellerId === user.id) {
-        return err("Invalid shop ID.");
-      }
       const body = await readJsonBody(request);
-      const nowSec = Math.floor(Date.now() / 1000);
-      const existing = await runWithShopSchemaRetry(env.DB, () =>
-        env.DB.prepare("SELECT 1 AS hit FROM shop_follows WHERE follower_id = ? AND seller_id = ?")
-          .bind(user.id, sellerId)
-          .first()
-      ).catch(() => null);
-      const targetFollowed = typeof body?.followed === "boolean" ? body.followed : !Boolean(existing?.hit);
-
-      await runWithShopSchemaRetry(env.DB, () =>
-        targetFollowed
-          ? env.DB.prepare("INSERT OR IGNORE INTO shop_follows (follower_id, seller_id, created_at) VALUES (?, ?, ?)")
-              .bind(user.id, sellerId, nowSec)
-              .run()
-          : env.DB.prepare("DELETE FROM shop_follows WHERE follower_id = ? AND seller_id = ?")
-              .bind(user.id, sellerId)
-              .run()
-      );
-      return json({ ok: true, followed: targetFollowed, seller_id: sellerId });
+      const action = typeof body?.followed === "boolean" ? (body.followed ? "follow" : "unfollow") : "toggle";
+      const result = await setFollowRelation(context, env, {
+        followerId: user.id,
+        followingId: sellerId,
+        action,
+        source: "manual"
+      });
+      if (!result.ok) {
+        return err(result.error, result.status || 400);
+      }
+      return json({ ...result, seller_id: sellerId });
     }
 
     // POST /api/search-signals
@@ -10555,6 +10870,23 @@ export async function onRequest(context) {
         if (maxPriceParam !== null && maxPriceParam !== "" && Number.isFinite(Number(maxPriceParam))) parsed.maxPrice = Number(maxPriceParam);
 
         const searchRes = await searchLiveListings(env.DB, settings, parsed, 80);
+        const allFilteredItems = [
+          ...(Array.isArray(searchRes.matches) ? searchRes.matches : []),
+          ...(Array.isArray(searchRes.alternatives) ? searchRes.alternatives : [])
+        ];
+        if (allFilteredItems.length > 0) {
+          const { countsMap, viewerFollowingSet } = await getFollowSummaryMaps(
+            env.DB,
+            allFilteredItems.map((it) => it.owner_id),
+            user.id
+          );
+          for (const it of allFilteredItems) {
+            if (it.seller && it.owner_id) {
+              it.seller.followers_count = countsMap.get(it.owner_id) || 0;
+              it.seller.is_following = viewerFollowingSet.has(it.owner_id);
+            }
+          }
+        }
         if (qParam || catParam) {
           safeWaitUntil(
             context,
@@ -10613,6 +10945,17 @@ export async function onRequest(context) {
         .map((row) => serializePublicItem(row, settings?.plans))
         .filter((item) => !item.is_expired)
         .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
+      const { countsMap, viewerFollowingSet } = await getFollowSummaryMaps(
+        env.DB,
+        items.map((it) => it.owner_id),
+        user.id
+      );
+      for (const it of items) {
+        if (it.seller && it.owner_id) {
+          it.seller.followers_count = countsMap.get(it.owner_id) || 0;
+          it.seller.is_following = viewerFollowingSet.has(it.owner_id);
+        }
+      }
       return json({ items });
     }
 
@@ -10663,6 +11006,11 @@ export async function onRequest(context) {
       const item = serializePublicItem(row, settings?.plans);
       if (item.is_expired) {
         return err("This listing has expired.", 404);
+      }
+      if (item.seller && item.owner_id) {
+        const fc = await getUserFollowCounts(env.DB, item.owner_id, user.id);
+        item.seller.followers_count = fc.followers_count;
+        item.seller.is_following = fc.is_following;
       }
 
       return json({ item });
@@ -10893,6 +11241,12 @@ export async function onRequest(context) {
         reviewsBySeller.set(sid, { avg_rating: avg, review_count: cnt });
       }
 
+      const { countsMap: shopFollowCountsMap, viewerFollowingSet: shopViewerFollowingSet } = await getFollowSummaryMaps(
+        env.DB,
+        (vipUsersRes.results || []).map((r) => String(r.user_id || "")),
+        user.id
+      );
+
       const shops = [];
       for (const r of vipUsersRes.results || []) {
         if (!isUserPublicVipActive(r, nowSec)) continue;
@@ -10913,6 +11267,8 @@ export async function onRequest(context) {
           vipStatus: true,
           vipExpiresAt: Number(r.vip_expires_at || 0),
           hide_online: targetHideOnline,
+          followers_count: shopFollowCountsMap.get(uid) || 0,
+          is_following: shopViewerFollowingSet.has(uid),
           ...serializeShopFields(r, false, true),
           activeItemsCount: st ? st.count : 0,
           previewItems: st ? st.items : [],
@@ -11051,6 +11407,8 @@ export async function onRequest(context) {
       const sellerHideOnline = isHideOnlineEnabled(sellerRow);
       const isSelfOrAdmin = user.id === sellerId || user.isAdmin;
 
+      const followCounts = await getUserFollowCounts(env.DB, sellerId, user.id);
+
       const sellerSummary = {
         id: sellerRow.user_id,
         username: sellerRow.username || "",
@@ -11064,6 +11422,9 @@ export async function onRequest(context) {
         vipExpiresAt: sellerVipExpiresAt,
         hide_online: sellerHideOnline,
         last_seen: sellerHideOnline && !user.isAdmin ? 0 : Number(sellerRow.last_seen || 0),
+        followers_count: followCounts.followers_count,
+        following_count: followCounts.following_count,
+        is_following: followCounts.is_following,
         ...serializeShopFields(sellerRow, isSelfOrAdmin, sellerVipActive),
         member_since: sellerRow.first_seen || null,
         total_listings: Number(countRow?.published_count || 0),

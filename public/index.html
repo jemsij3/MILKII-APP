@@ -5256,6 +5256,243 @@
       border: 1px solid var(--border);
       background: var(--surface-alt);
     }
+
+    .profile-follow-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .profile-follow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .profile-follow-pill:hover {
+      border-color: var(--primary);
+    }
+
+    .profile-follow-pill strong {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .shop-trust-cell-btn {
+      width: 100%;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .shop-trust-cell-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .mall-pro-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mall-follow-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mall-follow-btn.active {
+      background: rgba(44, 163, 104, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .card-follow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-follow-cnt {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .card-follow-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .card-follow-chip.active {
+      background: rgba(44, 163, 104, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .seller-inline-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .follows-modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .follows-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .follows-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .follows-tab-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .follows-tab-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .follows-modal-body {
+      padding: 10px 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .follow-user-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .follow-user-hit {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .follow-user-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .follow-user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .follow-user-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .follow-user-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .follow-source-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(44, 163, 104, 0.14);
+      color: var(--primary);
+      font-size: 10px;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -5267,6 +5504,10 @@
 
   <div id="dialogBackdrop" class="backdrop" aria-hidden="true">
     <div id="dialogContent" class="dialog-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div id="followsModalBackdrop" class="backdrop" aria-hidden="true" style="z-index:45;">
+    <div id="followsModalCard" class="dialog-card follows-modal-card" role="dialog" aria-modal="true"></div>
   </div>
 
   <div id="photoLightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-hidden="true"></div>
@@ -5317,13 +5558,13 @@
         navMine: "My items",
         navAi: "AI",
         navAdmin: "Admin",
-        profMenuProfile: "My Profile",
+        profMenuProfile: "Account & Stats",
         profMenuNotifications: "Notifications",
         profMenuMyItems: "My Items",
         profMenuSavedItems: "Saved Items",
         profMenuAdminDashboard: "Admin Dashboard",
         profMenuAccountSettings: "Account Settings",
-        backToProfile: "My Profile",
+        backToProfile: "Back",
         profUserId: "Telegram ID",
         profUsername: "Username",
         profUsernameMissing: "Not set in Telegram",
@@ -5741,6 +5982,14 @@
         shopFollowingBtn: "Following ✓",
         shopFollowerSingle: "Follower",
         shopFollowersLabel: "Followers",
+        shopFollowingLabel: "Following",
+        noFollowersYet: "No followers yet",
+        noFollowingYet: "Not following anyone yet",
+        copyInviteLinkBtn: "Copy Invite Link",
+        inviteLinkCopied: "Invite link copied!",
+        inviteAutoFollowedToast: "Followed {name} via invite link!",
+        invitedBadge: "Invite",
+        cannotFollowSelf: "You cannot follow yourself.",
         shopTabHome: "Home",
         shopTabProducts: "Products",
         shopTabAbout: "About",
@@ -6253,13 +6502,13 @@
         navMine: "Koo",
         navAi: "AI Gaafadhu",
         navAdmin: "Bulchaa",
-        profMenuProfile: "Eenyummaa Koo",
+        profMenuProfile: "Herrega fi Istaatistiksii",
         profMenuNotifications: "Beeksisoota",
         profMenuMyItems: "Meeshaalee Koo",
         profMenuSavedItems: "Kan Kuufaman",
         profMenuAdminDashboard: "Bulchiinsa (Admin)",
         profMenuAccountSettings: "Qindaa'ina Herregaa",
-        backToProfile: "Eenyummaa Koo",
+        backToProfile: "Deebi'i",
         profUserId: "ID Telegram",
         profUsername: "Maqaa fayyadamaa",
         profUsernameMissing: "Telegram keessatti hin saagamne",
@@ -6677,6 +6926,14 @@
         shopFollowingBtn: "Hordofamaa ✓",
         shopFollowerSingle: "Hordofaa",
         shopFollowersLabel: "Hordoftoota",
+        shopFollowingLabel: "Hordofamaa",
+        noFollowersYet: "Hordoftoonni ammaaf hin jiran",
+        noFollowingYet: "Eenyuyyuu ammaaf hin hordofne",
+        copyInviteLinkBtn: "Liinkii Affeerraa Koppii Godhi",
+        inviteLinkCopied: "Liinkiin affeerraa koppii ta'eera!",
+        inviteAutoFollowedToast: "Karaa liinkii affeerraatiin {name} hordoftaniirtu!",
+        invitedBadge: "Affeerraa",
+        cannotFollowSelf: "Ofii keessan hordofuu hin dandeessan.",
         shopTabHome: "Mana",
         shopTabProducts: "Meeshaalee",
         shopTabAbout: "Waa'ee Suuqii",
@@ -7189,13 +7446,13 @@
         navMine: "የእኔ",
         navAi: "AI ጠይቅ",
         navAdmin: "አስተዳዳሪ",
-        profMenuProfile: "መገለጫዬ",
+        profMenuProfile: "መለያ እና ስታቲስቲክስ",
         profMenuNotifications: "ማሳወቂያዎች",
         profMenuMyItems: "የእኔ እቃዎች",
         profMenuSavedItems: "የተቀመጡ እቃዎች",
         profMenuAdminDashboard: "የአስተዳዳሪ ዳሽቦርድ",
         profMenuAccountSettings: "የመለያ ቅንብሮች",
-        backToProfile: "መገለጫዬ",
+        backToProfile: "ተመለስ",
         profUserId: "የ Telegram መለያ (ID)",
         profUsername: "የተጠቃሚ ስም (Username)",
         profUsernameMissing: "በ Telegram አልተዘጋጀም",
@@ -7613,6 +7870,14 @@
         shopFollowingBtn: "በመከተል ላይ ✓",
         shopFollowerSingle: "ተከታይ",
         shopFollowersLabel: "ተከታዮች",
+        shopFollowingLabel: "የሚከተሏቸው",
+        noFollowersYet: "እስካሁን ተከታይ የለም",
+        noFollowingYet: "እስካሁን ማንንም አይከተሉም",
+        copyInviteLinkBtn: "የግብዣ ሊንክ ቅዳ",
+        inviteLinkCopied: "የግብዣ ሊንክ ተቀድቷል!",
+        inviteAutoFollowedToast: "በግብዣ ሊንክ {name}ን ተከትለዋል!",
+        invitedBadge: "ግብዣ",
+        cannotFollowSelf: "ራስዎን መከተል አይችሉም።",
         shopTabHome: "መነሻ",
         shopTabProducts: "ምርቶች",
         shopTabAbout: "ስለ ሱቁ",
@@ -8396,6 +8661,15 @@
         sellerProfileTab: "home",
         sellerCatDrawerOpen: false,
         followedShopsMap: {},
+        followCountsByUser: {},
+        followsModal: {
+          open: false,
+          userId: "",
+          tab: "followers",
+          loading: false,
+          error: "",
+          data: null
+        },
         reviewRating: 5,
         reviewDealId: "",
         reviewComment: "",
@@ -8964,44 +9238,183 @@
 
       function syncStartupFollowsWithServer(serverFollowedIds) {
         const key = getScopedStorageKey("milkii_followed_shops");
-        const localIds = getFollowedShopIds();
         const serverIds = Array.isArray(serverFollowedIds)
           ? Array.from(new Set(serverFollowedIds.map((x) => String(x || "").trim()).filter(Boolean)))
           : [];
-        const merged = Array.from(new Set([...serverIds, ...localIds])).slice(-300);
-        state.followedShopsMap[key] = merged;
+        state.followedShopsMap[key] = serverIds;
         try {
-          localStorage.setItem(key, JSON.stringify(merged));
+          localStorage.setItem(key, JSON.stringify(serverIds));
         } catch {}
         const serverSet = new Set(serverIds);
-        const missingOnServer = localIds.filter((id) => !serverSet.has(id));
-        if (missingOnServer.length > 0 && state.me && state.me.id) {
-          api("/api/shops/follows/sync", {
-            method: "POST",
-            body: JSON.stringify({ followed_ids: missingOnServer })
-          }).catch(() => {});
+        for (const uid of Object.keys(state.followCountsByUser || {})) {
+          if (state.followCountsByUser[uid]) {
+            state.followCountsByUser[uid].is_following = serverSet.has(uid);
+          }
         }
       }
 
-      function toggleFollowShop(sellerId) {
-        const sid = String(sellerId || "").trim();
-        if (!sid) return false;
+      function ingestFollowSummary(userId, followersCount, isFollowing) {
+        const sid = String(userId || "").trim();
+        if (!sid) return;
+        const prev = state.followCountsByUser[sid] || {};
+        const nextCnt = Number.isFinite(Number(followersCount))
+          ? Math.max(0, Number(followersCount))
+          : Math.max(0, Number(prev.followers_count || 0));
+        const nextFollow = typeof isFollowing === "boolean" ? isFollowing : isShopFollowed(sid);
+        state.followCountsByUser[sid] = {
+          followers_count: nextCnt,
+          is_following: nextFollow
+        };
+        if (typeof isFollowing === "boolean") {
+          const key = getScopedStorageKey("milkii_followed_shops");
+          const cur = getFollowedShopIds();
+          const has = cur.includes(sid);
+          if (isFollowing && !has) {
+            state.followedShopsMap[key] = [...cur, sid].slice(-300);
+          } else if (!isFollowing && has) {
+            state.followedShopsMap[key] = cur.filter((x) => x !== sid);
+          }
+        }
+      }
+
+      function getDisplayFollowersCount(userId, fallbackCount = 0) {
+        const sid = String(userId || "").trim();
+        if (sid && state.followCountsByUser && state.followCountsByUser[sid]) {
+          return Math.max(0, Number(state.followCountsByUser[sid].followers_count || 0));
+        }
+        return Math.max(0, Number(fallbackCount || 0));
+      }
+
+      function syncFollowStateLocally(targetId, { isFollowing, followersCount, viewerFollowingCount } = {}) {
+        const sid = String(targetId || "").trim();
+        if (!sid) return;
         const key = getScopedStorageKey("milkii_followed_shops");
         const cur = getFollowedShopIds();
-        const exists = cur.includes(sid);
-        const nextFollowed = !exists;
-        const next = exists ? cur.filter((x) => x !== sid) : [...cur, sid].slice(-300);
-        state.followedShopsMap[key] = next;
+        const nextList = isFollowing
+          ? (cur.includes(sid) ? cur : [...cur, sid].slice(-300))
+          : cur.filter((x) => x !== sid);
+        state.followedShopsMap[key] = nextList;
         try {
-          localStorage.setItem(key, JSON.stringify(next));
+          localStorage.setItem(key, JSON.stringify(nextList));
         } catch {}
-        if (state.me && state.me.id && sid !== String(state.me.id)) {
-          api(`/api/shops/${encodeURIComponent(sid)}/follow`, {
-            method: "POST",
-            body: JSON.stringify({ followed: nextFollowed })
-          }).catch(() => {});
+
+        const safeFollowers = Math.max(0, Number(followersCount || 0));
+        state.followCountsByUser[sid] = {
+          followers_count: safeFollowers,
+          is_following: Boolean(isFollowing)
+        };
+
+        if (state.me && Number.isFinite(Number(viewerFollowingCount))) {
+          state.me.following_count = Math.max(0, Number(viewerFollowingCount));
+          state.me.followed_shop_ids = nextList;
         }
-        return nextFollowed;
+        if (state.sellerProfile && state.sellerProfile.seller && String(state.sellerProfile.seller.id) === sid) {
+          state.sellerProfile.seller.followers_count = safeFollowers;
+          state.sellerProfile.seller.is_following = Boolean(isFollowing);
+        }
+        if (state.mall && Array.isArray(state.mall.shops)) {
+          for (const sh of state.mall.shops) {
+            if (sh && String(sh.id) === sid) {
+              sh.followers_count = safeFollowers;
+              sh.is_following = Boolean(isFollowing);
+            }
+          }
+        }
+        if (Array.isArray(state.items)) {
+          for (const it of state.items) {
+            if (it && it.seller && String(it.owner_id) === sid) {
+              it.seller.followers_count = safeFollowers;
+              it.seller.is_following = Boolean(isFollowing);
+            }
+          }
+        }
+        if (state.followsModal && state.followsModal.data) {
+          const md = state.followsModal.data;
+          if (String(md.user_id) === sid) {
+            md.followers_count = safeFollowers;
+            md.is_following = Boolean(isFollowing);
+          }
+          for (const arrKey of ["followers", "following"]) {
+            if (Array.isArray(md[arrKey])) {
+              for (const row of md[arrKey]) {
+                if (row && String(row.id) === sid) {
+                  row.is_following = Boolean(isFollowing);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      async function toggleFollowUser(targetId, opts = {}) {
+        const sid = String(targetId || "").trim();
+        if (!sid) return false;
+        if (state.me && state.me.id && sid === String(state.me.id)) {
+          showToast(t("cannotFollowSelf"));
+          return false;
+        }
+        const prevFollowed = isShopFollowed(sid);
+        const nextFollowed =
+          opts.action === "follow" ? true : opts.action === "unfollow" ? false : !prevFollowed;
+        const prevFollowersCount = getDisplayFollowersCount(
+          sid,
+          state.sellerProfile?.seller && String(state.sellerProfile.seller.id) === sid
+            ? state.sellerProfile.seller.followers_count
+            : 0
+        );
+        const optimisticCount = Math.max(0, prevFollowersCount + (nextFollowed === prevFollowed ? 0 : nextFollowed ? 1 : -1));
+        const prevViewerFollowing = Number(state.me?.following_count || 0);
+        const optimisticViewerFollowing = Math.max(0, prevViewerFollowing + (nextFollowed === prevFollowed ? 0 : nextFollowed ? 1 : -1));
+
+        syncFollowStateLocally(sid, {
+          isFollowing: nextFollowed,
+          followersCount: optimisticCount,
+          viewerFollowingCount: optimisticViewerFollowing
+        });
+        renderApp();
+        if (state.sellerProfile && state.sellerProfile.seller) renderSellerProfileSheet();
+        if (state.followsModal && state.followsModal.open) renderFollowsModal();
+
+        try {
+          const res = await api("/api/follow", {
+            method: "POST",
+            body: JSON.stringify({
+              following_id: sid,
+              action: nextFollowed ? "follow" : "unfollow",
+              source: opts.source === "invite_link" ? "invite_link" : "manual"
+            })
+          });
+          syncFollowStateLocally(sid, {
+            isFollowing: Boolean(res.is_following),
+            followersCount: res.followers_count,
+            viewerFollowingCount: res.viewer_following_count
+          });
+          if (state.followsModal && state.followsModal.open && state.followsModal.userId) {
+            if (String(state.followsModal.userId) === String(state.me?.id || "")) {
+              openFollowsModal(state.followsModal.userId, state.followsModal.tab, { silent: true });
+            } else {
+              renderFollowsModal();
+            }
+          }
+          renderApp();
+          if (state.sellerProfile && state.sellerProfile.seller) renderSellerProfileSheet();
+          return Boolean(res.is_following);
+        } catch (err) {
+          syncFollowStateLocally(sid, {
+            isFollowing: prevFollowed,
+            followersCount: prevFollowersCount,
+            viewerFollowingCount: prevViewerFollowing
+          });
+          renderApp();
+          if (state.sellerProfile && state.sellerProfile.seller) renderSellerProfileSheet();
+          if (state.followsModal && state.followsModal.open) renderFollowsModal();
+          if (!opts.quiet) showToast(err.message);
+          return prevFollowed;
+        }
+      }
+
+      function toggleFollowShop(sellerId, opts = {}) {
+        return toggleFollowUser(sellerId, opts);
       }
 
       let searchSignalTimer = null;
@@ -9465,6 +9878,53 @@
           .replace(/^@/, "");
         if (!/^[a-zA-Z0-9_]{3,64}$/.test(botUsername) || !sellerId) return "";
         return `https://t.me/${encodeURIComponent(botUsername)}?startapp=shop_${encodeURIComponent(String(sellerId))}`;
+      }
+
+      function getUserInviteLink(userId) {
+        const uid = String(userId || "").trim();
+        const botUsername = String(state.config?.bot_username || "")
+          .trim()
+          .replace(/^@/, "");
+        if (!/^[a-zA-Z0-9_]{3,64}$/.test(botUsername) || !uid) return "";
+        return `https://t.me/${encodeURIComponent(botUsername)}?startapp=inv_${encodeURIComponent(uid)}`;
+      }
+
+      async function copyUserInviteLink(userId) {
+        const uid = String(userId || state.me?.id || "").trim();
+        if (!uid) return;
+        let url = getUserInviteLink(uid);
+        if (!url) {
+          try {
+            const freshCfg = await api("/api/config");
+            if (freshCfg && typeof freshCfg === "object") {
+              state.config = freshCfg;
+              url = getUserInviteLink(uid);
+            }
+          } catch {}
+        }
+        if (!url) {
+          showToast(t("shareBotMissing"));
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast(t("inviteLinkCopied"));
+        } catch {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = url;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showToast(t("inviteLinkCopied"));
+          } catch {
+            showToast(url);
+          }
+        }
       }
 
       async function shareShop(seller) {
@@ -10945,6 +11405,10 @@
           item.starter_boost ? "card-boost-starter" : "",
           item.vip_spotlight ? "card-vip-spotlight" : ""
         ].filter(Boolean).join(" ");
+        const sellerId = String(item.owner_id || seller.id || "").trim();
+        const isOwnCard = Boolean(state.me && state.me.id && sellerId === String(state.me.id));
+        const cardFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
+        const cardFollowed = sellerId ? isShopFollowed(sellerId) : false;
         const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
         return `
           <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
@@ -10974,6 +11438,14 @@
               ${regionLbl ? `<div class="card-region">${esc(regionLbl)}</div>` : ""}
               <div class="card-stats">👁 <span data-card-views="${esc(item.id)}">${esc(views)}</span> · ${esc(listedTxt)} · ${esc(ratingShort)}</div>
               ${summary ? `<div class="card-summary">${esc(summary)}</div>` : ""}
+              ${
+                sellerId && !isOwnCard
+                  ? `<div class="card-follow-row">
+                       <span class="card-follow-cnt">👥 ${esc(cardFollowers)}</span>
+                       <button type="button" class="card-follow-chip${cardFollowed ? " active" : ""}" data-card-follow="${esc(sellerId)}" aria-pressed="${cardFollowed ? "true" : "false"}">${esc(cardFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
+                     </div>`
+                  : ""
+              }
             </div>
           </article>
         `;
@@ -12100,8 +12572,12 @@
                            ? `★ ${Number(sh.avg_rating).toFixed(1)} (${Number(sh.review_count)})`
                            : "";
                          const previewItems = getMallShopPreviewItems(sh);
+                         const shopFollowers = getDisplayFollowersCount(sh.id, sh.followers_count || 0);
+                         const isShopSelf = Boolean(state.me && state.me.id && String(sh.id) === String(state.me.id));
+                         const isFollowingShop = isShopFollowed(sh.id);
                          const trustParts = [
                            locStr ? `📍 ${locStr}` : "",
+                           `👥 ${shopFollowers} ${shopFollowers === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel")}`,
                            `📦 ${activeLbl}`,
                            ratingStr
                          ].filter(Boolean);
@@ -12124,7 +12600,14 @@
                                    </div>
                                  </div>
                                </div>
-                               <button type="button" class="mall-visit-pill" data-mall-visit-shop="${esc(sh.id)}">${esc(t("mallVisitShopArrow"))}</button>
+                               <div class="mall-pro-actions">
+                                 ${
+                                   !isShopSelf
+                                     ? `<button type="button" class="mall-follow-btn${isFollowingShop ? " active" : ""}" data-mall-follow="${esc(sh.id)}" aria-pressed="${isFollowingShop ? "true" : "false"}">${esc(isFollowingShop ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
+                                     : ""
+                                 }
+                                 <button type="button" class="mall-visit-pill" data-mall-visit-shop="${esc(sh.id)}">${esc(t("mallVisitShopArrow"))}</button>
+                               </div>
                              </div>
 
                              ${sh.shopTagline ? `<div class="mall-tagline-strip">${esc(sh.shopTagline)}</div>` : ""}
@@ -12185,13 +12668,11 @@
           ? t("profRoleAdmin")
           : t("profRoleUser");
         const fullName = [me.first_name, me.last_name].filter(Boolean).join(" ").trim();
+        const displayName = fullName || (me.username ? "@" + me.username : me.id ? "#" + me.id : "User");
+        const initials = (fullName || me.username || "M").slice(0, 1).toUpperCase();
+        const avatarUrl = isSafeAvatarUrl(me.avatarUrl || me.photoUrl || me.photo_url);
         const stats = me.stats || {};
-        const ratingText = formatRatingText(stats.avg_rating, stats.review_count);
-        const vipActive = isClientVipActive(me);
-        const vipExp = Number(me.vipExpiresAt || me.vip_expires_at || 0);
         const isShopApproved = Boolean(me.vipShopAccess);
-        const shopTitle = String(me.shopName || "").trim() || fullName || (me.username ? "@" + me.username : "#" + (me.id || ""));
-        const respLabel = formatResponseTimeLabel(me.avgResponseMinutes, me.responseSamplesCount);
         const isAdminOrOwner = Boolean(me.isAdmin || me.isOwner);
         const myPresence = formatUserPresence(resolveKnownLastSeen(me.id, me.last_seen), {
           isTargetSelf: true,
@@ -12232,12 +12713,24 @@
               : ""
           }
           <div class="section-card">
-            <div class="shop-banner-cover">
-              ${
-                me.shopBannerUrl
-                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(me.shopBannerUrl)}" alt="${esc(shopTitle)}" />`
-                  : `<span class="shop-banner-fallback-label">${esc(shopTitle)}</span>`
-              }
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+              <div class="profile-avatar" style="overflow:hidden;">
+                ${
+                  avatarUrl
+                    ? `<img class="select-none" draggable="false" style="width:100%;height:100%;object-fit:cover;display:block;" src="${esc(avatarUrl)}" alt="${esc(displayName)}" />`
+                    : esc(initials)
+                }
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span>${esc(displayName)}</span>
+                  ${renderVerifiedBadge(Boolean(me.tg_verified))}
+                  ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                  ${isShopApproved && vipDisplayVisible ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                </div>
+                <div class="row-sub" style="margin-top:3px;">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleText)}</div>
+                <div style="margin-top:5px;">${renderPresenceBadgeHtml(myPresence)}</div>
+              </div>
             </div>
             ${
               me.bannerRemovalReason
@@ -12250,72 +12743,29 @@
             }
             ${
               myAdminWarning
-                ? `<div class="admin-mod-warning-box" style="margin-bottom:10px;">
+                ? `<div class="admin-mod-warning-box" style="margin-bottom:12px;">
                      <strong>⚠️ ${esc(t("adminModWarningActiveTitle"))}:</strong> ${esc(myAdminWarning.text)}
                    </div>`
                 : ""
             }
-            <div class="shop-header-row">
-              <div class="shop-header-main">
-                <h3 class="shop-header-title">${esc(shopTitle)}</h3>
-                ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
-                ${formatExplicitShopLocation(me) ? `<div class="row-sub" style="margin-top:4px;">📍 ${esc(formatExplicitShopLocation(me))}</div>` : ""}
-                <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
-              </div>
-              <div class="shop-header-badges">
-                ${vipDisplayVisible ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                ${isShopApproved && vipDisplayVisible ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                ${renderVerifiedBadge(Boolean(me.tg_verified))}
-              </div>
-            </div>
-            ${
-              vipDisplayVisible && me.socialLinksStatus === "approved" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
-                ? `<div class="shop-social-row">
-                     ${me.shopTiktokUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTiktokUrl)}" data-shop-is-tg="0">🎵 ${esc(t("vipShopTiktokBtn"))}</button>` : ""}
-                     ${me.shopTelegramChannelUrl ? `<button type="button" class="shop-social-pill" data-shop-open-external="${esc(me.shopTelegramChannelUrl)}" data-shop-is-tg="1">📢 ${esc(t("vipShopTgChannelBtn"))}</button>` : ""}
-                   </div>`
-                : vipDisplayVisible && me.socialLinksStatus === "pending" && (me.shopTiktokUrl || me.shopTelegramChannelUrl)
-                ? `<div class="shop-social-row"><span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("vipShopSocialPendingBadge"))}</span></div>`
-                : vipDisplayVisible && me.socialLinksStatus === "rejected"
-                ? `<div class="shop-social-row"><span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span></div>`
-                : ""
-            }
             <div class="shop-trust-grid">
+              <button type="button" id="overviewFollowersBtn" class="shop-trust-cell shop-trust-cell-btn">
+                <div class="shop-trust-val">${esc(Number(me.followers_count || 0))}</div>
+                <div class="shop-trust-lbl">${esc(t("shopFollowersLabel"))}</div>
+              </button>
+              <button type="button" id="overviewFollowingBtn" class="shop-trust-cell shop-trust-cell-btn">
+                <div class="shop-trust-val">${esc(Number(me.following_count || 0))}</div>
+                <div class="shop-trust-lbl">${esc(t("shopFollowingLabel"))}</div>
+              </button>
               <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(me.invitedFollowersCount || 0))}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopInvitedFollowers"))}</div>
-              </div>
-              <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(me.buyersServedCount || 0))}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
-              </div>
-              <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(respLabel)}</div>
-                <div class="shop-trust-lbl">${esc(t("vipShopResponseTime"))}</div>
+                <div class="shop-trust-val">${esc(Number(stats.published_count || 0))}</div>
+                <div class="shop-trust-lbl">${esc(t("profPublishedAds"))}</div>
               </div>
             </div>
-            <div class="action-row" style="margin-bottom:14px;">
+            <div class="action-row" style="margin-bottom:0;">
               <button type="button" id="openManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
-              <button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>
               <button type="button" id="viewMyFullShopBtn" class="btn btn-sm">🏬 ${esc(t("vipShopViewFullBtn"))}</button>
             </div>
-            ${
-              vipActive && vipExp > 0
-                ? `<div class="info-box" style="margin-bottom:10px;">👑 ${esc(t("vipActiveUntil", { date: formatDateOnly(vipExp) }))}</div>`
-                : ""
-            }
-
-            <table class="details-table" style="margin-bottom:0;">
-              ${fullName ? `<tr><th>${esc(t("profFullName"))}</th><td>${esc(fullName)}</td></tr>` : ""}
-              <tr><th>${esc(t("profUsername"))}</th><td>${me.username ? "@" + esc(me.username) : esc(t("profUsernameMissing"))}</td></tr>
-              <tr><th>${esc(t("profUserId"))}</th><td>${esc(me.id || "-")}</td></tr>
-              <tr><th>${esc(t("profMemberSince"))}</th><td>${esc(formatDateOnly(me.first_seen))}</td></tr>
-              <tr><th>${esc(t("profPublishedAds"))}</th><td>${esc(Number(stats.published_count || 0))}</td></tr>
-              <tr><th>${esc(t("profSellerRating"))}</th><td>${esc(ratingText)}</td></tr>
-              <tr><th>${esc(t("profRoleLabel"))}</th><td>${esc(roleText)}</td></tr>
-              <tr><th>${esc(t("notifTgStatus"))}</th><td>${esc(me.canDm ? t("notifEnabled") : t("notifDisabled"))}</td></tr>
-            </table>
-            ${me.tg_verified ? `<div class="verified-hint">${esc(t("verifiedTgHint"))}</div>` : ""}
           </div>
           ${!me.username ? `<div class="notice-box">${esc(t("noTgUsername"))}</div>` : ""}
         `;
@@ -13052,13 +13502,24 @@
             <main class="content">
               <div class="profile-header-card">
                 <div class="profile-avatar">${esc(initials)}</div>
-                <div class="row-info">
+                <div class="row-info" style="flex:1;min-width:0;">
                   <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span>${esc(displayName)}</span>
                     ${renderVerifiedBadge(Boolean(me.tg_verified))}
                   </div>
                   <div class="row-sub">${me.username ? "@" + esc(me.username) + " · " : ""}ID: ${esc(me.id || "-")} · ${esc(roleBadge)}</div>
                   <div style="margin-top:5px;">${renderPresenceBadgeHtml(menuPresence)}</div>
+                  <div class="profile-follow-pills">
+                    <button type="button" id="menuFollowersBtn" class="profile-follow-pill">
+                      <strong>${esc(Number(me.followers_count || 0))}</strong> ${esc(t("shopFollowersLabel"))}
+                    </button>
+                    <button type="button" id="menuFollowingBtn" class="profile-follow-pill">
+                      <strong>${esc(Number(me.following_count || 0))}</strong> ${esc(t("shopFollowingLabel"))}
+                    </button>
+                    <button type="button" id="copyInviteLinkMenuBtn" class="profile-follow-pill">
+                      🔗 ${esc(t("copyInviteLinkBtn"))}
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="profile-menu">
@@ -17560,6 +18021,9 @@
           }
 
           state.sellerProfile = data;
+          if (data && data.seller) {
+            ingestFollowSummary(data.seller.id, data.seller.followers_count, data.seller.is_following);
+          }
           if (state.mall) {
             if (!state.mall.shopItemsMap) state.mall.shopItemsMap = {};
             if (!state.mall.sellerCache) state.mall.sellerCache = {};
@@ -17602,7 +18066,7 @@
         const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
         const ratingText = formatRatingText(s.avg_rating, s.review_count);
-        const isSelf = Boolean(state.me && String(state.me.id) === String(s.id));
+        const isSelf = Boolean(state.me && state.me.id && s.id && String(state.me.id) === String(s.id));
         const isTargetStaff = Boolean(s.isStaff || adminUser?.isStaff || (isSelf && (state.me.isAdmin || state.me.isOwner)));
         const activeItems = Array.isArray(data.items) ? data.items : [];
         const cats = state.config ? state.config.categories : {};
@@ -17616,7 +18080,8 @@
         const bannerUrl = vipDisplayEnabled ? rawBannerUrl : "";
         const avatarUrl = isSafeAvatarUrl(s.avatarUrl || s.photoUrl || s.photo_url);
         const isFollowed = isShopFollowed(s.id);
-        const followerCount = Math.max(0, Number(s.invitedFollowersCount || 0) + (isFollowed ? 1 : 0));
+        const followerCount = getDisplayFollowersCount(s.id, s.followers_count || 0);
+        const followingCount = Math.max(0, Number(s.following_count || 0));
         const shopLocationStr = deriveSellerLocationStr(s);
         const sellerPresence = formatUserPresence(resolveKnownLastSeen(s.id, s.last_seen ?? adminUser?.last_seen), {
           isTargetSelf: isSelf,
@@ -17746,8 +18211,17 @@
                     <div class="shop-identity-header-row">
                       <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
                       <div class="shop-hero-follow-cluster">
-                        <span class="shop-follower-count" id="sellerFollowerCount">👥 ${esc(followerCount)} ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}</span>
-                        <button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
+                        <button type="button" class="profile-follow-pill" id="sellerFollowersStatBtn">
+                          <strong>${esc(followerCount)}</strong> ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
+                        </button>
+                        <button type="button" class="profile-follow-pill" id="sellerFollowingStatBtn">
+                          <strong>${esc(followingCount)}</strong> ${esc(t("shopFollowingLabel"))}
+                        </button>
+                        ${
+                          !isSelf
+                            ? `<button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
+                            : ""
+                        }
                       </div>
                     </div>
                     ${
@@ -18085,8 +18559,21 @@
         const sellerFollowBtn = document.getElementById("sellerFollowBtn");
         if (sellerFollowBtn) {
           sellerFollowBtn.addEventListener("click", () => {
-            toggleFollowShop(s.id);
-            renderSellerProfileSheet();
+            toggleFollowUser(s.id);
+          });
+        }
+
+        const sellerFollowersStatBtn = document.getElementById("sellerFollowersStatBtn");
+        if (sellerFollowersStatBtn) {
+          sellerFollowersStatBtn.addEventListener("click", () => {
+            openFollowsModal(s.id, "followers");
+          });
+        }
+
+        const sellerFollowingStatBtn = document.getElementById("sellerFollowingStatBtn");
+        if (sellerFollowingStatBtn) {
+          sellerFollowingStatBtn.addEventListener("click", () => {
+            openFollowsModal(s.id, "following");
           });
         }
 
@@ -18923,20 +19410,32 @@
 
           ${
             sellerId
-              ? `<div class="seller-card-inline">
-                   <div class="seller-card-head">
-                     <div style="min-width:0;flex:1;">
-                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                         <strong style="font-size:14px;">${esc(sellerName || (sellerHandle ? "@" + sellerHandle : "#" + sellerId))}</strong>
-                         ${renderVerifiedBadge(Boolean(seller.tg_verified))}
-                       </div>
-                       <div class="row-sub" id="sheetSellerRatingText">
-                         ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)}
-                       </div>
-                     </div>
-                     <button type="button" id="viewSellerProfileBtn" class="btn btn-sm">${esc(t("viewSellerProfile"))}</button>
-                   </div>
-                 </div>`
+              ? (() => {
+                  const isSelfSeller = Boolean(state.me && state.me.id && String(sellerId) === String(state.me.id));
+                  const itemSellerFollowed = isShopFollowed(sellerId);
+                  const itemSellerFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
+                  return `<div class="seller-card-inline">
+                    <div class="seller-card-head">
+                      <div style="min-width:0;flex:1;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <strong style="font-size:14px;">${esc(sellerName || (sellerHandle ? "@" + sellerHandle : "#" + sellerId))}</strong>
+                          ${renderVerifiedBadge(Boolean(seller.tg_verified))}
+                        </div>
+                        <div class="row-sub" id="sheetSellerRatingText">
+                          ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)} · <span id="itemSellerFollowersCount">${esc(itemSellerFollowers)}</span> ${esc(itemSellerFollowers === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
+                        </div>
+                      </div>
+                      <div class="seller-inline-actions">
+                        ${
+                          !isSelfSeller
+                            ? `<button type="button" id="itemSellerFollowBtn" class="btn btn-sm ${itemSellerFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${itemSellerFollowed ? "true" : "false"}">${esc(itemSellerFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
+                            : ""
+                        }
+                        <button type="button" id="viewSellerProfileBtn" class="btn btn-sm">${esc(t("viewSellerProfile"))}</button>
+                      </div>
+                    </div>
+                  </div>`;
+                })()
               : ""
           }
 
@@ -19044,6 +19543,18 @@
         if (sellerBtn && sellerId) {
           sellerBtn.addEventListener("click", () => {
             openSellerProfile(sellerId, item);
+          });
+        }
+
+        const itemSellerFollowBtn = document.getElementById("itemSellerFollowBtn");
+        if (itemSellerFollowBtn && sellerId) {
+          itemSellerFollowBtn.addEventListener("click", async () => {
+            const nextState = await toggleFollowUser(sellerId);
+            itemSellerFollowBtn.className = `btn btn-sm ${nextState ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}`;
+            itemSellerFollowBtn.setAttribute("aria-pressed", nextState ? "true" : "false");
+            itemSellerFollowBtn.textContent = nextState ? t("shopFollowingBtn") : t("shopFollowBtn");
+            const cntEl = document.getElementById("itemSellerFollowersCount");
+            if (cntEl) cntEl.textContent = String(getDisplayFollowersCount(sellerId, seller.followers_count || 0));
           });
         }
 
@@ -20356,6 +20867,169 @@
         if (e.target.id === "dialogBackdrop") closeDialog();
       });
 
+      function closeFollowsModal() {
+        state.followsModal.open = false;
+        const bd = document.getElementById("followsModalBackdrop");
+        const card = document.getElementById("followsModalCard");
+        if (bd) {
+          bd.classList.remove("open");
+          bd.setAttribute("aria-hidden", "true");
+        }
+        if (card) card.innerHTML = "";
+      }
+
+      document.getElementById("followsModalBackdrop").addEventListener("click", (e) => {
+        if (e.target.id === "followsModalBackdrop") closeFollowsModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && state.followsModal && state.followsModal.open) {
+          closeFollowsModal();
+        }
+      });
+
+      async function openFollowsModal(userId, initialTab = "followers", opts = {}) {
+        const uid = String(userId || state.me?.id || "").trim();
+        if (!uid) return;
+        const tab = initialTab === "following" ? "following" : "followers";
+        state.followsModal.open = true;
+        state.followsModal.userId = uid;
+        state.followsModal.tab = tab;
+        if (!opts.silent) {
+          state.followsModal.loading = true;
+          state.followsModal.error = "";
+          if (!state.followsModal.data || String(state.followsModal.data.user_id) !== uid) {
+            state.followsModal.data = null;
+          }
+          renderFollowsModal();
+        }
+        try {
+          const res = await api(`/api/follows/${encodeURIComponent(uid)}`);
+          state.followsModal.data = res;
+          state.followsModal.error = "";
+          ingestFollowSummary(uid, res.followers_count, res.is_following);
+          if (state.me && String(state.me.id) === uid) {
+            state.me.followers_count = Math.max(0, Number(res.followers_count || 0));
+            state.me.following_count = Math.max(0, Number(res.following_count || 0));
+          }
+        } catch (err) {
+          if (!opts.silent) {
+            state.followsModal.error = err.message || "Failed to load list.";
+          }
+        } finally {
+          state.followsModal.loading = false;
+          if (state.followsModal.open) renderFollowsModal();
+        }
+      }
+
+      function renderFollowsModal() {
+        const bd = document.getElementById("followsModalBackdrop");
+        const card = document.getElementById("followsModalCard");
+        if (!bd || !card) return;
+        if (!state.followsModal.open) {
+          closeFollowsModal();
+          return;
+        }
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+
+        const m = state.followsModal;
+        const data = m.data || {};
+        const followersCount = Math.max(0, Number(data.followers_count || 0));
+        const followingCount = Math.max(0, Number(data.following_count || 0));
+        const activeList = m.tab === "following"
+          ? (Array.isArray(data.following) ? data.following : [])
+          : (Array.isArray(data.followers) ? data.followers : []);
+
+        card.innerHTML = `
+          <div class="follows-modal-header">
+            <h3 style="margin:0;font-size:15.5px;font-weight:800;">
+              ${esc(m.tab === "following" ? t("shopFollowingLabel") : t("shopFollowersLabel"))}
+            </h3>
+            <button type="button" id="closeFollowsModalBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div class="follows-tabs" role="tablist">
+            <button type="button" class="follows-tab-btn${m.tab === "followers" ? " active" : ""}" data-follows-tab="followers">
+              ${esc(t("shopFollowersLabel"))} (${esc(followersCount)})
+            </button>
+            <button type="button" class="follows-tab-btn${m.tab === "following" ? " active" : ""}" data-follows-tab="following">
+              ${esc(t("shopFollowingLabel"))} (${esc(followingCount)})
+            </button>
+          </div>
+          <div class="follows-modal-body">
+            ${
+              m.loading && !m.data
+                ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                : m.error && !m.data
+                ? `<div class="state-box">${esc(m.error)}</div>`
+                : activeList.length === 0
+                ? `<div class="state-box" style="padding:24px 12px;">
+                     <span class="emoji">👥</span>
+                     <div>${esc(m.tab === "following" ? t("noFollowingYet") : t("noFollowersYet"))}</div>
+                   </div>`
+                : activeList
+                    .map((u) => {
+                      const title = u.shop_name ? u.shop_name : (u.name || (u.username ? "@" + u.username : "#" + u.id));
+                      const initials = String(title || "U").slice(0, 1).toUpperCase();
+                      const isSelfRow = Boolean(u.is_self || (state.me && String(state.me.id) === String(u.id)));
+                      const followingRow = Boolean(u.is_following || isShopFollowed(u.id));
+                      return `
+                        <div class="follow-user-row">
+                          <button type="button" class="follow-user-hit" data-modal-open-uid="${esc(u.id)}">
+                            <div class="follow-user-avatar">${esc(initials)}</div>
+                            <div class="follow-user-info">
+                              <div class="follow-user-name">
+                                <span>${esc(title)}</span>
+                                ${renderVerifiedBadge(Boolean(u.tg_verified))}
+                                ${u.vip_status ? `<span class="vip-chip-sm">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                                ${u.source === "invite_link" ? `<span class="follow-source-pill">🔗 ${esc(t("invitedBadge"))}</span>` : ""}
+                              </div>
+                              <div class="follow-user-sub">
+                                ${u.username ? "@" + esc(u.username) : esc(u.name || "#" + u.id)}
+                              </div>
+                            </div>
+                          </button>
+                          ${
+                            !isSelfRow
+                              ? `<button type="button" class="btn btn-sm ${followingRow ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" data-modal-follow-uid="${esc(u.id)}" aria-pressed="${followingRow ? "true" : "false"}">${esc(followingRow ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
+                              : ""
+                          }
+                        </div>
+                      `;
+                    })
+                    .join("")
+            }
+          </div>
+        `;
+
+        const closeBtn = document.getElementById("closeFollowsModalBtn");
+        if (closeBtn) closeBtn.addEventListener("click", closeFollowsModal);
+
+        card.querySelectorAll("[data-follows-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextTab = btn.getAttribute("data-follows-tab") === "following" ? "following" : "followers";
+            state.followsModal.tab = nextTab;
+            renderFollowsModal();
+          });
+        });
+
+        card.querySelectorAll("[data-modal-follow-uid]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const targetUid = btn.getAttribute("data-modal-follow-uid") || "";
+            if (targetUid) toggleFollowUser(targetUid);
+          });
+        });
+
+        card.querySelectorAll("[data-modal-open-uid]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const targetUid = btn.getAttribute("data-modal-open-uid") || "";
+            if (!targetUid) return;
+            closeFollowsModal();
+            openSellerProfile(targetUid, null);
+          });
+        });
+      }
+
       const MAX_CONCURRENT_UPLOADS = 4;
 
       function formatUploadSpeed(bps) {
@@ -20951,6 +21625,11 @@
             api("/api/announcements").catch(() => null)
           ]);
           state.items = Array.isArray(data.items) ? data.items : [];
+          for (const it of state.items) {
+            if (it && it.seller && it.owner_id) {
+              ingestFollowSummary(it.owner_id, it.seller.followers_count, it.seller.is_following);
+            }
+          }
           state.offlineBanner = false;
           if (!state.cityFilter.trim()) {
             writeOfflineCache(OFFLINE_CACHE_KEYS.items, {
@@ -21843,14 +22522,34 @@
           openManageShopBtn.addEventListener("click", () => openManageShopSheet());
         }
 
-        const shareMyShopBtn = document.getElementById("shareMyShopBtn");
-        if (shareMyShopBtn && state.me) {
-          shareMyShopBtn.addEventListener("click", () => shareShop(state.me));
-        }
-
         const viewMyFullShopBtn = document.getElementById("viewMyFullShopBtn");
         if (viewMyFullShopBtn && state.me && state.me.id) {
           viewMyFullShopBtn.addEventListener("click", () => openSellerProfile(state.me.id, null));
+        }
+
+        const menuFollowersBtn = document.getElementById("menuFollowersBtn");
+        if (menuFollowersBtn && state.me && state.me.id) {
+          menuFollowersBtn.addEventListener("click", () => openFollowsModal(state.me.id, "followers"));
+        }
+
+        const menuFollowingBtn = document.getElementById("menuFollowingBtn");
+        if (menuFollowingBtn && state.me && state.me.id) {
+          menuFollowingBtn.addEventListener("click", () => openFollowsModal(state.me.id, "following"));
+        }
+
+        const copyInviteLinkMenuBtn = document.getElementById("copyInviteLinkMenuBtn");
+        if (copyInviteLinkMenuBtn && state.me && state.me.id) {
+          copyInviteLinkMenuBtn.addEventListener("click", () => copyUserInviteLink(state.me.id));
+        }
+
+        const overviewFollowersBtn = document.getElementById("overviewFollowersBtn");
+        if (overviewFollowersBtn && state.me && state.me.id) {
+          overviewFollowersBtn.addEventListener("click", () => openFollowsModal(state.me.id, "followers"));
+        }
+
+        const overviewFollowingBtn = document.getElementById("overviewFollowingBtn");
+        if (overviewFollowingBtn && state.me && state.me.id) {
+          overviewFollowingBtn.addEventListener("click", () => openFollowsModal(state.me.id, "following"));
         }
 
         const toggleAdminPresenceOverviewInput = document.getElementById("toggleAdminPresenceOverviewInput");
@@ -22085,6 +22784,14 @@
             loadMallShops({ background: false });
           });
         }
+
+        document.querySelectorAll("[data-mall-follow]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sid = btn.getAttribute("data-mall-follow") || "";
+            if (sid) toggleFollowUser(sid);
+          });
+        });
 
         document.querySelectorAll("[data-mall-visit-shop]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -22325,6 +23032,14 @@
               state.items.find((x) => x.id === id) ||
               state.saved.find((x) => x.id === id);
             if (item) shareListing(item);
+          });
+        });
+
+        document.querySelectorAll("[data-card-follow]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const sid = btn.getAttribute("data-card-follow") || "";
+            if (sid) toggleFollowUser(sid);
           });
         });
 
@@ -25277,6 +25992,7 @@
           case "buyer_request_offer": return { icon: "💬", tone: "ok" };
           case "new_listing_follow": return { icon: "🏪", tone: "ok" };
           case "new_listing_match": return { icon: "🔔", tone: "ok" };
+          case "new_follower": return { icon: "👥", tone: "ok" };
           case "system_alert": return { icon: "🛡️", tone: "warn" };
           case "new_listing":
           case "new_payment":
@@ -25392,6 +26108,12 @@
           state.view = "profile";
           state.profileSection = "my_requests";
           loadMyRequests();
+          return;
+        }
+        if (notif.ref_type === "user" && notif.ref_id) {
+          state.view = "browse";
+          renderApp();
+          openSellerProfile(notif.ref_id, null);
           return;
         }
         if (notif.ref_type === "item" && notif.ref_id) {
@@ -25713,6 +26435,11 @@
         try {
           const data = await api("/api/mall/shops");
           const shops = Array.isArray(data?.shops) ? data.shops : [];
+          for (const sh of shops) {
+            if (sh && sh.id) {
+              ingestFollowSummary(sh.id, sh.followers_count, sh.is_following);
+            }
+          }
           state.mall.shops = shops;
           state.mall.loadedOnce = true;
           state.mall.error = "";
@@ -25779,6 +26506,34 @@
           if (window.location.hash && window.location.hash.length > 1) {
             const hashParams = new URLSearchParams(window.location.hash.slice(1));
             const fromHashStart = parseShopOwnerId(hashParams.get("tgWebAppStartParam"), false);
+            if (fromHashStart) return fromHashStart;
+          }
+        } catch {}
+        return null;
+      }
+
+      function extractInviteUserId() {
+        const parseInviteUid = (val) => {
+          const m = String(val || "").trim().match(/^inv_(\d{1,20})$/);
+          return m ? m[1] : null;
+        };
+
+        const fromStart = parseInviteUid(getTg()?.initDataUnsafe?.start_param);
+        if (fromStart) return fromStart;
+
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromQueryStartApp = parseInviteUid(params.get("startapp"));
+          if (fromQueryStartApp) return fromQueryStartApp;
+
+          const fromQueryStart = parseInviteUid(params.get("tgWebAppStartParam"));
+          if (fromQueryStart) return fromQueryStart;
+
+          if (window.location.hash && window.location.hash.length > 1) {
+            const hashParams = new URLSearchParams(window.location.hash.slice(1));
+            const fromHashStartApp = parseInviteUid(hashParams.get("startapp"));
+            if (fromHashStartApp) return fromHashStartApp;
+            const fromHashStart = parseInviteUid(hashParams.get("tgWebAppStartParam"));
             if (fromHashStart) return fromHashStart;
           }
         } catch {}
@@ -25942,9 +26697,11 @@
           }
 
           const requestedShopId = extractRequestedShopId();
+          const requestedInviteUserId = extractInviteUserId();
           const requestedItemId = requestedShopId ? null : extractRequestedItemId();
-          const mePath = requestedShopId
-            ? `/api/me?invited_by=${encodeURIComponent(requestedShopId)}`
+          const inviteRefId = requestedShopId || requestedInviteUserId;
+          const mePath = inviteRefId
+            ? `/api/me?invited_by=${encodeURIComponent(inviteRefId)}`
             : "/api/me";
 
           let anyNetworkFailure = false;
@@ -26012,6 +26769,43 @@
           if (meRes) {
             startEventPolling();
             pollUnreadAndNotifications(false);
+            if (requestedInviteUserId && meRes.id && requestedInviteUserId !== String(meRes.id)) {
+              const sessKey = `milkii_inv_follow_${meRes.id}_${requestedInviteUserId}`;
+              let alreadyTriggered = false;
+              try {
+                alreadyTriggered = sessionStorage.getItem(sessKey) === "1";
+              } catch {}
+              if (!alreadyTriggered) {
+                try { sessionStorage.setItem(sessKey, "1"); } catch {}
+                api("/api/follow", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    following_id: requestedInviteUserId,
+                    action: "follow",
+                    source: "invite_link"
+                  })
+                })
+                  .then((followRes) => {
+                    if (followRes && followRes.ok) {
+                      syncFollowStateLocally(requestedInviteUserId, {
+                        isFollowing: Boolean(followRes.is_following),
+                        followersCount: followRes.followers_count,
+                        viewerFollowingCount: followRes.viewer_following_count
+                      });
+                      renderApp();
+                    }
+                  })
+                  .catch(() => {});
+              }
+              try {
+                const cleanUrl = new URL(window.location.href);
+                if (cleanUrl.searchParams.has("startapp") || cleanUrl.searchParams.has("tgWebAppStartParam")) {
+                  cleanUrl.searchParams.delete("startapp");
+                  cleanUrl.searchParams.delete("tgWebAppStartParam");
+                  window.history.replaceState(null, "", cleanUrl.pathname + (cleanUrl.search ? cleanUrl.search : "") + cleanUrl.hash);
+                }
+              } catch {}
+            }
           }
 
           if ((handleDeepLink || !deepLinkHandled) && coreSuccess) {

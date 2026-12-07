@@ -53,4 +53,6 @@ CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, fo
 CREATE TABLE IF NOT EXISTS user_search_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, query_text TEXT NOT NULL DEFAULT '', norm_query TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', subcat TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, UNIQUE(user_id, norm_query, cat, subcat));
 CREATE INDEX IF NOT EXISTS idx_user_search_signals_user ON user_search_signals(user_id, updated_at);
 CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at);
-
+CREATE TABLE IF NOT EXISTS follows (id INTEGER PRIMARY KEY AUTOINCREMENT, follower_id TEXT NOT NULL, following_id TEXT NOT NULL, source TEXT DEFAULT 'manual', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(follower_id, following_id));
+CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id);
+CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id);
