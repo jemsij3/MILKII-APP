@@ -1997,7 +1997,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2067,7 +2067,12 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS channel_post_reactions (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, reaction TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id, reaction))`,
   `CREATE TABLE IF NOT EXISTS channel_post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, user_id TEXT NOT NULL, username TEXT, display_name TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_channel_comments_post ON channel_post_comments(post_id, created_at, id)`,
-  `CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))`
+  `CREATE TABLE IF NOT EXISTS channel_post_views (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, viewed_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id))`,
+  `CREATE TABLE IF NOT EXISTS shop_follows (follower_id TEXT NOT NULL, seller_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (follower_id, seller_id))`,
+  `CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, follower_id)`,
+  `CREATE TABLE IF NOT EXISTS user_search_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, query_text TEXT NOT NULL DEFAULT '', norm_query TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', subcat TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, UNIQUE(user_id, norm_query, cat, subcat))`,
+  `CREATE INDEX IF NOT EXISTS idx_user_search_signals_user ON user_search_signals(user_id, updated_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)`
 ];
 
 let schemaReady = false;
@@ -2102,6 +2107,10 @@ const USERS_SHOP_COLUMNS = [
   { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
   { name: "vip_display", def: "vip_display INTEGER DEFAULT 1" },
   { name: "hide_online", def: "hide_online INTEGER DEFAULT 0" },
+  { name: "notify_new_listings", def: "notify_new_listings INTEGER DEFAULT 1" },
+  { name: "notify_buyer_requests", def: "notify_buyer_requests INTEGER DEFAULT 1" },
+  { name: "notify_wallet_vip", def: "notify_wallet_vip INTEGER DEFAULT 1" },
+  { name: "notify_system_admin", def: "notify_system_admin INTEGER DEFAULT 1" },
   { name: "shop_name", def: "shop_name TEXT" },
   { name: "shop_tagline", def: "shop_tagline TEXT" },
   { name: "shop_region", def: "shop_region TEXT" },
@@ -2128,11 +2137,26 @@ async function ensureShopSchemaRuntime(db) {
   if (!db || typeof db.prepare !== "function") return;
   await db.prepare(
     "CREATE TABLE IF NOT EXISTS shop_banner_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, seller_id TEXT NOT NULL, reporter_id TEXT NOT NULL, reason TEXT, banner_url TEXT, status TEXT NOT NULL DEFAULT 'pending', reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL, UNIQUE(seller_id, reporter_id, banner_url))"
-  ).run();
+  ).run().catch(() => {});
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_shop_banner_reports_seller ON shop_banner_reports(seller_id, status, created_at)"
-  ).run();
-  await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS);
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS shop_follows (follower_id TEXT NOT NULL, seller_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (follower_id, seller_id))"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_shop_follows_seller ON shop_follows(seller_id, follower_id)"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS user_search_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, query_text TEXT NOT NULL DEFAULT '', norm_query TEXT NOT NULL DEFAULT '', cat TEXT NOT NULL DEFAULT '', subcat TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, UNIQUE(user_id, norm_query, cat, subcat))"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_user_search_signals_user ON user_search_signals(user_id, updated_at)"
+  ).run().catch(() => {});
+  await db.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)"
+  ).run().catch(() => {});
+  await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS).catch(() => {});
   await ensureMissingColumns(db, "items", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
   await ensureMissingColumns(db, "buyer_requests", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
 }
@@ -2358,15 +2382,93 @@ async function ensureUserPublicId(db) {
   }
 }
 
-async function createNotification(db, { userId, scope = "user", kind = "general", title, body, refType = null, refId = null }) {
-  if (!userId || !title || !body) return;
+const DEFAULT_NOTIFICATION_PREFS = {
+  new_listings: true,
+  buyer_requests: true,
+  wallet_vip: true,
+  system_admin: true
+};
+
+function serializeNotificationPrefs(row) {
+  return {
+    new_listings: row?.notify_new_listings === undefined || row?.notify_new_listings === null ? true : Number(row.notify_new_listings) !== 0,
+    buyer_requests: row?.notify_buyer_requests === undefined || row?.notify_buyer_requests === null ? true : Number(row.notify_buyer_requests) !== 0,
+    wallet_vip: row?.notify_wallet_vip === undefined || row?.notify_wallet_vip === null ? true : Number(row.notify_wallet_vip) !== 0,
+    system_admin: row?.notify_system_admin === undefined || row?.notify_system_admin === null ? true : Number(row.notify_system_admin) !== 0
+  };
+}
+
+function getNotifPrefKeyForEvent(kind, refType = null) {
+  const k = String(kind || "").toLowerCase();
+  const rt = String(refType || "").toLowerCase();
+  if (k === "new_listing_follow" || k === "new_listing_match") return "new_listings";
+  if (k.startsWith("buyer_request_") || (rt === "buyer_request" && (k === "listing_approved" || k === "listing_rejected"))) {
+    return "buyer_requests";
+  }
+  if (
+    k === "payment_approved" ||
+    k === "payment_rejected" ||
+    k === "plan_activated" ||
+    k === "vip_activated" ||
+    k === "plan_expired"
+  ) {
+    return "wallet_vip";
+  }
+  return "system_admin";
+}
+
+async function getUserNotificationPrefs(db, userId) {
+  if (!db || !userId) return { ...DEFAULT_NOTIFICATION_PREFS };
+  try {
+    const row = await runWithShopSchemaRetry(
+      db,
+      () =>
+        db.prepare(
+          `SELECT COALESCE(notify_new_listings, 1) AS notify_new_listings,
+                  COALESCE(notify_buyer_requests, 1) AS notify_buyer_requests,
+                  COALESCE(notify_wallet_vip, 1) AS notify_wallet_vip,
+                  COALESCE(notify_system_admin, 1) AS notify_system_admin
+           FROM users WHERE user_id = ?`
+        ).bind(String(userId)).first(),
+      () => Promise.resolve(null)
+    );
+    return row ? serializeNotificationPrefs(row) : { ...DEFAULT_NOTIFICATION_PREFS };
+  } catch {
+    return { ...DEFAULT_NOTIFICATION_PREFS };
+  }
+}
+
+async function createNotification(db, { userId, scope = "user", kind = "general", title, body, refType = null, refId = null, bypassPrefs = false }) {
+  if (!userId || !title || !body) return false;
+  const uid = String(userId);
   const nowSec = Math.floor(Date.now() / 1000);
   try {
+    if (scope === "user" && !bypassPrefs) {
+      const prefs = await getUserNotificationPrefs(db, uid);
+      const prefKey = getNotifPrefKeyForEvent(kind, refType);
+      if (prefs[prefKey] === false) {
+        return false;
+      }
+    }
+    if ((kind === "new_listing_follow" || kind === "new_listing_match") && refType === "item" && refId !== null) {
+      const existing = await db.prepare(
+        `SELECT id FROM notifications
+         WHERE user_id = ? AND scope = 'user' AND ref_type = 'item' AND ref_id = ?
+           AND kind IN ('new_listing_follow', 'new_listing_match', 'buyer_request_match')
+         LIMIT 1`
+      ).bind(uid, String(refId)).first().catch(() => null);
+      if (existing && existing.id) {
+        return false;
+      }
+    }
     await db.prepare(
       `INSERT INTO notifications (user_id, scope, kind, title, body, ref_type, ref_id, is_read, is_deleted, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
-    ).bind(String(userId), scope, kind, title, body, refType, refId !== null ? String(refId) : null, nowSec).run();
-  } catch {}
+    ).bind(uid, scope, kind, title, body, refType, refId !== null ? String(refId) : null, nowSec).run();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function createAdminNotifications(env, kind, title, body, refType = null, refId = null) {
@@ -2392,7 +2494,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "milkii_schema_v2_phone_vip_presence";
+const SCHEMA_REV = "milkii_schema_v3_notifications_hub";
 
 async function ensureSchema(env) {
   if (schemaReady) return true;
@@ -2477,6 +2579,10 @@ async function ensureSchema(env) {
           { name: "vip_shop_access", def: "vip_shop_access INTEGER DEFAULT 0" },
           { name: "vip_display", def: "vip_display INTEGER DEFAULT 1" },
           { name: "hide_online", def: "hide_online INTEGER DEFAULT 0" },
+          { name: "notify_new_listings", def: "notify_new_listings INTEGER DEFAULT 1" },
+          { name: "notify_buyer_requests", def: "notify_buyer_requests INTEGER DEFAULT 1" },
+          { name: "notify_wallet_vip", def: "notify_wallet_vip INTEGER DEFAULT 1" },
+          { name: "notify_system_admin", def: "notify_system_admin INTEGER DEFAULT 1" },
           { name: "shop_name", def: "shop_name TEXT" },
           { name: "shop_tagline", def: "shop_tagline TEXT" },
           { name: "shop_region", def: "shop_region TEXT" },
@@ -5995,19 +6101,22 @@ async function handleCreateItem(context, request, env, user) {
         refId: String(newId)
       })
     );
+    const approvedListingPayload = {
+      id: newId,
+      owner_id: user.id,
+      tg: user.username,
+      cat,
+      subcat,
+      title,
+      price: priceNum,
+      region,
+      city,
+      descr
+    };
     safeWaitUntil(
       context,
-      runAutoMatchForApprovedListing(context, env, {
-        id: newId,
-        owner_id: user.id,
-        tg: user.username,
-        cat,
-        subcat,
-        title,
-        price: priceNum,
-        city,
-        descr
-      })
+      runAutoMatchForApprovedListing(context, env, approvedListingPayload)
+        .then(() => notifySmartNewListingMatches(context, env, approvedListingPayload))
     );
   }
 
@@ -6221,7 +6330,7 @@ async function runAutoMatchForApprovedListing(context, env, itemRow) {
       const notifTitle = "✨ Matching Listing Found!";
       const notifBody = `New listing "${itemRow.title}" (${itemPrice.toLocaleString("en-US")} ETB${nearNote}) matches your Buyer Request "${req.title}".`;
 
-      await createNotification(env.DB, {
+      const created = await createNotification(env.DB, {
         userId: req.owner_id,
         scope: "user",
         kind: "buyer_request_match",
@@ -6231,24 +6340,269 @@ async function runAutoMatchForApprovedListing(context, env, itemRow) {
         refId: String(itemRow.id)
       });
 
-      try {
-        const buyerUser = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?")
-          .bind(String(req.owner_id))
-          .first();
-        if (buyerUser && Number(buyerUser.can_dm) === 1) {
-          const deepLink = botUsername
-            ? `\nOpen listing: https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(itemRow.id))}`
-            : "";
-          await sendTelegramMessage(
-            env,
-            req.owner_id,
-            `✨ Match for your Buyer Request "${req.title}":\n${itemRow.title} — ${itemPrice.toLocaleString("en-US")} ETB${nearNote}${deepLink}`
-          );
-        }
-      } catch {}
+      if (created) {
+        try {
+          const buyerUser = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?")
+            .bind(String(req.owner_id))
+            .first();
+          if (buyerUser && Number(buyerUser.can_dm) === 1) {
+            const deepLink = botUsername
+              ? `\nOpen listing: https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(itemRow.id))}`
+              : "";
+            await sendTelegramMessage(
+              env,
+              req.owner_id,
+              `✨ Match for your Buyer Request "${req.title}":\n${itemRow.title} — ${itemPrice.toLocaleString("en-US")} ETB${nearNote}${deepLink}`
+            );
+          }
+        } catch {}
+      }
     }
   } catch {
     // Non-blocking deterministic auto-match
+  }
+}
+
+function normalizeSearchSignalText(raw) {
+  return String(raw || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+async function recordUserSearchSignal(db, userId, { query = "", cat = "", subcat = "", region = "" } = {}) {
+  try {
+    if (!db || !userId) return;
+    const uid = String(userId).trim();
+    if (!uid) return;
+    const cleanQuery = normalizeSearchSignalText(query);
+    const normQuery = cleanQuery.toLowerCase();
+    const cleanCat = typeof cat === "string" && CATEGORIES[cat] ? cat : "";
+    const cleanSubcat = cleanCat && typeof subcat === "string" ? subcat.trim().slice(0, 50) : "";
+    const cleanRegion = typeof region === "string" && VALID_REGION_SET.has(region) ? region : "";
+    if ((!normQuery || normQuery.length < 3) && !cleanCat) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    await runWithShopSchemaRetry(db, () =>
+      db.prepare(
+        `INSERT INTO user_search_signals (user_id, query_text, norm_query, cat, subcat, region, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_id, norm_query, cat, subcat) DO UPDATE SET
+           query_text = CASE WHEN excluded.query_text != '' THEN excluded.query_text ELSE user_search_signals.query_text END,
+           region = CASE WHEN excluded.region != '' THEN excluded.region ELSE user_search_signals.region END,
+           updated_at = excluded.updated_at`
+      ).bind(uid, cleanQuery, normQuery, cleanCat, cleanSubcat, cleanRegion, nowSec).run()
+    );
+
+    await db.prepare(
+      `DELETE FROM user_search_signals
+       WHERE user_id = ?
+         AND id NOT IN (
+           SELECT id FROM user_search_signals WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 25
+         )`
+    ).bind(uid, uid).run().catch(() => {});
+  } catch {
+    // Non-blocking signal recording
+  }
+}
+
+async function notifySmartNewListingMatches(context, env, itemRow) {
+  try {
+    if (!itemRow || !itemRow.id || !itemRow.owner_id) return;
+    const itemId = String(itemRow.id);
+    const sellerId = String(itemRow.owner_id);
+    const itemTitle = String(itemRow.title || "New listing").trim();
+    const itemCat = String(itemRow.cat || "").trim();
+    const itemSubcat = String(itemRow.subcat || "").trim();
+    const itemRegion = String(itemRow.region || "").trim();
+    const itemCity = String(itemRow.city || "").trim();
+    const itemPrice = Number(itemRow.price || 0);
+    const priceLabel = itemPrice > 0 ? `${itemPrice.toLocaleString("en-US")} ETB` : "";
+    const cityLabel = itemCity ? ` · ${itemCity}` : "";
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    const sellerUser = await env.DB.prepare(
+      "SELECT username, first_name, shop_name FROM users WHERE user_id = ?"
+    ).bind(sellerId).first().catch(() => null);
+    const shopLabel =
+      (sellerUser?.shop_name && String(sellerUser.shop_name).trim()) ||
+      (sellerUser?.username ? `@${sellerUser.username}` : "") ||
+      (sellerUser?.first_name && String(sellerUser.first_name).trim()) ||
+      "a seller you follow";
+
+    const notifiedUsers = new Set([sellerId]);
+    let sentCount = 0;
+    const MAX_PER_LISTING = 80;
+
+    // 1. Followed Sellers / Shops
+    try {
+      const followersRes = await runWithShopSchemaRetry(
+        env.DB,
+        () =>
+          env.DB.prepare(
+            `SELECT f.follower_id, COALESCE(u.notify_new_listings, 1) AS notify_new_listings
+             FROM shop_follows f
+             LEFT JOIN users u ON u.user_id = f.follower_id
+             WHERE f.seller_id = ? AND f.follower_id != ?
+             ORDER BY f.created_at DESC
+             LIMIT 150`
+          ).bind(sellerId, sellerId).all(),
+        () => Promise.resolve({ results: [] })
+      );
+      for (const row of followersRes?.results || []) {
+        if (sentCount >= MAX_PER_LISTING) break;
+        const fid = String(row.follower_id || "").trim();
+        if (!fid || notifiedUsers.has(fid)) continue;
+        if (Number(row.notify_new_listings) === 0) continue;
+        notifiedUsers.add(fid);
+        const inserted = await createNotification(env.DB, {
+          userId: fid,
+          scope: "user",
+          kind: "new_listing_follow",
+          title: `🏪 New from ${shopLabel}`,
+          body: `${itemTitle}${priceLabel ? ` — ${priceLabel}` : ""}${cityLabel}`,
+          refType: "item",
+          refId: itemId
+        });
+        if (inserted) sentCount += 1;
+      }
+    } catch {}
+
+    // 2. Saved/recent searches, category/item-view interests & buyer request interest matches
+    const catLabel = (CATEGORIES[itemCat]?.label?.en) || itemCat || "your interests";
+    const fullText = [
+      itemTitle,
+      itemRow.descr || "",
+      catLabel,
+      itemSubcat.replace(/_/g, " "),
+      itemCity,
+      itemRegion
+    ].join(" ").toLowerCase();
+    const itemTokens = new Set(extractMatchTokens(fullText));
+
+    const matchCandidates = new Map(); // userId -> { reasonTitle, reasonDesc }
+    const signalCutoff = nowSec - 30 * 86400;
+
+    try {
+      const sigRes = await runWithShopSchemaRetry(
+        env.DB,
+        () =>
+          env.DB.prepare(
+            `SELECT s.user_id, s.query_text, s.norm_query, s.cat, s.subcat, s.region,
+                    COALESCE(u.notify_new_listings, 1) AS notify_new_listings
+             FROM user_search_signals s
+             LEFT JOIN users u ON u.user_id = s.user_id
+             WHERE s.user_id != ? AND s.updated_at >= ?
+             ORDER BY s.updated_at DESC
+             LIMIT 300`
+          ).bind(sellerId, signalCutoff).all(),
+        () => Promise.resolve({ results: [] })
+      );
+      for (const sig of sigRes?.results || []) {
+        const uid = String(sig.user_id || "").trim();
+        if (!uid || notifiedUsers.has(uid) || matchCandidates.has(uid)) continue;
+        if (Number(sig.notify_new_listings) === 0) continue;
+
+        const qNorm = String(sig.norm_query || "").trim();
+        const sigCat = String(sig.cat || "").trim();
+        const sigSub = String(sig.subcat || "").trim();
+        const sigReg = String(sig.region || "").trim();
+
+        if (sigReg && itemRegion && sigReg !== itemRegion) continue;
+        if (sigCat && itemCat && sigCat !== itemCat) continue;
+
+        if (qNorm) {
+          const qTokens = extractMatchTokens(qNorm);
+          const textHit = fullText.includes(qNorm);
+          const tokenHit = qTokens.length > 0 && qTokens.every((tk) => itemTokens.has(tk));
+          if (textHit || tokenHit) {
+            matchCandidates.set(uid, {
+              reasonTitle: "🔎 Matches Your Search",
+              reasonDesc: `search "${sig.query_text || qNorm}"`
+            });
+          }
+        } else if (sigCat && sigCat === itemCat && (!sigSub || sigSub === itemSubcat)) {
+          matchCandidates.set(uid, {
+            reasonTitle: "🔔 New Listing Alert",
+            reasonDesc: `${catLabel} interest`
+          });
+        }
+      }
+    } catch {}
+
+    // 2b. Users who recently viewed >= 2 listings in this category
+    if (itemCat && matchCandidates.size < MAX_PER_LISTING) {
+      try {
+        const viewCutoff = nowSec - 21 * 86400;
+        const viewRes = await env.DB.prepare(
+          `SELECT iv.viewer_id AS user_id, COUNT(*) AS cnt,
+                  COALESCE(u.notify_new_listings, 1) AS notify_new_listings
+           FROM item_views iv
+           INNER JOIN items it ON it.id = iv.item_id
+           LEFT JOIN users u ON u.user_id = iv.viewer_id
+           WHERE it.cat = ? AND iv.viewer_id != ? AND iv.created_at >= ?
+           GROUP BY iv.viewer_id
+           HAVING cnt >= 2
+           ORDER BY MAX(iv.created_at) DESC
+           LIMIT 120`
+        ).bind(itemCat, sellerId, viewCutoff).all();
+        for (const v of viewRes?.results || []) {
+          const uid = String(v.user_id || "").trim();
+          if (!uid || notifiedUsers.has(uid) || matchCandidates.has(uid)) continue;
+          if (Number(v.notify_new_listings) === 0) continue;
+          matchCandidates.set(uid, {
+            reasonTitle: "🔔 Recommended for You",
+            reasonDesc: `${catLabel} listings you browsed`
+          });
+        }
+      } catch {}
+    }
+
+    // 2c. Active buyer request keyword/category interest fallback (for users not already notified by auto-match)
+    if (itemCat && matchCandidates.size < MAX_PER_LISTING) {
+      try {
+        const reqRes = await env.DB.prepare(
+          `SELECT r.owner_id AS user_id, r.title,
+                  COALESCE(u.notify_new_listings, 1) AS notify_new_listings
+           FROM buyer_requests r
+           LEFT JOIN users u ON u.user_id = r.owner_id
+           WHERE r.status = 'approved' AND r.cat = ? AND r.owner_id != ?
+           ORDER BY COALESCE(r.approved_at, r.created_at) DESC
+           LIMIT 80`
+        ).bind(itemCat, sellerId).all();
+        for (const r of reqRes?.results || []) {
+          const uid = String(r.user_id || "").trim();
+          if (!uid || notifiedUsers.has(uid) || matchCandidates.has(uid)) continue;
+          if (Number(r.notify_new_listings) === 0) continue;
+          const rTokens = extractMatchTokens(r.title || "");
+          const hit = rTokens.some((tk) => itemTokens.has(tk));
+          if (hit) {
+            matchCandidates.set(uid, {
+              reasonTitle: "🔔 New Listing Alert",
+              reasonDesc: `request "${r.title}"`
+            });
+          }
+        }
+      } catch {}
+    }
+
+    for (const [uid, info] of matchCandidates.entries()) {
+      if (sentCount >= MAX_PER_LISTING) break;
+      if (notifiedUsers.has(uid)) continue;
+      notifiedUsers.add(uid);
+      const inserted = await createNotification(env.DB, {
+        userId: uid,
+        scope: "user",
+        kind: "new_listing_match",
+        title: info.reasonTitle,
+        body: `"${itemTitle}"${priceLabel ? ` (${priceLabel})` : ""}${cityLabel} matches your ${info.reasonDesc}.`,
+        refType: "item",
+        refId: itemId
+      });
+      if (inserted) sentCount += 1;
+    }
+  } catch {
+    // Non-blocking smart new-listing alerts
   }
 }
 
@@ -8967,6 +9321,18 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
 
   await destroyMediaList(env, allMedia);
   safeWaitUntil(context, notifySeller(env, uid, "banned", [reason]));
+  safeWaitUntil(
+    context,
+    createNotification(env.DB, {
+      userId: uid,
+      scope: "user",
+      kind: "system_alert",
+      title: "Account Restricted 🚫",
+      body: "Your MILKII APP account has been restricted by moderation." + (reason ? ` Reason: ${reason}` : ""),
+      refType: "user",
+      refId: uid
+    })
+  );
   return json({ ok: true });
 }
 
@@ -9500,13 +9866,17 @@ export async function onRequest(context) {
 
       const dayAgoSec = nowSec - 86400;
       const today = todayUtc();
-      const [meRow, sellerStats, settings, usageRow] = await Promise.all([
+      const [meRow, sellerStats, settings, usageRow, followsRes] = await Promise.all([
         runWithShopSchemaRetry(
           env.DB,
           () =>
             env.DB.prepare(
               `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
                       vip_shop_access, COALESCE(vip_display, 1) AS vip_display, COALESCE(hide_online, 0) AS hide_online,
+                      COALESCE(notify_new_listings, 1) AS notify_new_listings,
+                      COALESCE(notify_buyer_requests, 1) AS notify_buyer_requests,
+                      COALESCE(notify_wallet_vip, 1) AS notify_wallet_vip,
+                      COALESCE(notify_system_admin, 1) AS notify_system_admin,
                       shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
@@ -9519,6 +9889,7 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
                       vip_shop_access, 1 AS vip_display, 0 AS hide_online,
+                      1 AS notify_new_listings, 1 AS notify_buyer_requests, 1 AS notify_wallet_vip, 1 AS notify_system_admin,
                       shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
@@ -9545,7 +9916,12 @@ export async function onRequest(context) {
              (SELECT n FROM ai_usage WHERE user_id = ? AND day = ?) AS aiToday`
         )
           .bind(user.id, user.id, dayAgoSec, user.id, today)
-          .first()
+          .first(),
+        runWithShopSchemaRetry(
+          env.DB,
+          () => env.DB.prepare("SELECT seller_id FROM shop_follows WHERE follower_id = ? ORDER BY created_at DESC LIMIT 300").bind(user.id).all(),
+          () => Promise.resolve({ results: [] })
+        ).catch(() => ({ results: [] }))
       ]);
       const vipActive = isUserVipActive(meRow, nowSec);
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
@@ -9588,6 +9964,8 @@ export async function onRequest(context) {
         vipDisplay: vipDisplayOn,
         hide_online: hideOnlineOn,
         hideOnline: hideOnlineOn,
+        notification_prefs: serializeNotificationPrefs(meRow),
+        followed_shop_ids: (followsRes?.results || []).map((f) => String(f.seller_id)).filter(Boolean),
         ...serializeShopFields(meRow, true, vipActive),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
@@ -9651,6 +10029,108 @@ export async function onRequest(context) {
         hide_online: Boolean(nextHideOnline),
         hideOnline: Boolean(nextHideOnline)
       });
+    }
+
+    // GET / PUT / POST /api/notifications/preferences
+    if (route.length === 2 && route[0] === "notifications" && route[1] === "preferences") {
+      if (method === "GET") {
+        const prefs = await getUserNotificationPrefs(env.DB, user.id);
+        return json({ ok: true, preferences: prefs });
+      }
+      if (method === "PUT" || method === "POST") {
+        const body = await readJsonBody(request);
+        if (!body || typeof body !== "object") {
+          return err("Invalid request body.");
+        }
+        const current = await getUserNotificationPrefs(env.DB, user.id);
+        const next = {
+          new_listings: typeof body.new_listings === "boolean" ? body.new_listings : current.new_listings,
+          buyer_requests: typeof body.buyer_requests === "boolean" ? body.buyer_requests : current.buyer_requests,
+          wallet_vip: typeof body.wallet_vip === "boolean" ? body.wallet_vip : current.wallet_vip,
+          system_admin: typeof body.system_admin === "boolean" ? body.system_admin : current.system_admin
+        };
+        await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.prepare(
+            `UPDATE users
+             SET notify_new_listings = ?, notify_buyer_requests = ?, notify_wallet_vip = ?, notify_system_admin = ?
+             WHERE user_id = ?`
+          ).bind(
+            next.new_listings ? 1 : 0,
+            next.buyer_requests ? 1 : 0,
+            next.wallet_vip ? 1 : 0,
+            next.system_admin ? 1 : 0,
+            user.id
+          ).run()
+        );
+        return json({ ok: true, preferences: next });
+      }
+    }
+
+    // POST /api/shops/follows/sync
+    if (method === "POST" && route.length === 3 && route[0] === "shops" && route[1] === "follows" && route[2] === "sync") {
+      const body = await readJsonBody(request);
+      const rawIds = Array.isArray(body?.followed_ids) ? body.followed_ids : [];
+      const cleanIds = Array.from(
+        new Set(rawIds.map((x) => String(x || "").trim()).filter((x) => x && x !== user.id))
+      ).slice(0, 100);
+      if (cleanIds.length > 0) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.batch(
+            cleanIds.map((sid) =>
+              env.DB.prepare(
+                "INSERT OR IGNORE INTO shop_follows (follower_id, seller_id, created_at) VALUES (?, ?, ?)"
+              ).bind(user.id, sid, nowSec)
+            )
+          )
+        ).catch(() => {});
+      }
+      return json({ ok: true });
+    }
+
+    // POST /api/shops/:id/follow
+    if (method === "POST" && route.length === 3 && route[0] === "shops" && route[2] === "follow") {
+      const sellerId = String(route[1] || "").trim();
+      if (!sellerId || sellerId === user.id) {
+        return err("Invalid shop ID.");
+      }
+      const body = await readJsonBody(request);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const existing = await runWithShopSchemaRetry(env.DB, () =>
+        env.DB.prepare("SELECT 1 AS hit FROM shop_follows WHERE follower_id = ? AND seller_id = ?")
+          .bind(user.id, sellerId)
+          .first()
+      ).catch(() => null);
+      const targetFollowed = typeof body?.followed === "boolean" ? body.followed : !Boolean(existing?.hit);
+
+      await runWithShopSchemaRetry(env.DB, () =>
+        targetFollowed
+          ? env.DB.prepare("INSERT OR IGNORE INTO shop_follows (follower_id, seller_id, created_at) VALUES (?, ?, ?)")
+              .bind(user.id, sellerId, nowSec)
+              .run()
+          : env.DB.prepare("DELETE FROM shop_follows WHERE follower_id = ? AND seller_id = ?")
+              .bind(user.id, sellerId)
+              .run()
+      );
+      return json({ ok: true, followed: targetFollowed, seller_id: sellerId });
+    }
+
+    // POST /api/search-signals
+    if (method === "POST" && route.length === 1 && route[0] === "search-signals") {
+      const body = await readJsonBody(request);
+      if (!body || typeof body !== "object") {
+        return err("Invalid request body.");
+      }
+      safeWaitUntil(
+        context,
+        recordUserSearchSignal(env.DB, user.id, {
+          query: typeof body.query === "string" ? body.query : "",
+          cat: typeof body.cat === "string" ? body.cat : "",
+          subcat: typeof body.subcat === "string" ? body.subcat : "",
+          region: typeof body.region === "string" ? body.region : ""
+        })
+      );
+      return json({ ok: true });
     }
 
     // PUT /api/shop (Shop owner updates profile setup; social links exclusive to VIP ELITE & require admin approval when added/replaced)
@@ -10068,6 +10548,17 @@ export async function onRequest(context) {
         if (maxPriceParam !== null && maxPriceParam !== "" && Number.isFinite(Number(maxPriceParam))) parsed.maxPrice = Number(maxPriceParam);
 
         const searchRes = await searchLiveListings(env.DB, settings, parsed, 80);
+        if (qParam || catParam) {
+          safeWaitUntil(
+            context,
+            recordUserSearchSignal(env.DB, user.id, {
+              query: qParam,
+              cat: catParam || parsed.categories?.[0] || "",
+              subcat: subcatParam || parsed.subcategories?.[0] || "",
+              region: regionParam || parsed.region || ""
+            })
+          );
+        }
         return json({ items: searchRes.matches, alternatives: searchRes.alternatives, parsed_filters: parsed });
       }
 
@@ -11835,6 +12326,16 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
+    // POST /api/notifications/clear-read
+    if (method === "POST" && route.length === 2 && route[0] === "notifications" && route[1] === "clear-read") {
+      const body = await readJsonBody(request);
+      const scope = body?.scope === "admin" && user.isAdmin ? "admin" : "user";
+      await env.DB.prepare(
+        "UPDATE notifications SET is_deleted = 1 WHERE user_id = ? AND scope = ? AND is_read = 1 AND is_deleted = 0"
+      ).bind(user.id, scope).run();
+      return json({ ok: true });
+    }
+
     // DELETE /api/notifications/:id
     if (method === "DELETE" && route.length === 2 && route[0] === "notifications") {
       const notifId = Number(route[1]);
@@ -13319,7 +13820,23 @@ export async function onRequest(context) {
           }
 
           safeWaitUntil(context, notifySeller(env, item.owner_id, "approved", [item.title]));
-          safeWaitUntil(context, runAutoMatchForApprovedListing(context, env, item));
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: item.owner_id,
+              scope: "user",
+              kind: "listing_approved",
+              title: "Listing Approved ✅",
+              body: `Your listing "${item.title}" is now live on MILKII APP!`,
+              refType: "item",
+              refId: String(item.id)
+            })
+          );
+          safeWaitUntil(
+            context,
+            runAutoMatchForApprovedListing(context, env, item)
+              .then(() => notifySmartNewListingMatches(context, env, item))
+          );
           if (vipActivatedDays > 0) {
             safeWaitUntil(
               context,
@@ -13362,6 +13879,18 @@ export async function onRequest(context) {
           }
           await env.DB.batch(rejectStmts);
           safeWaitUntil(context, notifySeller(env, item.owner_id, "rejected", [item.title, reason]));
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: item.owner_id,
+              scope: "user",
+              kind: "listing_rejected",
+              title: "Listing Not Approved ❌",
+              body: `Your listing "${item.title}" was not approved.` + (reason ? ` Reason: ${reason}` : ""),
+              refType: "item",
+              refId: String(item.id)
+            })
+          );
           return json({ ok: true });
         }
 
@@ -13701,6 +14230,18 @@ export async function onRequest(context) {
           prepareAuditStmt(env.DB, user, "user_unban", "user", targetId, null)
         ]);
         safeWaitUntil(context, notifySeller(env, targetId, "unbanned", []));
+        safeWaitUntil(
+          context,
+          createNotification(env.DB, {
+            userId: targetId,
+            scope: "user",
+            kind: "system_alert",
+            title: "Account Restored ✅",
+            body: "Your MILKII APP account has been unbanned and restored.",
+            refType: "user",
+            refId: targetId
+          })
+        );
         return json({ ok: true });
       }
 

@@ -121,6 +121,55 @@
       text-overflow: ellipsis;
     }
 
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .topbar-bell-btn {
+      position: relative;
+      min-width: 40px;
+      height: 40px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .topbar-bell-btn:hover,
+    .topbar-bell-btn:active,
+    .topbar-bell-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .topbar-bell-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 17px;
+      text-align: center;
+      border: 2px solid var(--surface);
+      pointer-events: none;
+    }
+
     .lang-select {
       min-height: 40px;
       padding: 6px 10px;
@@ -5297,6 +5346,19 @@
         listingUpdateDeleted: "Listing update removed.",
         notifScopeUser: "Personal",
         notifScopeAdmin: "Admin alerts",
+        notifClearRead: "Clear read",
+        notifClearedRead: "Read notifications cleared.",
+        notifPrefsTitle: "Notification preferences",
+        notifPrefsHint: "Choose which alerts you receive in your notification inbox.",
+        notifPrefNewListings: "New Listings",
+        notifPrefNewListingsSub: "Followed sellers/shops, searches & matching interests",
+        notifPrefBuyerRequests: "Buyer Requests",
+        notifPrefBuyerRequestsSub: "Listing matches, seller offers & request updates",
+        notifPrefWalletVip: "Wallet & VIP",
+        notifPrefWalletVipSub: "Wallet top-ups, plan activations & VIP membership",
+        notifPrefSystemAdmin: "System & Moderation",
+        notifPrefSystemAdminSub: "Listing reviews, shop updates & account alerts",
+        notifPrefsSaved: "Notification preferences updated.",
         acctLangLabel: "App language",
         acctSavedCount: "Saved items on this device",
         acctClearSavedBtn: "Clear saved items",
@@ -6217,6 +6279,19 @@
         listingUpdateDeleted: "Odeeffannoon meeshaa haqameera.",
         notifScopeUser: "Dhuunfaa",
         notifScopeAdmin: "Beeksisa bulchaa",
+        notifClearRead: "Kan dubbifaman haqi",
+        notifClearedRead: "Beeksisoonni dubbifaman haqamaniiru.",
+        notifPrefsTitle: "Filannoo beeksisaa",
+        notifPrefsHint: "Beeksisoota akkamiif argachuu akka barbaaddan filadhaa.",
+        notifPrefNewListings: "Meeshaalee Haaraa",
+        notifPrefNewListingsSub: "Suuqota hordoftan, barbaacha fi fedhii keessan",
+        notifPrefBuyerRequests: "Gaaffii Bittaa",
+        notifPrefBuyerRequestsSub: "Meeshaalee walsiman, dhiyeessii fi haala gaaffii",
+        notifPrefWalletVip: "Waletii fi VIP",
+        notifPrefWalletVipSub: "Kaffaltii waletii, karooraa fi VIP",
+        notifPrefSystemAdmin: "Sirna fi Bulchiinsa",
+        notifPrefSystemAdminSub: "Mirkaneessa meeshaa, suuqii fi akeekkachiisa",
+        notifPrefsSaved: "Filannoon beeksisaa haaromfameera.",
         acctLangLabel: "Afaan appii",
         acctSavedCount: "Meeshaalee kuufaman",
         acctClearSavedBtn: "Kan kuufaman haqi",
@@ -7137,6 +7212,19 @@
         listingUpdateDeleted: "የእቃው ሁኔታ ተሰርዟል።",
         notifScopeUser: "የግል",
         notifScopeAdmin: "የአስተዳዳሪ ማንቂያዎች",
+        notifClearRead: "የተነበቡትን አጽዳ",
+        notifClearedRead: "የተነበቡ ማሳወቂያዎች ተሰርዘዋል።",
+        notifPrefsTitle: "የማሳወቂያ ምርጫዎች",
+        notifPrefsHint: "በማሳወቂያ ሳጥንዎ ውስጥ የሚደርሱዎትን ማንቂያዎች ይምረጡ።",
+        notifPrefNewListings: "አዲስ እቃዎች",
+        notifPrefNewListingsSub: "የሚከተሏቸው ሻጮች፣ ፍለጋዎች እና ተዛማጅ ፍላጎቶች",
+        notifPrefBuyerRequests: "የገዢ ጥያቄዎች",
+        notifPrefBuyerRequestsSub: "ተዛማጅ እቃዎች፣ የሻጭ ቅናሾች እና ሁኔታ",
+        notifPrefWalletVip: "ዋሌት እና VIP",
+        notifPrefWalletVipSub: "የዋሌት ክፍያዎች፣ ፓኬጆች እና VIP",
+        notifPrefSystemAdmin: "ሲስተም እና ማስተካከያ",
+        notifPrefSystemAdminSub: "የእቃ ግምገማ፣ የሱቅ ሁኔታ እና ማንቂያዎች",
+        notifPrefsSaved: "የማሳወቂያ ምርጫዎች ተዘምነዋል።",
         acctLangLabel: "የመተግበሪያ ቋንቋ",
         acctSavedCount: "በዚህ ስልክ የተቀመጡ እቃዎች",
         acctClearSavedBtn: "የተቀመጡትን አጽዳ",
@@ -8862,18 +8950,69 @@
         return getFollowedShopIds().includes(sid);
       }
 
+      function syncStartupFollowsWithServer(serverFollowedIds) {
+        const key = getScopedStorageKey("milkii_followed_shops");
+        const localIds = getFollowedShopIds();
+        const serverIds = Array.isArray(serverFollowedIds)
+          ? Array.from(new Set(serverFollowedIds.map((x) => String(x || "").trim()).filter(Boolean)))
+          : [];
+        const merged = Array.from(new Set([...serverIds, ...localIds])).slice(-300);
+        state.followedShopsMap[key] = merged;
+        try {
+          localStorage.setItem(key, JSON.stringify(merged));
+        } catch {}
+        const serverSet = new Set(serverIds);
+        const missingOnServer = localIds.filter((id) => !serverSet.has(id));
+        if (missingOnServer.length > 0 && state.me && state.me.id) {
+          api("/api/shops/follows/sync", {
+            method: "POST",
+            body: JSON.stringify({ followed_ids: missingOnServer })
+          }).catch(() => {});
+        }
+      }
+
       function toggleFollowShop(sellerId) {
         const sid = String(sellerId || "").trim();
         if (!sid) return false;
         const key = getScopedStorageKey("milkii_followed_shops");
         const cur = getFollowedShopIds();
         const exists = cur.includes(sid);
+        const nextFollowed = !exists;
         const next = exists ? cur.filter((x) => x !== sid) : [...cur, sid].slice(-300);
         state.followedShopsMap[key] = next;
         try {
           localStorage.setItem(key, JSON.stringify(next));
         } catch {}
-        return !exists;
+        if (state.me && state.me.id && sid !== String(state.me.id)) {
+          api(`/api/shops/${encodeURIComponent(sid)}/follow`, {
+            method: "POST",
+            body: JSON.stringify({ followed: nextFollowed })
+          }).catch(() => {});
+        }
+        return nextFollowed;
+      }
+
+      let searchSignalTimer = null;
+      let lastSavedSignalKey = "";
+      function scheduleSearchSignalSave(immediate = false) {
+        if (!state.me || !state.me.id) return;
+        const query = String(state.search || "").trim();
+        const cat = state.catFilter && state.catFilter !== "all" ? String(state.catFilter) : "";
+        const subcat = cat && state.subcatFilter && state.subcatFilter !== "all" ? String(state.subcatFilter) : "";
+        const region = state.regionFilter ? String(state.regionFilter) : "";
+        if (query.length < 3 && !cat) return;
+        const sigKey = `${query.toLowerCase()}|${cat}|${subcat}|${region}`;
+        if (sigKey === lastSavedSignalKey) return;
+        const send = () => {
+          lastSavedSignalKey = sigKey;
+          api("/api/search-signals", {
+            method: "POST",
+            body: JSON.stringify({ query: query.length >= 3 ? query : "", cat, subcat, region })
+          }).catch(() => {});
+        };
+        if (searchSignalTimer) clearTimeout(searchSignalTimer);
+        if (immediate) send();
+        else searchSignalTimer = setTimeout(send, 1200);
       }
 
       function getShopInitials(nameStr) {
@@ -10673,6 +10812,8 @@
 
       function renderHeader() {
         const isHome = state.view === "browse";
+        const isNotifView = state.view === "profile" && state.profileSection === "notifications";
+        const notifUnread = getTotalNotifUnread();
         return `
           <header class="topbar${isHome ? " topbar-home" : ""}">
             <div class="topbar-row">
@@ -10683,11 +10824,17 @@
                 </div>
                 <div class="brand-tagline">${esc(t("brandTagline"))}</div>
               </div>
-              <select id="langSelect" class="lang-select" aria-label="Language">
-                <option value="en"${state.lang === "en" ? " selected" : ""}>English</option>
-                <option value="om"${state.lang === "om" ? " selected" : ""}>Afaan Oromoo</option>
-                <option value="am"${state.lang === "am" ? " selected" : ""}>አማርኛ</option>
-              </select>
+              <div class="topbar-actions">
+                <button type="button" id="topNotifBellBtn" class="topbar-bell-btn${isNotifView ? " active" : ""}" aria-label="${esc(t("notifTitle"))}" title="${esc(t("notifTitle"))}">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  ${notifUnread > 0 ? `<span class="topbar-bell-badge" data-top-notif-badge>${esc(notifUnread > 99 ? "99+" : notifUnread)}</span>` : ""}
+                </button>
+                <select id="langSelect" class="lang-select" aria-label="Language">
+                  <option value="en"${state.lang === "en" ? " selected" : ""}>English</option>
+                  <option value="om"${state.lang === "om" ? " selected" : ""}>Afaan Oromoo</option>
+                  <option value="am"${state.lang === "am" ? " selected" : ""}>አማርኛ</option>
+                </select>
+              </div>
             </div>
           </header>
         `;
@@ -12167,6 +12314,17 @@
           activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
         );
         const hasUnread = inboxList.some((n) => !n.is_read);
+        const hasRead = inboxList.some((n) => Boolean(n.is_read));
+        const prefs = Object.assign(
+          { new_listings: true, buyer_requests: true, wallet_vip: true, system_admin: true },
+          me.notification_prefs || {}
+        );
+        const prefRows = [
+          { key: "new_listings", icon: "🏪", label: t("notifPrefNewListings"), sub: t("notifPrefNewListingsSub"), on: prefs.new_listings !== false },
+          { key: "buyer_requests", icon: "✨", label: t("notifPrefBuyerRequests"), sub: t("notifPrefBuyerRequestsSub"), on: prefs.buyer_requests !== false },
+          { key: "wallet_vip", icon: "💳", label: t("notifPrefWalletVip"), sub: t("notifPrefWalletVipSub"), on: prefs.wallet_vip !== false },
+          { key: "system_admin", icon: "🛡️", label: t("notifPrefSystemAdmin"), sub: t("notifPrefSystemAdminSub"), on: prefs.system_admin !== false }
+        ];
         const hiddenUpdateSet = new Set([
           ...loadDeletedListingUpdateIds(),
           ...(Array.isArray(state.hiddenListingUpdateIds) ? state.hiddenListingUpdateIds.map((x) => Number(x)) : [])
@@ -12195,6 +12353,11 @@
                     ? `<button type="button" id="markNotifsReadBtn" class="btn btn-sm">${esc(t("notifMarkAllRead"))}</button>`
                     : ""
                 }
+                ${
+                  hasRead
+                    ? `<button type="button" id="clearReadNotifsBtn" class="btn btn-sm">${esc(t("notifClearRead"))}</button>`
+                    : ""
+                }
               </div>
             </div>
             ${
@@ -12207,7 +12370,7 @@
                       .map((n) => {
                         const icon = getNotifKindMeta(n.kind).icon;
                         return `
-                          <div class="notif-item-card${n.is_read ? "" : " notif-unread"}">
+                          <div class="notif-item-card${n.is_read ? "" : " notif-unread"}" data-open-notif="${esc(n.id)}" data-notif-scope-val="${esc(n.scope || activeScope)}" style="cursor:pointer;">
                             <div class="notif-head">
                               <div style="min-width:0;flex:1;">
                                 <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(n.title)}</div>
@@ -12222,6 +12385,30 @@
                       .join("")}
                   </div>`
             }
+          </div>
+
+          <div class="section-card">
+            <h3 class="section-title">${esc(t("notifPrefsTitle"))}</h3>
+            <div style="font-size:12.5px;color:var(--text-muted);margin:-2px 0 10px;">${esc(t("notifPrefsHint"))}</div>
+            <div class="list-stack" style="gap:8px;">
+              ${prefRows
+                .map(
+                  (pr) => `
+                    <div class="admin-presence-bar" style="margin-bottom:0;">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:13px;font-weight:800;">${pr.icon} ${esc(pr.label)}</div>
+                        <div class="row-sub" style="margin-top:2px;">${esc(pr.sub)}</div>
+                      </div>
+                      <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                        <input type="checkbox" data-notif-pref="${esc(pr.key)}"${pr.on ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                        <span class="cmp-switch${pr.on ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                        <span class="cmp-switch-text" style="color:${pr.on ? "#4ade80" : "var(--text-muted)"};">${pr.on ? "ON" : "OFF"}</span>
+                      </label>
+                    </div>
+                  `
+                )
+                .join("")}
+            </div>
           </div>
 
           <div class="section-card">
@@ -21463,6 +21650,18 @@
           });
         }
 
+        const topNotifBellBtn = document.getElementById("topNotifBellBtn");
+        if (topNotifBellBtn) {
+          topNotifBellBtn.addEventListener("click", () => {
+            const isAdmin = Boolean(state.me && state.me.isAdmin);
+            state.view = "profile";
+            state.profileSection = "notifications";
+            if (!state.mineLoadedOnce) loadMineItems();
+            if (isAdmin && !state.adminStats) loadAdminItems();
+            loadNotificationsInbox();
+          });
+        }
+
         const langSelect = document.getElementById("langSelect");
         if (langSelect) {
           langSelect.addEventListener("change", (e) => {
@@ -21925,8 +22124,34 @@
           });
         }
 
+        const clearReadNotifsBtn = document.getElementById("clearReadNotifsBtn");
+        if (clearReadNotifsBtn) {
+          clearReadNotifsBtn.addEventListener("click", () => {
+            clearReadNotifications();
+          });
+        }
+
+        document.querySelectorAll("[data-notif-pref]").forEach((inp) => {
+          inp.addEventListener("change", (e) => {
+            const prefKey = inp.getAttribute("data-notif-pref");
+            if (!prefKey) return;
+            updateNotificationPref(prefKey, Boolean(e.target.checked));
+          });
+        });
+
+        document.querySelectorAll("[data-open-notif]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const notifId = Number(card.getAttribute("data-open-notif"));
+            const sc = card.getAttribute("data-notif-scope-val") === "admin" ? "admin" : "user";
+            const list = sc === "admin" ? (state.adminNotifications || []) : (state.notifications || []);
+            const notif = list.find((x) => Number(x.id) === notifId);
+            if (notif) openNotificationTarget(notif);
+          });
+        });
+
         document.querySelectorAll("[data-del-notif]").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
             const notifId = Number(btn.getAttribute("data-del-notif"));
             if (!notifId) return;
             openConfirmDialog(t("confirmDeleteNotif"), async () => {
@@ -21967,10 +22192,12 @@
               again.focus();
               try { again.setSelectionRange(pos, pos); } catch {}
             }
+            scheduleSearchSignalSave(false);
           });
           searchInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && state.homeMode !== "requests" && state.search.trim().length >= 3) {
               e.preventDefault();
+              scheduleSearchSignalSave(true);
               runAiBrowseSearch(state.search);
             }
           });
@@ -22060,6 +22287,7 @@
               state.subcatFilter = "all";
             }
             renderApp();
+            scheduleSearchSignalSave(true);
           });
         });
 
@@ -22067,6 +22295,7 @@
           chip.addEventListener("click", () => {
             state.subcatFilter = chip.getAttribute("data-subcat") || "all";
             renderApp();
+            scheduleSearchSignalSave(true);
           });
         });
 
@@ -25028,6 +25257,9 @@
           case "listing_expiring_soon": return { icon: "⏳", tone: "warn" };
           case "buyer_request_match": return { icon: "✨", tone: "ok" };
           case "buyer_request_offer": return { icon: "💬", tone: "ok" };
+          case "new_listing_follow": return { icon: "🏪", tone: "ok" };
+          case "new_listing_match": return { icon: "🔔", tone: "ok" };
+          case "system_alert": return { icon: "🛡️", tone: "warn" };
           case "new_listing":
           case "new_payment":
           case "new_feedback":
@@ -25144,6 +25376,15 @@
           loadMyRequests();
           return;
         }
+        if (notif.ref_type === "item" && notif.ref_id) {
+          const itemNum = Number(notif.ref_id);
+          if (itemNum > 0) {
+            state.view = "browse";
+            renderApp();
+            openDeepLinkedItem(itemNum);
+            return;
+          }
+        }
         state.view = "profile";
         state.profileSection = "notifications";
         state.notifScopeTab = "user";
@@ -25152,19 +25393,36 @@
 
       function updateNavBadgesInDom() {
         const notifUnread = getTotalNotifUnread();
+        const badgeText = notifUnread > 99 ? "99+" : String(notifUnread);
         const btn = document.querySelector('.bnav-btn[data-nav="profile"] .bnav-icon-wrap');
-        if (!btn) return;
-        let badgeEl = btn.querySelector('[data-nav-badge="profile"]');
-        if (notifUnread > 0) {
-          if (!badgeEl) {
-            badgeEl = document.createElement("span");
-            badgeEl.className = "bnav-badge";
-            badgeEl.setAttribute("data-nav-badge", "profile");
-            btn.appendChild(badgeEl);
+        if (btn) {
+          let badgeEl = btn.querySelector('[data-nav-badge="profile"]');
+          if (notifUnread > 0) {
+            if (!badgeEl) {
+              badgeEl = document.createElement("span");
+              badgeEl.className = "bnav-badge";
+              badgeEl.setAttribute("data-nav-badge", "profile");
+              btn.appendChild(badgeEl);
+            }
+            badgeEl.textContent = badgeText;
+          } else if (badgeEl) {
+            badgeEl.remove();
           }
-          badgeEl.textContent = notifUnread > 99 ? "99+" : String(notifUnread);
-        } else if (badgeEl) {
-          badgeEl.remove();
+        }
+        const topBellBtn = document.getElementById("topNotifBellBtn");
+        if (topBellBtn) {
+          let topBadge = topBellBtn.querySelector("[data-top-notif-badge]");
+          if (notifUnread > 0) {
+            if (!topBadge) {
+              topBadge = document.createElement("span");
+              topBadge.className = "topbar-bell-badge";
+              topBadge.setAttribute("data-top-notif-badge", "");
+              topBellBtn.appendChild(topBadge);
+            }
+            topBadge.textContent = badgeText;
+          } else if (topBadge) {
+            topBadge.remove();
+          }
         }
       }
 
@@ -25306,6 +25564,49 @@
           showToast(t("notifMarkedRead"));
           await loadNotificationsInbox();
         } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function clearReadNotifications() {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const scope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+        try {
+          await api("/api/notifications/clear-read", {
+            method: "POST",
+            body: JSON.stringify({ scope })
+          });
+          showToast(t("notifClearedRead"));
+          await loadNotificationsInbox();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function updateNotificationPref(prefKey, enabled) {
+        if (!state.me) return;
+        const prevPrefs = Object.assign(
+          { new_listings: true, buyer_requests: true, wallet_vip: true, system_admin: true },
+          state.me.notification_prefs || {}
+        );
+        const nextPrefs = { ...prevPrefs, [prefKey]: Boolean(enabled) };
+        state.me.notification_prefs = nextPrefs;
+        writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+        renderApp();
+        try {
+          const res = await api("/api/notifications/preferences", {
+            method: "PUT",
+            body: JSON.stringify({ [prefKey]: Boolean(enabled) })
+          });
+          if (res && res.preferences) {
+            state.me.notification_prefs = res.preferences;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          }
+          showToast(t("notifPrefsSaved"));
+        } catch (e) {
+          state.me.notification_prefs = prevPrefs;
+          writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          renderApp();
           showToast(e.message);
         }
       }
@@ -25665,6 +25966,7 @@
             }
             writeOfflineCache(OFFLINE_CACHE_KEYS.me, meRes);
             try { hydrateUserScopedStores(); } catch {}
+            try { syncStartupFollowsWithServer(meRes.followed_shop_ids); } catch {}
           }
 
           if (state.config && state.regionFilter && !getRegionObj(state.regionFilter)) {
