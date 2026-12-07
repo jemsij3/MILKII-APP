@@ -263,8 +263,10 @@
     .card-media {
       position: relative;
       width: 100%;
-      aspect-ratio: 1 / 1;
-      background: var(--surface-2);
+      aspect-ratio: 4 / 5;
+      background: #16221c;
+      border-bottom: 1px solid rgba(46, 57, 51, 0.85);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -274,10 +276,20 @@
       user-select: none;
     }
 
+    .card-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      z-index: 1;
+    }
+
     .card-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center top;
       display: block;
       -webkit-touch-callout: none;
       -webkit-user-select: none;
@@ -293,6 +305,7 @@
       position: absolute;
       top: 8px;
       left: 8px;
+      z-index: 2;
       background: var(--yellow);
       color: var(--yellow-text);
       font-weight: 800;
@@ -306,6 +319,7 @@
       position: absolute;
       top: 8px;
       left: 8px;
+      z-index: 2;
       background: var(--primary);
       color: #ffffff;
       font-weight: 800;
@@ -319,6 +333,7 @@
       position: absolute;
       top: 8px;
       left: 8px;
+      z-index: 2;
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -361,6 +376,7 @@
       position: absolute;
       top: 8px;
       right: 8px;
+      z-index: 2;
       background: rgba(0, 0, 0, 0.68);
       color: #ffffff;
       font-size: 12px;
