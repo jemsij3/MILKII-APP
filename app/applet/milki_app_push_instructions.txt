@@ -1,2 +1,0 @@
-// Prepared patch reference for public/index.html
-// The profile-header-card in renderProfileView() has been cleaned to remove the 3 pills (0 Followers, 0 Following, Copy Invite Link).
