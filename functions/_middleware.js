@@ -1,5 +1,7 @@
 const EMPTY_STATE_CTA = "can't find it? post a free buyer request";
 
+let phoneColumnsEnsured = false;
+
 function removeBuyerRequestEmptyState(html) {
   const cleanupScript = `<script>
     (() => {
@@ -13,20 +15,23 @@ function removeBuyerRequestEmptyState(html) {
       };
       const start = () => {
         removePrompt();
-        new MutationObserver((records) => {
-          for (const record of records) {
-            for (const node of record.addedNodes) {
-              if (node.nodeType === Node.ELEMENT_NODE) removePrompt(node);
+        const rootTarget = document.body || document.documentElement;
+        if (rootTarget && typeof MutationObserver === "function") {
+          new MutationObserver((records) => {
+            for (const record of records) {
+              for (const node of record.addedNodes) {
+                if (node.nodeType === Node.ELEMENT_NODE) removePrompt(node);
+              }
             }
-          }
-        }).observe(document.body, { childList: true, subtree: true });
+          }).observe(rootTarget, { childList: true, subtree: true });
+        }
       };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
       else start();
     })();
   </script>`;
 
-  return html.replace(/<\\/body\\s*>/i, `${cleanupScript}</body>`);
+  return html.replace(/<\/body\s*>/i, () => `${cleanupScript}</body>`);
 }
 
 export async function onRequest(context) {
@@ -37,7 +42,8 @@ export async function onRequest(context) {
   // the phone columns are absent. Repair those databases before API handlers
   // issue any item or buyer-request queries. On a fresh database the handler's
   // regular schema initialization creates the tables and performs the migration.
-  if (pathname.startsWith("/api/") && env?.DB && typeof env.DB.prepare === "function") {
+  if (!phoneColumnsEnsured && pathname.startsWith("/api/") && env?.DB && typeof env.DB.prepare === "function") {
+    let missingTable = false;
     for (const sql of [
       "ALTER TABLE items ADD COLUMN phone TEXT DEFAULT '';",
       "ALTER TABLE buyer_requests ADD COLUMN phone TEXT DEFAULT '';"
@@ -46,10 +52,15 @@ export async function onRequest(context) {
         await env.DB.prepare(sql).run();
       } catch (error) {
         const message = String(error?.message || error).toLowerCase();
-        if (!message.includes("duplicate column name") && !message.includes("no such table")) {
+        if (message.includes("no such table")) {
+          missingTable = true;
+        } else if (!message.includes("duplicate column name")) {
           throw error;
         }
       }
+    }
+    if (!missingTable) {
+      phoneColumnsEnsured = true;
     }
   }
 
