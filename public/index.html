@@ -5709,7 +5709,7 @@
     <div id="imageSearchModal" class="dialog-card" role="dialog" aria-modal="true" style="width:100%;max-width:540px;border-bottom-left-radius:0;border-bottom-right-radius:0;max-height:88vh;display:flex;flex-direction:column;padding:0;overflow:hidden;"></div>
   </div>
 
-  <div id="promoFlyerBackdrop" class="backdrop" aria-hidden="true" style="z-index:49;align-items:center;padding:12px;">
+  <div id="promoFlyerBackdrop" class="backdrop backdrop-fullscreen" aria-hidden="true" style="z-index:49;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,0.78);">
     <div id="promoFlyerCard" class="dialog-card promo-flyer-modal-card" role="dialog" aria-modal="true"></div>
   </div>
   <input id="imageSearchFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" />
@@ -6430,9 +6430,9 @@
         vipShopCreateAiBannerBtn: "Create Banner with AI",
         createPromoFlyerBtn: "✨ Create Promo Flyer",
         promoFlyerModalTitle: "Create Promo Flyer",
-        promoFlyerModalSub: "1080×1080px square poster for WhatsApp Status, Instagram, TikTok & Telegram.",
+        promoFlyerModalSub: "1080x1080px square poster for social sharing.",
         promoFlyerThemeLabel: "Style Theme",
-        promoFlyerShareBtn: "📤 Share / Download Flyer",
+        promoFlyerShareBtn: "📤 Download / Share",
         promoFlyerCopyBtn: "📋 Copy Caption & Link",
         promoFlyerCopiedToast: "Caption & link copied to clipboard!",
         aiBannerModalTitle: "Create Banner with AI",
@@ -7430,9 +7430,9 @@
         vipShopCreateAiBannerBtn: "AI'n Baanaarii Uumi",
         createPromoFlyerBtn: "✨ Piroomoshinii Uumi",
         promoFlyerModalTitle: "Piroomoshinii Uumi",
-        promoFlyerModalSub: "Poostarii 1080×1080px WhatsApp, Instagram, TikTok fi Telegram.",
+        promoFlyerModalSub: "Poostarii 1080x1080px qooduuf mijatu.",
         promoFlyerThemeLabel: "Bifa Dizaayinii",
-        promoFlyerShareBtn: "📤 Qoodi / Buufadhu",
+        promoFlyerShareBtn: "📤 Buufadhu / Qoodi",
         promoFlyerCopyBtn: "📋 Ibsa & Liinkii Koppii Gochi",
         promoFlyerCopiedToast: "Ibsaa fi liinkiin koppii ta'eera!",
         aiBannerModalTitle: "AI'n Baanaarii Uumi",
@@ -8430,9 +8430,9 @@
         vipShopCreateAiBannerBtn: "በ AI ባነር ይፍጠሩ",
         createPromoFlyerBtn: "✨ ማስታወቂያ ፍጠር",
         promoFlyerModalTitle: "የምርት ማስታወቂያ poster",
-        promoFlyerModalSub: "1080×1080px ካሬ ፖስተር ለ WhatsApp Status, Instagram, TikTok እና Telegram።",
+        promoFlyerModalSub: "1080x1080px ካሬ ፖስተር ለማህበራዊ ሚዲያ።",
         promoFlyerThemeLabel: "የዲዛይን ገጽታ",
-        promoFlyerShareBtn: "📤 አጋራ / አውርድ",
+        promoFlyerShareBtn: "📤 አውርድ / አጋራ",
         promoFlyerCopyBtn: "📋 መግለጫ እና ሊንክ ቅዳ",
         promoFlyerCopiedToast: "መግለጫው እና ሊንኩ ተቀድቷል!",
         aiBannerModalTitle: "በ AI ባነር ይፍጠሩ",
@@ -10772,6 +10772,10 @@
       function closePromoFlyerModal() {
         const bd = document.getElementById("promoFlyerBackdrop");
         const card = document.getElementById("promoFlyerCard");
+        if (window._currentPromoObjectUrl) {
+          try { URL.revokeObjectURL(window._currentPromoObjectUrl); } catch {}
+          window._currentPromoObjectUrl = null;
+        }
         if (bd) {
           bd.classList.remove("open");
           bd.setAttribute("aria-hidden", "true");
@@ -10790,20 +10794,21 @@
 
         const designer = {
           themeId: "emerald_gold",
-          lastExport: null
+          lastBlob: null,
+          lastObjectUrl: null
         };
 
         card.innerHTML = `
           <div class="follows-modal-header">
             <div style="min-width:0;">
-              <h3 style="margin:0;font-size:15.5px;">✨ ${esc(t("promoFlyerModalTitle"))}</h3>
-              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(t("promoFlyerModalSub"))}</div>
+              <h3 style="margin:0;font-size:15px;">✨ ${esc(t("promoFlyerModalTitle"))}</h3>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">${esc(t("promoFlyerModalSub"))}</div>
             </div>
             <button type="button" id="promoFlyerCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
           <div class="promo-flyer-modal-body">
             <div>
-              <div class="promo-flyer-preview-box">
+              <div class="promo-flyer-preview-wrap">
                 <img id="promoFlyerPreviewImg" alt="Promo Flyer Preview" />
               </div>
               <div class="ai-banner-preview-meta">
@@ -10813,7 +10818,7 @@
             </div>
 
             <div>
-              <div class="field-label" style="margin-bottom:6px;"><span>${esc(t("promoFlyerThemeLabel"))}</span></div>
+              <div class="field-label" style="margin-bottom:4px;font-size:11.5px;"><span>${esc(t("promoFlyerThemeLabel"))}</span></div>
               <div class="promo-flyer-theme-grid">
                 ${PROMO_FLYER_THEMES.map(
                   (th) => `
@@ -10846,11 +10851,20 @@
               photoUrl,
               themeId: designer.themeId
             });
-            const exported = exportPromoFlyerDataUrl(canvas);
-            designer.lastExport = exported;
-            if (previewImg) previewImg.src = exported.dataUrl;
+            const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png", 0.92));
+            if (!blob) throw new Error("Could not export flyer");
+
+            if (designer.lastObjectUrl) {
+              try { URL.revokeObjectURL(designer.lastObjectUrl); } catch {}
+            }
+            const objUrl = URL.createObjectURL(blob);
+            designer.lastBlob = blob;
+            designer.lastObjectUrl = objUrl;
+            window._currentPromoObjectUrl = objUrl;
+
+            if (previewImg) previewImg.src = objUrl;
             if (byteMeta) {
-              const kb = Math.max(1, Math.round(exported.byteLength / 1024));
+              const kb = Math.max(1, Math.round(blob.size / 1024));
               byteMeta.textContent = `${kb} KB · PNG`;
             }
           } catch (err) {
@@ -10889,15 +10903,12 @@
         });
 
         document.getElementById("promoFlyerShareBtn")?.addEventListener("click", async () => {
-          if (!designer.lastExport) return;
+          if (!designer.lastBlob) return;
           const shareUrl = getShareUrl(item);
           const shareText = buildShareText(item);
+          const file = new File([designer.lastBlob], `MILKII_Flyer_${item.id || "item"}.png`, { type: "image/png" });
 
           try {
-            const res = await fetch(designer.lastExport.dataUrl);
-            const blob = await res.blob();
-            const file = new File([blob], `MILKII_Flyer_${item.id || "item"}.png`, { type: "image/png" });
-
             if (typeof navigator !== "undefined" && typeof navigator.share === "function" && navigator.canShare && navigator.canShare({ files: [file] })) {
               await navigator.share({
                 title: String(item.title || "MILKII APP Flyer"),
@@ -10912,14 +10923,16 @@
             if (e && e.name === "AbortError") return;
           }
 
-          // Fallback download PNG
+          // Fallback download PNG using blob object URL
           try {
+            const dlUrl = URL.createObjectURL(designer.lastBlob);
             const a = document.createElement("a");
-            a.href = designer.lastExport.dataUrl;
+            a.href = dlUrl;
             a.download = `MILKII_Flyer_${item.id || "item"}.png`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
+            setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch {} }, 2000);
             showToast("Flyer image downloaded successfully!");
             closePromoFlyerModal();
           } catch {
