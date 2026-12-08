@@ -1988,11 +1988,12 @@ const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, allow_resell INTEGER DEFAULT 0, wholesale_price REAL DEFAULT NULL, parent_product_id TEXT DEFAULT NULL, supplier_user_id TEXT DEFAULT NULL, supplier_username TEXT DEFAULT NULL, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)`,
+  `CREATE INDEX IF NOT EXISTS idx_items_parent_product ON items(parent_product_id)`,
   `CREATE TABLE IF NOT EXISTS reports (item_id INTEGER, user_id TEXT, PRIMARY KEY (item_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
@@ -2565,7 +2566,12 @@ async function ensureSchema(env) {
           { name: "receipt_hash", def: "receipt_hash TEXT" },
           { name: "receipt_ai", def: "receipt_ai TEXT" },
           { name: "ai_safety", def: "ai_safety TEXT" },
-          { name: "phone", def: "phone TEXT DEFAULT ''" }
+          { name: "phone", def: "phone TEXT DEFAULT ''" },
+          { name: "allow_resell", def: "allow_resell INTEGER DEFAULT 0" },
+          { name: "wholesale_price", def: "wholesale_price REAL DEFAULT NULL" },
+          { name: "parent_product_id", def: "parent_product_id TEXT DEFAULT NULL" },
+          { name: "supplier_user_id", def: "supplier_user_id TEXT DEFAULT NULL" },
+          { name: "supplier_username", def: "supplier_username TEXT DEFAULT NULL" }
         ]);
       } catch {
         criticalSchemaOk = false;
@@ -5389,6 +5395,27 @@ async function destroyMediaList(env, mediaList) {
   await Promise.all(mediaList.map((m) => destroyCloudinaryAsset(env, m)));
 }
 
+async function destroyUnreferencedMediaList(db, env, mediaList) {
+  if (!Array.isArray(mediaList) || mediaList.length === 0) return;
+  const toDestroy = [];
+  for (const m of mediaList) {
+    const pid = m && typeof m.id === "string" ? m.id.trim() : "";
+    if (!pid) continue;
+    try {
+      const refRow = await db
+        .prepare("SELECT 1 AS used FROM items WHERE INSTR(COALESCE(media, ''), ?) > 0 LIMIT 1")
+        .bind(pid)
+        .first();
+      if (!refRow) toDestroy.push(m);
+    } catch {
+      // Skip destruction if DB reference check fails so supplier/shared images are never accidentally wiped
+    }
+  }
+  if (toDestroy.length > 0) {
+    await destroyMediaList(env, toDestroy);
+  }
+}
+
 async function getUserSecurityState(db, userId) {
   const row = await db
     .prepare("SELECT security_status, security_reason, tg_verified FROM users WHERE user_id = ?")
@@ -5570,6 +5597,18 @@ function serializePublicItem(row, plansCfg = null) {
     ? 2
     : 1;
 
+  const hasParentProduct =
+    row.parent_product_id !== undefined &&
+    row.parent_product_id !== null &&
+    String(row.parent_product_id).trim() !== "";
+  const allowResell = !hasParentProduct && Number(row.allow_resell || 0) === 1;
+  const rawWholesale =
+    row.wholesale_price !== undefined &&
+    row.wholesale_price !== null &&
+    Number.isFinite(Number(row.wholesale_price))
+      ? Number(row.wholesale_price)
+      : null;
+
   return {
     id: row.id,
     owner_id: row.owner_id ? String(row.owner_id) : "",
@@ -5579,6 +5618,11 @@ function serializePublicItem(row, plansCfg = null) {
     title: row.title,
     price: row.price,
     negotiable: Boolean(row.negotiable),
+    allow_resell: allowResell,
+    wholesale_price: allowResell ? rawWholesale : null,
+    parent_product_id: null,
+    supplier_user_id: null,
+    supplier_username: null,
     region: row.region || "",
     city: row.city || "",
     place: row.place || "",
@@ -5616,8 +5660,23 @@ function serializePublicItem(row, plansCfg = null) {
 }
 
 function serializeOwnerItem(row, plansCfg = null) {
+  const hasParentProduct =
+    row.parent_product_id !== undefined &&
+    row.parent_product_id !== null &&
+    String(row.parent_product_id).trim() !== "";
+  const rawWholesale =
+    row.wholesale_price !== undefined &&
+    row.wholesale_price !== null &&
+    Number.isFinite(Number(row.wholesale_price))
+      ? Number(row.wholesale_price)
+      : null;
+
   return {
     ...serializePublicItem(row, plansCfg),
+    wholesale_price: rawWholesale,
+    parent_product_id: hasParentProduct ? String(row.parent_product_id).trim() : null,
+    supplier_user_id: hasParentProduct && row.supplier_user_id ? String(row.supplier_user_id) : null,
+    supplier_username: hasParentProduct && row.supplier_username ? String(row.supplier_username) : null,
     reports: row.reports || 0,
     reject_reason: row.reject_reason || null,
     pay: {
@@ -5953,6 +6012,18 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const negotiable = body.negotiable ? 1 : 0;
+  const allowResell = body.allow_resell ? 1 : 0;
+  let wholesalePrice = null;
+  if (allowResell) {
+    const wpNum = Number(body.wholesale_price);
+    if (!Number.isFinite(wpNum) || wpNum <= 0 || wpNum > 100000000) {
+      return err("Please enter a valid Wholesale Price (greater than 0 Birr) when Allow Resellers is enabled.");
+    }
+    wholesalePrice = Math.round(wpNum * 100) / 100;
+    if (wholesalePrice > priceNum) {
+      return err("Wholesale Price cannot be greater than your listing Price.");
+    }
+  }
 
   const region = typeof body.region === "string" ? body.region.trim() : "";
   if (!VALID_REGION_SET.has(region)) {
@@ -6165,9 +6236,9 @@ async function handleCreateItem(context, request, env, user) {
   const runItemInsert = () =>
     env.DB.prepare(
       `INSERT INTO items (
-        owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr,
+        owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, allow_resell, wholesale_price, region, city, place, descr,
         attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, text_lang, views_count
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
@@ -6178,6 +6249,8 @@ async function handleCreateItem(context, request, env, user) {
         title,
         priceNum,
         negotiable,
+        allowResell,
+        wholesalePrice,
         region,
         city,
         place || null,
@@ -6397,6 +6470,268 @@ async function handleCreateItem(context, request, env, user) {
       id: newId || null,
       status: initialStatus,
       ...(isWalletInstant ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {})
+    },
+    201
+  );
+}
+
+async function handleEditItem(request, env, user, itemId) {
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    return err("Invalid item ID.");
+  }
+  const existing = await runWithShopSchemaRetry(env.DB, () =>
+    env.DB.prepare(
+      `SELECT id, owner_id, cat, subcat, title, price, negotiable, allow_resell, wholesale_price,
+              parent_product_id, supplier_user_id, supplier_username, region, city, place, descr,
+              phone, text_lang, attrs, media, status
+       FROM items WHERE id = ? LIMIT 1`
+    ).bind(itemId).first()
+  );
+  if (!existing) {
+    return err("Item not found.", 404);
+  }
+  if (String(existing.owner_id) !== String(user.id) && !user.isAdmin) {
+    return err("Forbidden.", 403);
+  }
+  if (existing.status === "sold") {
+    return err("Sold listings cannot be edited.", 400);
+  }
+
+  const body = await readJsonBody(request);
+  if (!body || typeof body !== "object") {
+    return err("Invalid request body.");
+  }
+
+  const cat = existing.cat;
+  const title = typeof body.title === "string" ? body.title.trim() : existing.title;
+  if (title.length < 3 || title.length > 60) {
+    return err("Title must be between 3 and 60 characters.");
+  }
+
+  const priceNum = Number(body.price);
+  if (!Number.isInteger(priceNum) || priceNum < 0 || priceNum > 100000000) {
+    return err("Price must be a whole number between 0 and 100,000,000 Birr.");
+  }
+
+  const negotiable = body.negotiable ? 1 : 0;
+  const region = typeof body.region === "string" ? body.region.trim() : existing.region;
+  if (!VALID_REGION_SET.has(region)) {
+    return err("Please select a valid region in Ethiopia.");
+  }
+  const city = typeof body.city === "string" ? body.city.trim() : existing.city;
+  if (city.length < 2 || city.length > 40) {
+    return err("City or town must be between 2 and 40 characters.");
+  }
+  const place = typeof body.place === "string" ? body.place.trim() : (existing.place || "");
+  if (place.length > 40) {
+    return err("Neighborhood / area must be at most 40 characters.");
+  }
+  const descr = typeof body.desc === "string" ? body.desc.trim() : existing.descr;
+  if (descr.length < 10 || descr.length > 300) {
+    return err("Description must be between 10 and 300 characters.");
+  }
+  const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : (existing.phone || "");
+  const textLang = typeof body.text_lang === "string" ? body.text_lang.trim().toLowerCase() : (existing.text_lang || "en");
+  if (textLang !== "en" && textLang !== "om" && textLang !== "am") {
+    return err("Please select the language of your title and description.");
+  }
+
+  const attrCheck = validateAttrs(cat, body.attrs !== undefined ? body.attrs : safeJsonParse(existing.attrs, {}));
+  if (attrCheck.error) {
+    return err(attrCheck.error);
+  }
+
+  const isRepost = Boolean(existing.parent_product_id && String(existing.parent_product_id).trim() !== "");
+  let allowResell = 0;
+  let wholesalePrice = existing.wholesale_price !== null && existing.wholesale_price !== undefined ? Number(existing.wholesale_price) : null;
+
+  if (isRepost) {
+    allowResell = 0;
+    if (wholesalePrice !== null && Number.isFinite(wholesalePrice) && priceNum < wholesalePrice) {
+      return err(`Selling price must be at least the supplier wholesale price (${wholesalePrice} Birr).`);
+    }
+  } else {
+    allowResell = body.allow_resell ? 1 : 0;
+    if (allowResell) {
+      const wpNum = Number(body.wholesale_price);
+      if (!Number.isFinite(wpNum) || wpNum <= 0 || wpNum > 100000000) {
+        return err("Please enter a valid Wholesale Price (greater than 0 Birr) when Allow Resellers is enabled.");
+      }
+      wholesalePrice = Math.round(wpNum * 100) / 100;
+      if (wholesalePrice > priceNum) {
+        return err("Wholesale Price cannot be greater than your listing Price.");
+      }
+    } else {
+      wholesalePrice = null;
+    }
+  }
+
+  await runWithShopSchemaRetry(env.DB, () =>
+    env.DB.prepare(
+      `UPDATE items
+       SET title = ?, price = ?, negotiable = ?, allow_resell = ?, wholesale_price = ?,
+           region = ?, city = ?, place = ?, descr = ?, phone = ?, text_lang = ?, attrs = ?
+       WHERE id = ?`
+    )
+      .bind(
+        title,
+        priceNum,
+        negotiable,
+        allowResell,
+        wholesalePrice,
+        region,
+        city,
+        place || null,
+        descr,
+        phone || null,
+        textLang,
+        JSON.stringify(attrCheck.attrs),
+        itemId
+      )
+      .run()
+  );
+
+  const updated = await env.DB.prepare(
+    `SELECT i.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+            u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+            COALESCE(u.vip_display, 1) AS u_vip_display
+     FROM items i
+     LEFT JOIN users u ON u.user_id = i.owner_id
+     WHERE i.id = ? LIMIT 1`
+  ).bind(itemId).first();
+
+  const settings = await getSettings(env.DB);
+  return json({ ok: true, item: updated ? serializeOwnerItem(updated, settings?.plans) : null });
+}
+
+async function handleRepostItem(context, request, env, user, routeParentId = null) {
+  if (await isUserBanned(env.DB, user.id)) {
+    return err("Your account has been banned.", 403);
+  }
+  const sec = await getUserSecurityState(env.DB, user.id);
+  if (sec.isBlocked) {
+    return err("Your account is blocked pending security review.", 403);
+  }
+  if (!user.username) {
+    return err(
+      "You need a Telegram username so buyers can message you. Please set one in Telegram Settings and reopen MILKII APP.",
+      400
+    );
+  }
+
+  const burst = await checkRateLimit(env.DB, `repost_item:${user.id}`, 10, 600);
+  if (!burst.allowed) {
+    return err("Too many resell attempts. Please wait a few minutes.", 429);
+  }
+
+  const body = await readJsonBody(request);
+  if (!body || typeof body !== "object") {
+    return err("Invalid request body.");
+  }
+
+  const parentId = Number(routeParentId ?? body.parent_product_id);
+  if (!Number.isInteger(parentId) || parentId <= 0) {
+    return err("Invalid parent_product_id.");
+  }
+
+  const retailPrice = Number(body.retail_price ?? body.price);
+  if (!Number.isInteger(retailPrice) || retailPrice < 1 || retailPrice > 100000000) {
+    return err("Selling price must be a whole number between 1 and 100,000,000 Birr.");
+  }
+
+  const parent = await runWithShopSchemaRetry(env.DB, () =>
+    env.DB.prepare(
+      `SELECT i.id, i.owner_id, i.tg, i.cat, i.subcat, i.cat_needs_review, i.title, i.price,
+              i.negotiable, i.allow_resell, i.wholesale_price, i.parent_product_id,
+              i.region, i.city, i.place, i.descr, i.attrs, i.media, i.status, i.text_lang,
+              u.username AS u_username, COALESCE(u.security_status, 'normal') AS security_status,
+              CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+       FROM items i
+       LEFT JOIN users u ON u.user_id = i.owner_id
+       LEFT JOIN banned b ON b.user_id = i.owner_id
+       WHERE i.id = ?
+       LIMIT 1`
+    ).bind(parentId).first()
+  );
+
+  if (!parent || parent.status !== "approved" || Number(parent.is_banned) === 1 || parent.security_status === "blocked") {
+    return err("Original product is not available for reselling.", 404);
+  }
+  if (String(parent.owner_id) === String(user.id)) {
+    return err("You cannot resell your own listing.", 400);
+  }
+  if (parent.parent_product_id && String(parent.parent_product_id).trim() !== "") {
+    return err("Reposted items cannot be resold again.", 400);
+  }
+  if (Number(parent.allow_resell || 0) !== 1) {
+    return err("The supplier has not enabled reselling for this product.", 403);
+  }
+
+  const wholesale = Number(parent.wholesale_price);
+  if (!Number.isFinite(wholesale) || wholesale <= 0) {
+    return err("This item does not have a valid wholesale price configured.", 400);
+  }
+  if (retailPrice < wholesale) {
+    return err(`Your selling price must be at least the supplier's wholesale price (${wholesale} Birr).`);
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const supplierUsername = String(parent.tg || parent.u_username || "").trim();
+  const supplierUserId = String(parent.owner_id || "").trim();
+
+  const ins = await runWithShopSchemaRetry(env.DB, () =>
+    env.DB.prepare(
+      `INSERT INTO items (
+         owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable,
+         allow_resell, wholesale_price, parent_product_id, supplier_user_id, supplier_username,
+         region, city, place, descr, attrs, media, status, featured, plan, fee,
+         verified, created_at, approved_at, text_lang, views_count
+       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 0, 'free', 0, 1, ?, ?, ?, 0)`
+    )
+      .bind(
+        user.id,
+        user.username,
+        parent.cat,
+        parent.subcat || null,
+        Number(parent.cat_needs_review || 0),
+        parent.title,
+        retailPrice,
+        Number(parent.negotiable || 0),
+        wholesale,
+        String(parent.id),
+        supplierUserId,
+        supplierUsername || null,
+        parent.region || null,
+        parent.city || null,
+        parent.place || null,
+        parent.descr || "",
+        parent.attrs || "{}",
+        parent.media || "[]",
+        nowSec,
+        nowSec,
+        parent.text_lang === "om" || parent.text_lang === "am" ? parent.text_lang : "en"
+      )
+      .run()
+  );
+
+  const newId = ins?.meta?.last_row_id || null;
+  let createdRow = null;
+  if (newId) {
+    createdRow = await env.DB.prepare(
+      `SELECT i.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+              u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+              COALESCE(u.vip_display, 1) AS u_vip_display
+       FROM items i
+       LEFT JOIN users u ON u.user_id = i.owner_id
+       WHERE i.id = ? LIMIT 1`
+    ).bind(newId).first();
+  }
+  const settings = await getSettings(env.DB);
+  return json(
+    {
+      ok: true,
+      id: newId,
+      item: createdRow ? serializeOwnerItem(createdRow, settings?.plans) : null
     },
     201
   );
@@ -7475,6 +7810,7 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
     ...extraConditions
   ];
   const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                      i.allow_resell, i.wholesale_price, i.parent_product_id,
                       i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                       i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                       u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
@@ -9520,7 +9856,7 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
     prepareAuditStmt(env.DB, admin, "user_ban", "user", uid, reason)
   ]);
 
-  await destroyMediaList(env, allMedia);
+  await destroyUnreferencedMediaList(env.DB, env, allMedia);
   safeWaitUntil(context, notifySeller(env, uid, "banned", [reason]));
   safeWaitUntil(
     context,
@@ -10912,6 +11248,7 @@ export async function onRequest(context) {
       }
 
       const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                          i.allow_resell, i.wholesale_price, i.parent_product_id,
                           i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                           i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
@@ -10968,6 +11305,7 @@ export async function onRequest(context) {
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                     i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
                     u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
@@ -11021,6 +11359,7 @@ export async function onRequest(context) {
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.allow_resell, i.wholesale_price, i.parent_product_id, i.supplier_user_id, i.supplier_username,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured, i.status,
                     i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
                     CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
@@ -11089,6 +11428,23 @@ export async function onRequest(context) {
     // POST /api/items
     if (method === "POST" && route.length === 1 && route[0] === "items") {
       return handleCreateItem(context, request, env, user);
+    }
+
+    // POST /api/items/repost or POST /api/items/:id/repost
+    if (
+      (method === "POST" && route.length === 2 && route[0] === "items" && route[1] === "repost") ||
+      (method === "POST" && route.length === 3 && route[0] === "items" && route[2] === "repost")
+    ) {
+      const parentRouteId = route.length === 3 ? route[1] : null;
+      return handleRepostItem(context, request, env, user, parentRouteId);
+    }
+
+    // POST /api/items/:id/edit or PUT /api/items/:id
+    if (
+      (method === "POST" && route.length === 3 && route[0] === "items" && route[2] === "edit") ||
+      (method === "PUT" && route.length === 2 && route[0] === "items")
+    ) {
+      return handleEditItem(request, env, user, Number(route[1]));
     }
 
     // GET /api/mall/shops (directory of active VIP ELITE merchants with live active item counts, categories, and explicit shop locations)
@@ -11362,6 +11718,7 @@ export async function onRequest(context) {
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
+                    i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                     i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
              FROM items i
@@ -12022,7 +12379,7 @@ export async function onRequest(context) {
           );
         }
         await env.DB.batch(stmts);
-        await destroyMediaList(env, media);
+        await destroyUnreferencedMediaList(env.DB, env, media);
         return json({ ok: true });
       }
     }
@@ -14015,6 +14372,9 @@ export async function onRequest(context) {
         if (tab === "reported") {
           whereClause = "WHERE reports > 0";
           orderClause = "ORDER BY reports DESC, created_at DESC, id DESC";
+        } else if (tab === "reseller") {
+          whereClause = "WHERE parent_product_id IS NOT NULL AND TRIM(parent_product_id) != ''";
+          orderClause = "ORDER BY created_at DESC, id DESC";
         } else if (tab === "all") {
           whereClause = "";
           orderClause = "ORDER BY created_at DESC, id DESC";
@@ -14022,7 +14382,9 @@ export async function onRequest(context) {
 
         const { results } = await runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
-            `SELECT id, owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, region, city, place, descr, text_lang, attrs, media,
+            `SELECT id, owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable,
+                    allow_resell, wholesale_price, parent_product_id, supplier_user_id, supplier_username,
+                    region, city, place, descr, text_lang, attrs, media,
                     status, reject_reason, reports, featured, plan, fee, pay_method, pay_ref, verified, receipt_hash, receipt_ai, ai_safety,
                     CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
                     created_at, approved_at
@@ -14041,7 +14403,8 @@ export async function onRequest(context) {
                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
                COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
                COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported
+               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported,
+               COALESCE(SUM(CASE WHEN parent_product_id IS NOT NULL AND TRIM(parent_product_id) != '' THEN 1 ELSE 0 END), 0) AS reseller_posts
              FROM items`
           ).first(),
           env.DB.prepare(
@@ -14057,6 +14420,7 @@ export async function onRequest(context) {
             approved: Number(statsRow?.approved || 0),
             sold: Number(statsRow?.sold || 0),
             reported: Number(statsRow?.reported || 0),
+            reseller_posts: Number(statsRow?.reseller_posts || 0),
             income: Number(incomeRow?.income || 0)
           }
         });
