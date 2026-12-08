@@ -2137,6 +2137,61 @@ function isMissingSchemaError(error) {
   return msg.includes("no such column") || msg.includes("no such table");
 }
 
+const RESELLER_ITEM_COLUMNS = [
+  { name: "allow_resell", def: "allow_resell INTEGER DEFAULT 0" },
+  { name: "wholesale_price", def: "wholesale_price REAL DEFAULT NULL" },
+  { name: "parent_product_id", def: "parent_product_id TEXT DEFAULT NULL" },
+  { name: "supplier_user_id", def: "supplier_user_id TEXT DEFAULT NULL" },
+  { name: "supplier_username", def: "supplier_username TEXT DEFAULT NULL" }
+];
+
+let resellerSchemaReady = false;
+let resellerSchemaPromise = null;
+
+async function ensureResellerSchema(db) {
+  if (resellerSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!resellerSchemaPromise) {
+    resellerSchemaPromise = (async () => {
+      try {
+        const info = await db.prepare("PRAGMA table_info(items)").all();
+        const cols = Array.isArray(info?.results) ? info.results : [];
+        if (cols.length === 0) {
+          return false;
+        }
+        const existing = new Set(cols.map((col) => String(col.name || "").toLowerCase()));
+        let allOk = true;
+        for (const col of RESELLER_ITEM_COLUMNS) {
+          if (!existing.has(col.name.toLowerCase())) {
+            try {
+              await db.prepare(`ALTER TABLE items ADD COLUMN ${col.def}`).run();
+            } catch (e) {
+              const msg = String(e && e.message ? e.message : e).toLowerCase();
+              if (!msg.includes("duplicate column")) {
+                allOk = false;
+              }
+            }
+          }
+        }
+        try {
+          await db.prepare("CREATE INDEX IF NOT EXISTS idx_items_parent_product ON items(parent_product_id)").run();
+        } catch {}
+        if (allOk) {
+          resellerSchemaReady = true;
+        }
+        return allOk;
+      } catch {
+        return false;
+      } finally {
+        if (!resellerSchemaReady) {
+          resellerSchemaPromise = null;
+        }
+      }
+    })();
+  }
+  return resellerSchemaPromise;
+}
+
 async function ensureShopSchemaRuntime(db) {
   if (!db || typeof db.prepare !== "function") return;
   await db.prepare(
@@ -2177,6 +2232,9 @@ async function ensureShopSchemaRuntime(db) {
   await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS).catch(() => {});
   await ensureMissingColumns(db, "items", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
   await ensureMissingColumns(db, "buyer_requests", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
+  resellerSchemaReady = false;
+  resellerSchemaPromise = null;
+  await ensureResellerSchema(db).catch(() => {});
 }
 
 async function runWithShopSchemaRetry(db, fn, fallbackFn = null) {
@@ -2512,10 +2570,13 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "milkii_schema_v3_notifications_hub";
+const SCHEMA_REV = "milkii_schema_v4_reseller_columns";
 
 async function ensureSchema(env) {
-  if (schemaReady) return true;
+  if (schemaReady) {
+    await ensureResellerSchema(env?.DB);
+    return true;
+  }
   if (!env || !env.DB || typeof env.DB.prepare !== "function") {
     return false;
   }
@@ -2524,6 +2585,7 @@ async function ensureSchema(env) {
       try {
         const revRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_rev'").first();
         if (revRow && revRow.value === SCHEMA_REV) {
+          await ensureResellerSchema(env.DB);
           schemaReady = true;
           return true;
         }
@@ -5921,6 +5983,7 @@ async function handleUploadProxy(request, env, user) {
 }
 
 async function handleCreateItem(context, request, env, user) {
+  await ensureResellerSchema(env.DB);
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account has been banned.", 403);
   }
@@ -6476,6 +6539,7 @@ async function handleCreateItem(context, request, env, user) {
 }
 
 async function handleEditItem(request, env, user, itemId) {
+  await ensureResellerSchema(env.DB);
   if (!Number.isInteger(itemId) || itemId <= 0) {
     return err("Invalid item ID.");
   }
@@ -6605,6 +6669,7 @@ async function handleEditItem(request, env, user, itemId) {
 }
 
 async function handleRepostItem(context, request, env, user, routeParentId = null) {
+  await ensureResellerSchema(env.DB);
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account has been banned.", 403);
   }
@@ -7803,6 +7868,7 @@ function parseNaturalSearchQuery(rawText) {
 }
 
 async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBindings = [], poolLimit = 180) {
+  await ensureResellerSchema(db);
   const conditions = [
     "i.status = 'approved'",
     "b.user_id IS NULL",
@@ -11269,6 +11335,7 @@ export async function onRequest(context) {
                    ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                    LIMIT 250`;
 
+      await ensureResellerSchema(env.DB);
       const [settings, { results }] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () => {
@@ -11301,6 +11368,7 @@ export async function onRequest(context) {
         return err("Invalid item ID.");
       }
 
+      await ensureResellerSchema(env.DB);
       const [row, settings] = await Promise.all([
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
@@ -11354,6 +11422,7 @@ export async function onRequest(context) {
 
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
+      await ensureResellerSchema(env.DB);
       const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () =>
@@ -11715,8 +11784,9 @@ export async function onRequest(context) {
         )
           .bind(sellerId)
           .all(),
-        runWithShopSchemaRetry(env.DB, () =>
-          env.DB.prepare(
+        runWithShopSchemaRetry(env.DB, async () => {
+          await ensureResellerSchema(env.DB);
+          return env.DB.prepare(
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                     i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
@@ -11727,8 +11797,8 @@ export async function onRequest(context) {
              LIMIT 100`
           )
             .bind(sellerId)
-            .all()
-        ),
+            .all();
+        }),
         user.id !== sellerId
           ? env.DB.prepare(
               `SELECT d.id, d.item_id, d.completed_at, i.title AS item_title
@@ -14380,6 +14450,7 @@ export async function onRequest(context) {
           orderClause = "ORDER BY created_at DESC, id DESC";
         }
 
+        await ensureResellerSchema(env.DB);
         const { results } = await runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `SELECT id, owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable,
@@ -14397,16 +14468,18 @@ export async function onRequest(context) {
 
         const [settings, statsRow, incomeRow] = await Promise.all([
           getSettings(env.DB),
-          env.DB.prepare(
-            `SELECT
-               COUNT(*) AS total,
-               COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
-               COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
-               COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-               COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported,
-               COALESCE(SUM(CASE WHEN parent_product_id IS NOT NULL AND TRIM(parent_product_id) != '' THEN 1 ELSE 0 END), 0) AS reseller_posts
-             FROM items`
-          ).first(),
+          runWithShopSchemaRetry(env.DB, () =>
+            env.DB.prepare(
+              `SELECT
+                 COUNT(*) AS total,
+                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+                 COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
+                 COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
+                 COALESCE(SUM(CASE WHEN reports > 0 THEN 1 ELSE 0 END), 0) AS reported,
+                 COALESCE(SUM(CASE WHEN parent_product_id IS NOT NULL AND TRIM(parent_product_id) != '' THEN 1 ELSE 0 END), 0) AS reseller_posts
+               FROM items`
+            ).first()
+          ),
           env.DB.prepare(
             "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
           ).first()

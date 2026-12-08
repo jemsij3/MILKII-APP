@@ -1,6 +1,46 @@
 const EMPTY_STATE_CTA = "can't find it? post a free buyer request";
 
 let phoneColumnsEnsured = false;
+let resellerColumnsEnsured = false;
+
+const RESELLER_ITEM_COLUMNS = [
+  { name: "allow_resell", def: "allow_resell INTEGER DEFAULT 0" },
+  { name: "wholesale_price", def: "wholesale_price REAL DEFAULT NULL" },
+  { name: "parent_product_id", def: "parent_product_id TEXT DEFAULT NULL" },
+  { name: "supplier_user_id", def: "supplier_user_id TEXT DEFAULT NULL" },
+  { name: "supplier_username", def: "supplier_username TEXT DEFAULT NULL" }
+];
+
+async function ensureResellerSchema(db) {
+  if (resellerColumnsEnsured) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  try {
+    const info = await db.prepare("PRAGMA table_info(items)").all();
+    const cols = Array.isArray(info?.results) ? info.results : [];
+    if (cols.length === 0) return false;
+
+    const existing = new Set(cols.map((col) => String(col.name || "").toLowerCase()));
+    for (const col of RESELLER_ITEM_COLUMNS) {
+      if (!existing.has(col.name.toLowerCase())) {
+        try {
+          await db.prepare(`ALTER TABLE items ADD COLUMN ${col.def}`).run();
+        } catch (error) {
+          const message = String(error?.message || error).toLowerCase();
+          if (!message.includes("duplicate column")) {
+            return false;
+          }
+        }
+      }
+    }
+    try {
+      await db.prepare("CREATE INDEX IF NOT EXISTS idx_items_parent_product ON items(parent_product_id)").run();
+    } catch {}
+    resellerColumnsEnsured = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function removeBuyerRequestEmptyState(html) {
   const cleanupScript = `<script>
@@ -39,28 +79,33 @@ export async function onRequest(context) {
   const pathname = new URL(request.url).pathname;
 
   // D1 schema revisions can be marked current on older deployments even when
-  // the phone columns are absent. Repair those databases before API handlers
+  // newer columns are absent. Repair those databases before API handlers
   // issue any item or buyer-request queries. On a fresh database the handler's
   // regular schema initialization creates the tables and performs the migration.
-  if (!phoneColumnsEnsured && pathname.startsWith("/api/") && env?.DB && typeof env.DB.prepare === "function") {
-    let missingTable = false;
-    for (const sql of [
-      "ALTER TABLE items ADD COLUMN phone TEXT DEFAULT '';",
-      "ALTER TABLE buyer_requests ADD COLUMN phone TEXT DEFAULT '';"
-    ]) {
-      try {
-        await env.DB.prepare(sql).run();
-      } catch (error) {
-        const message = String(error?.message || error).toLowerCase();
-        if (message.includes("no such table")) {
-          missingTable = true;
-        } else if (!message.includes("duplicate column name")) {
-          throw error;
+  if (pathname.startsWith("/api/") && env?.DB && typeof env.DB.prepare === "function") {
+    if (!phoneColumnsEnsured) {
+      let missingTable = false;
+      for (const sql of [
+        "ALTER TABLE items ADD COLUMN phone TEXT DEFAULT '';",
+        "ALTER TABLE buyer_requests ADD COLUMN phone TEXT DEFAULT '';"
+      ]) {
+        try {
+          await env.DB.prepare(sql).run();
+        } catch (error) {
+          const message = String(error?.message || error).toLowerCase();
+          if (message.includes("no such table")) {
+            missingTable = true;
+          } else if (!message.includes("duplicate column name")) {
+            throw error;
+          }
         }
       }
+      if (!missingTable) {
+        phoneColumnsEnsured = true;
+      }
     }
-    if (!missingTable) {
-      phoneColumnsEnsured = true;
+    if (!resellerColumnsEnsured) {
+      await ensureResellerSchema(env.DB);
     }
   }
 
