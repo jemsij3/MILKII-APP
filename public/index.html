@@ -15893,22 +15893,7 @@
                 ? `<div class="info-box" style="margin-bottom:12px;">
                      🔄 ${esc(t("resellerPostBadge"))} · ${esc(t("resellSupplierWholesaleLabel"))}: <strong>${esc(formatPrice(p.wholesaleFloor || 0))}</strong>
                    </div>`
-                : `<div class="field-group">
-                     <label class="check-pill">
-                       <input id="fAllowResell" type="checkbox"${p.allowResell ? " checked" : ""} />
-                       <span>🔄 ${esc(t("allowResellLabel"))}</span>
-                     </label>
-                   </div>
-                   ${
-                     p.allowResell
-                       ? `<div class="field-group">
-                            <label class="field-label"><span>${esc(t("wholesalePriceLabel"))}<span class="req">*</span></span></label>
-                            <input id="fWholesalePrice" class="input" type="number" min="1" max="100000000" step="1" value="${esc(p.wholesalePrice || "")}" placeholder="0" />
-                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${esc(t("wholesaleHelperNote"))}</div>
-                            ${p.errors.wholesalePrice ? `<div class="field-error">${esc(p.errors.wholesalePrice)}</div>` : ""}
-                          </div>`
-                       : ""
-                   }`
+                : ""
             }
             <div class="field-group">
               <label class="field-label">
@@ -21969,14 +21954,6 @@
           }
         }
 
-        if (!p.parentProductId && p.allowResell) {
-          const wpStr = String(p.wholesalePrice ?? "").trim();
-          const wpNum = Number(wpStr);
-          if (!wpStr || !Number.isFinite(wpNum) || wpNum <= 0 || wpNum > 100000000 || (Number.isInteger(priceNum) && wpNum > priceNum)) {
-            errors.wholesalePrice = t("wholesalePriceErr");
-          }
-        }
-
         const desc = p.desc.trim();
         if (desc.length < 10 || desc.length > 300) errors.desc = t("descErr");
 
@@ -25626,26 +25603,6 @@
         if (fNeg) {
           fNeg.addEventListener("change", () => {
             state.post.negotiable = fNeg.checked;
-          });
-        }
-
-        const fAllowResell = document.getElementById("fAllowResell");
-        if (fAllowResell) {
-          fAllowResell.addEventListener("change", () => {
-            state.post.allowResell = fAllowResell.checked;
-            if (!fAllowResell.checked) {
-              state.post.wholesalePrice = "";
-              if (state.post.errors.wholesalePrice) delete state.post.errors.wholesalePrice;
-            }
-            renderApp();
-          });
-        }
-
-        const fWholesalePrice = document.getElementById("fWholesalePrice");
-        if (fWholesalePrice) {
-          fWholesalePrice.addEventListener("input", () => {
-            state.post.wholesalePrice = fWholesalePrice.value;
-            if (state.post.errors.wholesalePrice) delete state.post.errors.wholesalePrice;
           });
         }
 
