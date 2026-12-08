@@ -12641,8 +12641,6 @@
                            : "";
                          const previewItems = getMallShopPreviewItems(sh);
                          const shopFollowers = getDisplayFollowersCount(sh.id, sh.followers_count || 0);
-                         const isShopSelf = Boolean(state.me && state.me.id && String(sh.id) === String(state.me.id));
-                         const isFollowingShop = isShopFollowed(sh.id);
                          const trustParts = [
                            locStr ? `📍 ${locStr}` : "",
                            `👥 ${shopFollowers} ${shopFollowers === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel")}`,
@@ -12669,11 +12667,6 @@
                                  </div>
                                </div>
                                <div class="mall-pro-actions">
-                                 ${
-                                   !isShopSelf
-                                     ? `<button type="button" class="mall-follow-btn${isFollowingShop ? " active" : ""}" data-mall-follow="${esc(sh.id)}" aria-pressed="${isFollowingShop ? "true" : "false"}">${esc(isFollowingShop ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
-                                     : ""
-                                 }
                                  <button type="button" class="mall-visit-pill" data-mall-visit-shop="${esc(sh.id)}">${esc(t("mallVisitShopArrow"))}</button>
                                </div>
                              </div>
