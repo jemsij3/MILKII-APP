@@ -2711,6 +2711,87 @@
       backdrop-filter: blur(4px);
     }
 
+    .ai-banner-modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .ai-banner-modal-body {
+      padding: 14px 16px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ai-banner-preview-box {
+      width: 100%;
+      aspect-ratio: 3 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0b2e1e;
+      position: relative;
+    }
+
+    .ai-banner-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ai-banner-preview-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .ai-banner-theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ai-banner-theme-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ai-banner-theme-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: #eef3ef;
+    }
+
+    .ai-banner-theme-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
     .banner-warning-box {
       background: rgba(239, 68, 68, 0.12);
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -5636,6 +5717,10 @@
     <div id="followsModalCard" class="dialog-card follows-modal-card" role="dialog" aria-modal="true"></div>
   </div>
 
+  <div id="aiShopBannerBackdrop" class="backdrop" aria-hidden="true" style="z-index:48;align-items:center;padding:12px;">
+    <div id="aiShopBannerCard" class="dialog-card ai-banner-modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+
   <div id="photoLightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-hidden="true"></div>
 
   <div id="imageSearchBackdrop" class="backdrop" aria-hidden="true" style="align-items:flex-end;">
@@ -6356,6 +6441,17 @@
         vipShopBannerHint: "Auto-resized & compressed (max 1200×400px, < 200KB)",
         vipShopUploadBannerBtn: "Upload Banner",
         vipShopRemoveBannerBtn: "Remove Banner",
+        vipShopCreateAiBannerBtn: "Create Banner with AI",
+        aiBannerModalTitle: "Create Banner with AI",
+        aiBannerModalSub: "Instant 1200×400px banner designer — phone numbers & URLs are stripped automatically.",
+        aiBannerHeadlineLabel: "Banner Headline",
+        aiBannerTaglineLabel: "Banner Tagline / Promo Line (max 100 chars)",
+        aiBannerLocationLabel: "Location Badge (optional)",
+        aiBannerLocationPlaceholder: "e.g. Bole, Addis Ababa",
+        aiBannerThemeLabel: "Style Theme",
+        aiBannerRegenerateBtn: "Regenerate / Switch Theme",
+        aiBannerUseBtn: "Use This Banner",
+        aiBannerHeadlineReq: "Please enter a Banner Headline.",
         vipShopTiktokLabel: "TikTok Profile URL",
         vipShopTgChannelLabel: "Telegram Channel URL",
         vipShopSocialPendingBadge: "Pending Admin Approval",
@@ -7338,6 +7434,17 @@
         vipShopBannerHint: "Hamma sirriitti ofumaan xiqqeeffama (< 200KB)",
         vipShopUploadBannerBtn: "Baanaarii Fe'i",
         vipShopRemoveBannerBtn: "Baanaarii Haqi",
+        vipShopCreateAiBannerBtn: "AI'n Baanaarii Uumi",
+        aiBannerModalTitle: "AI'n Baanaarii Uumi",
+        aiBannerModalSub: "Dizaayinii battalaa 1200×400px — lakkoofsi bilbilaa fi liinkiin ofumaan haqama.",
+        aiBannerHeadlineLabel: "Mata-duree Baanaarii",
+        aiBannerTaglineLabel: "Ibsa / Beeksisa Gabaabaa (qubee 100)",
+        aiBannerLocationLabel: "Iddoo (dirqama miti)",
+        aiBannerLocationPlaceholder: "Fkn. Boolee, Finfinnee",
+        aiBannerThemeLabel: "Bifa Dizaayinii",
+        aiBannerRegenerateBtn: "Haaraa Uumi / Bifa Jijjiiri",
+        aiBannerUseBtn: "Baanaarii Kana Fayyadami",
+        aiBannerHeadlineReq: "Maaloo dura Mata-duree Baanaarii galchaa.",
         vipShopTiktokLabel: "Liinkii TikTok",
         vipShopTgChannelLabel: "Liinkii Chaanala Telegram",
         vipShopSocialPendingBadge: "Eeyyama Admin Eegaa Jira",
@@ -8320,6 +8427,17 @@
         vipShopBannerHint: "መጠኑ በራሱ ተስተካክሎ ይታመቃል (< 200KB)",
         vipShopUploadBannerBtn: "ባነር ስቀል",
         vipShopRemoveBannerBtn: "ባነር አስወግድ",
+        vipShopCreateAiBannerBtn: "በ AI ባነር ይፍጠሩ",
+        aiBannerModalTitle: "በ AI ባነር ይፍጠሩ",
+        aiBannerModalSub: "ፈጣን 1200×400px ዲዛይን — ስልክ ቁጥር እና ሊንክ በራሱ ይወገዳል።",
+        aiBannerHeadlineLabel: "የባነር ዋና ርዕስ",
+        aiBannerTaglineLabel: "የባነር መፈክር / ማስታወቂያ (100 ፊደል)",
+        aiBannerLocationLabel: "የአካባቢ መለያ (አማራጭ)",
+        aiBannerLocationPlaceholder: "ምሳሌ፦ ቦሌ፣ አዲስ አበባ",
+        aiBannerThemeLabel: "የዲዛይን ገጽታ",
+        aiBannerRegenerateBtn: "እንደገና ፍጠር / ገጽታ ቀይር",
+        aiBannerUseBtn: "ይህን ባነር ተጠቀም",
+        aiBannerHeadlineReq: "እባክዎ መጀመሪያ የባነር ዋና ርዕስ ያስገቡ።",
         vipShopTiktokLabel: "የቲክቶክ ሊንክ",
         vipShopTgChannelLabel: "የቴሌግራም ቻናል ሊንክ",
         vipShopSocialPendingBadge: "የአድሚን ፍቃድ በመጠባበቅ ላይ",
@@ -10371,6 +10489,623 @@
         }
       }
 
+      const AI_SHOP_BANNER_THEMES = [
+        {
+          id: "emerald_gold",
+          label: "Emerald & Gold Luxury",
+          swatch: "linear-gradient(135deg, #064e3b 0%, #fbbf24 100%)",
+          bgStops: ["#031f15", "#0a462f", "#041c13"],
+          headlineColor: "#ffffff",
+          taglineColor: "#d1fae5",
+          badgeBg: "rgba(251, 191, 36, 0.16)",
+          badgeBorder: "rgba(251, 191, 36, 0.6)",
+          badgeText: "#fde68a",
+          accent: "#fbbf24"
+        },
+        {
+          id: "dark_tech",
+          label: "Modern Dark Tech",
+          swatch: "linear-gradient(135deg, #0f172a 0%, #22d3ee 100%)",
+          bgStops: ["#080d17", "#111827", "#070b14"],
+          headlineColor: "#f8fafc",
+          taglineColor: "#a7f3d0",
+          badgeBg: "rgba(34, 211, 238, 0.14)",
+          badgeBorder: "rgba(52, 211, 153, 0.55)",
+          badgeText: "#67e8f9",
+          accent: "#22d3ee"
+        },
+        {
+          id: "habesha_royal",
+          label: "Habesha Royal Gold",
+          swatch: "linear-gradient(135deg, #24190a 0%, #f59e0b 100%)",
+          bgStops: ["#150f07", "#271b0b", "#100b04"],
+          headlineColor: "#fef3c7",
+          taglineColor: "#e7d3a3",
+          badgeBg: "rgba(245, 158, 11, 0.18)",
+          badgeBorder: "rgba(245, 158, 11, 0.6)",
+          badgeText: "#fcd34d",
+          accent: "#f59e0b"
+        },
+        {
+          id: "boutique_light",
+          label: "Clean Boutique Light",
+          swatch: "linear-gradient(135deg, #faf8f2 0%, #14532d 100%)",
+          bgStops: ["#fcfbf7", "#f2eee2", "#f7f4eb"],
+          headlineColor: "#0b3b22",
+          taglineColor: "#334e3f",
+          badgeBg: "rgba(20, 83, 45, 0.09)",
+          badgeBorder: "rgba(20, 83, 45, 0.32)",
+          badgeText: "#14532d",
+          accent: "#166534"
+        }
+      ];
+
+      function sanitizeShopBannerInputText(raw, maxLen = 100) {
+        let s = String(raw || "");
+        s = s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "");
+        s = s.replace(/\b(?:t\.me|tiktok\.com|instagram\.com|facebook\.com|wa\.me|youtube\.com)\/\S*/gi, "");
+        s = s.replace(/\b[a-z0-9-]+\.(?:com|net|org|et|io|co|biz|info|me|tv|xyz)\b(?:\/\S*)?/gi, "");
+        s = s.replace(/(^|\s)@[a-z0-9._]{2,}/gi, "$1");
+        s = s.replace(/(?:\+?\d[\d\s\-().]{6,}\d)/g, "");
+        s = s.replace(/\s+/g, " ").trim();
+        return maxLen > 0 ? s.slice(0, maxLen) : s;
+      }
+
+      function wrapCanvasCenteredText(ctx, text, maxWidth, maxLines) {
+        const clean = String(text || "").trim();
+        if (!clean) return [];
+        const words = clean.split(/\s+/).filter(Boolean);
+        const lines = [];
+        let cur = "";
+        for (let i = 0; i < words.length; i += 1) {
+          const w = words[i];
+          const test = cur ? `${cur} ${w}` : w;
+          if (ctx.measureText(test).width <= maxWidth) {
+            cur = test;
+          } else if (!cur) {
+            // Single long token: split gracefully if needed
+            let chunk = "";
+            for (const ch of w) {
+              if (ctx.measureText(chunk + ch).width <= maxWidth) {
+                chunk += ch;
+              } else {
+                if (chunk) lines.push(chunk);
+                chunk = ch;
+                if (lines.length >= maxLines) break;
+              }
+            }
+            cur = chunk;
+          } else {
+            lines.push(cur);
+            cur = w;
+          }
+          if (lines.length >= maxLines) {
+            cur = "";
+            break;
+          }
+        }
+        if (cur && lines.length < maxLines) lines.push(cur);
+        if (lines.length === maxLines) {
+          const joinedCount = lines.join(" ").split(/\s+/).length;
+          if (joinedCount < words.length) {
+            let last = lines[maxLines - 1];
+            while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
+              last = last.slice(0, -1);
+            }
+            lines[maxLines - 1] = `${last}…`;
+          }
+        }
+        return lines;
+      }
+
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function renderAiShopBannerCanvas({ headline, tagline, locationBadge, themeId, variant = 0 }) {
+        const W = 1200;
+        const H = 400;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas context unavailable");
+
+        const theme = AI_SHOP_BANNER_THEMES.find((x) => x.id === themeId) || AI_SHOP_BANNER_THEMES[0];
+        const vShift = ((Number(variant) || 0) % 3);
+
+        // Background gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, theme.bgStops[0]);
+        bgGrad.addColorStop(0.5, theme.bgStops[1]);
+        bgGrad.addColorStop(1, theme.bgStops[2]);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Theme-specific decorative background & framing
+        if (theme.id === "emerald_gold") {
+          const cx = vShift === 1 ? W * 0.25 : vShift === 2 ? W * 0.75 : W * 0.5;
+          const glow = ctx.createRadialGradient(cx, H * 0.48, 20, cx, H * 0.48, 520);
+          glow.addColorStop(0, "rgba(251, 191, 36, 0.16)");
+          glow.addColorStop(0.55, "rgba(16, 185, 129, 0.14)");
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.36)";
+          ctx.lineWidth = 2;
+          drawRoundedRectPath(ctx, 22, 22, W - 44, H - 44, 18);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(253, 230, 138, 0.72)";
+          ctx.lineWidth = 3;
+          const arm = 26;
+          [[32, 32, 1, 1], [W - 32, 32, -1, 1], [32, H - 32, 1, -1], [W - 32, H - 32, -1, -1]].forEach(([x, y, dx, dy]) => {
+            ctx.beginPath();
+            ctx.moveTo(x, y + dy * arm);
+            ctx.lineTo(x, y);
+            ctx.lineTo(x + dx * arm, y);
+            ctx.stroke();
+          });
+        } else if (theme.id === "dark_tech") {
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.065)";
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx <= W; gx += 48) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, H);
+            ctx.stroke();
+          }
+          for (let gy = 0; gy <= H; gy += 48) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(W, gy);
+            ctx.stroke();
+          }
+          const g1X = vShift === 1 ? W * 0.8 : W * 0.2;
+          const g1 = ctx.createRadialGradient(g1X, H * 0.25, 10, g1X, H * 0.25, 420);
+          g1.addColorStop(0, "rgba(16, 185, 129, 0.22)");
+          g1.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g1;
+          ctx.fillRect(0, 0, W, H);
+
+          const g2X = W - g1X;
+          const g2 = ctx.createRadialGradient(g2X, H * 0.78, 10, g2X, H * 0.78, 420);
+          g2.addColorStop(0, "rgba(34, 211, 238, 0.2)");
+          g2.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, W, H);
+
+          const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+          barGrad.addColorStop(0, "#10b981");
+          barGrad.addColorStop(0.5, "#22d3ee");
+          barGrad.addColorStop(1, "#10b981");
+          ctx.fillStyle = barGrad;
+          ctx.fillRect(0, 0, W, 5);
+          ctx.fillRect(0, H - 5, W, 5);
+        } else if (theme.id === "habesha_royal") {
+          const glowX = vShift === 1 ? W * 0.35 : vShift === 2 ? W * 0.65 : W * 0.5;
+          const glow = ctx.createRadialGradient(glowX, H * 0.5, 25, glowX, H * 0.5, 520);
+          glow.addColorStop(0, "rgba(245, 158, 11, 0.2)");
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, H);
+
+          // Traditional Habesha woven tibeb geometric diamond border top & bottom
+          const stripH = 22;
+          const drawTibebStrip = (yTop) => {
+            ctx.fillStyle = "rgba(18, 12, 5, 0.9)";
+            ctx.fillRect(0, yTop, W, stripH);
+            const step = 28;
+            for (let x = 0; x < W + step; x += step) {
+              const cx = x + step / 2;
+              const cy = yTop + stripH / 2;
+              const idx = Math.floor(x / step);
+              ctx.fillStyle = idx % 3 === 0 ? "#f59e0b" : idx % 3 === 1 ? "#10b981" : "#dc2626";
+              ctx.beginPath();
+              ctx.moveTo(cx, cy - 7);
+              ctx.lineTo(cx + 8, cy);
+              ctx.lineTo(cx, cy + 7);
+              ctx.lineTo(cx - 8, cy);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.fillStyle = "rgba(245, 158, 11, 0.72)";
+            ctx.fillRect(0, yTop === 0 ? stripH : yTop - 2, W, 2);
+          };
+          drawTibebStrip(0);
+          drawTibebStrip(H - stripH);
+        } else {
+          // Clean Boutique Light
+          const washX = vShift === 1 ? W * 0.28 : vShift === 2 ? W * 0.72 : W * 0.5;
+          const wash = ctx.createRadialGradient(washX, H * 0.5, 20, washX, H * 0.5, 500);
+          wash.addColorStop(0, "rgba(22, 101, 52, 0.07)");
+          wash.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.fillStyle = wash;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(20, 83, 45, 0.28)";
+          ctx.lineWidth = 2;
+          drawRoundedRectPath(ctx, 20, 20, W - 40, H - 40, 16);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(20, 83, 45, 0.14)";
+          ctx.lineWidth = 1;
+          drawRoundedRectPath(ctx, 28, 28, W - 56, H - 56, 12);
+          ctx.stroke();
+        }
+
+        const safeHeadline = sanitizeShopBannerInputText(headline, 80) || "MILKII Shop";
+        const safeTagline = sanitizeShopBannerInputText(tagline, 100);
+        const safeLocation = sanitizeShopBannerInputText(locationBadge, 60);
+
+        const fontStack = `"Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", "Segoe UI", system-ui, -apple-system, sans-serif`;
+        const maxTextWidth = 960;
+
+        // Auto-scale headline font size (single line down to 44px, else wrap up to 2 lines cleanly)
+        let headlineSize = safeTagline || safeLocation ? 64 : 72;
+        ctx.font = `800 ${headlineSize}px ${fontStack}`;
+        while (headlineSize > 42 && ctx.measureText(safeHeadline).width > maxTextWidth) {
+          headlineSize -= 2;
+          ctx.font = `800 ${headlineSize}px ${fontStack}`;
+        }
+
+        let headlineLines = [safeHeadline];
+        if (ctx.measureText(safeHeadline).width > maxTextWidth) {
+          headlineSize = 40;
+          ctx.font = `800 ${headlineSize}px ${fontStack}`;
+          headlineLines = wrapCanvasCenteredText(ctx, safeHeadline, maxTextWidth, 2);
+          while (headlineSize > 28 && headlineLines.some((ln) => ctx.measureText(ln).width > maxTextWidth)) {
+            headlineSize -= 2;
+            ctx.font = `800 ${headlineSize}px ${fontStack}`;
+            headlineLines = wrapCanvasCenteredText(ctx, safeHeadline, maxTextWidth, 2);
+          }
+        }
+        const headlineLineHeight = Math.round(headlineSize * 1.18);
+
+        // Tagline sizing & wrapping (up to 2 lines)
+        let taglineSize = 26;
+        let taglineLines = [];
+        if (safeTagline) {
+          ctx.font = `600 ${taglineSize}px ${fontStack}`;
+          taglineLines = wrapCanvasCenteredText(ctx, safeTagline, 920, 2);
+          if (taglineLines.length > 1) {
+            taglineSize = 23;
+            ctx.font = `600 ${taglineSize}px ${fontStack}`;
+            taglineLines = wrapCanvasCenteredText(ctx, safeTagline, 920, 2);
+          }
+        }
+        const taglineLineHeight = Math.round(taglineSize * 1.32);
+
+        // Location pill sizing
+        const pillHeight = safeLocation ? 38 : 0;
+        const gapHeadToTag = taglineLines.length ? 14 : 0;
+        const gapToPill = safeLocation ? (taglineLines.length ? 18 : 20) : 0;
+
+        const totalBlockHeight =
+          headlineLines.length * headlineLineHeight +
+          gapHeadToTag +
+          taglineLines.length * taglineLineHeight +
+          gapToPill +
+          pillHeight;
+
+        let cursorY = Math.round((H - totalBlockHeight) / 2);
+
+        // Draw Headline
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = theme.headlineColor;
+        ctx.font = `800 ${headlineSize}px ${fontStack}`;
+        for (const ln of headlineLines) {
+          ctx.fillText(ln, W / 2, cursorY + headlineLineHeight / 2);
+          cursorY += headlineLineHeight;
+        }
+
+        // Draw Tagline
+        if (taglineLines.length) {
+          cursorY += gapHeadToTag;
+          ctx.fillStyle = theme.taglineColor;
+          ctx.font = `600 ${taglineSize}px ${fontStack}`;
+          for (const ln of taglineLines) {
+            ctx.fillText(ln, W / 2, cursorY + taglineLineHeight / 2);
+            cursorY += taglineLineHeight;
+          }
+        }
+
+        // Draw Location Pill Badge
+        if (safeLocation) {
+          cursorY += gapToPill;
+          const locText = `📍 ${safeLocation}`;
+          ctx.font = `700 18px ${fontStack}`;
+          const textW = Math.min(720, Math.ceil(ctx.measureText(locText).width));
+          const pillW = textW + 34;
+          const pillX = Math.round((W - pillW) / 2);
+          const pillY = cursorY;
+
+          drawRoundedRectPath(ctx, pillX, pillY, pillW, pillHeight, 999);
+          ctx.fillStyle = theme.badgeBg;
+          ctx.fill();
+          ctx.strokeStyle = theme.badgeBorder;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = theme.badgeText;
+          ctx.fillText(locText, W / 2, pillY + pillHeight / 2 + 1, pillW - 24);
+        }
+
+        return canvas;
+      }
+
+      function exportGeneratedBannerDataUrl(canvas) {
+        const maxBytes = 200 * 1024;
+        const mimesToTry = ["image/webp", "image/jpeg"];
+        const qualities = [0.90, 0.80, 0.70, 0.58, 0.45, 0.32];
+        for (const mime of mimesToTry) {
+          for (const q of qualities) {
+            const dataUrl = canvas.toDataURL(mime, q);
+            if (!dataUrl || !dataUrl.startsWith(`data:${mime};base64,`)) continue;
+            const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+            const byteLength = Math.floor((b64.length * 3) / 4);
+            if (byteLength > 0 && byteLength < maxBytes) {
+              return { dataUrl, byteLength, mime };
+            }
+          }
+        }
+        throw new Error("Generated banner exceeded size limit. Please shorten text.");
+      }
+
+      async function uploadShopBannerDataUrl(dataUrl, currentDraft = null) {
+        state.shopBannerUploading = true;
+        state.shopManageError = "";
+        openManageShopSheet(currentDraft || undefined);
+        try {
+          const res = await api("/api/shop/banner", {
+            method: "POST",
+            body: JSON.stringify({ data_url: dataUrl })
+          });
+          syncShopDataToState({
+            shopBannerUrl: res.shopBannerUrl || "",
+            bannerRemovalReason: res.bannerRemovalReason || "",
+            bannerRemovedAt: Number(res.bannerRemovedAt || 0)
+          });
+          showToast(t("vipShopBannerUploadedOk"));
+          renderApp();
+          return true;
+        } catch (e) {
+          state.shopManageError = e.message;
+          return false;
+        } finally {
+          state.shopBannerUploading = false;
+          openManageShopSheet(currentDraft || undefined);
+        }
+      }
+
+      function closeAiShopBannerModal() {
+        const bd = document.getElementById("aiShopBannerBackdrop");
+        const card = document.getElementById("aiShopBannerCard");
+        if (bd) {
+          bd.classList.remove("open");
+          bd.setAttribute("aria-hidden", "true");
+        }
+        if (card) card.innerHTML = "";
+      }
+
+      function openAiShopBannerModal(shopDraft) {
+        const bd = document.getElementById("aiShopBannerBackdrop");
+        const card = document.getElementById("aiShopBannerCard");
+        if (!bd || !card) return;
+
+        const regionsList = getRegions().length ? getRegions() : MALL_ETHIOPIA_REGIONS;
+        const regObj = regionsList.find((r) => r && r.v === (shopDraft?.shopRegion || ""));
+        const regionLabel = regObj ? lval(regObj) : String(shopDraft?.shopRegion || "").trim();
+        const defaultLocation = [String(shopDraft?.shopCity || "").trim(), regionLabel]
+          .filter(Boolean)
+          .join(", ");
+
+        const designer = {
+          headline: sanitizeShopBannerInputText(shopDraft?.shopName || "", 80),
+          tagline: sanitizeShopBannerInputText(shopDraft?.shopTagline || "", 100),
+          locationBadge: sanitizeShopBannerInputText(defaultLocation, 60),
+          themeId: "emerald_gold",
+          variant: 0,
+          lastExport: null
+        };
+
+        card.innerHTML = `
+          <div class="follows-modal-header">
+            <div style="min-width:0;">
+              <h3 style="margin:0;font-size:15.5px;">✨ ${esc(t("aiBannerModalTitle"))}</h3>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(t("aiBannerModalSub"))}</div>
+            </div>
+            <button type="button" id="aiBannerCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div class="ai-banner-modal-body">
+            <div>
+              <div class="ai-banner-preview-box">
+                <img id="aiBannerPreviewImg" alt="Shop Banner Preview" />
+              </div>
+              <div class="ai-banner-preview-meta">
+                <span>1200 × 400px (3:1)</span>
+                <span id="aiBannerByteMeta"></span>
+              </div>
+            </div>
+
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="aiBannerHeadlineInput"><span>${esc(t("aiBannerHeadlineLabel"))}</span></label>
+              <input id="aiBannerHeadlineInput" class="input" type="text" maxlength="80" value="${esc(designer.headline)}" placeholder="${esc(t("vipShopNamePlaceholder"))}" />
+            </div>
+
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="aiBannerTaglineInput">
+                <span>${esc(t("aiBannerTaglineLabel"))}</span>
+                <span id="aiBannerTaglineCount" class="char-count">${esc(designer.tagline.length)}/100</span>
+              </label>
+              <input id="aiBannerTaglineInput" class="input" type="text" maxlength="100" value="${esc(designer.tagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
+            </div>
+
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="aiBannerLocationInput"><span>📍 ${esc(t("aiBannerLocationLabel"))}</span></label>
+              <input id="aiBannerLocationInput" class="input" type="text" maxlength="60" value="${esc(designer.locationBadge)}" placeholder="${esc(t("aiBannerLocationPlaceholder"))}" />
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:6px;"><span>${esc(t("aiBannerThemeLabel"))}</span></div>
+              <div class="ai-banner-theme-grid">
+                ${AI_SHOP_BANNER_THEMES.map(
+                  (th) => `
+                    <button type="button" class="ai-banner-theme-btn${th.id === designer.themeId ? " active" : ""}" data-ai-banner-theme="${esc(th.id)}">
+                      <span class="ai-banner-theme-swatch" style="background:${esc(th.swatch)};"></span>
+                      <span style="min-width:0;line-height:1.25;">${esc(th.label)}</span>
+                    </button>`
+                ).join("")}
+              </div>
+            </div>
+
+            <div class="action-row" style="gap:8px;margin-top:2px;">
+              <button type="button" id="aiBannerRegenerateBtn" class="btn btn-sm" style="flex:1;">
+                🔄 ${esc(t("aiBannerRegenerateBtn"))}
+              </button>
+              <button type="button" id="aiBannerUseBtn" class="btn btn-sm btn-primary" style="flex:1;">
+                ✨ ${esc(t("aiBannerUseBtn"))}
+              </button>
+            </div>
+          </div>
+        `;
+
+        const previewImg = document.getElementById("aiBannerPreviewImg");
+        const byteMeta = document.getElementById("aiBannerByteMeta");
+        const headInp = document.getElementById("aiBannerHeadlineInput");
+        const tagInp = document.getElementById("aiBannerTaglineInput");
+        const tagCountEl = document.getElementById("aiBannerTaglineCount");
+        const locInp = document.getElementById("aiBannerLocationInput");
+        const useBtn = document.getElementById("aiBannerUseBtn");
+
+        const refreshBannerPreview = () => {
+          try {
+            const canvas = renderAiShopBannerCanvas({
+              headline: designer.headline,
+              tagline: designer.tagline,
+              locationBadge: designer.locationBadge,
+              themeId: designer.themeId,
+              variant: designer.variant
+            });
+            const exported = exportGeneratedBannerDataUrl(canvas);
+            designer.lastExport = exported;
+            if (previewImg) previewImg.src = exported.dataUrl;
+            if (byteMeta) {
+              const kb = Math.max(1, Math.round(exported.byteLength / 1024));
+              const fmt = exported.mime === "image/webp" ? "WebP" : "JPEG";
+              byteMeta.textContent = `${kb} KB · ${fmt}`;
+            }
+          } catch (err) {
+            if (byteMeta) byteMeta.textContent = err.message || "";
+          }
+        };
+
+        const syncThemeActiveButtons = () => {
+          card.querySelectorAll("[data-ai-banner-theme]").forEach((btn) => {
+            btn.classList.toggle("active", btn.getAttribute("data-ai-banner-theme") === designer.themeId);
+          });
+        };
+
+        document.getElementById("aiBannerCloseBtn")?.addEventListener("click", closeAiShopBannerModal);
+
+        if (headInp) {
+          headInp.addEventListener("input", () => {
+            designer.headline = sanitizeShopBannerInputText(headInp.value, 80);
+            refreshBannerPreview();
+          });
+          headInp.addEventListener("blur", () => {
+            headInp.value = designer.headline;
+          });
+        }
+        if (tagInp) {
+          tagInp.addEventListener("input", () => {
+            designer.tagline = sanitizeShopBannerInputText(tagInp.value, 100);
+            if (tagCountEl) tagCountEl.textContent = `${tagInp.value.length}/100`;
+            refreshBannerPreview();
+          });
+          tagInp.addEventListener("blur", () => {
+            tagInp.value = designer.tagline;
+            if (tagCountEl) tagCountEl.textContent = `${designer.tagline.length}/100`;
+          });
+        }
+        if (locInp) {
+          locInp.addEventListener("input", () => {
+            designer.locationBadge = sanitizeShopBannerInputText(locInp.value, 60);
+            refreshBannerPreview();
+          });
+          locInp.addEventListener("blur", () => {
+            locInp.value = designer.locationBadge;
+          });
+        }
+
+        card.querySelectorAll("[data-ai-banner-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextTheme = btn.getAttribute("data-ai-banner-theme");
+            if (!nextTheme) return;
+            designer.themeId = nextTheme;
+            syncThemeActiveButtons();
+            refreshBannerPreview();
+          });
+        });
+
+        document.getElementById("aiBannerRegenerateBtn")?.addEventListener("click", () => {
+          designer.variant = (designer.variant + 1) % 3;
+          if (designer.variant === 0) {
+            const idx = AI_SHOP_BANNER_THEMES.findIndex((x) => x.id === designer.themeId);
+            designer.themeId = AI_SHOP_BANNER_THEMES[(idx + 1) % AI_SHOP_BANNER_THEMES.length].id;
+            syncThemeActiveButtons();
+          }
+          refreshBannerPreview();
+        });
+
+        if (useBtn) {
+          useBtn.addEventListener("click", async () => {
+            const cleanHeadline = sanitizeShopBannerInputText(headInp ? headInp.value : designer.headline, 80);
+            if (!cleanHeadline) {
+              showToast(t("aiBannerHeadlineReq"));
+              return;
+            }
+            designer.headline = cleanHeadline;
+            designer.tagline = sanitizeShopBannerInputText(tagInp ? tagInp.value : designer.tagline, 100);
+            designer.locationBadge = sanitizeShopBannerInputText(locInp ? locInp.value : designer.locationBadge, 60);
+
+            useBtn.disabled = true;
+            try {
+              const canvas = renderAiShopBannerCanvas({
+                headline: designer.headline,
+                tagline: designer.tagline,
+                locationBadge: designer.locationBadge,
+                themeId: designer.themeId,
+                variant: designer.variant
+              });
+              const { dataUrl } = exportGeneratedBannerDataUrl(canvas);
+              closeAiShopBannerModal();
+              await uploadShopBannerDataUrl(dataUrl, shopDraft);
+            } catch (err) {
+              showToast(err.message || "Could not create banner");
+              useBtn.disabled = false;
+            }
+          });
+        }
+
+        refreshBannerPreview();
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+      }
+
       function syncShopDataToState(shopData) {
         if (!shopData || typeof shopData !== "object") return;
         const myUid = state.me && state.me.id ? String(state.me.id) : "";
@@ -10862,6 +11597,9 @@
               <button type="button" id="shopBannerUploadBtn" class="btn btn-sm btn-primary" ${state.shopBannerUploading ? "disabled" : ""}>
                 🖼️ ${esc(state.shopBannerUploading ? t("loading") : t("vipShopUploadBannerBtn"))}
               </button>
+              <button type="button" id="shopBannerAiCreateBtn" class="btn btn-sm" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fcd34d;" ${state.shopBannerUploading ? "disabled" : ""}>
+                ✨ ${esc(t("vipShopCreateAiBannerBtn"))}
+              </button>
               ${
                 bannerUrl
                   ? `<button type="button" id="shopBannerRemoveBtn" class="btn btn-sm btn-danger" ${state.shopBannerUploading ? "disabled" : ""}>${esc(t("vipShopRemoveBannerBtn"))}</button>`
@@ -11121,28 +11859,21 @@
             const file = fileInput.files && fileInput.files[0];
             if (!file) return;
             const currentDraft = getCurrentDraft();
-            state.shopBannerUploading = true;
-            state.shopManageError = "";
-            openManageShopSheet(currentDraft);
             try {
               const { dataUrl } = await compressBannerImage(file);
-              const res = await api("/api/shop/banner", {
-                method: "POST",
-                body: JSON.stringify({ data_url: dataUrl })
-              });
-              syncShopDataToState({
-                shopBannerUrl: res.shopBannerUrl || "",
-                bannerRemovalReason: res.bannerRemovalReason || "",
-                bannerRemovedAt: Number(res.bannerRemovedAt || 0)
-              });
-              showToast(t("vipShopBannerUploadedOk"));
-              renderApp();
+              await uploadShopBannerDataUrl(dataUrl, currentDraft);
             } catch (e) {
               state.shopManageError = e.message;
-            } finally {
               state.shopBannerUploading = false;
               openManageShopSheet(currentDraft);
             }
+          });
+        }
+
+        const aiCreateBannerBtn = document.getElementById("shopBannerAiCreateBtn");
+        if (aiCreateBannerBtn) {
+          aiCreateBannerBtn.addEventListener("click", () => {
+            openAiShopBannerModal(getCurrentDraft());
           });
         }
 
@@ -21550,9 +22281,19 @@
       document.getElementById("followsModalBackdrop").addEventListener("click", (e) => {
         if (e.target.id === "followsModalBackdrop") closeFollowsModal();
       });
+      document.getElementById("aiShopBannerBackdrop")?.addEventListener("click", (e) => {
+        if (e.target.id === "aiShopBannerBackdrop") closeAiShopBannerModal();
+      });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && state.followsModal && state.followsModal.open) {
-          closeFollowsModal();
+        if (e.key === "Escape") {
+          const aiBd = document.getElementById("aiShopBannerBackdrop");
+          if (aiBd && aiBd.classList.contains("open")) {
+            closeAiShopBannerModal();
+            return;
+          }
+          if (state.followsModal && state.followsModal.open) {
+            closeFollowsModal();
+          }
         }
       });
 
