@@ -6417,6 +6417,7 @@
         markFulfilledBtn: "✅ Mark as Fulfilled / Close Request",
         confirmFulfill: "Mark this Buyer Request as fulfilled and close it?",
         fulfilledOk: "Buyer Request marked as fulfilled.",
+        confirmDeleteRequest: "Delete this Buyer Request permanently?",
         statusFulfilled: "Fulfilled / Closed",
         postedWalletTitle: "Published Immediately!",
         postedWalletDesc: "Paid via your MILKII Wallet. Your listing is live on MILKII APP right now!",
@@ -7361,6 +7362,7 @@
         markFulfilledBtn: "✅ Argameera / Gaaffii Cufi",
         confirmFulfill: "Gaaffiin kun argameera jedhamee haa cufamuu?",
         fulfilledOk: "Gaaffiin bitaa cufameera.",
+        confirmDeleteRequest: "Gaaffii bitaa kana guutummaatti haquu?",
         statusFulfilled: "Xumurame / Cufame",
         postedWalletTitle: "Battalumatti Maxxanfameera!",
         postedWalletDesc: "Wallet MILKII keetiin kaffalamee amma maxxanfameera!",
@@ -8305,6 +8307,7 @@
         markFulfilledBtn: "✅ አግኝቻለሁ / ጥያቄውን ዝጋ",
         confirmFulfill: "ይህ የገዢ ጥያቄ ተሟልቷል ተብሎ ይዘጋ?",
         fulfilledOk: "የገዢ ጥያቄ ተዘግቷል።",
+        confirmDeleteRequest: "ይህን የገዢ ጥያቄ እስከመጨረሻው ይሰረዝ?",
         statusFulfilled: "ተሟልቷል / ተዘግቷል",
         postedWalletTitle: "ወዲያውኑ ተለጥፏል!",
         postedWalletDesc: "ከ MILKII Wallet ተከፍሎ ማስታወቂያዎ አሁን በቀጥታ ታይቷል!",
@@ -10313,6 +10316,46 @@
         }
       }
 
+      function purgeBuyerRequestFromClientCaches(reqId, nextStatus = "deleted") {
+        const numId = Number(reqId);
+        if (!Number.isInteger(numId) || numId <= 0) return;
+        const keepIfOther = (r) => Number(r?.id) !== numId;
+        if (Array.isArray(state.buyerRequests)) {
+          state.buyerRequests = state.buyerRequests.filter(keepIfOther);
+        }
+        try {
+          const cachedReqs = readOfflineCache(OFFLINE_CACHE_KEYS.buyerRequests);
+          if (cachedReqs && Array.isArray(cachedReqs.requests)) {
+            writeOfflineCache(OFFLINE_CACHE_KEYS.buyerRequests, {
+              region: cachedReqs.region || "",
+              requests: cachedReqs.requests.filter(keepIfOther),
+              savedAt: Date.now()
+            });
+          }
+        } catch {}
+        if (Array.isArray(state.myRequests)) {
+          if (nextStatus === "fulfilled") {
+            state.myRequests = state.myRequests.map((r) =>
+              Number(r?.id) === numId ? Object.assign({}, r, { status: "fulfilled" }) : r
+            );
+          } else {
+            state.myRequests = state.myRequests.filter(keepIfOther);
+          }
+        }
+        if (Array.isArray(state.adminBuyerRequests)) {
+          if (nextStatus === "fulfilled") {
+            state.adminBuyerRequests = state.adminBuyerRequests.map((r) =>
+              Number(r?.id) === numId ? Object.assign({}, r, { status: "fulfilled" }) : r
+            );
+          } else {
+            state.adminBuyerRequests = state.adminBuyerRequests.filter(keepIfOther);
+          }
+        }
+        if (state.reqTranslations && state.reqTranslations[numId]) {
+          delete state.reqTranslations[numId];
+        }
+      }
+
       function getAdminWarningForUser(uid) {
         const key = String(uid || "").trim();
         if (!key || !state.adminWarnings) return null;
@@ -11041,7 +11084,7 @@
         if (cachedReqs && Array.isArray(cachedReqs.requests) && cachedReqs.requests.length > 0) {
           const cachedReg = String(cachedReqs.region || "");
           if (!state.regionFilter || state.regionFilter === cachedReg || !cachedReg) {
-            state.buyerRequests = cachedReqs.requests;
+            state.buyerRequests = cachedReqs.requests.filter(isBuyerRequestActiveForFeed);
           }
         }
         const cachedAnn = readOfflineCache(OFFLINE_CACHE_KEYS.announcements);
@@ -11519,7 +11562,14 @@
         `;
       }
 
+      function isBuyerRequestActiveForFeed(req) {
+        if (!req || typeof req !== "object") return false;
+        if (req.status && String(req.status).toLowerCase() !== "approved") return false;
+        return true;
+      }
+
       function buyerRequestLocationMatches(req) {
+        if (!isBuyerRequestActiveForFeed(req)) return false;
         if (state.regionFilter && req.region !== state.regionFilter) return false;
         const cityNeedle = state.cityFilter.trim().toLowerCase();
         if (cityNeedle && !String(req.city || "").toLowerCase().includes(cityNeedle)) return false;
@@ -11627,7 +11677,7 @@
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
         const isAdmin = Boolean(state.me && state.me.isAdmin);
-        const canViewPhone = Boolean(req.is_unlocked || isOwn || isAdmin || req.my_offer_status === "approved");
+        const canViewPhone = Boolean(isAdmin);
         const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         const offersCount = Math.max(0, Number(req.offers_count || 0));
         const slotsLeft = Math.max(0, maxOffers - offersCount);
@@ -11718,8 +11768,6 @@
             ${
               canViewPhone && req.phone
                 ? `<a href="tel:${esc(req.phone)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(req.phone)})</a>`
-                : !canViewPhone && req.has_phone
-                ? `<div class="notice-box" style="margin:0 0 8px;padding:7px 10px;font-size:12px;display:flex;align-items:center;gap:6px;">🔒 ${esc(req.my_offer_status === "pending" ? t("reqPhonePendingHint") : t("reqPhoneLockedHint"))}</div>`
                 : ""
             }
             <div>${actionHtml}</div>
@@ -13531,11 +13579,14 @@
                                      .join("")
                              }
                            </div>
-                           ${
-                             req.status === "approved"
-                               ? `<button type="button" class="btn btn-sm" data-fulfill-req="${esc(req.id)}" style="width:100%;margin-top:4px;">${esc(t("markFulfilledBtn"))}</button>`
-                               : ""
-                           }
+                           <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+                             ${
+                               req.status === "approved"
+                                 ? `<button type="button" class="btn btn-sm" data-fulfill-req="${esc(req.id)}" style="width:100%;">${esc(t("markFulfilledBtn"))}</button>`
+                                 : ""
+                             }
+                             <button type="button" class="btn btn-sm btn-danger" data-delete-my-req="${esc(req.id)}" style="width:100%;">${esc(t("deleteBtn"))}</button>
+                           </div>
                          </div>
                        `;
                      })
@@ -19839,7 +19890,7 @@
           ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
           <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
           <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</td></tr>
-          ${req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(req.phone)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
+          ${state.me && state.me.isAdmin && req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(req.phone)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
           ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
         `;
 
@@ -21813,7 +21864,7 @@
           if (state.cityFilter.trim()) qs.set("city", state.cityFilter.trim());
           const qStr = qs.toString();
           const data = await api(qStr ? `/api/buyer-requests?${qStr}` : "/api/buyer-requests");
-          state.buyerRequests = Array.isArray(data.requests) ? data.requests : [];
+          state.buyerRequests = (Array.isArray(data.requests) ? data.requests : []).filter(isBuyerRequestActiveForFeed);
           state.offlineBanner = false;
           if (!state.cityFilter.trim()) {
             writeOfflineCache(OFFLINE_CACHE_KEYS.buyerRequests, {
@@ -25721,7 +25772,25 @@
             openConfirmDialog(t("confirmFulfill"), async () => {
               try {
                 await api(`/api/buyer-requests/${reqId}/fulfill`, { method: "POST" });
+                purgeBuyerRequestFromClientCaches(reqId, "fulfilled");
                 showToast(t("fulfilledOk"));
+                await loadMyRequests();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-delete-my-req]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const reqId = Number(btn.getAttribute("data-delete-my-req"));
+            if (!reqId) return;
+            openConfirmDialog(t("confirmDeleteRequest"), async () => {
+              try {
+                await api(`/api/buyer-requests/${reqId}/delete`, { method: "POST" });
+                purgeBuyerRequestFromClientCaches(reqId, "deleted");
+                showToast(t("reqDeletedOk"));
                 await loadMyRequests();
               } catch (e) {
                 showToast(e.message);
@@ -25858,6 +25927,7 @@
             openConfirmDialog(t("confirmDelete"), async () => {
               try {
                 await api(`/api/admin/buyer-requests/${rid}/delete`, { method: "POST" });
+                purgeBuyerRequestFromClientCaches(rid, "deleted");
                 showToast(t("reqDeletedOk"));
                 loadAdminBuyerRequests();
               } catch (e) {

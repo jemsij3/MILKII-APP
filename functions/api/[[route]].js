@@ -6423,17 +6423,15 @@ function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
   const fullName = [row.u_first_name, row.u_last_name].filter(Boolean).join(" ").trim();
   const urgency = row.urgency === "urgent_today" ? "urgent_today" : "this_week";
   const offersCount = Math.max(0, Number(row.offers_count || 0));
-  const isOwner = Boolean(viewerAccess && viewerAccess.isOwner);
   const isAdmin = Boolean(viewerAccess && viewerAccess.isAdmin);
-  const isUnlocked = Boolean(viewerAccess && viewerAccess.isUnlocked);
-  const canViewPhone = isOwner || isAdmin || isUnlocked;
+  const canViewPhone = isAdmin;
   const rawPhone = row.phone ? String(row.phone).trim() : "";
   return {
     id: Number(row.id),
     owner_id: String(row.owner_id || ""),
     tg: row.tg || row.u_username || "",
     phone: canViewPhone ? rawPhone : null,
-    has_phone: Boolean(rawPhone),
+    has_phone: isAdmin && Boolean(rawPhone),
     is_unlocked: canViewPhone,
     cat: row.cat,
     subcat: row.subcat || "",
@@ -13205,6 +13203,43 @@ export async function onRequest(context) {
         "UPDATE buyer_requests SET status = 'fulfilled', fulfilled_at = COALESCE(fulfilled_at, ?) WHERE id = ?"
       ).bind(nowSec, reqId).run();
       return json({ ok: true, status: "fulfilled" });
+    }
+
+    // POST /api/buyer-requests/:id/delete or DELETE /api/buyer-requests/:id
+    if (
+      (method === "POST" && route.length === 3 && route[0] === "buyer-requests" && route[2] === "delete") ||
+      (method === "DELETE" && route.length === 2 && route[0] === "buyer-requests")
+    ) {
+      const reqId = Number(route[1]);
+      if (!Number.isInteger(reqId) || reqId <= 0) {
+        return err("Invalid Buyer Request ID.");
+      }
+      const existing = await env.DB.prepare("SELECT id, owner_id, title, media FROM buyer_requests WHERE id = ?")
+        .bind(reqId).first();
+      if (!existing) {
+        return err("Buyer Request not found.", 404);
+      }
+      if (String(existing.owner_id) !== String(user.id) && !user.isAdmin) {
+        return err("Forbidden.", 403);
+      }
+      const media = safeJsonParse(existing.media, []);
+      try {
+        const stmts = [
+          env.DB.prepare("DELETE FROM buyer_request_matches WHERE request_id = ?").bind(reqId),
+          env.DB.prepare("DELETE FROM buyer_request_offers WHERE request_id = ?").bind(reqId),
+          env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId)
+        ];
+        if (user.isAdmin) {
+          stmts.push(
+            prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, existing.title || null)
+          );
+        }
+        await env.DB.batch(stmts);
+      } catch {
+        await env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId).run();
+      }
+      await destroyMediaList(env, media);
+      return json({ ok: true });
     }
 
     // POST /api/buyer-requests/:id/offers (Send Offer + Lead Unlock Dual Checkout)
