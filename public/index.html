@@ -13018,12 +13018,10 @@
 
       function renderMineView() {
         const cats = state.config ? state.config.categories : {};
-        const activeMineFilter =
-          state.mineFilter === "own" || state.mineFilter === "reseller" ? state.mineFilter : "all";
+        const activeMineFilter = state.mineFilter === "own" ? "own" : "all";
         const filteredMine = state.mine.filter((it) => {
           const isRepost = Boolean(it && it.parent_product_id);
           if (activeMineFilter === "own") return !isRepost;
-          if (activeMineFilter === "reseller") return isRepost;
           return true;
         });
         return `
@@ -13032,7 +13030,6 @@
               ? `<div class="chips-wrap" style="padding:4px 0 12px;">
                    <button type="button" class="chip${activeMineFilter === "all" ? " active" : ""}" data-mine-filter="all">${esc(t("mineFilterAll"))} (${esc(state.mine.length)})</button>
                    <button type="button" class="chip${activeMineFilter === "own" ? " active" : ""}" data-mine-filter="own">${esc(t("mineFilterOwn"))} (${esc(state.mine.filter((x) => !x.parent_product_id).length)})</button>
-                   <button type="button" class="chip${activeMineFilter === "reseller" ? " active" : ""}" data-mine-filter="reseller">🔄 ${esc(t("mineFilterReseller"))} (${esc(state.mine.filter((x) => Boolean(x.parent_product_id)).length)})</button>
                  </div>`
               : ""
           }
@@ -13145,7 +13142,11 @@
                             }
                             ${
                               it.status !== "sold"
-                                ? `<button type="button" class="btn btn-sm" data-mine-edit="${esc(it.id)}">✏️ ${esc(t("editBtn"))}</button>
+                                ? `${
+                                    Boolean(state.me && (state.me.isAdmin || state.me.isOwner))
+                                      ? `<button type="button" class="btn btn-sm" data-mine-edit="${esc(it.id)}">✏️ ${esc(t("editBtn"))}</button>`
+                                      : ""
+                                  }
                                    <button type="button" class="btn btn-sm" data-mine-sold="${esc(it.id)}">${esc(t("markSold"))}</button>`
                                 : ""
                             }
