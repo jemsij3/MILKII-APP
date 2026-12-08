@@ -3408,23 +3408,23 @@
     .shop-cat-pills::-webkit-scrollbar { display: none; }
 
     .shop-hero-wrap {
-      margin-bottom: 12px;
+      margin-bottom: 6px;
     }
 
     .shop-hero-bar {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 8px;
+      padding: 0 4px;
       margin-top: -28px;
       position: relative;
       z-index: 4;
     }
 
     .shop-avatar-badge {
-      width: 60px;
-      height: 60px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
       border: 3px solid var(--surface);
       background: linear-gradient(135deg, #0d3d27 0%, #1d7a4d 100%);
@@ -3432,7 +3432,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 900;
       letter-spacing: 0.5px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
@@ -3448,11 +3448,12 @@
     }
 
     .shop-hero-follow-cluster {
-      flex-shrink: 0;
+      flex: 1;
+      min-width: 0;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -3473,27 +3474,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    .shop-identity-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .shop-identity-name {
-      margin: 0;
-      flex: 1 1 140px;
-      min-width: 0;
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.25;
-      word-break: break-word;
+      padding: 10px 12px;
+      margin-bottom: 10px;
     }
 
     .shop-about-list {
@@ -19464,12 +19446,6 @@
                             : `<span>${esc(getShopInitials(shopDisplayName))}</span>`
                         }
                       </div>
-                    </div>
-                  </div>
-
-                  <div class="shop-identity-block">
-                    <div class="shop-identity-header-row">
-                      <h3 class="shop-identity-name">${esc(shopDisplayName)}</h3>
                       <div class="shop-hero-follow-cluster">
                         <button type="button" class="profile-follow-pill" id="sellerFollowersStatBtn">
                           <strong>${esc(followerCount)}</strong> ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
@@ -19484,9 +19460,12 @@
                         }
                       </div>
                     </div>
+                  </div>
+
+                  <div class="shop-identity-block">
                     ${
                       sellerVipActive || isTargetVerified || isShopApproved || (viewerIsAdmin && isTargetStaff) || s.banned
-                        ? `<div class="shop-badges-row">
+                        ? `<div class="shop-badges-row" style="margin-bottom:6px;">
                              ${sellerVipActive ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
                              ${renderVerifiedBadge(isTargetVerified)}
                              ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
