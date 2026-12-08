@@ -915,6 +915,37 @@
       -webkit-user-drag: none;
     }
 
+    .gallery-wrap.item-detail-gallery {
+      background: #16221c;
+      overflow: hidden;
+    }
+
+    .gallery-wrap.item-detail-gallery .gallery-slide {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 0;
+      max-height: 360px;
+      background: #16221c;
+      overflow: hidden;
+    }
+
+    .gallery-wrap.item-detail-gallery .gallery-slide img {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .gallery-wrap.item-detail-gallery .gallery-slide video {
+      width: 100%;
+      height: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: #000;
+    }
+
     .gallery-zoom-hint {
       position: absolute;
       top: 10px;
@@ -19498,7 +19529,7 @@
             </span>
             <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
-          <div class="gallery-wrap">
+          <div class="gallery-wrap item-detail-gallery">
             <div id="galleryTrack" class="gallery-track">${slidesHtml}</div>
             ${media.length > 1 ? `<div id="galleryCounter" class="gallery-count">1 / ${media.length}</div>` : ""}
           </div>
