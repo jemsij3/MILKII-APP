@@ -5917,6 +5917,7 @@
         actReceiptView: "Viewed receipt",
         actVipActivate: "Activated VIP membership",
         settingsPlansTitle: "Marketplace Pricing & Campaign Control",
+        campaignBannerDefault: "Launch Promo: Post up to {count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.",
         settingsPaymentTitle: "Payment Details",
         settingsLimitsTitle: "Limits",
         settingsFreeNote: "Free (always 0 ETB)",
@@ -6890,6 +6891,7 @@
         actReceiptView: "Nagahee ilaale",
         actVipActivate: "Miseensummaa VIP bane",
         settingsPlansTitle: "Gatii Gabaa fi To'annoo Duulaa",
+        campaignBannerDefault: "Beeksisa Jalqabaa: Meeshaalee hanga {count} BILISAAN maxxansaa! Dafanii si'a 3 gurguruu barbaadduu? Maxxansa keessan guddisaa ykn VIP Daangaa Hin Qabne 👑 banaa.",
         settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
@@ -7863,6 +7865,7 @@
         actReceiptView: "ደረሰኝ አየ",
         actVipActivate: "የ VIP አባልነትን አነቃ",
         settingsPlansTitle: "የገበያ ዋጋ እና የዘመቻ ቁጥጥር",
+        campaignBannerDefault: "የመጀመሪያ ማስተዋወቂያ፡ እስከ {count} እቃዎችን በነጻ ይለጥፉ! 3x በፍጥነት መሸጥ ይፈልጋሉ? ማስታወቂያዎን ያሳድጉ ወይም VIP Unlimited 👑 ይክፈቱ።",
         settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
@@ -9218,6 +9221,49 @@
 
       function todayEthiopiaDateClient() {
         return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+      }
+
+      function computeCampaignDurationDays(startDate, endDate) {
+        if (typeof startDate !== "string" || typeof endDate !== "string") return null;
+        const s = startDate.trim();
+        const e = endDate.trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) return null;
+        const startMs = new Date(s).getTime();
+        const endMs = new Date(e).getTime();
+        if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
+        return Math.max(1, Math.min(365, Math.round((endMs - startMs) / (1000 * 60 * 60 * 24))));
+      }
+
+      function formatDefaultCampaignNotice(maxFreeListings) {
+        const count = Math.max(1, Math.min(1000, Math.round(Number(maxFreeListings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
+        return `Launch Promo: Post up to ${count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.`;
+      }
+
+      function syncCampaignNoticeCount(rawNotice, maxFreeListings) {
+        const n = Number(maxFreeListings);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) return String(rawNotice || "");
+        const cur = String(rawNotice || "").trim();
+        if (!cur) return formatDefaultCampaignNotice(n);
+        if (/post\s+up\s+to\s+\d+/i.test(cur)) {
+          return cur.replace(/(post\s+up\s+to\s+)\d+/i, `$1${n}`);
+        }
+        return cur;
+      }
+
+      function isDefaultCampaignNoticeTemplate(rawNotice) {
+        const s = String(rawNotice || "").trim();
+        if (!s) return true;
+        return /^launch\s+promo:\s*post\s+up\s+to\s+\d+\s+items?\s+free!?(\s*want\s+to\s+sell\s*3x\s*faster\??\s*boost\s+any\s+post\s+or\s+unlock\s+vip\s+unlimited.*)?$/i.test(s);
+      }
+
+      function getLocalizedCampaignBannerText(campCfg = getCampaignConfigClient()) {
+        const camp = campCfg || CLIENT_DEFAULT_CAMPAIGN;
+        const count = Math.max(1, Math.min(1000, Math.round(Number(camp.max_free_listings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
+        const rawNotice = String(camp.notice_message || "").trim();
+        if (isDefaultCampaignNoticeTemplate(rawNotice)) {
+          return t("campaignBannerDefault", { count });
+        }
+        return syncCampaignNoticeCount(rawNotice, count);
       }
 
       function getCampaignConfigClient() {
@@ -12021,10 +12067,11 @@
             ${
               (() => {
                 const camp = getCampaignConfigClient();
-                return !isRequestsMode && isCampaignActiveClient() && camp.notice_message
+                const bannerText = getLocalizedCampaignBannerText(camp);
+                return !isRequestsMode && isCampaignActiveClient() && bannerText
                   ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
                        <span class="campaign-banner-icon">🎉</span>
-                       <div>${esc(camp.notice_message)}</div>
+                       <div>${esc(bannerText)}</div>
                      </div>`
                   : "";
               })()
@@ -22513,6 +22560,13 @@
           const data = await api("/api/admin/settings");
           const copy = JSON.parse(JSON.stringify(data));
           copy.plans = normalizeClientPlansConfig(copy.plans);
+          const autoCampDays = computeCampaignDurationDays(
+            copy.plans.campaign.start_date,
+            copy.plans.campaign.end_date
+          );
+          if (autoCampDays !== null) {
+            copy.plans.campaign.free_duration_days = autoCampDays;
+          }
           copy.payment = normalizeSettingsPaymentClient(copy.payment);
           copy.limits = normalizeClientLimitsConfig(copy.limits);
           state.settingsDraft = copy;
@@ -24634,15 +24688,43 @@
           const bindCampDate = (id, field) => {
             const el = document.getElementById(id);
             if (el) {
-              el.addEventListener("change", () => {
+              const handleDateUpdate = () => {
                 clearSavedTag("plans");
-                state.settingsDraft.plans.campaign[field] = el.value;
-              });
+                const camp = state.settingsDraft.plans.campaign;
+                camp[field] = el.value;
+                const startVal = document.getElementById("setCampStartDate")?.value ?? camp.start_date;
+                const endVal = document.getElementById("setCampEndDate")?.value ?? camp.end_date;
+                const computedDays = computeCampaignDurationDays(startVal, endVal);
+                if (computedDays !== null) {
+                  camp.free_duration_days = computedDays;
+                  const daysEl = document.getElementById("setCampFreeDays");
+                  if (daysEl) daysEl.value = String(computedDays);
+                }
+              };
+              el.addEventListener("change", handleDateUpdate);
+              el.addEventListener("input", handleDateUpdate);
             }
           };
           bindCampDate("setCampStartDate", "start_date");
           bindCampDate("setCampEndDate", "end_date");
-          bindSetInput("setCampMaxFree", "plans", (v) => { state.settingsDraft.plans.campaign.max_free_listings = v; });
+          const setCampMaxFree = document.getElementById("setCampMaxFree");
+          if (setCampMaxFree) {
+            const handleMaxFreeUpdate = () => {
+              clearSavedTag("plans");
+              const camp = state.settingsDraft.plans.campaign;
+              camp.max_free_listings = setCampMaxFree.value;
+              const parsedMax = Number(setCampMaxFree.value);
+              if (Number.isInteger(parsedMax) && parsedMax >= 1 && parsedMax <= 1000) {
+                const noticeEl = document.getElementById("setCampNotice");
+                const currentNotice = noticeEl ? noticeEl.value : camp.notice_message;
+                const syncedNotice = syncCampaignNoticeCount(currentNotice, parsedMax);
+                camp.notice_message = syncedNotice;
+                if (noticeEl) noticeEl.value = syncedNotice;
+              }
+            };
+            setCampMaxFree.addEventListener("input", handleMaxFreeUpdate);
+            setCampMaxFree.addEventListener("change", handleMaxFreeUpdate);
+          }
           bindSetInput("setCampFreeDays", "plans", (v) => { state.settingsDraft.plans.campaign.free_duration_days = v; });
           bindSetInput("setCampNotice", "plans", (v) => { state.settingsDraft.plans.campaign.notice_message = v; });
           bindSetInput("setBuyerReqUnlockFee", "plans", (v) => { state.settingsDraft.plans.buyer_request_unlock_fee = v; });
