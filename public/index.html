@@ -6012,7 +6012,7 @@
         actReceiptView: "Viewed receipt",
         actVipActivate: "Activated VIP membership",
         settingsPlansTitle: "Marketplace Pricing & Campaign Control",
-        campaignBannerDefault: "Launch Promo: Post up to {count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.",
+        campaignBannerDefault: "Free Listing: Post up to {count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.",
         settingsPaymentTitle: "Payment Details",
         settingsLimitsTitle: "Limits",
         settingsFreeNote: "Free (always 0 ETB)",
@@ -6994,7 +6994,7 @@
         actReceiptView: "Nagahee ilaale",
         actVipActivate: "Miseensummaa VIP bane",
         settingsPlansTitle: "Gatii Gabaa fi To'annoo Duulaa",
-        campaignBannerDefault: "Beeksisa Jalqabaa: Meeshaalee hanga {count} BILISAAN maxxansaa! Dafanii si'a 3 gurguruu barbaadduu? Maxxansa keessan guddisaa ykn VIP Daangaa Hin Qabne 👑 banaa.",
+        campaignBannerDefault: "Maxxansa Bilisaa: Meeshaalee hanga {count} BILISAAN maxxansaa! Si'a 3 dafanii gurguruu barbaadduu? Maxxansa keessan ol kaasaa ykn VIP Daangaa Hin Qabne 👑 banaa.",
         settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
@@ -7976,7 +7976,7 @@
         actReceiptView: "ደረሰኝ አየ",
         actVipActivate: "የ VIP አባልነትን አነቃ",
         settingsPlansTitle: "የገበያ ዋጋ እና የዘመቻ ቁጥጥር",
-        campaignBannerDefault: "የመጀመሪያ ማስተዋወቂያ፡ እስከ {count} እቃዎችን በነጻ ይለጥፉ! 3x በፍጥነት መሸጥ ይፈልጋሉ? ማስታወቂያዎን ያሳድጉ ወይም VIP Unlimited 👑 ይክፈቱ።",
+        campaignBannerDefault: "ነጻ ማስታወቂያ፡ እስከ {count} እቃዎችን በነጻ ይለጥፉ! 3 እጥፍ በፍጥነት መሸጥ ይፈልጋሉ? ማስታወቂያዎን ያሳድጉ ወይም VIP ያልተገደበ 👑 ይክፈቱ።",
         settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
@@ -9196,7 +9196,7 @@
         end_date: "2027-01-31",
         max_free_listings: 8,
         free_duration_days: 15,
-        notice_message: "Launch Promo: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
+        notice_message: "Free Listing: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
       };
 
       const CLIENT_DEFAULT_PACKAGES = {
@@ -9261,14 +9261,20 @@
           };
         };
 
+        const normMaxFree = normInt(rawCamp.max_free_listings, CLIENT_DEFAULT_CAMPAIGN.max_free_listings, 1, 1000);
+        const rawCampNotice = normStr(rawCamp.notice_message, CLIENT_DEFAULT_CAMPAIGN.notice_message, 320);
+        const normNotice = isDefaultCampaignNoticeTemplate(rawCampNotice)
+          ? formatDefaultCampaignNotice(normMaxFree)
+          : rawCampNotice.replace(/^launch\s+promo(\s*:)?/i, "Free Listing$1");
+
         return {
           campaign: {
             enabled: campEnabled,
             start_date: startDate,
             end_date: endDate,
-            max_free_listings: normInt(rawCamp.max_free_listings, CLIENT_DEFAULT_CAMPAIGN.max_free_listings, 1, 1000),
+            max_free_listings: normMaxFree,
             free_duration_days: normInt(rawCamp.free_duration_days, CLIENT_DEFAULT_CAMPAIGN.free_duration_days, 1, 365),
-            notice_message: normStr(rawCamp.notice_message, CLIENT_DEFAULT_CAMPAIGN.notice_message, 320)
+            notice_message: normNotice
           },
           packages: {
             starter: normPkg("starter"),
@@ -9355,24 +9361,42 @@
 
       function formatDefaultCampaignNotice(maxFreeListings) {
         const count = Math.max(1, Math.min(1000, Math.round(Number(maxFreeListings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
-        return `Launch Promo: Post up to ${count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.`;
+        return `Free Listing: Post up to ${count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.`;
       }
 
       function syncCampaignNoticeCount(rawNotice, maxFreeListings) {
         const n = Number(maxFreeListings);
         if (!Number.isInteger(n) || n < 1 || n > 1000) return String(rawNotice || "");
         const cur = String(rawNotice || "").trim();
-        if (!cur) return formatDefaultCampaignNotice(n);
-        if (/post\s+up\s+to\s+\d+/i.test(cur)) {
-          return cur.replace(/(post\s+up\s+to\s+)\d+/i, `$1${n}`);
+        if (!cur || isDefaultCampaignNoticeTemplate(cur)) {
+          return formatDefaultCampaignNotice(n);
         }
-        return cur;
+        const cleaned = cur.replace(/^launch\s+promo(\s*:)?/i, "Free Listing$1");
+        if (/post\s+up\s+to\s+\d+/i.test(cleaned)) {
+          return cleaned.replace(/(post\s+up\s+to\s+)\d+/i, `$1${n}`);
+        }
+        if (/hanga\s+\d+/i.test(cleaned)) {
+          return cleaned.replace(/(hanga\s+)\d+/i, `$1${n}`);
+        }
+        if (/እስከ\s+\d+/i.test(cleaned)) {
+          return cleaned.replace(/(እስከ\s+)\d+/i, `$1${n}`);
+        }
+        return cleaned;
       }
 
       function isDefaultCampaignNoticeTemplate(rawNotice) {
         const s = String(rawNotice || "").trim();
         if (!s) return true;
-        return /^launch\s+promo:\s*post\s+up\s+to\s+\d+\s+items?\s+free!?(\s*want\s+to\s+sell\s*3x\s*faster\??\s*boost\s+any\s+post\s+or\s+unlock\s+vip\s+unlimited.*)?$/i.test(s);
+        if (/^(?:launch\s+promo|free\s+listing):\s*post\s+up\s+to\s+\d+\s+items?\s+free!?(\s*want\s+to\s+sell\s*3x\s*faster\??\s*boost\s+any\s+post\s+or\s+unlock\s+vip\s+unlimited.*)?$/i.test(s)) {
+          return true;
+        }
+        if (/^(?:beeksisa\s+jalqabaa|maxxansa\s+bilisaa):\s*meeshaalee\s+hanga\s+\d+\s+bilisaan\s+maxxansaa!?/i.test(s)) {
+          return true;
+        }
+        if (/^(?:የመጀመሪያ\s+ማስተዋወቂያ|ነጻ\s+ማስታወቂያ)[፡:]\s*እስከ\s+\d+\s+እቃዎችን/i.test(s)) {
+          return true;
+        }
+        return false;
       }
 
       function getLocalizedCampaignBannerText(campCfg = getCampaignConfigClient()) {
@@ -14640,6 +14664,14 @@
                   <div class="field-group" style="margin-bottom:0;">
                     <label class="field-label" style="font-size:12px;"><span>CAMPAIGN NOTICE MESSAGE</span></label>
                     <textarea id="setCampNotice" class="textarea" rows="3" maxlength="320" style="min-height:74px;" ${dis}>${esc(camp.notice_message)}</textarea>
+                    ${
+                      state.lang !== "en"
+                        ? `<div id="setCampNoticePreview" class="campaign-banner" style="margin-top:8px;margin-bottom:0;" role="region" aria-label="Free Listing">
+                             <span class="campaign-banner-icon">🎉</span>
+                             <div id="setCampNoticePreviewText">${esc(getLocalizedCampaignBannerText(camp))}</div>
+                           </div>`
+                        : ""
+                    }
                   </div>
                 `
                 : `<div class="campaign-inactive-badge">⏸ Campaign Inactive — Paid-Only Mode</div>`
@@ -15747,11 +15779,12 @@
         const cat = p.cat ? cats[p.cat] : null;
         const regions = getRegions();
         const campCfg = getCampaignConfigClient();
+        const postBannerText = getLocalizedCampaignBannerText(campCfg);
         const postCampaignBannerHtml =
-          isCampaignActiveClient() && campCfg.notice_message
-            ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
+          isCampaignActiveClient() && postBannerText
+            ? `<div class="campaign-banner" role="region" aria-label="Free Listing">
                  <span class="campaign-banner-icon">🎉</span>
-                 <div>${esc(campCfg.notice_message)}</div>
+                 <div>${esc(postBannerText)}</div>
                </div>`
             : "";
 
@@ -24832,6 +24865,12 @@
           };
           bindCampDate("setCampStartDate", "start_date");
           bindCampDate("setCampEndDate", "end_date");
+          const refreshCampNoticePreview = () => {
+            const prevTextEl = document.getElementById("setCampNoticePreviewText");
+            if (prevTextEl && state.settingsDraft?.plans?.campaign) {
+              prevTextEl.textContent = getLocalizedCampaignBannerText(state.settingsDraft.plans.campaign);
+            }
+          };
           const setCampMaxFree = document.getElementById("setCampMaxFree");
           if (setCampMaxFree) {
             const handleMaxFreeUpdate = () => {
@@ -24846,12 +24885,16 @@
                 camp.notice_message = syncedNotice;
                 if (noticeEl) noticeEl.value = syncedNotice;
               }
+              refreshCampNoticePreview();
             };
             setCampMaxFree.addEventListener("input", handleMaxFreeUpdate);
             setCampMaxFree.addEventListener("change", handleMaxFreeUpdate);
           }
           bindSetInput("setCampFreeDays", "plans", (v) => { state.settingsDraft.plans.campaign.free_duration_days = v; });
-          bindSetInput("setCampNotice", "plans", (v) => { state.settingsDraft.plans.campaign.notice_message = v; });
+          bindSetInput("setCampNotice", "plans", (v) => {
+            state.settingsDraft.plans.campaign.notice_message = v;
+            refreshCampNoticePreview();
+          });
           bindSetInput("setBuyerReqUnlockFee", "plans", (v) => { state.settingsDraft.plans.buyer_request_unlock_fee = v; });
 
           document.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
