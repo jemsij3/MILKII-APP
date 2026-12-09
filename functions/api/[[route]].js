@@ -11033,6 +11033,7 @@ export async function onRequest(context) {
       }
 
       const body = await readJsonBody(request);
+      const isAiGenerated = Boolean(body?.is_ai_generated);
       const dataUrl = typeof body?.data_url === "string" ? body.data_url.trim() : "";
       const decoded = decodeBase64DataUrl(dataUrl);
       if (!decoded || (decoded.mime !== "image/webp" && decoded.mime !== "image/jpeg")) {
@@ -11043,6 +11044,28 @@ export async function onRequest(context) {
       }
       if (!isValidBannerMagicBytes(decoded.mime, decoded.bytes)) {
         return err("Invalid image file header.");
+      }
+
+      let aiRequestsToday = null;
+      let maxAiDaily = null;
+      if (isAiGenerated) {
+        const settings = await getSettings(env.DB);
+        const userLimits = await getUserLimits(env.DB, user.id, settings);
+        maxAiDaily = userLimits.maxAiDaily;
+        const allowedAi = await checkAndIncrementUsage(env.DB, "ai_usage", user.id, maxAiDaily);
+        if (!allowedAi) {
+          const limitMsg = userLimits.vipActive
+            ? `Daily AI limit reached (${maxAiDaily} requests per day).`
+            : `Daily AI limit reached (${maxAiDaily} requests per day). Upgrade to VIP Elite for up to ${settings?.limits?.vip_ai_daily || 25} requests daily!`;
+          return err(limitMsg, 429);
+        }
+        const aiUsageRow = await env.DB.prepare(
+          "SELECT n FROM ai_usage WHERE user_id = ? AND day = ?"
+        )
+          .bind(user.id, todayUtc())
+          .first()
+          .catch(() => null);
+        aiRequestsToday = Number(aiUsageRow?.n || 0);
       }
 
       const base64Part = dataUrl.slice(dataUrl.indexOf(",") + 1);
@@ -11088,7 +11111,8 @@ export async function onRequest(context) {
         ok: true,
         shopBannerUrl: bannerUrl,
         bannerRemovalReason: "",
-        bannerRemovedAt: 0
+        bannerRemovedAt: 0,
+        ...(isAiGenerated && aiRequestsToday !== null ? { ai_requests_today: aiRequestsToday, max_ai_daily: maxAiDaily } : {})
       });
     }
 

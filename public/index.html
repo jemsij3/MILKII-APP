@@ -2781,7 +2781,7 @@
     .ai-banner-theme-btn.active {
       border-color: var(--primary);
       background: var(--primary-soft);
-      color: #eef3ef;
+      color: var(--text);
     }
 
     .ai-banner-theme-swatch {
@@ -2790,6 +2790,37 @@
       border-radius: 6px;
       flex-shrink: 0;
       border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .ai-banner-quota-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      color: var(--text);
+    }
+
+    .ai-banner-quota-pill.exhausted {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger-ink, #fca5a5);
+    }
+
+    .ai-banner-limit-alert {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: var(--danger-ink, #fecaca);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 600;
     }
 
     .banner-warning-box {
@@ -6979,6 +7010,9 @@
         aiBannerRegenerateBtn: "Regenerate / Switch Theme",
         aiBannerUseBtn: "Use This Banner",
         aiBannerHeadlineReq: "Please enter a Banner Headline.",
+        aiBannerQuotaPill: "Daily AI Uses Left: {remaining} / {limit}",
+        aiBannerQuotaExhausted: "Daily AI limit reached for today ({used}/{limit}). Your limit resets tomorrow, or upgrade to VIP Elite for {vipLimit}/day.",
+        aiBannerQuotaExhaustedVip: "Daily AI limit reached for today ({used}/{limit}). Your limit resets tomorrow.",
         vipShopTiktokLabel: "TikTok Profile URL",
         vipShopTgChannelLabel: "Telegram Channel URL",
         vipShopSocialPendingBadge: "Pending Admin Approval",
@@ -7972,6 +8006,9 @@
         aiBannerRegenerateBtn: "Haaraa Uumi / Bifa Jijjiiri",
         aiBannerUseBtn: "Baanaarii Kana Fayyadami",
         aiBannerHeadlineReq: "Maaloo dura Mata-duree Baanaarii galchaa.",
+        aiBannerQuotaPill: "Carraa AI Guyyaa Hafe: {remaining} / {limit}",
+        aiBannerQuotaExhausted: "Daangaan AI guyyaa har'aa guuteera ({used}/{limit}). Boru ni haaromfama ykn guyyaatti {vipLimit} argachuuf gara VIP Elite ol-guddisaa.",
+        aiBannerQuotaExhaustedVip: "Daangaan AI guyyaa har'aa guuteera ({used}/{limit}). Boru ni haaromfama.",
         vipShopTiktokLabel: "Liinkii TikTok",
         vipShopTgChannelLabel: "Liinkii Chaanala Telegram",
         vipShopSocialPendingBadge: "Eeyyama Admin Eegaa Jira",
@@ -8965,6 +9002,9 @@
         aiBannerRegenerateBtn: "እንደገና ፍጠር / ገጽታ ቀይር",
         aiBannerUseBtn: "ይህን ባነር ተጠቀም",
         aiBannerHeadlineReq: "እባክዎ መጀመሪያ የባነር ዋና ርዕስ ያስገቡ።",
+        aiBannerQuotaPill: "የቀን AI ቀሪ እድል፡ {remaining} / {limit}",
+        aiBannerQuotaExhausted: "የዛሬው የ AI አጠቃቀም ገደብ ደርሷል ({used}/{limit})። ነገ ይታደሳል ወይም በቀን {vipLimit} ለማግኘት ወደ VIP Elite ያሻሽሉ።",
+        aiBannerQuotaExhaustedVip: "የዛሬው የ AI አጠቃቀም ገደብ ደርሷል ({used}/{limit})። ነገ ይታደሳል።",
         vipShopTiktokLabel: "የቲክቶክ ሊንክ",
         vipShopTgChannelLabel: "የቴሌግራም ቻናል ሊንክ",
         vipShopSocialPendingBadge: "የአድሚን ፍቃድ በመጠባበቅ ላይ",
@@ -11124,6 +11164,21 @@
 
 
 
+      function getClientAiDailyQuotaInfo() {
+        const uLim = getClientUserLimits();
+        const dailyLimit = Math.max(1, Number(uLim.maxAiDaily || 3));
+        const used = Math.max(0, Number(state.me?.usage?.ai_requests_today || 0));
+        const remaining = Math.max(0, dailyLimit - used);
+        return {
+          vipActive: Boolean(uLim.vipActive),
+          used,
+          dailyLimit,
+          vipDailyLimit: Math.max(1, Number(uLim.vipAiDaily || 25)),
+          remaining,
+          limitReached: remaining <= 0
+        };
+      }
+
       const AI_SHOP_BANNER_THEMES = [
         {
           id: "emerald_gold",
@@ -11172,6 +11227,78 @@
           badgeBorder: "rgba(20, 83, 45, 0.32)",
           badgeText: "#14532d",
           accent: "#166534"
+        },
+        {
+          id: "obsidian_vip",
+          label: "Obsidian VIP Black",
+          swatch: "linear-gradient(135deg, #09090B 0%, #D4AF37 100%)",
+          bgStops: ["#09090B", "#18181B", "#09090B"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#FDE68A",
+          badgeBg: "rgba(212, 175, 55, 0.14)",
+          badgeBorder: "rgba(212, 175, 55, 0.65)",
+          badgeText: "#FDE68A",
+          accent: "#D4AF37"
+        },
+        {
+          id: "royal_sapphire",
+          label: "Royal Sapphire Pro",
+          swatch: "linear-gradient(135deg, #0A122A 0%, #1D4ED8 100%)",
+          bgStops: ["#0A122A", "#132968", "#1D4ED8"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#DBEAFE",
+          badgeBg: "rgba(96, 165, 250, 0.18)",
+          badgeBorder: "rgba(147, 197, 253, 0.62)",
+          badgeText: "#EFF6FF",
+          accent: "#60A5FA"
+        },
+        {
+          id: "crimson_ruby",
+          label: "Crimson Ruby Commerce",
+          swatch: "linear-gradient(135deg, #26070F 0%, #6B1226 100%)",
+          bgStops: ["#26070F", "#4B0C1B", "#6B1226"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#FDE8D7",
+          badgeBg: "rgba(243, 210, 153, 0.15)",
+          badgeBorder: "rgba(243, 210, 153, 0.6)",
+          badgeText: "#FBE5BE",
+          accent: "#F3D299"
+        },
+        {
+          id: "oromia_dawn",
+          label: "Oromia Dawn Heritage",
+          swatch: "linear-gradient(135deg, #111111 0%, #991B1B 68%, #F8FAFC 100%)",
+          bgStops: ["#0F0F12", "#4C0D12", "#141418"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#FEF3C7",
+          badgeBg: "rgba(220, 38, 38, 0.22)",
+          badgeBorder: "rgba(251, 191, 36, 0.65)",
+          badgeText: "#FDE68A",
+          accent: "#FBBF24"
+        },
+        {
+          id: "sunset_terracotta",
+          label: "Sunset Terracotta Warm",
+          swatch: "linear-gradient(135deg, #1F1008 0%, #6B2D14 100%)",
+          bgStops: ["#1F1008", "#441D0D", "#6B2D14"],
+          headlineColor: "#FFF7ED",
+          taglineColor: "#FED7AA",
+          badgeBg: "rgba(251, 146, 60, 0.18)",
+          badgeBorder: "rgba(253, 186, 116, 0.58)",
+          badgeText: "#FFEDD5",
+          accent: "#FB923C"
+        },
+        {
+          id: "nordic_slate",
+          label: "Nordic Slate Minimal",
+          swatch: "linear-gradient(135deg, #E2E8F0 0%, #10B981 100%)",
+          bgStops: ["#E2E8F0", "#F1F5F9", "#F8FAFC"],
+          headlineColor: "#0F172A",
+          taglineColor: "#334155",
+          badgeBg: "rgba(16, 185, 129, 0.12)",
+          badgeBorder: "rgba(5, 150, 105, 0.42)",
+          badgeText: "#065F46",
+          accent: "#10B981"
         }
       ];
 
@@ -11361,6 +11488,153 @@
           };
           drawTibebStrip(0);
           drawTibebStrip(H - stripH);
+        } else if (theme.id === "obsidian_vip") {
+          const cx = vShift === 1 ? W * 0.24 : vShift === 2 ? W * 0.76 : W * 0.5;
+          const glow = ctx.createRadialGradient(cx, H * 0.5, 20, cx, H * 0.5, 480);
+          glow.addColorStop(0, "rgba(212, 175, 55, 0.12)");
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "#D4AF37";
+          ctx.lineWidth = 1.75;
+          drawRoundedRectPath(ctx, 20, 20, W - 40, H - 40, 14);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(212, 175, 55, 0.35)";
+          ctx.lineWidth = 1;
+          drawRoundedRectPath(ctx, 28, 28, W - 56, H - 56, 10);
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(212, 175, 55, 0.75)";
+          [[38, 38], [W - 38, 38], [38, H - 38], [W - 38, H - 38]].forEach(([dx, dy]) => {
+            ctx.beginPath();
+            ctx.moveTo(dx, dy - 6);
+            ctx.lineTo(dx + 6, dy);
+            ctx.lineTo(dx, dy + 6);
+            ctx.lineTo(dx - 6, dy);
+            ctx.closePath();
+            ctx.fill();
+          });
+        } else if (theme.id === "royal_sapphire") {
+          ctx.strokeStyle = "rgba(147, 197, 253, 0.085)";
+          ctx.lineWidth = 1;
+          for (let gx = 0; gx <= W; gx += 44) {
+            ctx.beginPath();
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, H);
+            ctx.stroke();
+          }
+          for (let gy = 0; gy <= H; gy += 44) {
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(W, gy);
+            ctx.stroke();
+          }
+          const gx = vShift === 1 ? W * 0.25 : vShift === 2 ? W * 0.78 : W * 0.62;
+          const sGlow = ctx.createRadialGradient(gx, H * 0.45, 20, gx, H * 0.45, 520);
+          sGlow.addColorStop(0, "rgba(96, 165, 250, 0.28)");
+          sGlow.addColorStop(1, "rgba(10, 18, 42, 0)");
+          ctx.fillStyle = sGlow;
+          ctx.fillRect(0, 0, W, H);
+
+          const lineGrad = ctx.createLinearGradient(0, 0, W, 0);
+          lineGrad.addColorStop(0, "rgba(96, 165, 250, 0.1)");
+          lineGrad.addColorStop(0.5, "#60A5FA");
+          lineGrad.addColorStop(1, "rgba(96, 165, 250, 0.1)");
+          ctx.fillStyle = lineGrad;
+          ctx.fillRect(0, 0, W, 4);
+          ctx.fillRect(0, H - 4, W, 4);
+        } else if (theme.id === "crimson_ruby") {
+          const cx = vShift === 1 ? W * 0.3 : vShift === 2 ? W * 0.7 : W * 0.5;
+          const rGlow = ctx.createRadialGradient(cx, H * 0.46, 20, cx, H * 0.46, 520);
+          rGlow.addColorStop(0, "rgba(243, 210, 153, 0.15)");
+          rGlow.addColorStop(0.6, "rgba(159, 18, 57, 0.18)");
+          rGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = rGlow;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(243, 210, 153, 0.44)";
+          ctx.lineWidth = 2;
+          drawRoundedRectPath(ctx, 22, 22, W - 44, H - 44, 16);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(243, 210, 153, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(W * 0.36, 36);
+          ctx.lineTo(W * 0.64, 36);
+          ctx.moveTo(W * 0.36, H - 36);
+          ctx.lineTo(W * 0.64, H - 36);
+          ctx.stroke();
+        } else if (theme.id === "oromia_dawn") {
+          const cx = vShift === 1 ? W * 0.32 : vShift === 2 ? W * 0.68 : W * 0.5;
+          const oGlow = ctx.createRadialGradient(cx, H * 0.5, 25, cx, H * 0.5, 520);
+          oGlow.addColorStop(0, "rgba(220, 38, 38, 0.24)");
+          oGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = oGlow;
+          ctx.fillRect(0, 0, W, H);
+
+          const bandH = 18;
+          const drawHeritageBand = (yTop) => {
+            ctx.fillStyle = "#09090B";
+            ctx.fillRect(0, yTop, W, bandH);
+            const seg = 36;
+            for (let x = 0; x < W + seg; x += seg) {
+              const mx = x + seg / 2;
+              const my = yTop + bandH / 2;
+              const idx = Math.floor(x / seg);
+              ctx.fillStyle = idx % 3 === 0 ? "#DC2626" : idx % 3 === 1 ? "#F8FAFC" : "#FBBF24";
+              ctx.beginPath();
+              ctx.moveTo(mx, my - 6);
+              ctx.lineTo(mx + 9, my);
+              ctx.lineTo(mx, my + 6);
+              ctx.lineTo(mx - 9, my);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.fillStyle = "rgba(251, 191, 36, 0.7)";
+            ctx.fillRect(0, yTop === 0 ? bandH : yTop - 2, W, 2);
+          };
+          drawHeritageBand(0);
+          drawHeritageBand(H - bandH);
+        } else if (theme.id === "sunset_terracotta") {
+          const sx = vShift === 1 ? W * 0.25 : vShift === 2 ? W * 0.75 : W * 0.5;
+          const sun = ctx.createRadialGradient(sx, H * 0.65, 25, sx, H * 0.65, 560);
+          sun.addColorStop(0, "rgba(251, 146, 60, 0.25)");
+          sun.addColorStop(0.55, "rgba(194, 65, 12, 0.14)");
+          sun.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = sun;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(253, 186, 116, 0.14)";
+          ctx.lineWidth = 1.5;
+          [240, 340, 440].forEach((r) => {
+            ctx.beginPath();
+            ctx.arc(sx, H + 60, r, Math.PI, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          ctx.strokeStyle = "rgba(254, 215, 170, 0.28)";
+          ctx.lineWidth = 1.5;
+          drawRoundedRectPath(ctx, 22, 22, W - 44, H - 44, 16);
+          ctx.stroke();
+        } else if (theme.id === "nordic_slate") {
+          const washX = vShift === 1 ? W * 0.26 : vShift === 2 ? W * 0.74 : W * 0.5;
+          const wash = ctx.createRadialGradient(washX, H * 0.5, 20, washX, H * 0.5, 520);
+          wash.addColorStop(0, "rgba(16, 185, 129, 0.09)");
+          wash.addColorStop(1, "rgba(248, 250, 252, 0)");
+          ctx.fillStyle = wash;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.12)";
+          ctx.lineWidth = 1.5;
+          drawRoundedRectPath(ctx, 22, 22, W - 44, H - 44, 14);
+          ctx.stroke();
+
+          ctx.fillStyle = "#10B981";
+          ctx.fillRect(0, 0, W, 5);
+          ctx.fillRect(W * 0.34, H - 28, W * 0.32, 4);
         } else {
           // Clean Boutique Light
           const washX = vShift === 1 ? W * 0.28 : vShift === 2 ? W * 0.72 : W * 0.5;
@@ -11500,26 +11774,52 @@
         throw new Error("Generated banner exceeded size limit. Please shorten text.");
       }
 
-      async function uploadShopBannerDataUrl(dataUrl, currentDraft = null) {
+      async function uploadShopBannerDataUrl(dataUrl, currentDraft = null, options = {}) {
+        const isAiGenerated = Boolean(options?.isAiGenerated);
         state.shopBannerUploading = true;
         state.shopManageError = "";
         openManageShopSheet(currentDraft || undefined);
         try {
           const res = await api("/api/shop/banner", {
             method: "POST",
-            body: JSON.stringify({ data_url: dataUrl })
+            body: JSON.stringify({
+              data_url: dataUrl,
+              ...(isAiGenerated ? { is_ai_generated: true } : {})
+            })
           });
           syncShopDataToState({
             shopBannerUrl: res.shopBannerUrl || "",
             bannerRemovalReason: res.bannerRemovalReason || "",
             bannerRemovedAt: Number(res.bannerRemovedAt || 0)
           });
+          if (isAiGenerated && state.me) {
+            if (!state.me.usage || typeof state.me.usage !== "object") {
+              state.me.usage = {};
+            }
+            if (Number.isFinite(Number(res.ai_requests_today))) {
+              state.me.usage.ai_requests_today = Number(res.ai_requests_today);
+            } else {
+              state.me.usage.ai_requests_today = Number(state.me.usage.ai_requests_today || 0) + 1;
+            }
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          }
           showToast(t("vipShopBannerUploadedOk"));
           renderApp();
-          return true;
+          return { ok: true, res };
         } catch (e) {
           state.shopManageError = e.message;
-          return false;
+          if (isAiGenerated && state.me && e && Number(e.status) === 429) {
+            if (!state.me.usage || typeof state.me.usage !== "object") {
+              state.me.usage = {};
+            }
+            const uLim = getClientUserLimits();
+            state.me.usage.ai_requests_today = Math.max(
+              Number(state.me.usage.ai_requests_today || 0),
+              Number(uLim.maxAiDaily || 3)
+            );
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          }
+          return { ok: false, error: e };
         } finally {
           state.shopBannerUploading = false;
           openManageShopSheet(currentDraft || undefined);
@@ -11554,14 +11854,29 @@
           locationBadge: sanitizeShopBannerInputText(defaultLocation, 60),
           themeId: "emerald_gold",
           variant: 0,
-          lastExport: null
+          lastExport: null,
+          submitting: false
         };
+
+        const initialQuota = getClientAiDailyQuotaInfo();
+        const formatQuotaPillText = (q) =>
+          t("aiBannerQuotaPill")
+            .replace("{remaining}", String(q.remaining))
+            .replace("{limit}", String(q.dailyLimit));
+        const formatQuotaExhaustedText = (q) =>
+          t(q.vipActive ? "aiBannerQuotaExhaustedVip" : "aiBannerQuotaExhausted")
+            .replace("{used}", String(q.used))
+            .replace("{limit}", String(q.dailyLimit))
+            .replace("{vipLimit}", String(q.vipDailyLimit));
 
         card.innerHTML = `
           <div class="follows-modal-header">
             <div style="min-width:0;">
               <h3 style="margin:0;font-size:15.5px;">✨ ${esc(t("aiBannerModalTitle"))}</h3>
               <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(t("aiBannerModalSub"))}</div>
+              <div id="aiBannerQuotaPill" class="ai-banner-quota-pill${initialQuota.limitReached ? " exhausted" : ""}">
+                ⚡ ${esc(formatQuotaPillText(initialQuota))}
+              </div>
             </div>
             <button type="button" id="aiBannerCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
           </div>
@@ -11607,11 +11922,15 @@
               </div>
             </div>
 
+            <div id="aiBannerLimitAlert" class="ai-banner-limit-alert" style="display:${initialQuota.limitReached ? "block" : "none"};">
+              ${esc(formatQuotaExhaustedText(initialQuota))}
+            </div>
+
             <div class="action-row" style="gap:8px;margin-top:2px;">
               <button type="button" id="aiBannerRegenerateBtn" class="btn btn-sm" style="flex:1;">
                 🔄 ${esc(t("aiBannerRegenerateBtn"))}
               </button>
-              <button type="button" id="aiBannerUseBtn" class="btn btn-sm btn-primary" style="flex:1;">
+              <button type="button" id="aiBannerUseBtn" class="btn btn-sm btn-primary" style="flex:1;" ${initialQuota.limitReached ? "disabled" : ""}>
                 ✨ ${esc(t("aiBannerUseBtn"))}
               </button>
             </div>
@@ -11625,6 +11944,26 @@
         const tagCountEl = document.getElementById("aiBannerTaglineCount");
         const locInp = document.getElementById("aiBannerLocationInput");
         const useBtn = document.getElementById("aiBannerUseBtn");
+        const quotaPillEl = document.getElementById("aiBannerQuotaPill");
+        const limitAlertEl = document.getElementById("aiBannerLimitAlert");
+
+        const syncModalQuotaUi = () => {
+          const q = getClientAiDailyQuotaInfo();
+          if (quotaPillEl) {
+            quotaPillEl.textContent = `⚡ ${formatQuotaPillText(q)}`;
+            quotaPillEl.classList.toggle("exhausted", q.limitReached);
+          }
+          if (limitAlertEl) {
+            limitAlertEl.textContent = formatQuotaExhaustedText(q);
+            limitAlertEl.style.display = q.limitReached ? "block" : "none";
+          }
+          if (useBtn) {
+            useBtn.disabled = Boolean(q.limitReached || designer.submitting);
+            useBtn.style.opacity = q.limitReached ? "0.52" : "";
+            useBtn.style.cursor = q.limitReached ? "not-allowed" : "";
+          }
+          return q;
+        };
 
         const refreshBannerPreview = () => {
           try {
@@ -11708,6 +12047,11 @@
 
         if (useBtn) {
           useBtn.addEventListener("click", async () => {
+            const qNow = syncModalQuotaUi();
+            if (qNow.limitReached) {
+              showToast(formatQuotaExhaustedText(qNow));
+              return;
+            }
             const cleanHeadline = sanitizeShopBannerInputText(headInp ? headInp.value : designer.headline, 80);
             if (!cleanHeadline) {
               showToast(t("aiBannerHeadlineReq"));
@@ -11717,7 +12061,8 @@
             designer.tagline = sanitizeShopBannerInputText(tagInp ? tagInp.value : designer.tagline, 100);
             designer.locationBadge = sanitizeShopBannerInputText(locInp ? locInp.value : designer.locationBadge, 60);
 
-            useBtn.disabled = true;
+            designer.submitting = true;
+            syncModalQuotaUi();
             try {
               const canvas = renderAiShopBannerCanvas({
                 headline: designer.headline,
@@ -11727,15 +12072,25 @@
                 variant: designer.variant
               });
               const { dataUrl } = exportGeneratedBannerDataUrl(canvas);
-              closeAiShopBannerModal();
-              await uploadShopBannerDataUrl(dataUrl, shopDraft);
+              const uploadOutcome = await uploadShopBannerDataUrl(dataUrl, shopDraft, { isAiGenerated: true });
+              if (uploadOutcome && uploadOutcome.ok) {
+                closeAiShopBannerModal();
+              } else {
+                designer.submitting = false;
+                syncModalQuotaUi();
+                if (uploadOutcome?.error?.message) {
+                  showToast(uploadOutcome.error.message);
+                }
+              }
             } catch (err) {
+              designer.submitting = false;
+              syncModalQuotaUi();
               showToast(err.message || "Could not create banner");
-              useBtn.disabled = false;
             }
           });
         }
 
+        syncModalQuotaUi();
         refreshBannerPreview();
         bd.classList.add("open");
         bd.setAttribute("aria-hidden", "false");
@@ -26805,6 +27160,7 @@
             });
             if (state.me && state.me.usage) {
               state.me.usage.ai_requests_today = Number(state.me.usage.ai_requests_today || 0) + 1;
+              writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
             }
             state.aiMessages.push({
               role: "assistant",
