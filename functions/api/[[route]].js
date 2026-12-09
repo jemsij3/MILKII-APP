@@ -2009,7 +2009,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS posts_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0, admin_warning TEXT, admin_warning_at INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2140,7 +2140,9 @@ const USERS_SHOP_COLUMNS = [
   { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
   { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
   { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
-  { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" }
+  { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" },
+  { name: "admin_warning", def: "admin_warning TEXT" },
+  { name: "admin_warning_at", def: "admin_warning_at INTEGER DEFAULT 0" }
 ];
 
 function isMissingSchemaError(error) {
@@ -2584,7 +2586,7 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "milkii_schema_v4_reseller_columns";
+const SCHEMA_REV = "milkii_schema_v5_admin_warning";
 
 async function ensureSchema(env) {
   if (schemaReady) {
@@ -2697,7 +2699,9 @@ async function ensureSchema(env) {
           { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
           { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
           { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" },
-          { name: "wallet_balance_etb", def: "wallet_balance_etb INTEGER NOT NULL DEFAULT 0" }
+          { name: "wallet_balance_etb", def: "wallet_balance_etb INTEGER NOT NULL DEFAULT 0" },
+          { name: "admin_warning", def: "admin_warning TEXT" },
+          { name: "admin_warning_at", def: "admin_warning_at INTEGER DEFAULT 0" }
         ]);
       } catch {
         criticalSchemaOk = false;
@@ -10657,7 +10661,8 @@ export async function onRequest(context) {
                       shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
-                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
+                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
+                      admin_warning, admin_warning_at
                FROM users WHERE user_id = ?`
             )
               .bind(user.id)
@@ -10671,7 +10676,8 @@ export async function onRequest(context) {
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
-                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
+                      avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
+                      NULL AS admin_warning, 0 AS admin_warning_at
                FROM users WHERE user_id = ?`
             )
               .bind(user.id)
@@ -10760,6 +10766,8 @@ export async function onRequest(context) {
         isOwner: user.isOwner,
         canDm: Boolean(user.canDm),
         wallet_balance_etb: Number(meRow?.wallet_balance_etb || 0),
+        admin_warning: String(meRow?.admin_warning || "").trim(),
+        admin_warning_at: Number(meRow?.admin_warning_at || 0),
         limits: userLimits,
         usage: {
           pending_items_count: Number(usageRow?.pendingItemsCount || 0),
@@ -11932,7 +11940,7 @@ export async function onRequest(context) {
                       u.banner_removal_reason, u.banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
-                      u.avg_response_minutes, u.response_samples_count,
+                      u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -11950,7 +11958,7 @@ export async function onRequest(context) {
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
-                      u.avg_response_minutes, u.response_samples_count,
+                      u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -12053,6 +12061,8 @@ export async function onRequest(context) {
         total_listings: Number(countRow?.published_count || 0),
         avg_rating: avgRating,
         review_count: reviewCount,
+        admin_warning: isSelfOrAdmin ? String(sellerRow.admin_warning || "").trim() : "",
+        admin_warning_at: isSelfOrAdmin ? Number(sellerRow.admin_warning_at || 0) : 0,
         banned: Boolean(sellerRow.is_banned)
       };
 
@@ -15034,7 +15044,7 @@ export async function onRequest(context) {
                   u.banner_removal_reason, u.banner_removed_at,
                   u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                   u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
-                  u.avg_response_minutes, u.response_samples_count,
+                  u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
                   COALESCE(ic.itemCount, 0) AS itemCount,
                   COALESCE(ic.approvedCount, 0) AS approvedCount,
                   COALESCE(br.pendingBannerReports, 0) AS pendingBannerReports,
@@ -15078,7 +15088,7 @@ export async function onRequest(context) {
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
-                      u.avg_response_minutes, u.response_samples_count,
+                      u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
                       COALESCE(ic.itemCount, 0) AS itemCount,
                       COALESCE(ic.approvedCount, 0) AS approvedCount,
                       0 AS pendingBannerReports,
@@ -15118,6 +15128,8 @@ export async function onRequest(context) {
             latestBannerReportReason: String(r.latestBannerReportReason || ""),
             itemCount: Number(r.itemCount || 0),
             approvedCount: Number(r.approvedCount || 0),
+            admin_warning: String(r.admin_warning || "").trim(),
+            admin_warning_at: Number(r.admin_warning_at || 0),
             banned: Boolean(r.is_banned),
             banReason: r.banReason || null,
             isStaff: adminSet.has(r.user_id) || ownerSet.has(r.user_id)
@@ -15277,6 +15289,63 @@ export async function onRequest(context) {
           refId: targetId
         }));
         return json({ ok: true, socialLinksStatus: "rejected", shopTiktokUrl: "", shopTelegramChannelUrl: "" });
+      }
+
+      // POST /api/admin/users/:id/warning
+      if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "warning") {
+        const targetId = String(route[2] || "").trim();
+        if (!targetId) {
+          return err("Invalid user ID.");
+        }
+        const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+        if (!targetUser) {
+          return err("User not found.", 404);
+        }
+        const body = await readJsonBody(request);
+        if (!body || typeof body !== "object") {
+          return err("Invalid request body.");
+        }
+        const rawWarning = typeof body.warning === "string" ? body.warning : typeof body.text === "string" ? body.text : "";
+        const cleanWarning = rawWarning.replace(/\s+/g, " ").trim().slice(0, 240);
+        const nowSec = cleanWarning ? Math.floor(Date.now() / 1000) : 0;
+
+        await runWithShopSchemaRetry(env.DB, () =>
+          env.DB.batch([
+            env.DB.prepare(
+              "UPDATE users SET admin_warning = ?, admin_warning_at = ? WHERE user_id = ?"
+            ).bind(cleanWarning || null, nowSec, targetId),
+            prepareAuditStmt(
+              env.DB,
+              user,
+              cleanWarning ? "user_warning_set" : "user_warning_clear",
+              "user",
+              targetId,
+              cleanWarning ? `${targetUser.username || targetId}: ${cleanWarning}`.slice(0, 240) : (targetUser.username || targetId)
+            )
+          ])
+        );
+
+        if (cleanWarning) {
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: targetId,
+              scope: "user",
+              kind: "system_alert",
+              title: "⚠️ Admin Warning",
+              body: cleanWarning,
+              refType: "user",
+              refId: targetId
+            })
+          );
+        }
+
+        return json({
+          ok: true,
+          user_id: targetId,
+          admin_warning: cleanWarning,
+          admin_warning_at: nowSec
+        });
       }
 
       // POST /api/admin/users/:id/ban

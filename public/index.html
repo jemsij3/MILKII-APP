@@ -12391,22 +12391,72 @@
 
       function getAdminWarningForUser(uid) {
         const key = String(uid || "").trim();
-        if (!key || !state.adminWarnings) return null;
+        if (!key) return null;
+        const candidates = [];
+        if (state.me && String(state.me.id) === key) candidates.push(state.me);
+        if (state.sellerProfile && state.sellerProfile.adminUser && String(state.sellerProfile.adminUser.user_id) === key) {
+          candidates.push(state.sellerProfile.adminUser);
+        }
+        if (state.sellerProfile && state.sellerProfile.seller && String(state.sellerProfile.seller.id) === key) {
+          candidates.push(state.sellerProfile.seller);
+        }
+        if (Array.isArray(state.users)) {
+          const found = state.users.find((u) => u && String(u.user_id) === key);
+          if (found) candidates.push(found);
+        }
+        for (const rec of candidates) {
+          if (rec && Object.prototype.hasOwnProperty.call(rec, "admin_warning")) {
+            const serverText = String(rec.admin_warning || "").replace(/\s+/g, " ").trim();
+            if (!serverText) return null;
+            return { text: serverText, createdAt: Number(rec.admin_warning_at || 0) };
+          }
+        }
+        if (!state.adminWarnings) return null;
         const entry = state.adminWarnings[key];
         return entry && entry.text ? entry : null;
       }
 
-      function setAdminWarningForUser(uid, text) {
+      function cacheAdminWarningForUser(uid, text, createdAt = 0) {
         const key = String(uid || "").trim();
         if (!key) return;
         if (!state.adminWarnings) state.adminWarnings = {};
         const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 240);
+        const ts = clean ? (Number(createdAt || 0) || Math.floor(Date.now() / 1000)) : 0;
         if (clean) {
-          state.adminWarnings[key] = { text: clean, createdAt: Math.floor(Date.now() / 1000) };
+          state.adminWarnings[key] = { text: clean, createdAt: ts };
         } else {
           delete state.adminWarnings[key];
         }
         try { localStorage.setItem(ADMIN_WARNINGS_STORAGE_KEY, JSON.stringify(state.adminWarnings)); } catch {}
+        syncAdminUserRecordToCaches(key, { admin_warning: clean, admin_warning_at: ts });
+        if (state.sellerProfile && state.sellerProfile.adminUser && String(state.sellerProfile.adminUser.user_id) === key) {
+          Object.assign(state.sellerProfile.adminUser, { admin_warning: clean, admin_warning_at: ts });
+        }
+        if (state.me && String(state.me.id) === key) {
+          writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+        }
+      }
+
+      async function setAdminWarningForUser(uid, text) {
+        const key = String(uid || "").trim();
+        if (!key) return null;
+        const prev = getAdminWarningForUser(key);
+        const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 240);
+        const optimisticTs = clean ? Math.floor(Date.now() / 1000) : 0;
+        cacheAdminWarningForUser(key, clean, optimisticTs);
+        try {
+          const res = await api(`/api/admin/users/${encodeURIComponent(key)}/warning`, {
+            method: "POST",
+            body: JSON.stringify({ warning: clean })
+          });
+          const savedText = String(res?.admin_warning ?? clean).replace(/\s+/g, " ").trim().slice(0, 240);
+          const savedTs = savedText ? Number(res?.admin_warning_at || optimisticTs || Math.floor(Date.now() / 1000)) : 0;
+          cacheAdminWarningForUser(key, savedText, savedTs);
+          return res;
+        } catch (e) {
+          cacheAdminWarningForUser(key, prev ? prev.text : "", prev ? prev.createdAt : 0);
+          throw e;
+        }
       }
 
       function markShopDeletedSnapshot(uid, userObj) {
@@ -13832,7 +13882,7 @@
             }
             ${
               canViewPhone && req.phone
-                ? `<a href="tel:${esc(req.phone)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(req.phone)})</a>`
+                ? `<a href="tel:${esc(String(req.phone || "").replace(/[^+\d]/g, ""))}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(req.phone)})</a>`
                 : ""
             }
             <div>${actionHtml}</div>
@@ -20341,6 +20391,8 @@
             data.seller.banReason = adminUser.banReason ?? data.seller.banReason ?? null;
             data.seller.pendingBannerReports = Number(adminUser.pendingBannerReports || 0);
             data.seller.latestBannerReportReason = String(adminUser.latestBannerReportReason || "");
+            data.seller.admin_warning = adminUser.admin_warning ?? data.seller.admin_warning ?? "";
+            data.seller.admin_warning_at = Number(adminUser.admin_warning_at ?? data.seller.admin_warning_at ?? 0);
             data.seller.itemCount = Number(adminUser.itemCount ?? data.seller.total_listings ?? 0);
             data.seller.approvedCount = Number(adminUser.approvedCount ?? (Array.isArray(data.items) ? data.items.length : 0));
             data.seller.isStaff = Boolean(adminUser.isStaff);
@@ -21271,7 +21323,12 @@
             adminModWriteWarningBtn.addEventListener("click", () => {
               const curText = activeWarning ? activeWarning.text : (s.bannerRemovalReason || "");
               openWarningDialog(curText, !isSelf, async (warningText, sendDm) => {
-                setAdminWarningForUser(uid, warningText);
+                try {
+                  await setAdminWarningForUser(uid, warningText);
+                } catch (e) {
+                  showToast(e.message || "Failed to save warning.");
+                  return;
+                }
                 if (sendDm && !isSelf) {
                   try {
                     await api("/api/messages", {
@@ -21296,7 +21353,13 @@
           if (adminModRemoveWarningBtn) {
             adminModRemoveWarningBtn.addEventListener("click", async () => {
               adminModRemoveWarningBtn.disabled = true;
-              setAdminWarningForUser(uid, "");
+              try {
+                await setAdminWarningForUser(uid, "");
+              } catch (e) {
+                adminModRemoveWarningBtn.disabled = false;
+                showToast(e.message || "Failed to remove warning.");
+                return;
+              }
               if (s.bannerRemovalReason) {
                 if (isSelf && !s.shopBannerUrl) {
                   try {
@@ -21942,7 +22005,7 @@
               dc.innerHTML = `
                 <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;">📞 Contact Seller</h3>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
-                  <a href="tel:${esc(item.phone)}" class="btn btn-primary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call (${esc(item.phone)})</a>
+                  <a href="tel:${esc(String(item.phone || "").replace(/[^+\d]/g, ""))}" class="btn btn-primary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call (${esc(item.phone)})</a>
                   ${
                     cleanTg
                       ? `<button type="button" id="dialogChatTgBtn" class="btn btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">💬 Chat (@${esc(cleanTg)})</button>`
@@ -22122,7 +22185,7 @@
           ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
           <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
           <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(formatBuyerRequestUrgencyLabel(req.urgency))}</td></tr>
-          ${state.me && state.me.isAdmin && req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(req.phone)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
+          ${state.me && state.me.isAdmin && req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(String(req.phone || "").replace(/[^+\d]/g, ""))}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
           ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
         `;
 
@@ -29540,6 +29603,7 @@
               setVipProfileDisplayEnabled(meRes.vip_display !== false, meRes.id);
             }
             writeOfflineCache(OFFLINE_CACHE_KEYS.me, meRes);
+            try { cacheAdminWarningForUser(meRes.id, meRes.admin_warning || "", meRes.admin_warning_at || 0); } catch {}
             try { hydrateUserScopedStores(); } catch {}
             try { syncStartupFollowsWithServer(meRes.followed_shop_ids); } catch {}
           }
