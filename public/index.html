@@ -5709,9 +5709,6 @@
     <div id="imageSearchModal" class="dialog-card" role="dialog" aria-modal="true" style="width:100%;max-width:540px;border-bottom-left-radius:0;border-bottom-right-radius:0;max-height:88vh;display:flex;flex-direction:column;padding:0;overflow:hidden;"></div>
   </div>
 
-  <div id="promoFlyerBackdrop" class="backdrop backdrop-fullscreen" aria-hidden="true" style="z-index:49;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,0.78);">
-    <div id="promoFlyerCard" class="dialog-card promo-flyer-modal-card" role="dialog" aria-modal="true"></div>
-  </div>
   <input id="imageSearchFileInput" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none;" />
 
   <div id="eventPopupStack" class="event-popup-stack" aria-live="polite"></div>
@@ -6428,13 +6425,6 @@
         vipShopUploadBannerBtn: "Upload Banner",
         vipShopRemoveBannerBtn: "Remove Banner",
         vipShopCreateAiBannerBtn: "Create Banner with AI",
-        createPromoFlyerBtn: "✨ Create Promo Flyer",
-        promoFlyerModalTitle: "Create Promo Flyer",
-        promoFlyerModalSub: "1080x1080px square poster for social sharing.",
-        promoFlyerThemeLabel: "Style Theme",
-        promoFlyerShareBtn: "📤 Download / Share",
-        promoFlyerCopyBtn: "📋 Copy Caption & Link",
-        promoFlyerCopiedToast: "Caption & link copied to clipboard!",
         aiBannerModalTitle: "Create Banner with AI",
         aiBannerModalSub: "Instant 1200×400px banner designer — phone numbers & URLs are stripped automatically.",
         aiBannerHeadlineLabel: "Banner Headline",
@@ -7428,13 +7418,6 @@
         vipShopUploadBannerBtn: "Baanaarii Fe'i",
         vipShopRemoveBannerBtn: "Baanaarii Haqi",
         vipShopCreateAiBannerBtn: "AI'n Baanaarii Uumi",
-        createPromoFlyerBtn: "✨ Piroomoshinii Uumi",
-        promoFlyerModalTitle: "Piroomoshinii Uumi",
-        promoFlyerModalSub: "Poostarii 1080x1080px qooduuf mijatu.",
-        promoFlyerThemeLabel: "Bifa Dizaayinii",
-        promoFlyerShareBtn: "📤 Buufadhu / Qoodi",
-        promoFlyerCopyBtn: "📋 Ibsa & Liinkii Koppii Gochi",
-        promoFlyerCopiedToast: "Ibsaa fi liinkiin koppii ta'eera!",
         aiBannerModalTitle: "AI'n Baanaarii Uumi",
         aiBannerModalSub: "Dizaayinii battalaa 1200×400px — lakkoofsi bilbilaa fi liinkiin ofumaan haqama.",
         aiBannerHeadlineLabel: "Mata-duree Baanaarii",
@@ -8428,13 +8411,6 @@
         vipShopUploadBannerBtn: "ባነር ስቀል",
         vipShopRemoveBannerBtn: "ባነር አስወግድ",
         vipShopCreateAiBannerBtn: "በ AI ባነር ይፍጠሩ",
-        createPromoFlyerBtn: "✨ ማስታወቂያ ፍጠር",
-        promoFlyerModalTitle: "የምርት ማስታወቂያ poster",
-        promoFlyerModalSub: "1080x1080px ካሬ ፖስተር ለማህበራዊ ሚዲያ።",
-        promoFlyerThemeLabel: "የዲዛይን ገጽታ",
-        promoFlyerShareBtn: "📤 አውርድ / አጋራ",
-        promoFlyerCopyBtn: "📋 መግለጫ እና ሊንክ ቅዳ",
-        promoFlyerCopiedToast: "መግለጫው እና ሊንኩ ተቀድቷል!",
         aiBannerModalTitle: "በ AI ባነር ይፍጠሩ",
         aiBannerModalSub: "ፈጣን 1200×400px ዲዛይን — ስልክ ቁጥር እና ሊንክ በራሱ ይወገዳል።",
         aiBannerHeadlineLabel: "የባነር ዋና ርዕስ",
@@ -10496,454 +10472,7 @@
         }
       }
 
-      const PROMO_FLYER_THEMES = [
-        {
-          id: "emerald_gold",
-          label: "Emerald & Gold",
-          swatch: "linear-gradient(135deg, #064e3b 0%, #fbbf24 100%)",
-          bgStops: ["#031f15", "#0b3b28", "#02160e"],
-          accent: "#fbbf24",
-          badgeBg: "rgba(251, 191, 36, 0.2)",
-          badgeBorder: "rgba(251, 191, 36, 0.65)",
-          badgeText: "#fde68a"
-        },
-        {
-          id: "modern_dark",
-          label: "Modern Dark",
-          swatch: "linear-gradient(135deg, #0f172a 0%, #22d3ee 100%)",
-          bgStops: ["#070b14", "#111827", "#05080f"],
-          accent: "#22d3ee",
-          badgeBg: "rgba(34, 211, 238, 0.18)",
-          badgeBorder: "rgba(34, 211, 238, 0.6)",
-          badgeText: "#67e8f9"
-        },
-        {
-          id: "clean_light",
-          label: "Clean Light",
-          swatch: "linear-gradient(135deg, #faf8f2 0%, #166534 100%)",
-          bgStops: ["#fcfbf7", "#f3efe4", "#f7f5ed"],
-          accent: "#166534",
-          badgeBg: "rgba(22, 101, 52, 0.12)",
-          badgeBorder: "rgba(22, 101, 52, 0.35)",
-          badgeText: "#14532d"
-        }
-      ];
 
-      function loadImageAsAnonymous(url) {
-        return new Promise((resolve) => {
-          if (!url) {
-            resolve(null);
-            return;
-          }
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => resolve(img);
-          img.onerror = () => {
-            // Fallback without crossOrigin if tainted/blocked
-            const img2 = new Image();
-            img2.onload = () => resolve(img2);
-            img2.onerror = () => resolve(null);
-            img2.src = url;
-          };
-          img.src = url;
-        });
-      }
-
-      function drawPromoFlyerRoundedRect(ctx, x, y, w, h, r) {
-        const rad = Math.min(r, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + rad, y);
-        ctx.lineTo(x + w - rad, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-        ctx.lineTo(x + w, y + h - rad);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-        ctx.lineTo(x + rad, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-        ctx.lineTo(x, y + rad);
-        ctx.quadraticCurveTo(x, y, x + rad, y);
-        ctx.closePath();
-      }
-
-      function wrapPromoFlyerText(ctx, text, maxWidth, maxLines) {
-        const clean = String(text || "").trim();
-        if (!clean) return [];
-        const words = clean.split(/\s+/).filter(Boolean);
-        const lines = [];
-        let cur = "";
-        for (let i = 0; i < words.length; i += 1) {
-          const w = words[i];
-          const test = cur ? `${cur} ${w}` : w;
-          if (ctx.measureText(test).width <= maxWidth) {
-            cur = test;
-          } else if (!cur) {
-            let chunk = "";
-            for (const ch of w) {
-              if (ctx.measureText(chunk + ch).width <= maxWidth) {
-                chunk += ch;
-              } else {
-                if (chunk) lines.push(chunk);
-                chunk = ch;
-                if (lines.length >= maxLines) break;
-              }
-            }
-            cur = chunk;
-          } else {
-            lines.push(cur);
-            cur = w;
-          }
-          if (lines.length >= maxLines) {
-            cur = "";
-            break;
-          }
-        }
-        if (cur && lines.length < maxLines) lines.push(cur);
-        if (lines.length === maxLines) {
-          const joinedCount = lines.join(" ").split(/\s+/).length;
-          if (joinedCount < words.length) {
-            let last = lines[maxLines - 1];
-            while (last.length > 1 && ctx.measureText(`${last}…`).width > maxWidth) {
-              last = last.slice(0, -1);
-            }
-            lines[maxLines - 1] = `${last}…`;
-          }
-        }
-        return lines;
-      }
-
-      async function renderPromoFlyerCanvas({ item, photoUrl, themeId }) {
-        const W = 1080;
-        const H = 1080;
-        const canvas = document.createElement("canvas");
-        canvas.width = W;
-        canvas.height = H;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Canvas context unavailable");
-
-        const theme = PROMO_FLYER_THEMES.find((x) => x.id === themeId) || PROMO_FLYER_THEMES[0];
-        const fontStack = `"Noto Sans Ethiopic", "Nyala", "Abyssinica SIL", "Segoe UI", system-ui, -apple-system, sans-serif`;
-
-        // Background gradient
-        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, theme.bgStops[0]);
-        bgGrad.addColorStop(0.5, theme.bgStops[1]);
-        bgGrad.addColorStop(1, theme.bgStops[2]);
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        const isLight = theme.id === "clean_light";
-        const primaryText = isLight ? "#0b3b22" : "#f8fafc";
-        const mutedText = isLight ? "#475569" : "#94a3b8";
-
-        // Top Header Bar
-        const headerH = 88;
-        ctx.fillStyle = isLight ? "rgba(22, 101, 52, 0.08)" : "rgba(255, 255, 255, 0.04)";
-        ctx.fillRect(0, 0, W, headerH);
-        ctx.fillStyle = isLight ? "#166534" : "#34d399";
-        ctx.font = `800 32px ${fontStack}`;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillText("🛍️ MILKII APP", 48, headerH / 2);
-
-        const seller = item.seller || {};
-        const isVip = Boolean(item.vip_status || seller.vip_status || seller.vipStatus);
-        const isVer = Boolean(item.tg_verified || seller.tg_verified);
-        const badgeLabel = isVip ? "VIP ELITE 👑" : isVer ? "✓ VERIFIED" : "VERIFIED SHOP";
-        
-        ctx.font = `700 20px ${fontStack}`;
-        ctx.textAlign = "right";
-        const badgeW = Math.ceil(ctx.measureText(badgeLabel).width) + 36;
-        const badgeH = 42;
-        const badgeX = W - 48 - badgeW;
-        const badgeY = (headerH - badgeH) / 2;
-
-        drawPromoFlyerRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 999);
-        ctx.fillStyle = theme.badgeBg;
-        ctx.fill();
-        ctx.strokeStyle = theme.badgeBorder;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        ctx.fillStyle = theme.badgeText;
-        ctx.fillText(badgeLabel, badgeX + badgeW / 2, badgeY + badgeH / 2 + 1);
-
-        // Center Product Photo Box
-        const boxX = 48;
-        const boxY = 112;
-        const boxW = W - 96;
-        const boxH = 620;
-
-        ctx.save();
-        drawPromoFlyerRoundedRect(ctx, boxX, boxY, boxW, boxH, 20);
-        ctx.clip();
-
-        ctx.fillStyle = isLight ? "#e2e8f0" : "#0f172a";
-        ctx.fillRect(boxX, boxY, boxW, boxH);
-
-        const loadedImg = await loadImageAsAnonymous(photoUrl);
-        if (loadedImg && loadedImg.naturalWidth) {
-          const imgW = loadedImg.naturalWidth;
-          const imgH = loadedImg.naturalHeight;
-          const sRatio = Math.max(boxW / imgW, boxH / imgH);
-          const drawW = imgW * sRatio;
-          const drawH = imgH * sRatio;
-          const drawX = boxX + (boxW - drawW) / 2;
-          const drawY = boxY + (boxH - drawH) / 2;
-          ctx.drawImage(loadedImg, drawX, drawY, drawW, drawH);
-        } else {
-          ctx.fillStyle = mutedText;
-          ctx.font = `700 36px ${fontStack}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("📦 MILKII Item", boxX + boxW / 2, boxY + boxH / 2);
-        }
-        ctx.restore();
-
-        // Price Tag Overlay on Bottom-Right of Photo Box
-        const priceStr = formatPrice(item.price);
-        ctx.font = `900 42px ${fontStack}`;
-        ctx.textAlign = "right";
-        const priceW = Math.ceil(ctx.measureText(priceStr).width) + 48;
-        const priceH = 68;
-        const priceX = boxX + boxW - priceW - 20;
-        const priceY = boxY + boxH - priceH - 20;
-
-        drawPromoFlyerRoundedRect(ctx, priceX, priceY, priceW, priceH, 14);
-        ctx.fillStyle = isLight ? "rgba(11, 59, 34, 0.94)" : "rgba(3, 31, 21, 0.94)";
-        ctx.fill();
-        ctx.strokeStyle = theme.accent;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `900 38px ${fontStack}`;
-        ctx.textBaseline = "middle";
-        ctx.fillText(priceStr, priceX + priceW - 24, priceY + priceH / 2 + 1);
-
-        // Bottom Details Area (Title, Location, Seller, Footer)
-        const detailsTop = boxY + boxH + 24;
-        const titleText = String(item.title || "").trim();
-
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        ctx.fillStyle = primaryText;
-        ctx.font = `800 36px ${fontStack}`;
-        const titleLines = wrapPromoFlyerText(ctx, titleText, W - 96, 2);
-        let curY = detailsTop;
-        for (const ln of titleLines) {
-          ctx.fillText(ln, 48, curY);
-          curY += 46;
-        }
-
-        curY += 8;
-        const locStr = formatItemLocation(item);
-        const sellerName = String(seller.shopName || seller.shop_name || seller.first_name || item.seller_name || "").trim() || "MILKII Merchant";
-        const metaLine = [locStr ? `📍 ${locStr}` : "", sellerName ? `👤 ${sellerName}` : ""].filter(Boolean).join("   ·   ");
-
-        ctx.fillStyle = mutedText;
-        ctx.font = `600 24px ${fontStack}`;
-        const metaLines = wrapPromoFlyerText(ctx, metaLine, W - 96, 1);
-        for (const ln of metaLines) {
-          ctx.fillText(ln, 48, curY);
-          curY += 34;
-        }
-
-        // Footer Bar
-        const footerH = 56;
-        const footerY = H - footerH;
-        ctx.fillStyle = isLight ? "rgba(22, 101, 52, 0.12)" : "rgba(255, 255, 255, 0.06)";
-        ctx.fillRect(0, footerY, W, footerH);
-
-        ctx.fillStyle = isLight ? "#166534" : "#34d399";
-        ctx.font = `700 20px ${fontStack}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("Search on Telegram: @MILKIIAPP_BOT", W / 2, footerY + footerH / 2);
-
-        return canvas;
-      }
-
-      function exportPromoFlyerDataUrl(canvas) {
-        const dataUrl = canvas.toDataURL("image/png", 0.92);
-        const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-        const byteLength = Math.floor((b64.length * 3) / 4);
-        return { dataUrl, byteLength };
-      }
-
-      function closePromoFlyerModal() {
-        const bd = document.getElementById("promoFlyerBackdrop");
-        const card = document.getElementById("promoFlyerCard");
-        if (window._currentPromoObjectUrl) {
-          try { URL.revokeObjectURL(window._currentPromoObjectUrl); } catch {}
-          window._currentPromoObjectUrl = null;
-        }
-        if (bd) {
-          bd.classList.remove("open");
-          bd.setAttribute("aria-hidden", "true");
-        }
-        if (card) card.innerHTML = "";
-      }
-
-      function openPromoFlyerModal(item) {
-        const bd = document.getElementById("promoFlyerBackdrop");
-        const card = document.getElementById("promoFlyerCard");
-        if (!bd || !card || !item) return;
-
-        const media = Array.isArray(item.media) ? item.media : [];
-        const cover = getCoverImage(media);
-        const photoUrl = cover ? cloudThumbUrl(cover.id) : "";
-
-        const designer = {
-          themeId: "emerald_gold",
-          lastBlob: null,
-          lastObjectUrl: null
-        };
-
-        card.innerHTML = `
-          <div class="follows-modal-header">
-            <div style="min-width:0;">
-              <h3 style="margin:0;font-size:15px;">✨ ${esc(t("promoFlyerModalTitle"))}</h3>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:1px;">${esc(t("promoFlyerModalSub"))}</div>
-            </div>
-            <button type="button" id="promoFlyerCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
-          </div>
-          <div class="promo-flyer-modal-body">
-            <div>
-              <div class="promo-flyer-preview-wrap">
-                <img id="promoFlyerPreviewImg" alt="Promo Flyer Preview" />
-              </div>
-              <div class="ai-banner-preview-meta">
-                <span>1080 × 1080px (Square)</span>
-                <span id="promoFlyerByteMeta"></span>
-              </div>
-            </div>
-
-            <div>
-              <div class="field-label" style="margin-bottom:4px;font-size:11.5px;"><span>${esc(t("promoFlyerThemeLabel"))}</span></div>
-              <div class="promo-flyer-theme-grid">
-                ${PROMO_FLYER_THEMES.map(
-                  (th) => `
-                    <button type="button" class="promo-flyer-theme-btn${th.id === designer.themeId ? " active" : ""}" data-promo-theme="${esc(th.id)}">
-                      <span class="promo-flyer-theme-swatch" style="background:${esc(th.swatch)};"></span>
-                      <span style="min-width:0;line-height:1.2;">${esc(th.label)}</span>
-                    </button>`
-                ).join("")}
-              </div>
-            </div>
-
-            <div class="action-row" style="gap:8px;margin-top:2px;">
-              <button type="button" id="promoFlyerCopyBtn" class="btn btn-sm" style="flex:1;">
-                ${esc(t("promoFlyerCopyBtn"))}
-              </button>
-              <button type="button" id="promoFlyerShareBtn" class="btn btn-sm btn-primary" style="flex:1;">
-                ${esc(t("promoFlyerShareBtn"))}
-              </button>
-            </div>
-          </div>
-        `;
-
-        const previewImg = document.getElementById("promoFlyerPreviewImg");
-        const byteMeta = document.getElementById("promoFlyerByteMeta");
-
-        const refreshFlyerPreview = async () => {
-          try {
-            const canvas = await renderPromoFlyerCanvas({
-              item,
-              photoUrl,
-              themeId: designer.themeId
-            });
-            const blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png", 0.92));
-            if (!blob) throw new Error("Could not export flyer");
-
-            if (designer.lastObjectUrl) {
-              try { URL.revokeObjectURL(designer.lastObjectUrl); } catch {}
-            }
-            const objUrl = URL.createObjectURL(blob);
-            designer.lastBlob = blob;
-            designer.lastObjectUrl = objUrl;
-            window._currentPromoObjectUrl = objUrl;
-
-            if (previewImg) previewImg.src = objUrl;
-            if (byteMeta) {
-              const kb = Math.max(1, Math.round(blob.size / 1024));
-              byteMeta.textContent = `${kb} KB · PNG`;
-            }
-          } catch (err) {
-            if (byteMeta) byteMeta.textContent = err.message || "";
-          }
-        };
-
-        const syncThemeButtons = () => {
-          card.querySelectorAll("[data-promo-theme]").forEach((btn) => {
-            btn.classList.toggle("active", btn.getAttribute("data-promo-theme") === designer.themeId);
-          });
-        };
-
-        document.getElementById("promoFlyerCloseBtn")?.addEventListener("click", closePromoFlyerModal);
-
-        card.querySelectorAll("[data-promo-theme]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const nextTheme = btn.getAttribute("data-promo-theme");
-            if (!nextTheme) return;
-            designer.themeId = nextTheme;
-            syncThemeButtons();
-            refreshFlyerPreview();
-          });
-        });
-
-        document.getElementById("promoFlyerCopyBtn")?.addEventListener("click", async () => {
-          const shareText = buildShareText(item);
-          let shareUrl = getShareUrl(item);
-          const fullCopy = `${shareText}\n\n🔗 ${shareUrl}`;
-          try {
-            await navigator.clipboard.writeText(fullCopy);
-            showToast(t("promoFlyerCopiedToast"));
-          } catch {
-            showToast("Could not copy to clipboard");
-          }
-        });
-
-        document.getElementById("promoFlyerShareBtn")?.addEventListener("click", async () => {
-          if (!designer.lastBlob) return;
-          const shareUrl = getShareUrl(item);
-          const shareText = buildShareText(item);
-          const file = new File([designer.lastBlob], `MILKII_Flyer_${item.id || "item"}.png`, { type: "image/png" });
-
-          try {
-            if (typeof navigator !== "undefined" && typeof navigator.share === "function" && navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                title: String(item.title || "MILKII APP Flyer"),
-                text: shareText,
-                url: shareUrl,
-                files: [file]
-              });
-              closePromoFlyerModal();
-              return;
-            }
-          } catch (e) {
-            if (e && e.name === "AbortError") return;
-          }
-
-          // Fallback download PNG using blob object URL
-          try {
-            const dlUrl = URL.createObjectURL(designer.lastBlob);
-            const a = document.createElement("a");
-            a.href = dlUrl;
-            a.download = `MILKII_Flyer_${item.id || "item"}.png`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch {} }, 2000);
-            showToast("Flyer image downloaded successfully!");
-            closePromoFlyerModal();
-          } catch {
-            showToast("Could not download flyer");
-          }
-        });
-
-        refreshFlyerPreview();
-        bd.classList.add("open");
-        bd.setAttribute("aria-hidden", "false");
-      }
 
       const AI_SHOP_BANNER_THEMES = [
         {
@@ -21227,8 +20756,7 @@
             <div class="action-row">
               ${
                 !isAdminPreview && item.status === "approved"
-                  ? `<button type="button" id="sheetShareBtn" class="btn">📤 ${esc(t("shareBtn"))}</button>
-                     <button type="button" id="sheetPromoFlyerBtn" class="btn" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fcd34d;">${esc(t("createPromoFlyerBtn"))}</button>`
+                  ? `<button type="button" id="sheetShareBtn" class="btn">📤 ${esc(t("shareBtn"))}</button>`
                   : ""
               }
               ${
@@ -21322,13 +20850,6 @@
         if (shareBtn) {
           shareBtn.addEventListener("click", () => {
             shareListing(item);
-          });
-        }
-
-        const promoFlyerBtn = document.getElementById("sheetPromoFlyerBtn");
-        if (promoFlyerBtn) {
-          promoFlyerBtn.addEventListener("click", () => {
-            openPromoFlyerModal(item);
           });
         }
 
@@ -22746,16 +22267,8 @@
       document.getElementById("aiShopBannerBackdrop")?.addEventListener("click", (e) => {
         if (e.target.id === "aiShopBannerBackdrop") closeAiShopBannerModal();
       });
-      document.getElementById("promoFlyerBackdrop")?.addEventListener("click", (e) => {
-        if (e.target.id === "promoFlyerBackdrop") closePromoFlyerModal();
-      });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          const promoBd = document.getElementById("promoFlyerBackdrop");
-          if (promoBd && promoBd.classList.contains("open")) {
-            closePromoFlyerModal();
-            return;
-          }
           const aiBd = document.getElementById("aiShopBannerBackdrop");
           if (aiBd && aiBd.classList.contains("open")) {
             closeAiShopBannerModal();
