@@ -59,9 +59,19 @@ const DEFAULT_PLANS = {
   max_offers: 5
 };
 
+const VALID_GLOBAL_THEMES = new Set([
+  "basic",
+  "midnight_obsidian_gold",
+  "royal_sapphire_tech",
+  "habesha_heritage_dark",
+  "clean_daylight_market",
+  "emerald_velvet_pro"
+]);
+
 const DEFAULT_APP_CONTROL = {
   maintenance_mode: false,
-  maintenance_message: "Milkii is currently under maintenance to serve you better. Please check back shortly."
+  maintenance_message: "Milkii is currently under maintenance to serve you better. Please check back shortly.",
+  global_theme: "basic"
 };
 
 const PAYMENT_METHOD_CATALOG = [
@@ -3987,9 +3997,11 @@ function normalizePlansConfig(rawPlans) {
 function normalizeAppControlConfig(rawCtrl) {
   const src = rawCtrl && typeof rawCtrl === "object" ? rawCtrl : {};
   const rawMsg = typeof src.maintenance_message === "string" ? src.maintenance_message.trim().slice(0, 500) : "";
+  const rawTheme = typeof src.global_theme === "string" ? src.global_theme.trim() : "";
   return {
     maintenance_mode: Boolean(src.maintenance_mode),
-    maintenance_message: rawMsg
+    maintenance_message: rawMsg,
+    global_theme: VALID_GLOBAL_THEMES.has(rawTheme) ? rawTheme : DEFAULT_APP_CONTROL.global_theme
   };
 }
 
@@ -4974,10 +4986,18 @@ function validateAppControlSection(ctrl, existingCtrl) {
     }
     maintenanceMessage = trimmed;
   }
+  let globalTheme = cur.global_theme || DEFAULT_APP_CONTROL.global_theme;
+  if (ctrl.global_theme !== undefined) {
+    if (typeof ctrl.global_theme !== "string" || !VALID_GLOBAL_THEMES.has(ctrl.global_theme.trim())) {
+      return { error: "Invalid global theme selection." };
+    }
+    globalTheme = ctrl.global_theme.trim();
+  }
   return {
     data: {
       maintenance_mode: maintenanceMode,
-      maintenance_message: maintenanceMessage
+      maintenance_message: maintenanceMessage,
+      global_theme: globalTheme
     }
   };
 }

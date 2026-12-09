@@ -5682,6 +5682,550 @@
       font-size: 10px;
       font-weight: 700;
     }
+
+    /* App Global Theme Settings Card (Admin Dashboard) */
+    .theme-list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .theme-row.is-active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .theme-row-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .theme-swatch-card {
+      width: 44px;
+      height: 36px;
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .theme-swatch-bar {
+      height: 6px;
+      border-radius: 3px;
+      width: 72%;
+    }
+
+    .theme-swatch-surface {
+      height: 16px;
+      border-radius: 4px;
+      padding: 3px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .theme-swatch-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .theme-swatch-line {
+      height: 3px;
+      border-radius: 2px;
+      flex: 1;
+      opacity: 0.9;
+    }
+
+    .theme-row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .theme-row-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .theme-row-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+
+    .theme-active-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--btn-primary-text, #ffffff);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    /* Curated App Global Themes (#2 - #6). Basic Theme (#1) uses default :root with zero overrides. */
+    html[data-app-theme="midnight_obsidian_gold"] {
+      color-scheme: dark;
+      --bg: #09090B;
+      --surface: #141417;
+      --surface-2: #1D1D22;
+      --text: #FAFAFA;
+      --text-muted: #A1A1AA;
+      --border: #2A2A32;
+      --primary: #EAB308;
+      --primary-hover: #FACC15;
+      --primary-soft: rgba(234, 179, 8, 0.16);
+      --primary-ink: #FACC15;
+      --btn-primary-text: #09090B;
+      --warn-ink: #FDE047;
+      --danger-ink: #FCA5A5;
+      --success-ink: #BBF7D0;
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    html[data-app-theme="royal_sapphire_tech"] {
+      color-scheme: dark;
+      --bg: #080E1E;
+      --surface: #101B36;
+      --surface-2: #172549;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border: #24386B;
+      --primary: #2563EB;
+      --primary-hover: #3B82F6;
+      --primary-soft: rgba(37, 99, 235, 0.22);
+      --primary-ink: #60A5FA;
+      --btn-primary-text: #FFFFFF;
+      --warn-ink: #FCD34D;
+      --danger-ink: #FCA5A5;
+      --success-ink: #BFDBFE;
+      --shadow: 0 2px 14px rgba(2, 6, 23, 0.55);
+    }
+
+    html[data-app-theme="habesha_heritage_dark"] {
+      color-scheme: dark;
+      --bg: #140F0B;
+      --surface: #211913;
+      --surface-2: #2D221A;
+      --text: #FEF3C7;
+      --text-muted: #D6C3A5;
+      --border: #443326;
+      --primary: #D97706;
+      --primary-hover: #F59E0B;
+      --primary-soft: rgba(217, 119, 6, 0.22);
+      --primary-ink: #FBBF24;
+      --btn-primary-text: #140F0B;
+      --warn-ink: #FDE68A;
+      --danger-ink: #FCA5A5;
+      --success-ink: #FDE68A;
+      --shadow: 0 2px 14px rgba(10, 6, 3, 0.55);
+    }
+
+    html[data-app-theme="clean_daylight_market"] {
+      color-scheme: light;
+      --bg: #F3F4F6;
+      --surface: #FFFFFF;
+      --surface-2: #EEF0F3;
+      --text: #111827;
+      --text-muted: #4B5563;
+      --border: #D1D5DB;
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: rgba(5, 150, 105, 0.12);
+      --primary-ink: #047857;
+      --btn-primary-text: #FFFFFF;
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --warn: #B45309;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --warn-ink: #B45309;
+      --danger-ink: #B91C1C;
+      --success-ink: #047857;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.08);
+    }
+
+    html[data-app-theme="emerald_velvet_pro"] {
+      color-scheme: dark;
+      --bg: #061614;
+      --surface: #0D2623;
+      --surface-2: #133531;
+      --text: #F0FDFA;
+      --text-muted: #81C7BE;
+      --border: #1E4D47;
+      --primary: #14B8A6;
+      --primary-hover: #2DD4BF;
+      --primary-soft: rgba(20, 184, 166, 0.18);
+      --primary-ink: #2DD4BF;
+      --btn-primary-text: #042F2E;
+      --warn-ink: #FCD34D;
+      --danger-ink: #FCA5A5;
+      --success-ink: #99F6E4;
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
+    }
+
+    /* Shared high-contrast & image protection for non-basic themes (#2 - #6) */
+    html[data-app-theme] .btn-primary,
+    html[data-app-theme] .chip.active,
+    html[data-app-theme] .badge-starter,
+    html[data-app-theme] .bnav-btn-ai.active .bnav-ai-icon,
+    html[data-app-theme] .bnav-btn-post.active .bnav-post-icon,
+    html[data-app-theme] .cat-selected-subcat,
+    html[data-app-theme] .offline-retry-btn,
+    html[data-app-theme] .home-mode-pill.active,
+    html[data-app-theme] .lightbox-ctrl-btn.active {
+      color: var(--btn-primary-text);
+    }
+
+    html[data-app-theme] .brand,
+    html[data-app-theme] .step-label,
+    html[data-app-theme] .card-summary,
+    html[data-app-theme] .neg-badge,
+    html[data-app-theme] .info-box,
+    html[data-app-theme] .bnav-btn.active,
+    html[data-app-theme] .bnav-btn-ai .bnav-label,
+    html[data-app-theme] .profile-menu-icon,
+    html[data-app-theme] .profile-avatar,
+    html[data-app-theme] .official-shop-badge,
+    html[data-app-theme] .mall-prod-price,
+    html[data-app-theme] .shop-subtab-btn.active,
+    html[data-app-theme] .shop-about-icon,
+    html[data-app-theme] .channel-pinned-label,
+    html[data-app-theme] .channel-read-more-btn,
+    html[data-app-theme] .req-badge-wanted,
+    html[data-app-theme] .mall-loc-back,
+    html[data-app-theme] .mall-loc-option.active,
+    html[data-app-theme] .mall-loc-option.is-custom,
+    html[data-app-theme] .quick-place-btn.active,
+    html[data-app-theme] .cmp-card-title,
+    html[data-app-theme] .chat-toolbar-title,
+    html[data-app-theme] .subcat-section-head,
+    html[data-app-theme] .upload-status-bar,
+    html[data-app-theme] .st-approved,
+    html[data-app-theme] .ai-test-badge-ok,
+    html[data-app-theme] .follow-source-pill {
+      color: var(--primary-ink);
+    }
+
+    html[data-app-theme] .bnav-btn-ai .bnav-ai-icon {
+      color: var(--primary-ink);
+      border-color: var(--primary);
+    }
+
+    html[data-app-theme] .bnav-btn-post .bnav-post-icon {
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+      border-color: var(--primary);
+    }
+
+    html[data-app-theme] .bnav-btn-post.active .bnav-post-icon {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--btn-primary-text);
+    }
+
+    html[data-app-theme] .bnav-btn-post .bnav-label {
+      color: var(--primary-ink);
+    }
+
+    html[data-app-theme] .card.card-boost-starter {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    html[data-app-theme] .campaign-banner {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+      border-color: var(--primary);
+      border-left-color: var(--yellow);
+      color: var(--text);
+    }
+
+    html[data-app-theme] .offline-banner {
+      background: var(--surface);
+      border-color: var(--primary);
+      color: var(--text);
+    }
+
+    html[data-app-theme] .channel-pinned-bar {
+      background: var(--surface);
+      border-color: var(--primary);
+    }
+
+    html[data-app-theme] .channel-card.is-pinned {
+      border-color: var(--primary);
+      background: linear-gradient(180deg, var(--primary-soft), var(--surface) 64px);
+    }
+
+    html[data-app-theme] .mall-visit-pill {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-ink);
+    }
+
+    html[data-app-theme] .card-media,
+    html[data-app-theme] .gallery-wrap.item-detail-gallery,
+    html[data-app-theme] .gallery-wrap.item-detail-gallery .gallery-slide {
+      background: var(--surface-2);
+      border-bottom-color: var(--border);
+    }
+
+    html[data-app-theme] .skeleton-shimmer {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+    }
+
+    /* Strict image visibility safety: never alter, filter, dim, invert, or cover any photo */
+    html[data-app-theme] .card-media img,
+    html[data-app-theme] .gallery-slide img,
+    html[data-app-theme] .shop-banner-cover img,
+    html[data-app-theme] .shop-avatar-badge img,
+    html[data-app-theme] .mall-pro-banner img,
+    html[data-app-theme] .mall-card-avatar img,
+    html[data-app-theme] .row-thumb img,
+    html[data-app-theme] .req-thumb img,
+    html[data-app-theme] .req-mini-thumb img,
+    html[data-app-theme] .ai-mini-card-img img,
+    html[data-app-theme] .lightbox-img,
+    html[data-app-theme] .media-tile img,
+    html[data-app-theme] .admin-shop-banner-thumb,
+    html[data-app-theme] .receipt-preview,
+    html[data-app-theme] .verified-vip-hero-banner img {
+      filter: none !important;
+      opacity: 1 !important;
+      mix-blend-mode: normal !important;
+    }
+
+    html[data-app-theme] .card-media::after {
+      box-shadow: none;
+    }
+
+    /* Clean Daylight Market (Light Mode) complete readability protection */
+    html[data-app-theme="clean_daylight_market"] body,
+    html[data-app-theme="clean_daylight_market"] .app-shell,
+    html[data-app-theme="clean_daylight_market"] .card-title,
+    html[data-app-theme="clean_daylight_market"] .row-title,
+    html[data-app-theme="clean_daylight_market"] .detail-title,
+    html[data-app-theme="clean_daylight_market"] .detail-desc,
+    html[data-app-theme="clean_daylight_market"] .details-table td,
+    html[data-app-theme="clean_daylight_market"] .shop-nav-title,
+    html[data-app-theme="clean_daylight_market"] .shop-header-title,
+    html[data-app-theme="clean_daylight_market"] .mall-pro-shop-name,
+    html[data-app-theme="clean_daylight_market"] .mall-prod-title,
+    html[data-app-theme="clean_daylight_market"] .channel-post-title,
+    html[data-app-theme="clean_daylight_market"] .channel-post-body,
+    html[data-app-theme="clean_daylight_market"] .channel-pinned-snippet,
+    html[data-app-theme="clean_daylight_market"] .post-choice-title,
+    html[data-app-theme="clean_daylight_market"] .shop-about-value,
+    html[data-app-theme="clean_daylight_market"] .shop-trust-val,
+    html[data-app-theme="clean_daylight_market"] .profile-subbar-title,
+    html[data-app-theme="clean_daylight_market"] .profile-menu-item,
+    html[data-app-theme="clean_daylight_market"] .btn,
+    html[data-app-theme="clean_daylight_market"] .chip,
+    html[data-app-theme="clean_daylight_market"] .sheet,
+    html[data-app-theme="clean_daylight_market"] .dialog-card,
+    html[data-app-theme="clean_daylight_market"] .section-card {
+      color: var(--text);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .btn-primary,
+    html[data-app-theme="clean_daylight_market"] .chip.active,
+    html[data-app-theme="clean_daylight_market"] .home-mode-pill.active,
+    html[data-app-theme="clean_daylight_market"] .badge-starter {
+      color: #FFFFFF;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .btn-danger {
+      color: var(--danger);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .btn-warn {
+      color: var(--warn);
+    }
+
+    html[data-app-theme="clean_daylight_market"] input,
+    html[data-app-theme="clean_daylight_market"] select,
+    html[data-app-theme="clean_daylight_market"] textarea,
+    html[data-app-theme="clean_daylight_market"] .input,
+    html[data-app-theme="clean_daylight_market"] .select,
+    html[data-app-theme="clean_daylight_market"] .textarea,
+    html[data-app-theme="clean_daylight_market"] .loc-select,
+    html[data-app-theme="clean_daylight_market"] .loc-input,
+    html[data-app-theme="clean_daylight_market"] .lang-select {
+      color: #111827;
+      background: #FFFFFF;
+      border-color: #D1D5DB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .search-input {
+      color: #111827;
+      background: transparent;
+    }
+
+    html[data-app-theme="clean_daylight_market"] input::placeholder,
+    html[data-app-theme="clean_daylight_market"] textarea::placeholder {
+      color: #6B7280;
+      opacity: 1;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .campaign-banner {
+      background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+      border-color: #059669;
+      border-left-color: #D97706;
+      color: #064E3B;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .mall-tagline-strip {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.12) 0%, rgba(5, 150, 105, 0.1) 100%);
+      color: #1F2937;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .presence-pill.is-active {
+      background: rgba(5, 150, 105, 0.12);
+      border-color: rgba(5, 150, 105, 0.4);
+      color: #047857;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .req-budget-banner {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.12), rgba(217, 119, 6, 0.14));
+      border-color: rgba(217, 119, 6, 0.45);
+      color: #92400E;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .req-near-badge,
+    html[data-app-theme="clean_daylight_market"] .pkg-tier-badge.tier-vip,
+    html[data-app-theme="clean_daylight_market"] .vip-chip-sm {
+      background: rgba(245, 158, 11, 0.18);
+      color: #92400E;
+      border-color: rgba(217, 119, 6, 0.45);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .req-urgency-urgent,
+    html[data-app-theme="clean_daylight_market"] .req-slots-pill.full {
+      background: rgba(220, 38, 38, 0.1);
+      color: #B91C1C;
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .channel-pinned-bar {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(5, 150, 105, 0.35);
+      box-shadow: 0 4px 14px rgba(17, 24, 39, 0.1);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .channel-pinned-rail {
+      background: rgba(17, 24, 39, 0.16);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .channel-pin-badge,
+    html[data-app-theme="clean_daylight_market"] .channel-icon-btn.is-active {
+      background: rgba(217, 119, 6, 0.14);
+      color: #B45309;
+      border-color: rgba(217, 119, 6, 0.4);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .channel-meme-badge {
+      background: rgba(124, 58, 237, 0.12);
+      color: #6D28D9;
+      border-color: rgba(124, 58, 237, 0.3);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .channel-icon-btn.is-danger,
+    html[data-app-theme="clean_daylight_market"] .wallet-amt-minus {
+      color: #DC2626;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .banner-warning-box {
+      background: rgba(220, 38, 38, 0.08);
+      border-color: rgba(220, 38, 38, 0.35);
+      color: #991B1B;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .admin-mod-warning-box {
+      background: rgba(217, 119, 6, 0.12);
+      border-color: rgba(217, 119, 6, 0.4);
+      color: #92400E;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .post-choice-card--sell {
+      background: #ECFDF5;
+      border-color: rgba(5, 150, 105, 0.38);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .post-choice-card--req {
+      background: #FFFBEB;
+      border-color: rgba(217, 119, 6, 0.38);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .post-choice-icon--sell,
+    html[data-app-theme="clean_daylight_market"] .post-choice-pill--sell,
+    html[data-app-theme="clean_daylight_market"] .post-choice-cta--sell {
+      color: #047857;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .post-choice-icon--req,
+    html[data-app-theme="clean_daylight_market"] .post-choice-pill--req,
+    html[data-app-theme="clean_daylight_market"] .post-choice-cta--req {
+      color: #B45309;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .offline-banner {
+      background: #ECFDF5;
+      border-color: rgba(5, 150, 105, 0.4);
+      color: #064E3B;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .ai-banner-theme-btn.active {
+      color: #064E3B;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .cmp-switch {
+      background: #CBD5E1;
+      border-color: #94A3B8;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .cmp-switch-text {
+      color: #111827;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .shop-about-row,
+    html[data-app-theme="clean_daylight_market"] .mall-trust-line {
+      border-color: #E5E7EB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .toast {
+      background: #111827;
+      color: #FFFFFF;
+    }
   </style>
 </head>
 <body>
@@ -8698,12 +9242,117 @@
       }
     };
 
-    const applyLockedDarkTheme = () => {
-      try { document.documentElement.setAttribute("data-theme", "dark"); } catch {}
-      try { window.Telegram?.WebApp?.setHeaderColor?.("#0f1a14"); } catch {}
-      try { window.Telegram?.WebApp?.setBackgroundColor?.("#0f1a14"); } catch {}
+    const APP_GLOBAL_THEME_STORAGE_KEY = "milkii_global_theme_v1";
+    const APP_GLOBAL_THEMES = [
+      {
+        id: "basic",
+        name: "Basic Theme",
+        desc: "Default MILKII APP dark emerald theme",
+        isLight: false,
+        bg: "#121714",
+        surface: "#1b221e",
+        accent: "#2ca368",
+        text: "#eef3ef",
+        headerBg: "#0f1a14"
+      },
+      {
+        id: "midnight_obsidian_gold",
+        name: "Midnight Obsidian & Gold",
+        desc: "Obsidian dark with royal gold accents",
+        isLight: false,
+        bg: "#09090B",
+        surface: "#141417",
+        accent: "#EAB308",
+        text: "#FAFAFA",
+        headerBg: "#09090B"
+      },
+      {
+        id: "royal_sapphire_tech",
+        name: "Royal Sapphire Tech",
+        desc: "Deep navy with electric blue accents",
+        isLight: false,
+        bg: "#080E1E",
+        surface: "#101B36",
+        accent: "#2563EB",
+        text: "#F8FAFC",
+        headerBg: "#080E1E"
+      },
+      {
+        id: "habesha_heritage_dark",
+        name: "Habesha Heritage Dark",
+        desc: "Warm espresso with amber-gold accents",
+        isLight: false,
+        bg: "#140F0B",
+        surface: "#211913",
+        accent: "#D97706",
+        text: "#FEF3C7",
+        headerBg: "#140F0B"
+      },
+      {
+        id: "clean_daylight_market",
+        name: "Clean Daylight Market",
+        desc: "Light daylight gray with pure white cards & forest emerald",
+        isLight: true,
+        bg: "#F3F4F6",
+        surface: "#FFFFFF",
+        accent: "#059669",
+        text: "#111827",
+        headerBg: "#F3F4F6"
+      },
+      {
+        id: "emerald_velvet_pro",
+        name: "Emerald Velvet Pro",
+        desc: "Deep velvet teal with mint-teal accents",
+        isLight: false,
+        bg: "#061614",
+        surface: "#0D2623",
+        accent: "#14B8A6",
+        text: "#F0FDFA",
+        headerBg: "#061614"
+      }
+    ];
+
+    function normalizeGlobalThemeId(rawId) {
+      const clean = String(rawId || "").trim();
+      return APP_GLOBAL_THEMES.some((th) => th.id === clean) ? clean : "basic";
+    }
+
+    function readCachedGlobalThemeId() {
+      try {
+        return normalizeGlobalThemeId(localStorage.getItem(APP_GLOBAL_THEME_STORAGE_KEY));
+      } catch {
+        return "basic";
+      }
+    }
+
+    function applyAppGlobalTheme(themeId) {
+      const cleanId = normalizeGlobalThemeId(themeId);
+      const themeObj = APP_GLOBAL_THEMES.find((th) => th.id === cleanId) || APP_GLOBAL_THEMES[0];
+      try {
+        localStorage.setItem(APP_GLOBAL_THEME_STORAGE_KEY, cleanId);
+      } catch {}
+      try {
+        document.documentElement.setAttribute("data-theme", themeObj.isLight ? "light" : "dark");
+        if (cleanId === "basic") {
+          document.documentElement.removeAttribute("data-app-theme");
+        } else {
+          document.documentElement.setAttribute("data-app-theme", cleanId);
+        }
+      } catch {}
+      try { window.Telegram?.WebApp?.setHeaderColor?.(themeObj.headerBg); } catch {}
+      try { window.Telegram?.WebApp?.setBackgroundColor?.(themeObj.headerBg); } catch {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "milkii-theme", themeId: cleanId, bg: themeObj.headerBg }, "*");
+        }
+      } catch {}
+      return cleanId;
+    }
+
+    const applyCurrentGlobalTheme = () => {
+      applyAppGlobalTheme(readCachedGlobalThemeId());
     };
-    applyLockedDarkTheme();
+    applyCurrentGlobalTheme();
 
     function getTg() {
       return window.Telegram?.WebApp || null;
@@ -8742,10 +9391,10 @@
       if (!tg || !initData) return;
       try { tg?.ready?.(); } catch {}
       try { tg?.expand?.(); } catch {}
-      applyLockedDarkTheme();
+      applyCurrentGlobalTheme();
       if (!tgEventsBound && typeof tg?.onEvent === "function") {
         tgEventsBound = true;
-        try { tg.onEvent("themeChanged", applyLockedDarkTheme); } catch {}
+        try { tg.onEvent("themeChanged", applyCurrentGlobalTheme); } catch {}
         try {
           tg.onEvent("activated", () => {
             if (typeof window.__milkiiRecoverConnectivity === "function") {
@@ -8807,7 +9456,7 @@
     });
 
     {
-      applyLockedDarkTheme();
+      applyCurrentGlobalTheme();
 
       const savedLangRaw = String(localStorage.getItem("milkii_lang") || "").trim().toLowerCase();
       const savedLang =
@@ -8936,6 +9585,7 @@
         adminOfferUnlockFee: null,
         adminOfferUnlockFeeSaving: false,
         adminMaintenanceSaving: false,
+        adminThemeSaving: false,
         adminMaintenanceMsgDraft: null,
         maintenanceRefreshing: false,
         users: [],
@@ -9531,7 +10181,7 @@
         const basePerks = String(p.perks || CLIENT_DEFAULT_PACKAGES.vip_elite.perks || "").trim();
         return `
           <div class="vip-benefits-box">
-            ${showHeading ? `<div style="font-weight:800;font-size:12.5px;color:#fcd34d;margin-bottom:4px;">👑 ${esc(t("vipEliteBenefitsHeading"))}</div>` : ""}
+            ${showHeading ? `<div style="font-weight:800;font-size:12.5px;color:var(--warn-ink, #fcd34d);margin-bottom:4px;">👑 ${esc(t("vipEliteBenefitsHeading"))}</div>` : ""}
             ${basePerks ? `<div style="color:var(--text);margin-bottom:3px;">• ${esc(basePerks)}</div>` : ""}
             <div style="color:var(--text);">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>
           </div>
@@ -11582,7 +12232,7 @@
               <button type="button" id="shopBannerUploadBtn" class="btn btn-sm btn-primary" ${state.shopBannerUploading ? "disabled" : ""}>
                 🖼️ ${esc(state.shopBannerUploading ? t("loading") : t("vipShopUploadBannerBtn"))}
               </button>
-              <button type="button" id="shopBannerAiCreateBtn" class="btn btn-sm" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fcd34d;" ${state.shopBannerUploading ? "disabled" : ""}>
+              <button type="button" id="shopBannerAiCreateBtn" class="btn btn-sm" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:var(--warn-ink, #fcd34d);" ${state.shopBannerUploading ? "disabled" : ""}>
                 ✨ ${esc(t("vipShopCreateAiBannerBtn"))}
               </button>
               ${
@@ -11677,7 +12327,7 @@
                 `
                 : `
                   <div class="vip-social-lock-box">
-                    <div style="font-weight:800;font-size:13px;color:#fcd34d;margin-bottom:4px;">🔒 ${esc(t("vipSocialLockedTitle"))}</div>
+                    <div style="font-weight:800;font-size:13px;color:var(--warn-ink, #fcd34d);margin-bottom:4px;">🔒 ${esc(t("vipSocialLockedTitle"))}</div>
                     <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">${esc(t("vipSocialLockedDesc"))}</div>
                   </div>
                 `
@@ -12061,6 +12711,9 @@
         const cachedCfg = readOfflineCache(OFFLINE_CACHE_KEYS.config);
         if (cachedCfg && typeof cachedCfg === "object" && cachedCfg.categories) {
           state.config = cachedCfg;
+          if (cachedCfg.app_control && cachedCfg.app_control.global_theme) {
+            applyAppGlobalTheme(cachedCfg.app_control.global_theme);
+          }
         }
         const cachedMe = readOfflineCache(OFFLINE_CACHE_KEYS.me);
         if (cachedMe && typeof cachedMe === "object" && cachedMe.id) {
@@ -15418,7 +16071,7 @@
                           <span>Scope: ${esc(pkg.scope)}</span>
                         </div>
                         <div style="font-size:12.5px;color:var(--text);margin-top:4px;">${esc(pkg.perks)}</div>
-                        ${key === "vip_elite" ? `<div style="font-size:12px;color:#fcd34d;margin-top:4px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
+                        ${key === "vip_elite" ? `<div style="font-size:12px;color:var(--warn-ink, #fcd34d);margin-top:4px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
                       </div>
                       ${
                         isOwner
@@ -16279,18 +16932,60 @@
           : {};
         return {
           maintenance_mode: Boolean(ctrl.maintenance_mode),
-          maintenance_message: typeof ctrl.maintenance_message === "string" ? ctrl.maintenance_message.trim() : ""
+          maintenance_message: typeof ctrl.maintenance_message === "string" ? ctrl.maintenance_message.trim() : "",
+          global_theme: normalizeGlobalThemeId(ctrl.global_theme || readCachedGlobalThemeId())
         };
       }
 
       function renderAdminAppControlSection() {
         const ctrl = getAppControlState();
         const isMaintOn = ctrl.maintenance_mode;
+        const activeThemeId = normalizeGlobalThemeId(ctrl.global_theme);
         const msgDraft = state.adminMaintenanceMsgDraft !== null
           ? String(state.adminMaintenanceMsgDraft)
           : ctrl.maintenance_message;
         const saving = Boolean(state.adminMaintenanceSaving);
+        const themeSaving = Boolean(state.adminThemeSaving);
         return `
+          <div class="cmp-card">
+            <div class="cmp-card-head" style="margin-bottom:8px;">
+              <div style="min-width:0;flex:1;">
+                <div class="cmp-card-title">🎨 App Global Theme Settings</div>
+                <div class="row-sub" style="margin-top:3px;">Choose one active theme applied globally across the entire app for all users. Turning an active theme OFF switches back to Basic Theme.</div>
+              </div>
+            </div>
+            <div class="theme-list-stack">
+              ${APP_GLOBAL_THEMES.map((th, idx) => {
+                const isOn = activeThemeId === th.id;
+                return `
+                  <div class="theme-row${isOn ? " is-active" : ""}">
+                    <div class="theme-row-left">
+                      <div class="theme-swatch-card" style="background:${esc(th.bg)};" aria-hidden="true">
+                        <div class="theme-swatch-bar" style="background:${esc(th.accent)};"></div>
+                        <div class="theme-swatch-surface" style="background:${esc(th.surface)};">
+                          <span class="theme-swatch-dot" style="background:${esc(th.accent)};"></span>
+                          <span class="theme-swatch-line" style="background:${esc(th.text)};"></span>
+                        </div>
+                      </div>
+                      <div class="theme-row-info">
+                        <div class="theme-row-title">
+                          <span>${idx + 1}. ${esc(th.name)}</span>
+                          ${isOn ? `<span class="theme-active-pill">Active</span>` : ""}
+                        </div>
+                        <div class="theme-row-sub">${esc(th.desc)}</div>
+                      </div>
+                    </div>
+                    <label class="cmp-switch-wrap" style="flex-shrink:0;">
+                      <input type="checkbox" data-global-theme-toggle="${esc(th.id)}"${isOn ? " checked" : ""} ${themeSaving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                      <span class="cmp-switch${isOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                      <span class="cmp-switch-text" style="color:${isOn ? "var(--primary-ink, var(--primary))" : "var(--text-muted)"};">${isOn ? "ON" : "OFF"}</span>
+                    </label>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
           <div class="cmp-card">
             <div class="cmp-card-head">
               <div style="min-width:0;flex:1;">
@@ -16300,10 +16995,10 @@
               <label class="cmp-switch-wrap" style="flex-shrink:0;">
                 <input id="toggleMaintenanceInput" type="checkbox"${isMaintOn ? " checked" : ""} ${saving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                 <span class="cmp-switch${isMaintOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                <span class="cmp-switch-text" style="color:${isMaintOn ? "#f59e0b" : "var(--text-muted)"};">${isMaintOn ? "ON" : "OFF"}</span>
+                <span class="cmp-switch-text" style="color:${isMaintOn ? "var(--warn-ink, #f59e0b)" : "var(--text-muted)"};">${isMaintOn ? "ON" : "OFF"}</span>
               </label>
             </div>
-            <div style="font-size:12px;color:${isMaintOn ? "#fcd34d" : "var(--text-muted)"};font-weight:700;">
+            <div style="font-size:12px;color:${isMaintOn ? "var(--warn-ink, #fcd34d)" : "var(--text-muted)"};font-weight:700;">
               ${isMaintOn ? "⚠️ Active: Non-admin users currently see the Maintenance screen." : "✅ Inactive: All users have normal access."}
             </div>
           </div>
@@ -16367,7 +17062,7 @@
           </div>
           ${
             isMaintOn
-              ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fcd34d;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;">
+              ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:var(--warn-ink, #fcd34d);font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;">
                    <span>🛠️</span>
                    <span>${esc(t("maintenanceAdminNotice"))}</span>
                  </div>`
@@ -16944,7 +17639,7 @@
                         ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
                       </div>
                       <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
-                      ${pl.id === "vip_elite" ? `<div style="font-size:12px;color:#fcd34d;margin-bottom:3px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
+                      ${pl.id === "vip_elite" ? `<div style="font-size:12px;color:var(--warn-ink, #fcd34d);margin-bottom:3px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
                       ${pl.allowanceNote ? `<div style="font-size:12px;font-weight:600;color:${isDisabled ? "#ef4444" : "var(--primary)"};margin-bottom:2px;">📊 ${esc(pl.allowanceNote)}</div>` : ""}
                       <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
                     </div>
@@ -19025,9 +19720,9 @@
         return `
           ${renderHeader()}
           <main class="content" style="min-height:calc(100vh - 110px);display:flex;align-items:center;justify-content:center;padding:24px 16px;">
-            <div class="section-card" style="width:100%;max-width:440px;text-align:center;padding:28px 20px;border:1px solid rgba(44,163,104,0.35);background:rgba(12,38,27,0.85);">
+            <div class="section-card" style="width:100%;max-width:440px;text-align:center;padding:28px 20px;border:1px solid var(--border);background:var(--surface);">
               <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="MILKII" style="width:74px;height:74px;border-radius:16px;object-fit:cover;box-shadow:0 8px 24px rgba(0,0,0,0.45);margin:0 auto 14px;display:block;" />
-              <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);color:#fcd34d;font-size:11px;font-weight:800;letter-spacing:0.4px;margin-bottom:10px;">
+              <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);color:var(--warn-ink, #fcd34d);font-size:11px;font-weight:800;letter-spacing:0.4px;margin-bottom:10px;">
                 <span>🛠️</span>
                 <span>${esc(t("maintenanceBadge"))}</span>
               </div>
@@ -19043,6 +19738,9 @@
 
       function renderApp() {
         try {
+          const cfgThemeId = state.config?.app_control?.global_theme;
+          if (cfgThemeId) applyAppGlobalTheme(cfgThemeId);
+          else applyCurrentGlobalTheme();
           const root = document.getElementById("root");
           if (!root) return;
           const prevFolderBar = document.getElementById("channelFolderBar");
@@ -19531,7 +20229,7 @@
                              pendingBannerRep > 0
                                ? `<div class="admin-mod-kv" style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);">
                                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                                      <strong style="color:#fca5a5;">🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
+                                      <strong style="color:var(--danger-ink, #fca5a5);">🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
                                       <button type="button" id="adminModDismissReportsBtn" class="btn btn-sm">${esc(t("adminDismissBannerReportsBtn"))}</button>
                                     </div>
                                     ${latestBannerRepReason ? `<div class="row-sub">${esc(t("reasonPrefix") + latestBannerRepReason)}</div>` : ""}
@@ -22017,7 +22715,7 @@
                   </div>
                   ${
                     isFreeUnlock
-                      ? `<div class="info-box" style="border-color:rgba(44,163,104,0.45);background:rgba(44,163,104,0.12);color:#bbf7d0;">🎉 ${esc(t("offerUnlockFreeNote"))}</div>`
+                      ? `<div class="info-box" style="border-color:rgba(44,163,104,0.45);background:rgba(44,163,104,0.12);color:var(--success-ink, #bbf7d0);">🎉 ${esc(t("offerUnlockFreeNote"))}</div>`
                       : `
                         <div class="info-box">ℹ️ ${esc(t("offerUnlockFeeNote", { fee: unlockFee }))}</div>
                         <div class="field-group">
@@ -24734,6 +25432,52 @@
             }
           });
         }
+
+        document.querySelectorAll("[data-global-theme-toggle]").forEach((inp) => {
+          inp.addEventListener("change", async () => {
+            if (state.adminThemeSaving) return;
+            const targetId = normalizeGlobalThemeId(inp.getAttribute("data-global-theme-toggle"));
+            const prevThemeId = getAppControlState().global_theme;
+            const nextThemeId = inp.checked ? targetId : "basic";
+            if (prevThemeId === nextThemeId) {
+              inp.checked = nextThemeId === targetId;
+              renderApp();
+              return;
+            }
+
+            state.adminThemeSaving = true;
+            if (!state.config || typeof state.config !== "object") state.config = {};
+            if (!state.config.app_control || typeof state.config.app_control !== "object") {
+              state.config.app_control = {};
+            }
+            state.config.app_control.global_theme = nextThemeId;
+            applyAppGlobalTheme(nextThemeId);
+            renderApp();
+
+            try {
+              await api("/api/admin/settings", {
+                method: "PUT",
+                body: JSON.stringify({
+                  section: "app_control",
+                  data: { global_theme: nextThemeId }
+                })
+              });
+              state.config = await api("/api/config");
+              writeOfflineCache(OFFLINE_CACHE_KEYS.config, state.config);
+              const appliedId = normalizeGlobalThemeId(state.config?.app_control?.global_theme || nextThemeId);
+              applyAppGlobalTheme(appliedId);
+              const thObj = APP_GLOBAL_THEMES.find((x) => x.id === appliedId);
+              showToast(`Global theme set to ${thObj ? thObj.name : appliedId}.`);
+            } catch (e) {
+              state.config.app_control.global_theme = prevThemeId;
+              applyAppGlobalTheme(prevThemeId);
+              showToast(e.message || "Failed to update global theme.");
+            } finally {
+              state.adminThemeSaving = false;
+              renderApp();
+            }
+          });
+        });
 
         const toggleMaintenanceInput = document.getElementById("toggleMaintenanceInput");
         if (toggleMaintenanceInput) {
@@ -28337,6 +29081,9 @@
           if (cfgRes && typeof cfgRes === "object") {
             state.config = cfgRes;
             writeOfflineCache(OFFLINE_CACHE_KEYS.config, cfgRes);
+            if (cfgRes.app_control && cfgRes.app_control.global_theme) {
+              applyAppGlobalTheme(cfgRes.app_control.global_theme);
+            }
           }
 
           if (meRes && typeof meRes === "object") {

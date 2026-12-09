@@ -71,15 +71,46 @@ class AppErrorBoundary extends React.Component<
   }
 }
 
+const THEME_SHELL_BG_CLASSES: Record<string, string> = {
+  basic: 'bg-[#0f1a14]',
+  midnight_obsidian_gold: 'bg-[#09090B]',
+  royal_sapphire_tech: 'bg-[#080E1E]',
+  habesha_heritage_dark: 'bg-[#140F0B]',
+  clean_daylight_market: 'bg-[#F3F4F6]',
+  emerald_velvet_pro: 'bg-[#061614]',
+};
+
 export default function App() {
+  const [themeId, setThemeId] = React.useState('basic');
+
+  React.useEffect(() => {
+    const handleMessage = (ev: MessageEvent) => {
+      if (
+        ev?.data &&
+        typeof ev.data === 'object' &&
+        ev.data.type === 'milkii-theme' &&
+        typeof ev.data.themeId === 'string' &&
+        THEME_SHELL_BG_CLASSES[ev.data.themeId]
+      ) {
+        setThemeId(ev.data.themeId);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
+  const shellBgClass = THEME_SHELL_BG_CLASSES[themeId] || THEME_SHELL_BG_CLASSES.basic;
+
   return (
     <AppErrorBoundary>
-      <div className="min-h-screen bg-[#0f1a14] flex flex-col items-center">
-        <div className="w-full max-w-[560px] flex-1 bg-[#0f1a14]">
+      <div
+        className={`min-h-screen flex flex-col items-center transition-colors duration-200 ${shellBgClass}`}
+      >
+        <div className={`w-full max-w-[560px] flex-1 ${shellBgClass}`}>
           <iframe
             title="MILKII APP"
             srcDoc={milkiiHtml}
-            className="w-full h-screen border-0 block bg-[#0f1a14]"
+            className={`w-full h-screen border-0 block ${shellBgClass}`}
             sandbox="allow-scripts allow-forms allow-same-origin"
           />
         </div>
