@@ -2008,6 +2008,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS banned (user_id TEXT PRIMARY KEY, username TEXT, reason TEXT, banned_at INTEGER, banned_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
+  `CREATE TABLE IF NOT EXISTS posts_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
@@ -2185,6 +2186,9 @@ async function ensureResellerSchema(db) {
         }
         try {
           await db.prepare("CREATE INDEX IF NOT EXISTS idx_items_parent_product ON items(parent_product_id)").run();
+        } catch {}
+        try {
+          await db.prepare("CREATE TABLE IF NOT EXISTS posts_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))").run();
         } catch {}
         if (allOk) {
           resellerSchemaReady = true;
@@ -3208,28 +3212,25 @@ function isSuspiciousBotRequest(request) {
 async function checkRateLimit(db, bucket, maxCount, windowSeconds) {
   const nowSec = Math.floor(Date.now() / 1000);
   const row = await db
-    .prepare("SELECT window_start, count FROM rate_limits WHERE bucket = ?")
-    .bind(bucket)
+    .prepare(
+      `INSERT INTO rate_limits (bucket, window_start, count)
+       VALUES (?, ?, 1)
+       ON CONFLICT(bucket) DO UPDATE SET
+         window_start = CASE
+           WHEN ? - rate_limits.window_start >= ? THEN ?
+           ELSE rate_limits.window_start
+         END,
+         count = CASE
+           WHEN ? - rate_limits.window_start >= ? THEN 1
+           ELSE rate_limits.count + 1
+         END
+       RETURNING count`
+    )
+    .bind(bucket, nowSec, nowSec, windowSeconds, nowSec, nowSec, windowSeconds)
     .first();
 
-  if (!row || nowSec - Number(row.window_start || 0) >= windowSeconds) {
-    await db
-      .prepare(
-        `INSERT INTO rate_limits (bucket, window_start, count) VALUES (?, ?, 1)
-         ON CONFLICT(bucket) DO UPDATE SET window_start = excluded.window_start, count = 1`
-      )
-      .bind(bucket, nowSec)
-      .run();
-    return { allowed: true, count: 1 };
-  }
-
-  const nextCount = Number(row.count || 0) + 1;
-  await db
-    .prepare("UPDATE rate_limits SET count = ? WHERE bucket = ?")
-    .bind(nextCount, bucket)
-    .run();
-
-  return { allowed: nextCount <= maxCount, count: nextCount };
+  const count = Number(row?.count || 1);
+  return { allowed: count <= maxCount, count };
 }
 
 async function recordSecurityEvent(db, env, {
@@ -3485,6 +3486,38 @@ function isHideOnlineEnabled(row) {
 }
 
 const VALID_SOCIAL_STATUS_SET = new Set(["none", "pending", "approved", "rejected"]);
+
+function isValidImageMagicBytes(mime, bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 12) return false;
+  if (mime === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === "image/png") {
+    return (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mime === "image/webp") {
+    return (
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  return false;
+}
 
 function isValidBannerMagicBytes(mime, bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length < 12) return false;
@@ -5226,24 +5259,25 @@ async function isUserBanned(db, userId) {
 }
 
 async function checkAndIncrementUsage(db, tableName, userId, maxDaily, amount = 1) {
+  const allowedTables = new Set(["ai_usage", "upload_usage", "posts_usage"]);
+  if (!allowedTables.has(tableName)) {
+    throw new Error("Invalid usage table.");
+  }
   const inc = Number.isInteger(amount) && amount > 0 ? amount : 1;
-  const day = todayUtc();
-  const row = await db
-    .prepare(`SELECT n FROM ${tableName} WHERE user_id = ? AND day = ?`)
-    .bind(userId, day)
-    .first();
-  const current = row ? Number(row.n || 0) : 0;
-  if (current + inc > maxDaily) {
+  if (!Number.isFinite(maxDaily) || maxDaily < inc) {
     return false;
   }
-  await db
+  const day = todayUtc();
+  const res = await db
     .prepare(
-      `INSERT INTO ${tableName} (user_id, day, n) VALUES (?, ?, ?)
-       ON CONFLICT(user_id, day) DO UPDATE SET n = n + ?`
+      `INSERT INTO ${tableName} (user_id, day, n)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id, day) DO UPDATE SET n = ${tableName}.n + excluded.n
+       WHERE ${tableName}.n + excluded.n <= ?`
     )
-    .bind(userId, day, inc, inc)
+    .bind(userId, day, inc, maxDaily)
     .run();
-  return true;
+  return Boolean(res?.meta?.changes && res.meta.changes > 0);
 }
 
 function isValidDateYmd(str) {
@@ -5651,12 +5685,47 @@ function serializePublicItem(row, plansCfg = null) {
   const sellerVipActive = isUserVipActive(row, nowSec) && vipDisplayOn;
   const sellerVipExpiresAt = sellerVipActive ? Number(row.u_vip_expires_at ?? row.vip_expires_at ?? 0) : 0;
 
-  let isExpired = false;
-  let isFeaturedActive = false;
-  let isStarterBoostActive = false;
-  const isVipTier = Boolean(!isExpired && vipDisplayOn && (sellerVipActive || planName === "vip_elite" || planName === "vip_unlimited"));
-  const isFeaturedTier = Boolean(!isExpired && (isFeaturedActive || planName === "premium" || planName === "featured" || planName === "standard"));
-  const isStarterTier = Boolean(!isExpired && (isStarterBoostActive || planName === "starter"));
+  const basePublishedAt = Number(row.approved_at || row.created_at || nowSec);
+  const elapsedDays = basePublishedAt > 0 ? Math.max(0, (nowSec - basePublishedAt) / 86400) : 0;
+
+  let planDuration = freeDuration;
+  if (planName === "starter") planDuration = starterDuration;
+  else if (planName === "premium") planDuration = premiumDuration;
+  else if (planName === "vip_elite" || planName === "vip_unlimited") planDuration = vipDuration;
+  else if (planName === "featured") planDuration = featuredDuration;
+  else if (planName === "standard") planDuration = standardDuration;
+
+  const isExpired = Boolean(
+    row.status === "approved" &&
+      planDuration > 0 &&
+      elapsedDays > planDuration
+  );
+  const isFeaturedActive = Boolean(
+    !isExpired &&
+      ((planName === "premium" && premiumDuration > 0 && elapsedDays <= premiumDuration) ||
+        (planName === "featured" && featuredDuration > 0 && elapsedDays <= featuredDuration) ||
+        (planName === "standard" && standardDuration > 0 && elapsedDays <= standardDuration) ||
+        (Number(row.featured || 0) === 1 &&
+          (planName === "vip_elite" || planName === "vip_unlimited") &&
+          vipDuration > 0 &&
+          elapsedDays <= vipDuration))
+  );
+  const isStarterBoostActive = Boolean(
+    !isExpired &&
+      planName === "starter" &&
+      starterDuration > 0 &&
+      elapsedDays <= starterDuration
+  );
+  const isVipTier = Boolean(
+    !isExpired &&
+      vipDisplayOn &&
+      (sellerVipActive ||
+        ((planName === "vip_elite" || planName === "vip_unlimited") &&
+          vipDuration > 0 &&
+          elapsedDays <= vipDuration))
+  );
+  const isFeaturedTier = Boolean(!isExpired && isFeaturedActive);
+  const isStarterTier = Boolean(!isExpired && isStarterBoostActive);
 
   let badge = "";
   if (isVipTier || (!isExpired && sellerVipActive)) {
@@ -5805,7 +5874,12 @@ function decodeBase64DataUrl(dataUrl) {
   const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) return null;
   const mime = match[1] === "image/jpg" ? "image/jpeg" : match[1];
-  const binStr = atob(match[2]);
+  let binStr = "";
+  try {
+    binStr = atob(match[2]);
+  } catch {
+    return null;
+  }
   const bytes = new Uint8Array(binStr.length);
   for (let i = 0; i < binStr.length; i++) {
     bytes[i] = binStr.charCodeAt(i);
@@ -6206,7 +6280,7 @@ async function handleCreateItem(context, request, env, user) {
         return err("Please upload a compressed payment receipt screenshot (under 700 KB).");
       }
       const decodedReceipt = decodeBase64DataUrl(receipt);
-      if (!decodedReceipt) {
+      if (!decodedReceipt || !isValidImageMagicBytes(decodedReceipt.mime, decodedReceipt.bytes)) {
         return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
       }
       receiptData = receipt;
@@ -6760,9 +6834,55 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
     return err(`Your selling price must be at least the supplier's wholesale price (${wholesale} Birr).`);
   }
 
+  const existingRepost = await env.DB.prepare(
+    "SELECT id FROM items WHERE owner_id = ? AND parent_product_id = ? LIMIT 1"
+  )
+    .bind(user.id, String(parent.id))
+    .first();
+  if (existingRepost) {
+    return err("You have already reposted this product.", 409);
+  }
+
+  const settings = await getSettings(env.DB);
+  const userLimits = await getUserLimits(env.DB, user.id, settings);
+
+  if (!user.isAdmin) {
+    const pendingRow = await env.DB.prepare(
+      "SELECT COUNT(*) AS cnt FROM items WHERE owner_id = ? AND status = 'pending'"
+    )
+      .bind(user.id)
+      .first();
+    if (Number(pendingRow?.cnt || 0) >= userLimits.maxPending) {
+      return err(
+        userLimits.vipActive
+          ? `You already have ${userLimits.maxPending} pending items awaiting review. Please wait for approval.`
+          : `You already have ${userLimits.maxPending} items awaiting approval. Please wait for review or upgrade to VIP Elite.`,
+        400
+      );
+    }
+
+    const allowedDailyPost = await checkAndIncrementUsage(
+      env.DB,
+      "posts_usage",
+      user.id,
+      userLimits.maxDailyPosts
+    );
+    if (!allowedDailyPost) {
+      return err(
+        userLimits.vipActive
+          ? `Daily posting limit reached (${userLimits.maxDailyPosts} listings per day). Please try again tomorrow.`
+          : `Daily posting limit reached (${userLimits.maxDailyPosts} listings per day). Please wait until tomorrow or upgrade to VIP Elite.`,
+        429
+      );
+    }
+  }
+
   const nowSec = Math.floor(Date.now() / 1000);
   const supplierUsername = String(parent.tg || parent.u_username || "").trim();
   const supplierUserId = String(parent.owner_id || "").trim();
+  const initialStatus = user.isAdmin ? "approved" : "pending";
+  const initialVerified = user.isAdmin ? 1 : 0;
+  const initialApprovedAt = user.isAdmin ? nowSec : null;
 
   const ins = await runWithShopSchemaRetry(env.DB, () =>
     env.DB.prepare(
@@ -6771,7 +6891,7 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
          allow_resell, wholesale_price, parent_product_id, supplier_user_id, supplier_username,
          region, city, place, descr, attrs, media, status, featured, plan, fee,
          verified, created_at, approved_at, text_lang, views_count
-       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', 0, 'free', 0, 1, ?, ?, ?, 0)`
+       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'free', 0, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
@@ -6792,14 +6912,33 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
         parent.descr || "",
         parent.attrs || "{}",
         parent.media || "[]",
+        initialStatus,
+        initialVerified,
         nowSec,
-        nowSec,
+        initialApprovedAt,
         parent.text_lang === "om" || parent.text_lang === "am" ? parent.text_lang : "en"
       )
       .run()
   );
 
   const newId = ins?.meta?.last_row_id || null;
+  if (newId && initialStatus === "pending") {
+    safeWaitUntil(
+      context,
+      notifyAdmins(env, `New reseller post awaiting approval: "${parent.title}" by @${user.username}`)
+    );
+    safeWaitUntil(
+      context,
+      createAdminNotifications(
+        env,
+        "new_listing_pending",
+        "New Reseller Post Pending 🕒",
+        `@${user.username} reposted "${parent.title}" for review.`,
+        "item",
+        String(newId)
+      )
+    );
+  }
   let createdRow = null;
   if (newId) {
     createdRow = await env.DB.prepare(
@@ -6811,7 +6950,6 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
        WHERE i.id = ? LIMIT 1`
     ).bind(newId).first();
   }
-  const settings = await getSettings(env.DB);
   return json(
     {
       ok: true,
@@ -12471,9 +12609,12 @@ export async function onRequest(context) {
         const body = await readJsonBody(request);
         const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
         const nowSec = Math.floor(Date.now() / 1000);
-        await env.DB.prepare("UPDATE items SET status = 'sold' WHERE id = ?")
-          .bind(itemId)
-          .run();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE items SET status = 'sold' WHERE id = ?").bind(itemId),
+          env.DB.prepare(
+            "UPDATE items SET status = 'sold' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
+          ).bind(String(itemId))
+        ]);
         if (buyerId && /^\d{1,20}$/.test(buyerId) && buyerId !== String(item.owner_id)) {
           await recordShopBuyerServed(env.DB, String(item.owner_id), buyerId, "sold", nowSec);
         } else {
@@ -12501,6 +12642,9 @@ export async function onRequest(context) {
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId),
+          env.DB.prepare(
+            "UPDATE items SET status = 'rejected', reject_reason = 'Original supplier listing was removed.' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
+          ).bind(String(itemId)),
           env.DB.prepare("DELETE FROM payment_references WHERE item_id = ? AND status = 'reserved'").bind(itemId)
         ];
         if (user.isAdmin) {
@@ -13330,7 +13474,7 @@ export async function onRequest(context) {
           return err("Receipt image must be under 700 KB.");
         }
         const decoded = decodeBase64DataUrl(rawReceipt);
-        if (!decoded) {
+        if (!decoded || !isValidImageMagicBytes(decoded.mime, decoded.bytes)) {
           return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
         }
         receiptData = rawReceipt;
@@ -13977,7 +14121,7 @@ export async function onRequest(context) {
         return err("Please upload a compressed payment receipt screenshot (under 700 KB).");
       }
       const decodedReceipt = decodeBase64DataUrl(receipt);
-      if (!decodedReceipt) {
+      if (!decodedReceipt || !isValidImageMagicBytes(decodedReceipt.mime, decodedReceipt.bytes)) {
         return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
       }
       const receiptHash = await sha256Hex(decodedReceipt.bytes);
@@ -14621,6 +14765,9 @@ export async function onRequest(context) {
         }
 
         if (action === "approve") {
+          if (item.status === "approved") {
+            return err(`Listing #${itemId} is already approved.`, 409);
+          }
           const nowSec = Math.floor(Date.now() / 1000);
           const paidAmount = Number(item.fee || 0);
           const wasVerified = Boolean(Number(item.verified || 0));
@@ -14633,16 +14780,20 @@ export async function onRequest(context) {
             }
           }
 
+          const approveRes = await env.DB.prepare(
+            `UPDATE items
+             SET status = 'approved',
+                 reports = 0,
+                 reject_reason = NULL,
+                 approved_at = COALESCE(approved_at, ?),
+                 verified = CASE WHEN fee > 0 THEN 1 ELSE verified END
+             WHERE id = ? AND status != 'approved'`
+          ).bind(nowSec, itemId).run();
+          if (!approveRes.meta || approveRes.meta.changes === 0) {
+            return err(`Listing #${itemId} is already approved.`, 409);
+          }
+
           const stmts = [
-            env.DB.prepare(
-              `UPDATE items
-               SET status = 'approved',
-                   reports = 0,
-                   reject_reason = NULL,
-                   approved_at = COALESCE(approved_at, ?),
-                   verified = CASE WHEN fee > 0 THEN 1 ELSE verified END
-               WHERE id = ?`
-            ).bind(nowSec, itemId),
             env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
             prepareAuditStmt(env.DB, user, "item_approve", "item", itemId, item.title || null)
           ];
@@ -14725,6 +14876,9 @@ export async function onRequest(context) {
           try {
             await env.DB.batch(stmts);
           } catch (e) {
+            await env.DB.prepare(
+              "UPDATE items SET status = ?, verified = ? WHERE id = ? AND status = 'approved'"
+            ).bind(item.status || "pending", Number(item.verified || 0), itemId).run().catch(() => {});
             const msg = String(e && e.message ? e.message : e).toLowerCase();
             if (msg.includes("unique") || msg.includes("constraint")) {
               return err(`Cannot approve listing: The payment transaction reference (${normRef}) has already been used for another listing.`, 409);
@@ -16283,6 +16437,19 @@ export async function onRequest(context) {
         if (!user.isOwner && !checked.adminAllowed) {
           return err("Owner access required.", 403);
         }
+        if (checked.section === "app_control" && !user.isOwner) {
+          const oldCtrl = normalizeAppControlConfig(oldSettings?.app_control);
+          const rawCtrl = body?.data !== undefined ? body.data : body?.app_control;
+          if (
+            (rawCtrl && rawCtrl.maintenance_mode !== undefined && Boolean(rawCtrl.maintenance_mode) !== oldCtrl.maintenance_mode) ||
+            (rawCtrl && rawCtrl.maintenance_message !== undefined && String(rawCtrl.maintenance_message).trim() !== oldCtrl.maintenance_message) ||
+            checked.data.maintenance_mode !== oldCtrl.maintenance_mode
+          ) {
+            return err("Only the App Owner can change maintenance mode settings.", 403);
+          }
+          checked.data.maintenance_mode = oldCtrl.maintenance_mode;
+          checked.data.maintenance_message = oldCtrl.maintenance_message;
+        }
         const nowSec = Math.floor(Date.now() / 1000);
 
         const upsertSql = `
@@ -16963,10 +17130,21 @@ export async function onRequest(context) {
           if (o.req_status !== "approved" || Number(o.req_offers_count || 0) >= maxOffers) {
             return err(`Cannot approve: This Buyer Request is already closed or has reached ${maxOffers} offers.`, 409);
           }
+
+          const claimOfferRes = await env.DB.prepare(
+            "UPDATE buyer_request_offers SET status = 'approved', reject_reason = NULL, approved_at = ? WHERE id = ? AND status = 'pending'"
+          ).bind(nowSec, offerId).run();
+          if (!claimOfferRes.meta || claimOfferRes.meta.changes === 0) {
+            return err(`Offer #${offerId} has already been processed.`, 409);
+          }
+
           const slotRes = await env.DB.prepare(
             "UPDATE buyer_requests SET offers_count = COALESCE(offers_count, 0) + 1 WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?"
           ).bind(o.request_id, maxOffers).run();
           if (!slotRes.meta || slotRes.meta.changes === 0) {
+            await env.DB.prepare(
+              "UPDATE buyer_request_offers SET status = 'pending', approved_at = NULL WHERE id = ? AND status = 'approved'"
+            ).bind(offerId).run().catch(() => {});
             return err(`All ${maxOffers} offer slots for this request are already filled.`, 409);
           }
 
@@ -16975,8 +17153,6 @@ export async function onRequest(context) {
               ? DEFAULT_BUYER_REQUEST_UNLOCK_FEE
               : Number(o.fee);
           await env.DB.batch([
-            env.DB.prepare("UPDATE buyer_request_offers SET status = 'approved', reject_reason = NULL, approved_at = ? WHERE id = ?")
-              .bind(nowSec, offerId),
             env.DB.prepare(
               `INSERT INTO income_records (
                  item_id, seller_id, seller_username, item_title, item_cat, plan,
