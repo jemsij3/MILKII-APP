@@ -19456,11 +19456,6 @@
                         <button type="button" class="profile-follow-pill" id="sellerFollowingStatBtn">
                           <strong>${esc(followingCount)}</strong> ${esc(t("shopFollowingLabel"))}
                         </button>
-                        ${
-                          !isSelf
-                            ? `<button type="button" id="sellerFollowBtn" class="btn btn-sm ${isFollowed ? "shop-follow-btn active" : "btn-primary shop-follow-btn"}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>`
-                            : ""
-                        }
                       </div>
                     </div>
                   </div>
@@ -19798,12 +19793,7 @@
           sellerShareBtn.addEventListener("click", () => shareShop(s));
         }
 
-        const sellerFollowBtn = document.getElementById("sellerFollowBtn");
-        if (sellerFollowBtn) {
-          sellerFollowBtn.addEventListener("click", () => {
-            toggleFollowUser(s.id);
-          });
-        }
+
 
         const sellerFollowersStatBtn = document.getElementById("sellerFollowersStatBtn");
         if (sellerFollowersStatBtn) {
@@ -20734,13 +20724,8 @@
           }
           <div class="action-stack">
             ${
-              item.phone
-                ? `<a href="tel:${esc(item.phone)}" class="btn btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call Seller (${esc(item.phone)})</a>`
-                : ""
-            }
-            ${
-              cleanTg
-                ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))} (@${esc(cleanTg)})</button>`
+              cleanTg || item.phone
+                ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))}${cleanTg ? " (@" + esc(cleanTg) + ")" : ""}</button>`
                 : ""
             }
             ${
@@ -20833,9 +20818,37 @@
           });
         }
 
-        if (cleanTg) {
+        if (cleanTg || item.phone) {
           document.getElementById("msgSellerBtn").addEventListener("click", () => {
-            openSellerTelegram(cleanTg, item);
+            if (item.phone) {
+              const bd = document.getElementById("dialogBackdrop");
+              const dc = document.getElementById("dialogContent");
+              dc.innerHTML = `
+                <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;">📞 Contact Seller</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+                  <a href="tel:${esc(item.phone)}" class="btn btn-primary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call (${esc(item.phone)})</a>
+                  ${
+                    cleanTg
+                      ? `<button type="button" id="dialogChatTgBtn" class="btn btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">💬 Chat (@${esc(cleanTg)})</button>`
+                      : ""
+                  }
+                </div>
+                <div class="action-row">
+                  <button type="button" id="dialogCloseBtn" class="btn" style="width:100%;">${esc(t("close"))}</button>
+                </div>
+              `;
+              bd.classList.add("open");
+              bd.setAttribute("aria-hidden", "false");
+              document.getElementById("dialogCloseBtn").onclick = closeDialog;
+              if (cleanTg && document.getElementById("dialogChatTgBtn")) {
+                document.getElementById("dialogChatTgBtn").onclick = () => {
+                  closeDialog();
+                  openSellerTelegram(cleanTg, item);
+                };
+              }
+            } else if (cleanTg) {
+              openSellerTelegram(cleanTg, item);
+            }
           });
         }
 
