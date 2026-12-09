@@ -6841,7 +6841,7 @@ function extractMatchTokens(str) {
 
 function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
   const fullName = [row.u_first_name, row.u_last_name].filter(Boolean).join(" ").trim();
-  const urgency = row.urgency === "urgent_today" ? "urgent_today" : "this_week";
+  const urgency = row.urgency === "urgent_today" ? "urgent_today" : row.urgency === "this_month" ? "this_month" : "this_week";
   const offersCount = Math.max(0, Number(row.offers_count || 0));
   const isAdmin = Boolean(viewerAccess && viewerAccess.isAdmin);
   const canViewPhone = isAdmin;
@@ -13429,7 +13429,7 @@ export async function onRequest(context) {
              WHERE ${conditions.join(" AND ")}
                AND b.user_id IS NULL
                AND COALESCE(u.security_status, 'normal') != 'blocked'
-             ORDER BY CASE WHEN r.urgency = 'urgent_today' THEN 0 ELSE 1 END,
+             ORDER BY CASE WHEN r.urgency = 'urgent_today' THEN 0 WHEN r.urgency = 'this_week' THEN 1 ELSE 2 END,
                       COALESCE(r.approved_at, r.created_at) DESC, r.id DESC
              LIMIT 200`
           );
@@ -13592,7 +13592,7 @@ export async function onRequest(context) {
         return err("Ready Budget must be a whole number between 1 and 100,000,000 ETB.");
       }
 
-      const urgency = body.urgency === "urgent_today" ? "urgent_today" : "this_week";
+      const urgency = body.urgency === "urgent_today" ? "urgent_today" : body.urgency === "this_month" ? "this_month" : "this_week";
       const region = typeof body.region === "string" ? body.region.trim() : "";
       if (!VALID_REGION_SET.has(region)) {
         return err("Please select a valid region in Ethiopia.");

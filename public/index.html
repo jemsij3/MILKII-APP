@@ -4476,7 +4476,8 @@
       border-radius: 6px;
     }
 
-    .req-urgency-week {
+    .req-urgency-week,
+    .req-urgency-month {
       background: var(--surface-2);
       color: var(--text-muted);
       border: 1px solid var(--border);
@@ -4484,6 +4485,22 @@
       font-weight: 700;
       padding: 3px 8px;
       border-radius: 6px;
+    }
+
+    .req-urgency-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .req-urgency-grid > .btn {
+      padding: 9px 6px;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      min-width: 0;
     }
 
     .req-slots-pill {
@@ -6456,6 +6473,8 @@
         tapToZoom: "View full photo",
         markSold: "Mark sold",
         deleteBtn: "Delete",
+        removeBtn: "Remove",
+        removedFromSaved: "Removed from Saved Items.",
         confirmDelete: "Delete this item permanently?",
         confirmBan: "Ban this seller and delete all their listings?",
         banTitle: "Ban user",
@@ -7109,6 +7128,7 @@
         wantedBadge: "🎯 WANTED",
         urgentTodayBadge: "🔥 Urgent Today",
         thisWeekBadge: "⏳ This Week",
+        thisMonthBadge: "📅 This Month",
         offersCountBadge: "{count}/{max} Offers",
         slotsLeftLabel: "💬 Send Offer ({left}/{max} slots left)",
         slotsFilledLabel: "🔒 {max}/{max} Offer Slots Filled",
@@ -7143,6 +7163,7 @@
         reqUrgencyLabel: "How Urgent Is This?",
         reqUrgencyToday: "🔥 Urgent Today",
         reqUrgencyWeek: "⏳ This Week",
+        reqUrgencyMonth: "📅 This Month",
         reqDetailsLabel: "Details & Preferences",
         reqDetailsPlaceholder: "Describe color, specs, condition, or preferred area...",
         reqRefPhotoLabel: "Optional Reference Photos (Up to 6)",
@@ -7452,6 +7473,8 @@
         tapToZoom: "Suuraa guutuu ilaali",
         markSold: "Gurgurameera",
         deleteBtn: "Haqi",
+        removeBtn: "Haqi",
+        removedFromSaved: "Meeshaalee kuufaman keessaa haqameera.",
         confirmDelete: "Meeshaa kana guutummaatti haquu?",
         confirmBan: "Fayyadamaa kana ugguruufi meeshaa isaa hunda haquu?",
         banTitle: "Fayyadamaa ugguri",
@@ -8105,6 +8128,7 @@
         wantedBadge: "🎯 BARBAADAMA",
         urgentTodayBadge: "🔥 Har'a Ariifataa",
         thisWeekBadge: "⏳ Torban Kana",
+        thisMonthBadge: "📅 Ji'a Kana",
         offersCountBadge: "Dhiyeessii {count}/{max}",
         slotsLeftLabel: "💬 Dhiyeessii Ergi ({left}/{max} hafe)",
         slotsFilledLabel: "🔒 Carraan {max}/{max} Guutameera",
@@ -8139,6 +8163,7 @@
         reqUrgencyLabel: "Ariifannaa",
         reqUrgencyToday: "🔥 Har'a Ariifataa",
         reqUrgencyWeek: "⏳ Torban Kana",
+        reqUrgencyMonth: "📅 Ji'a Kana",
         reqDetailsLabel: "Ibsa Bal'aa",
         reqDetailsPlaceholder: "Haala, bifa, bakka ykn wantoota barbaachisan ibsi...",
         reqRefPhotoLabel: "Suuraalee Fakkeenyaa (Filannoo, hanga 6)",
@@ -8448,6 +8473,8 @@
         tapToZoom: "ሙሉ ፎቶ ይመልከቱ",
         markSold: "ተሽጧል",
         deleteBtn: "ሰርዝ",
+        removeBtn: "አስወግድ",
+        removedFromSaved: "ከተቀመጡ ዕቃዎች ተወግዷል።",
         confirmDelete: "ይህን እቃ እስከመጨረሻው ይሰረዝ?",
         confirmBan: "ይህ ሻጭ ይታገድ እና ሁሉም እቃዎቹ ይሰረዙ?",
         banTitle: "ተጠቃሚን አግድ",
@@ -9101,6 +9128,7 @@
         wantedBadge: "🎯 ተፈላጊ",
         urgentTodayBadge: "🔥 ዛሬ አስቸኳይ",
         thisWeekBadge: "⏳ በዚህ ሳምንት",
+        thisMonthBadge: "📅 በዚህ ወር",
         offersCountBadge: "{count}/{max} ቅናሾች",
         slotsLeftLabel: "💬 ዋጋ ላክ ({left}/{max} ቦታ ቀረ)",
         slotsFilledLabel: "🔒 {max}/{max} ቦታዎች ሞልተዋል",
@@ -9135,6 +9163,7 @@
         reqUrgencyLabel: "ምን ያህል አስቸኳይ ነው?",
         reqUrgencyToday: "🔥 ዛሬ አስቸኳይ",
         reqUrgencyWeek: "⏳ በዚህ ሳምንት",
+        reqUrgencyMonth: "📅 በዚህ ወር",
         reqDetailsLabel: "ዝርዝር መግለጫ",
         reqDetailsPlaceholder: "ሁኔታውን፣ ቀለም ወይም ተመራጭ አካባቢ ይግለጹ...",
         reqRefPhotoLabel: "አማራጭ ማጣቀሻ ፎቶዎች (እስከ 6)",
@@ -13497,7 +13526,20 @@
         `;
       }
 
-      function renderCard(item) {
+      function normalizeBuyerRequestUrgency(val) {
+        if (val === "urgent_today") return "urgent_today";
+        if (val === "this_month") return "this_month";
+        return "this_week";
+      }
+
+      function formatBuyerRequestUrgencyLabel(urgency) {
+        const u = normalizeBuyerRequestUrgency(urgency);
+        if (u === "urgent_today") return t("urgentTodayBadge");
+        if (u === "this_month") return t("thisMonthBadge");
+        return t("thisWeekBadge");
+      }
+
+      function renderCard(item, opts = {}) {
         const cat = state.config && state.config.categories[item.cat];
         const cover = getCoverImage(item.media);
         const hasVid = hasVideoMedia(item.media);
@@ -13558,6 +13600,11 @@
                        <span class="card-follow-cnt">👥 ${esc(cardFollowers)}</span>
                        <button type="button" class="card-follow-chip${cardFollowed ? " active" : ""}" data-card-follow="${esc(sellerId)}" aria-pressed="${cardFollowed ? "true" : "false"}">${esc(cardFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
                      </div>`
+                  : ""
+              }
+              ${
+                opts && opts.showSavedRemove
+                  ? `<button type="button" class="btn btn-sm btn-danger" data-remove-saved="${esc(item.id)}" aria-label="${esc(t("removeBtn"))}" style="width:100%;margin-top:8px;">🗑️ ${esc(t("removeBtn"))}</button>`
                   : ""
               }
             </div>
@@ -13696,8 +13743,11 @@
         const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         const offersCount = Math.max(0, Number(req.offers_count || 0));
         const slotsLeft = Math.max(0, maxOffers - offersCount);
-        const urgencyHtml = req.urgency === "urgent_today"
+        const urgNorm = normalizeBuyerRequestUrgency(req.urgency);
+        const urgencyHtml = urgNorm === "urgent_today"
           ? `<span class="req-urgency-urgent">${esc(t("urgentTodayBadge"))}</span>`
+          : urgNorm === "this_month"
+          ? `<span class="req-urgency-month">${esc(t("thisMonthBadge"))}</span>`
           : `<span class="req-urgency-week">${esc(t("thisWeekBadge"))}</span>`;
         const reqTr = state.reqTranslations && state.reqTranslations[req.id] ? state.reqTranslations[req.id] : null;
 
@@ -14016,7 +14066,7 @@
           ${
             state.saved.length === 0
               ? `<div class="state-box"><span class="emoji">💛</span>${esc(t("emptySaved"))}</div>`
-              : `<div class="grid">${state.saved.map(renderCard).join("")}</div>`
+              : `<div class="grid">${state.saved.map((item) => renderCard(item, { showSavedRemove: true })).join("")}</div>`
           }
         `;
       }
@@ -17198,7 +17248,7 @@
                               </div>
                               ${formatItemLocation(req) ? `<div class="row-sub">📍 ${esc(formatItemLocation(req))}</div>` : ""}
                               <div class="row-sub">
-                                @${esc(req.tg || "-")} · ${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}
+                                @${esc(req.tg || "-")} · ${esc(formatBuyerRequestUrgencyLabel(req.urgency))}
                               </div>
                               ${req.phone ? `<div class="row-sub">📞 ${esc(req.phone)}</div>` : ""}
                               <div class="row-sub">
@@ -18320,9 +18370,10 @@
 
               <div class="field-group">
                 <label class="field-label"><span>${esc(t("reqUrgencyLabel"))}<span class="req">*</span></span></label>
-                <div class="action-row">
+                <div class="req-urgency-grid">
                   <button type="button" class="btn${pr.urgency === "urgent_today" ? " btn-primary" : ""}" data-req-urgency="urgent_today">${esc(t("reqUrgencyToday"))}</button>
-                  <button type="button" class="btn${pr.urgency !== "urgent_today" ? " btn-primary" : ""}" data-req-urgency="this_week">${esc(t("reqUrgencyWeek"))}</button>
+                  <button type="button" class="btn${pr.urgency !== "urgent_today" && pr.urgency !== "this_month" ? " btn-primary" : ""}" data-req-urgency="this_week">${esc(t("reqUrgencyWeek"))}</button>
+                  <button type="button" class="btn${pr.urgency === "this_month" ? " btn-primary" : ""}" data-req-urgency="this_month">${esc(t("reqUrgencyMonth"))}</button>
                 </div>
               </div>
 
@@ -22070,7 +22121,7 @@
           ${req.city ? `<tr><th>${esc(t("cityLabel"))}</th><td>${esc(req.city)}</td></tr>` : ""}
           ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
           <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
-          <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</td></tr>
+          <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(formatBuyerRequestUrgencyLabel(req.urgency))}</td></tr>
           ${state.me && state.me.isAdmin && req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(req.phone)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
           ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
         `;
@@ -22105,7 +22156,7 @@
               <div class="listing-stat-lbl">Slots left</div>
             </div>
             <div class="listing-stat-cell">
-              <div class="listing-stat-val">${esc(req.urgency === "urgent_today" ? t("urgentTodayBadge") : t("thisWeekBadge"))}</div>
+              <div class="listing-stat-val">${esc(formatBuyerRequestUrgencyLabel(req.urgency))}</div>
               <div class="listing-stat-lbl">${esc(t("reqUrgencyLabel"))}</div>
             </div>
           </div>
@@ -24305,7 +24356,7 @@
               subcat: pr.subcat,
               title,
               budget_etb: budget,
-              urgency: pr.urgency === "urgent_today" ? "urgent_today" : "this_week",
+              urgency: normalizeBuyerRequestUrgency(pr.urgency),
               region: pr.region,
               city,
               place: String(pr.place || "").trim(),
@@ -25611,6 +25662,19 @@
             e.stopPropagation();
             const sid = btn.getAttribute("data-card-follow") || "";
             if (sid) toggleFollowUser(sid);
+          });
+        });
+
+        document.querySelectorAll("[data-remove-saved]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = Number(btn.getAttribute("data-remove-saved"));
+            const item = (state.saved || []).find((x) => Number(x.id) === id);
+            if (item) {
+              toggleSave(item);
+              showToast(t("removedFromSaved"));
+              renderApp();
+            }
           });
         });
 
@@ -27991,7 +28055,7 @@
 
         document.querySelectorAll("[data-req-urgency]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            state.postRequest.urgency = btn.getAttribute("data-req-urgency") === "urgent_today" ? "urgent_today" : "this_week";
+            state.postRequest.urgency = normalizeBuyerRequestUrgency(btn.getAttribute("data-req-urgency"));
             renderApp();
           });
         });
