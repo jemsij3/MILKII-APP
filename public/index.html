@@ -15465,7 +15465,10 @@
                                <span class="status-badge ${feedbackStatusCls(f.status)}" style="margin-top:0;">${esc(feedbackStatusLabel(f.status))}</span>
                              </div>
                              <div class="detail-desc" style="margin:0 0 6px;padding:8px 10px;font-size:13px;">${esc(f.message)}</div>
-                             <div class="row-sub">${esc(formatDateTime(f.created_at))}</div>
+                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                               <div class="row-sub">${esc(formatDateTime(f.created_at))}</div>
+                               <button type="button" class="btn btn-sm btn-danger" data-my-fb-delete="${esc(f.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
+                             </div>
                            </div>
                          `
                        )
@@ -25183,6 +25186,32 @@
             }
           });
         }
+
+        document.querySelectorAll("[data-my-fb-delete]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-my-fb-delete"));
+            if (!Number.isInteger(id) || id <= 0) return;
+            const current = Array.isArray(state.myFeedback) ? state.myFeedback : [];
+            const idx = current.findIndex((f) => Number(f && f.id) === id);
+            if (idx === -1) return;
+            const removedItem = current[idx];
+            btn.disabled = true;
+            state.myFeedback = current.filter((f) => Number(f && f.id) !== id);
+            renderApp();
+            try {
+              await api(`/api/feedback/${id}`, { method: "DELETE" });
+              showToast(t("adminFeedbackDeletedOk"));
+            } catch (e) {
+              const latest = Array.isArray(state.myFeedback) ? state.myFeedback.slice() : [];
+              if (!latest.some((f) => Number(f && f.id) === id)) {
+                latest.splice(Math.min(idx, latest.length), 0, removedItem);
+                state.myFeedback = latest;
+              }
+              renderApp();
+              showToast(e.message || "Failed to delete feedback.");
+            }
+          });
+        });
 
         const profileBackBtn = document.getElementById("profileBackBtn");
         if (profileBackBtn) {

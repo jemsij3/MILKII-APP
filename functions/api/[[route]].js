@@ -10510,6 +10510,29 @@ export async function onRequest(context) {
       );
     }
 
+    // DELETE /api/feedback/:id
+    if (method === "DELETE" && route.length === 2 && route[0] === "feedback") {
+      const fbId = Number(route[1]);
+      if (!Number.isInteger(fbId) || fbId <= 0) {
+        return err("Invalid feedback ID.");
+      }
+      const existing = await env.DB.prepare(
+        "SELECT id, user_id FROM user_feedback WHERE id = ?"
+      )
+        .bind(fbId)
+        .first();
+      if (!existing) {
+        return err("Feedback not found.", 404);
+      }
+      if (String(existing.user_id) !== String(user.id)) {
+        return err("Not allowed to delete this feedback.", 403);
+      }
+      await env.DB.prepare("DELETE FROM user_feedback WHERE id = ? AND user_id = ?")
+        .bind(fbId, user.id)
+        .run();
+      return json({ ok: true, deleted_id: fbId });
+    }
+
     // GET /api/announcements (published announcements only for normal users & home view)
     if (method === "GET" && route.length === 1 && route[0] === "announcements") {
       const { results } = await env.DB.prepare(
