@@ -13637,6 +13637,9 @@
           }
           return true;
         };
+        if (cleanTexts.every((s) => !s)) {
+          return { texts: cleanTexts, cached: true };
+        }
         if (state.translationCache && state.translationCache.has(cacheKey)) {
           const cachedArr = state.translationCache.get(cacheKey);
           if (isCachedResultValid(cleanTexts, cachedArr)) {
@@ -13650,6 +13653,9 @@
           from: normFrom,
           to: normTo
         };
+        if (state.me && state.me.id) {
+          payload.telegram_id = String(state.me.id);
+        }
         if (opts && Number(opts.channelPostId) > 0) {
           payload.channel_post_id = Number(opts.channelPostId);
         } else if (opts && opts.entityType && Number(opts.entityId) > 0) {
@@ -13664,11 +13670,17 @@
           apiOpts.signal = opts.signal;
         }
         const res = await api("/api/ai", apiOpts);
-        const trList = Array.isArray(res.texts) ? res.texts : [];
+        const trList = Array.isArray(res?.texts)
+          ? res.texts
+          : typeof res?.text === "string"
+          ? [res.text]
+          : typeof res?.translated_text === "string"
+          ? [res.translated_text]
+          : [];
         if (state.translationCache && trList.length === cleanTexts.length && isCachedResultValid(cleanTexts, trList)) {
           state.translationCache.set(cacheKey, trList);
         }
-        return { texts: trList, cached: Boolean(res.cached) };
+        return { texts: trList, cached: Boolean(res?.cached) };
       }
 
       function renderBuyerRequestCard(req) {
@@ -21944,16 +21956,23 @@
         }
 
         const itemLang = getEntitySourceLang(item, { bodyField: "desc", langField: "text_lang" });
-        sheet.querySelectorAll("[data-tr-lang]").forEach((btn) => {
+        const trBtns = Array.from(sheet.querySelectorAll("[data-tr-lang]"));
+        trBtns.forEach((btn) => {
           btn.addEventListener("click", async () => {
             const to = btn.getAttribute("data-tr-lang");
             if (!to || to === itemLang) return;
+            const srcTitle = String(item.title || "");
+            const srcDesc = String(item.desc ?? item.descr ?? "");
+            if (!srcTitle.trim() && !srcDesc.trim()) return;
             const out = document.getElementById("translateOut");
+            if (!out) return;
             out.style.display = "block";
+            out.style.color = "";
             out.textContent = t("translating");
+            trBtns.forEach((b) => { b.disabled = true; });
             try {
-              const res = await translateTextsWithCache([String(item.title || ""), String(item.desc || "")], itemLang, to, { entityType: "item", entityId: item.id });
-              const trList = Array.isArray(res.texts) ? res.texts : [];
+              const res = await translateTextsWithCache([srcTitle, srcDesc], itemLang, to, { entityType: "item", entityId: item.id });
+              const trList = Array.isArray(res?.texts) ? res.texts : [];
               const trTitle = typeof trList[0] === "string" ? trList[0] : "";
               const trDesc = typeof trList[1] === "string" ? trList[1] : "";
               out.innerHTML = "";
@@ -21976,7 +21995,13 @@
               noteEl.textContent = t("machineTranslationNote");
               out.appendChild(noteEl);
             } catch (e) {
-              out.textContent = e.message;
+              out.style.color = "var(--danger, #ef5350)";
+              out.textContent = (e && e.message) || "Translation failed. Please try again.";
+            } finally {
+              trBtns.forEach((b) => {
+                const langCode = b.getAttribute("data-tr-lang");
+                b.disabled = langCode === itemLang;
+              });
             }
           });
         });
@@ -27839,7 +27864,7 @@
             const to = btn.getAttribute("data-req-tr-lang");
             const req = (state.buyerRequests || []).find((r) => Number(r.id) === reqId);
             if (!req || !to) return;
-            const cleanTexts = [String(req.title || "").trim(), String(req.desc || "").trim()];
+            const cleanTexts = [String(req.title || "").trim(), String(req.desc ?? req.descr ?? "").trim()];
             const cacheKey = `${to}::${JSON.stringify(cleanTexts)}`;
             if (state.translationCache && state.translationCache.has(cacheKey)) {
               const cachedList = state.translationCache.get(cacheKey);
@@ -27855,7 +27880,7 @@
             state.reqTranslations[reqId] = { lang: to, loading: true };
             renderApp();
             try {
-              const res = await translateTextsWithCache(cleanTexts, "auto", to);
+              const res = await translateTextsWithCache(cleanTexts, "auto", to, { entityType: "buyer_request", entityId: req.id });
               const trList = Array.isArray(res.texts) ? res.texts : [];
               state.reqTranslations[reqId] = {
                 lang: to,

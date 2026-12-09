@@ -8827,42 +8827,42 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
   const activeModules = [];
   if (runtime.hasForSale) {
     activeModules.push(
-      `- "For Sale" Marketplace (ACTIVE, ${runtime.activeItemsCount} live listings): Browse/search/filter across ${liveKnowledge?.categoryCount || Object.keys(CATEGORIES || {}).length} categories and ${liveKnowledge?.regionsCount || REGIONS.length} Ethiopian regions. Listings are strictly sorted by tier: VIP first -> Premium/Featured -> Starter -> Free (newest first within each tier). Posting takes 6 steps (requires Telegram @username, 1–6 photos, optional <=10s video).`
+      `- "For Sale" Marketplace (ACTIVE, ${runtime.activeItemsCount} live listings): Browse/search/filter across ${liveKnowledge?.categoryCount || Object.keys(CATEGORIES || {}).length} categories (Properties/Houses, Vehicles, Electronics, Fashion/Clothing, Home/Furniture, Babies & Kids, Health & Beauty, Agriculture & Food, Sports & Outdoors, Education, Community, Jobs, Services) and ${liveKnowledge?.regionsCount || REGIONS.length} Ethiopian regions (with City/Town & Neighborhood). Listings include Birr (ETB) pricing, optional Negotiable tags, and category specs, and are sorted by tier: VIP Elite -> Premium/Featured -> Starter -> Free (newest first within each tier). Posting takes 6 steps (requires Telegram @username, 1–6 photos, optional <=10s video).`
     );
   }
   if (runtime.hasBuyerRequests) {
     activeModules.push(
-      `- "Buyer Requests" Reverse Marketplace (ACTIVE, ${runtime.activeBuyerRequestsCount} live requests): Separate Home tab ("For Sale" vs "Buyer Requests"). Bottom "+" button splits into "Sell an Item or Service" and "Post a Buyer Request (Free)". Buyers post what they want + Ready Budget (ETB) + Urgency (Urgent Today / This Week) + Region + dynamic City/Town (or custom town) + 0 to 6 optional reference photos (admin-reviewed). Max 5 seller offers per request; sellers unlock a lead slot for ${unlockFee} ETB and contact buyers directly on Telegram. Zero-AI Smart Auto-Match alerts buyers in "Profile > My Requests" when matching listings go live.`
+      `- "Buyer Requests" Reverse Marketplace (ACTIVE, ${runtime.activeBuyerRequestsCount} live requests): Separate Home tab ("For Sale" vs "Buyer Requests"). Bottom "+" button splits into "Sell an Item or Service" and "Post a Buyer Request (Free)". Buyers post what they want + Ready Budget (ETB) + Urgency (Urgent Today / This Week) + Region + dynamic City/Town (or custom town) + 0 to 6 optional reference photos (admin-reviewed). Max 5 seller offers per request; sellers unlock a lead slot for ${unlockFee} ETB and contact buyers directly on Telegram. Smart Auto-Match alerts buyers in "Profile > My Requests" when matching listings go live.`
     );
   }
   if (runtime.hasWallet) {
     activeModules.push(
-      `- "Unified ETB Wallet" & Dual Checkout (ACTIVE in Profile > My Wallet): Non-withdrawable ETB credit used for listing boosts and Buyer Request offer unlocks. Top-ups (50 to 500,000 ETB via ${paymentSummary} + TX ref + optional receipt) are credited after Admin verification. Paid checkouts offer Choice 1: Pay from MILKII Wallet (Instant live activation with zero waiting) or Choice 2: Direct Manual Transfer (TX ref + receipt -> Admin review).`
+      `- "My Wallet" (ETB Credit) & Payments (ACTIVE in Profile > My Wallet): Peer-to-peer buyer-seller item payments happen directly between buyer and seller (Bank transfer, Telebirr, or cash upon safe in-person inspection). In-app "My Wallet" stores non-withdrawable ETB credit for listing boosts, VIP packages, and Buyer Request offer unlocks. Users can top up Wallet (50 to 500,000 ETB via ${paymentSummary} + TX ref + optional receipt -> Admin approval) for instant checkout, or submit a direct manual payment receipt for Admin approval.`
     );
   }
   if (runtime.hasVipShops) {
     activeModules.push(
-      `- "VIP Official Shops" (ACTIVE, ${runtime.activeVipShopsCount} active VIP shops): ${vipPkg.title} (${vipPkg.price} ETB for ${vipPkg.duration_days} days, ${vipPkg.scope}) grants VIP badge, homepage spotlight, unlimited listings, custom Shop banner/tagline/invites, and buyer metrics.`
+      `- User Tiers, Verified Statuses & "VIP Official Shops" (ACTIVE, ${runtime.activeVipShopsCount} active VIP shops): Account tiers are Standard Users, Verified Users (Telegram-verified badge on listings & profiles), and VIP Elite (${vipPkg.title}: ${vipPkg.price} ETB for ${vipPkg.duration_days} days, ${vipPkg.scope}). VIP Elite grants VIP badge, homepage spotlight, higher/unlimited listing allowances, higher daily AI quota, and a customizable Shop storefront with followers count, custom tagline/social links (admin-reviewed), and "Create Banner with AI" (1200×400px 3:1 cover banner designer with 10 themes that strips phone numbers/URLs; previewing themes is free and clicking "Use This Banner" uses 1 daily AI request). Shop banners and profiles also include Report Banner moderation and Admin removal controls.`
     );
   }
   if (runtime.hasDirectTelegramOnly) {
     activeModules.push(
-      `- Direct Telegram Chat Handoff (ACTIVE): All buyer-seller and support conversations open directly on Telegram (https://t.me/<username>). There is NO internal in-app chat system.`
+      `- Communication & One-Tap Telegram Sharing (ACTIVE): On listings, buyers tap "Message seller" to chat directly on Telegram (https://t.me/<username>) or choose "Call" when the seller provided a phone number (no internal in-app chat). Approved listings also have a one-tap Telegram "Share" button (via @MILKII_APP) that sends the photo, ETB price, location, full specs, and an "Open in MILKII APP" deep link into any Telegram chat or group.`
     );
   }
   if (runtime.hasLocalImageSearch) {
     activeModules.push(
-      `- Local Camera/Gallery Image Search (ACTIVE, 0 AI quota): Fast client-side visual color/brightness matching on "For Sale" listings.`
+      `- Discovery, Trust & MILKII Guides (ACTIVE): Save/Bookmarks, Notifications, Report buttons on listings & shop banners, Local Camera/Gallery Image Search (0 AI quota), App Global Themes, and the "MILKII Guides" channel with official guides, announcements, reactions, and comments.`
     );
   }
   if (runtime.hasTranslation) {
     activeModules.push(
-      `- Trilingual App & Dynamic Content Translation (ACTIVE): Instant static UI across English, Afaan Oromoo (om), and Amharic (am), plus AI translation on Listings & Buyer Requests (current engine: ${settings?.ai?.translate_engine || "llm"}).`
+      `- Trilingual App & "Translate with AI" (ACTIVE): Built for Ethiopia in English, Afaan Oromoo (om), and Amharic (am), with instant UI language switching plus "Translate with AI" buttons (English, Afaan Oromoo, አማርኛ) on Listings and Buyer Requests.`
     );
   }
   if (runtime.hasDealsReviews) {
     activeModules.push(
-      `- Deal Confirmation & Seller Reviews (ACTIVE): Sellers can confirm completed deals in Profile > My Items so buyers can leave verified star ratings.`
+      `- Listing Reviews & Deal Confirmation (ACTIVE): Sellers can confirm completed deals in Profile > My Items so buyers can leave verified star ratings and reviews on listings.`
     );
   }
 
@@ -9096,6 +9096,8 @@ async function translateWithM2M100(env, srcText, from, to) {
 }
 
 async function translateWithLlm(env, srcText, from, to, settings) {
+  const cleanSrc = String(srcText || "").trim();
+  if (!cleanSrc) return "";
   const PROMPT_LANG_NAMES = {
     en: "English",
     om: "Afaan Oromoo (Qubee Latin script)",
@@ -9103,11 +9105,11 @@ async function translateWithLlm(env, srcText, from, to, settings) {
   };
   const targetLangLabel = PROMPT_LANG_NAMES[to] || "English";
   const system =
-    `Translate the following text completely and accurately into ${targetLangLabel}. ` +
-    "Keep brand names, numbers, ETB prices, and Ethiopian city/region names natural. " +
-    "Do not leave sentences untranslated in the source language. " +
-    "Preserve formatting and line breaks. Return ONLY the translated text with no extra commentary.";
-  const isLong = String(srcText || "").length > 600;
+    `Translate the following MILKII APP marketplace text completely and naturally into ${targetLangLabel}. ` +
+    "Return ONLY the clean, natural translation of the text in the requested language with no extra commentary, notes, labels, or quotation marks. " +
+    "Keep brand names, model numbers, ETB/Birr prices, and Ethiopian city/region names natural. " +
+    "Do not leave sentences untranslated in the source language, and preserve formatting and line breaks.";
+  const isLong = cleanSrc.length > 600;
   const candidates = [];
   const seen = new Set();
   const primaryList = Array.isArray(settings?.ai?.models) && settings.ai.models.length
@@ -9123,12 +9125,12 @@ async function translateWithLlm(env, srcText, from, to, settings) {
     const res = await runChat(
       env,
       system,
-      [{ role: "user", content: srcText }],
+      [{ role: "user", content: cleanSrc }],
       [model],
       false,
       { maxTokens: isLong ? 2048 : 1024, allowContinuation: isLong, lang: to }
     );
-    if (res.ok && res.text && isTranslationValidForTarget(srcText, res.text, to, from)) {
+    if (res.ok && res.text && isTranslationValidForTarget(cleanSrc, res.text, to, from)) {
       return res.text;
     }
   }
@@ -9264,119 +9266,129 @@ async function handleAi(request, env, user) {
   };
 
   if (body.task === "translate") {
-    const normalizeTrLang = (val, allowAuto = false) => {
-      const s = typeof val === "string" ? val.trim().toLowerCase() : "";
-      if (!s) return allowAuto ? "auto" : "";
-      if (allowAuto && s === "auto") return "auto";
-      if (s === "en" || s === "english") return "en";
-      if (s === "om" || s === "oromo" || s === "afaan oromoo" || s === "afaan oromo") return "om";
-      if (s === "am" || s === "amharic" || s === "አማርኛ") return "am";
-      return "";
-    };
-    const from = normalizeTrLang(body.from, true);
-    const to = normalizeTrLang(body.to, false);
-    if (!from || !to || (from !== "auto" && !FULL_LANG_NAMES[from]) || !FULL_LANG_NAMES[to]) {
-      return err("Invalid language.");
-    }
-    if (!Array.isArray(body.texts) || body.texts.length < 1 || body.texts.length > 2) {
-      return err("Provide 1 or 2 texts to translate.");
-    }
-
-    const cleanTexts = [];
-    for (const rawItem of body.texts) {
-      if (typeof rawItem !== "string") {
-        return err("Each text to translate must be a string.");
+    try {
+      if (!user || !user.id) {
+        return err("Authentication required.", 401);
       }
-      const trimmed = rawItem.trim();
-      if (trimmed.length > 4000) {
-        return err("Each text must be at most 4000 characters.");
+      const normalizeTrLang = (val, allowAuto = false) => {
+        const s = typeof val === "string" ? val.trim().toLowerCase() : "";
+        if (!s) return allowAuto ? "auto" : "";
+        if (allowAuto && s === "auto") return "auto";
+        if (s === "en" || s === "english") return "en";
+        if (s === "om" || s === "oromo" || s === "afaan oromoo" || s === "afaan oromo") return "om";
+        if (s === "am" || s === "amharic" || s === "አማርኛ") return "am";
+        return "";
+      };
+      const from = normalizeTrLang(body.from, true);
+      const to = normalizeTrLang(body.to, false);
+      if (!from || !to || (from !== "auto" && !FULL_LANG_NAMES[from]) || !FULL_LANG_NAMES[to]) {
+        return err("Invalid language.");
       }
-      cleanTexts.push(trimmed);
-    }
-
-    if ((from !== "auto" && from === to) || cleanTexts.every((s) => s.length === 0)) {
-      return json({ texts: cleanTexts, cached: true });
-    }
-
-    // Verify optional channel_post_id or approved entity_type/entity_id (used by automatic trilingual UI translation)
-    let channelPostRow = null;
-    let channelSourceHash = "";
-    let verifiedPublicEntity = false;
-    const reqChannelPostId = Number(body.channel_post_id);
-    if (Number.isInteger(reqChannelPostId) && reqChannelPostId > 0) {
-      const cpRow = await env.DB.prepare(
-        "SELECT id, title, body, source_lang FROM channel_posts WHERE id = ?"
-      ).bind(reqChannelPostId).first();
-      if (
-        cpRow &&
-        String(cpRow.title || "").trim() === (cleanTexts[0] || "") &&
-        String(cpRow.body || "").trim() === (cleanTexts[1] || "")
-      ) {
-        channelPostRow = cpRow;
-        channelSourceHash = await computeChannelPostHash(cpRow.title, cpRow.body);
-        verifiedPublicEntity = true;
+      if (!Array.isArray(body.texts) || body.texts.length < 1 || body.texts.length > 2) {
+        return err("Provide 1 or 2 texts to translate.");
       }
-    } else if (typeof body.entity_type === "string" && Number.isInteger(Number(body.entity_id)) && Number(body.entity_id) > 0) {
-      const entType = body.entity_type.trim();
-      const entId = Number(body.entity_id);
-      if (entType === "item") {
-        const itRow = await env.DB.prepare(
-          "SELECT id, title, desc FROM items WHERE id = ? AND status = 'approved'"
-        ).bind(entId).first();
-        if (
-          itRow &&
-          String(itRow.title || "").trim() === (cleanTexts[0] || "") &&
-          (cleanTexts.length === 1 || String(itRow.desc || "").trim() === (cleanTexts[1] || ""))
-        ) {
-          verifiedPublicEntity = true;
+
+      const cleanTexts = [];
+      for (const rawItem of body.texts) {
+        if (rawItem !== null && rawItem !== undefined && typeof rawItem !== "string") {
+          return err("Each text to translate must be a string.");
         }
-      } else if (entType === "buyer_request") {
-        const reqRow = await env.DB.prepare(
-          "SELECT id, title, desc FROM buyer_requests WHERE id = ? AND status = 'approved'"
-        ).bind(entId).first();
-        if (
-          reqRow &&
-          String(reqRow.title || "").trim() === (cleanTexts[0] || "") &&
-          (cleanTexts.length === 1 || String(reqRow.desc || "").trim() === (cleanTexts[1] || ""))
-        ) {
-          verifiedPublicEntity = true;
+        const trimmed = typeof rawItem === "string" ? rawItem.trim() : "";
+        if (trimmed.length > 4000) {
+          return err("Each text must be at most 4000 characters.");
         }
-      } else if (entType === "announcement") {
-        const annRow = await env.DB.prepare(
-          "SELECT id, title, message FROM announcements WHERE id = ? AND is_active = 1"
-        ).bind(entId).first();
-        if (
-          annRow &&
-          String(annRow.title || "").trim() === (cleanTexts[0] || "") &&
-          (cleanTexts.length === 1 || String(annRow.message || "").trim() === (cleanTexts[1] || ""))
-        ) {
-          verifiedPublicEntity = true;
+        cleanTexts.push(trimmed);
+      }
+
+      if ((from !== "auto" && from === to) || cleanTexts.every((s) => s.length === 0)) {
+        return json({ texts: cleanTexts, cached: true });
+      }
+
+      // Verify optional channel_post_id or approved entity_type/entity_id (used by automatic trilingual UI translation)
+      let channelPostRow = null;
+      let channelSourceHash = "";
+      let verifiedPublicEntity = false;
+      try {
+        const reqChannelPostId = Number(body.channel_post_id);
+        if (Number.isInteger(reqChannelPostId) && reqChannelPostId > 0) {
+          const cpRow = await env.DB.prepare(
+            "SELECT id, title, body, source_lang FROM channel_posts WHERE id = ?"
+          ).bind(reqChannelPostId).first();
+          if (
+            cpRow &&
+            String(cpRow.title || "").trim() === (cleanTexts[0] || "") &&
+            String(cpRow.body || "").trim() === (cleanTexts[1] || "")
+          ) {
+            channelPostRow = cpRow;
+            channelSourceHash = await computeChannelPostHash(cpRow.title, cpRow.body);
+            verifiedPublicEntity = true;
+          }
+        } else if (typeof body.entity_type === "string" && Number.isInteger(Number(body.entity_id)) && Number(body.entity_id) > 0) {
+          const entType = body.entity_type.trim();
+          const entId = Number(body.entity_id);
+          if (entType === "item") {
+            const itRow = await env.DB.prepare(
+              "SELECT id, title, descr FROM items WHERE id = ? AND status = 'approved'"
+            ).bind(entId).first();
+            if (
+              itRow &&
+              String(itRow.title || "").trim() === (cleanTexts[0] || "") &&
+              (cleanTexts.length === 1 || String(itRow.descr || "").trim() === (cleanTexts[1] || ""))
+            ) {
+              verifiedPublicEntity = true;
+            }
+          } else if (entType === "buyer_request") {
+            const reqRow = await env.DB.prepare(
+              "SELECT id, title, descr FROM buyer_requests WHERE id = ? AND status = 'approved'"
+            ).bind(entId).first();
+            if (
+              reqRow &&
+              String(reqRow.title || "").trim() === (cleanTexts[0] || "") &&
+              (cleanTexts.length === 1 || String(reqRow.descr || "").trim() === (cleanTexts[1] || ""))
+            ) {
+              verifiedPublicEntity = true;
+            }
+          } else if (entType === "announcement") {
+            const annRow = await env.DB.prepare(
+              "SELECT id, title, message FROM announcements WHERE id = ? AND is_published = 1"
+            ).bind(entId).first();
+            if (
+              annRow &&
+              String(annRow.title || "").trim() === (cleanTexts[0] || "") &&
+              (cleanTexts.length === 1 || String(annRow.message || "").trim() === (cleanTexts[1] || ""))
+            ) {
+              verifiedPublicEntity = true;
+            }
+          }
         }
+      } catch (lookupErr) {
+        console.error("[MILKII Translate Entity Verification Error]", lookupErr);
       }
-    }
 
-    const combinedText = cleanTexts.filter(Boolean).join(" ").trim();
-    const detectedCombinedLang = combinedText
-      ? detectMessageLang(combinedText, from !== "auto" ? from : (channelPostRow?.source_lang || "en"))
-      : to;
-    if (detectedCombinedLang === to && (from === "auto" || from === to)) {
-      return json({ texts: cleanTexts, cached: true, same_lang: true });
-    }
-
-    if (channelPostRow && channelSourceHash) {
-      const existingChannelTr = await env.DB.prepare(
-        "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
-      ).bind(Number(channelPostRow.id), to).first();
-      if (
-        existingChannelTr &&
-        existingChannelTr.source_hash === channelSourceHash &&
-        (!cleanTexts[0] || isTranslationValidForTarget(cleanTexts[0], existingChannelTr.title_tr, to, detectedCombinedLang)) &&
-        (!cleanTexts[1] || isTranslationValidForTarget(cleanTexts[1], existingChannelTr.body_tr, to, detectedCombinedLang))
-      ) {
-        const outArr = cleanTexts.length === 1 ? [existingChannelTr.title_tr || ""] : [existingChannelTr.title_tr || "", existingChannelTr.body_tr || ""];
-        return json({ texts: outArr, cached: true });
+      const combinedText = cleanTexts.filter(Boolean).join(" ").trim();
+      const detectedCombinedLang = combinedText
+        ? detectMessageLang(combinedText, from !== "auto" ? from : (channelPostRow?.source_lang || "en"))
+        : to;
+      if (detectedCombinedLang === to && (from === "auto" || from === to)) {
+        return json({ texts: cleanTexts, cached: true, same_lang: true });
       }
-    }
+
+      if (channelPostRow && channelSourceHash) {
+        try {
+          const existingChannelTr = await env.DB.prepare(
+            "SELECT source_hash, title_tr, body_tr FROM channel_post_translations WHERE post_id = ? AND target_lang = ?"
+          ).bind(Number(channelPostRow.id), to).first();
+          if (
+            existingChannelTr &&
+            existingChannelTr.source_hash === channelSourceHash &&
+            (!cleanTexts[0] || isTranslationValidForTarget(cleanTexts[0], existingChannelTr.title_tr, to, detectedCombinedLang)) &&
+            (!cleanTexts[1] || isTranslationValidForTarget(cleanTexts[1], existingChannelTr.body_tr, to, detectedCombinedLang))
+          ) {
+            const outArr = cleanTexts.length === 1 ? [existingChannelTr.title_tr || ""] : [existingChannelTr.title_tr || "", existingChannelTr.body_tr || ""];
+            return json({ texts: outArr, cached: true });
+          }
+        } catch {}
+      }
 
     // Check translation cache (memory / KV / D1 keyed by text_hash + target_language) BEFORE consuming AI quota
     const hashes = await Promise.all(
@@ -9512,7 +9524,11 @@ async function handleAi(request, env, user) {
       ).bind(Number(channelPostRow.id), to, channelSourceHash, translatedTexts[0] || "", translatedTexts[1] || "", nowSec).run().catch(() => {});
     }
 
-    return json({ texts: translatedTexts, cached: false });
+      return json({ texts: translatedTexts, cached: false });
+    } catch (trErr) {
+      console.error("[MILKII Translate Error]", trErr);
+      return err("AI translation models are currently busy or unavailable. Please try again.", 503);
+    }
   }
 
   // Price recommendation endpoint (comparables from real D1 listings)
