@@ -7136,6 +7136,8 @@
         offerPendingBadge: "⏳ Offer Pending Approval",
         ownRequestBadge: "✓ Your Request",
         callBuyerBtn: "Call Buyer",
+        approvedBuyerContactTitle: "Approved — Buyer Contact",
+        noBuyerContactFallback: "Buyer contact details are unavailable on this request (no public Telegram @username or phone number on file).",
         reqPhoneLockedHint: "Phone hidden — Unlock offer to view contact",
         reqPhonePendingHint: "Phone hidden — Awaiting unlock payment approval",
         buyerBudgetBanner: "💰 Buyer Budget: {amount} ETB",
@@ -8136,6 +8138,8 @@
         offerPendingBadge: "⏳ Hayyama Eegaa Jira",
         ownRequestBadge: "✓ Gaaffii Kee",
         callBuyerBtn: "Bitaaf Bilbili",
+        approvedBuyerContactTitle: "Hayyamameera — Qunnamtii Bitaa",
+        noBuyerContactFallback: "Odeeffannoon qunnamtii bitaa gaaffii kana irratti hin argamne (@username Telegram ykn lakkoofsi bilbilaa hin jiru).",
         reqPhoneLockedHint: "Bilbilli dhokfameera — Dhiyeessii baniitii argadhu",
         reqPhonePendingHint: "Bilbilli dhokfameera — Hayyama kaffaltii eegaa jira",
         buyerBudgetBanner: "💰 Baajata Bitaa: {amount} ETB",
@@ -9136,6 +9140,8 @@
         offerPendingBadge: "⏳ ፍቃድ በመጠባበቅ ላይ",
         ownRequestBadge: "✓ የእርስዎ ጥያቄ",
         callBuyerBtn: "ለገዢው ይደውሉ",
+        approvedBuyerContactTitle: "ጸድቋል — የገዢ መገኛ",
+        noBuyerContactFallback: "በዚህ ጥያቄ ላይ የገዢ መገኛ መረጃ አልተገኘም (የቴሌግራም @username ወይም ስልክ ቁጥር አልተመዘገበም)።",
         reqPhoneLockedHint: "ስልክ ተደብቋል — እውቂያውን ለማየት ጥያቄውን ይክፈቱ",
         reqPhonePendingHint: "ስልክ ተደብቋል — የክፍያ ማረጋገጫ እየጠበቀ ነው",
         buyerBudgetBanner: "💰 የገዢው በጀት: {amount} ETB",
@@ -13789,7 +13795,16 @@
         const myId = state.me && state.me.id ? String(state.me.id) : "";
         const isOwn = Boolean(myId && req.owner_id && myId === String(req.owner_id));
         const isAdmin = Boolean(state.me && state.me.isAdmin);
-        const canViewPhone = Boolean(isAdmin);
+        const isApprovedOffer = Boolean(!isOwn && (req.my_offer_status === "approved" || req.is_unlocked));
+        const canViewContact = Boolean(isAdmin || isOwn || isApprovedOffer);
+        const buyerPhoneRaw = String(req.buyer_phone || req.phone || "").trim();
+        const buyerPhoneTel = buyerPhoneRaw.replace(/[^+\d]/g, "");
+        const buyerTgClean = String(
+          req.buyer_telegram_username || req.buyer_username || req.tg || (req.buyer && req.buyer.username) || ""
+        )
+          .trim()
+          .replace(/^@+/, "")
+          .replace(/[^a-zA-Z0-9_]/g, "");
         const maxOffers = Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5);
         const offersCount = Math.max(0, Number(req.offers_count || 0));
         const slotsLeft = Math.max(0, maxOffers - offersCount);
@@ -13881,8 +13896,30 @@
                 : ""
             }
             ${
-              canViewPhone && req.phone
-                ? `<a href="tel:${esc(String(req.phone || "").replace(/[^+\d]/g, ""))}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(req.phone)})</a>`
+              canViewContact && isApprovedOffer
+                ? `<div style="padding:10px;border-radius:var(--radius-sm);background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.38);display:flex;flex-direction:column;gap:6px;">
+                     <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:6px;">
+                       <span>🔓</span>
+                       <span>${esc(t("approvedBuyerContactTitle"))}</span>
+                     </div>
+                     ${
+                       buyerTgClean
+                         ? `<a href="https://t.me/${esc(encodeURIComponent(buyerTgClean))}" target="_blank" rel="noopener noreferrer" data-buyer-tg-link="${esc(buyerTgClean)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">${esc(t("chatOnTgBtn"))} (@${esc(buyerTgClean)})</a>`
+                         : ""
+                     }
+                     ${
+                       buyerPhoneRaw && buyerPhoneTel
+                         ? `<a href="tel:${esc(buyerPhoneTel)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(buyerPhoneRaw)})</a>`
+                         : ""
+                     }
+                     ${
+                       !buyerTgClean && !(buyerPhoneRaw && buyerPhoneTel)
+                         ? `<div style="font-size:12px;color:var(--text-muted);line-height:1.4;">${esc(t("noBuyerContactFallback"))}</div>`
+                         : ""
+                     }
+                   </div>`
+                : isAdmin && !isOwn && buyerPhoneRaw && buyerPhoneTel
+                ? `<a href="tel:${esc(buyerPhoneTel)}" class="btn btn-sm btn-primary" style="width:100%;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;">📞 ${esc(t("callBuyerBtn"))} (${esc(buyerPhoneRaw)})</a>`
                 : ""
             }
             <div>${actionHtml}</div>
@@ -22174,9 +22211,20 @@
             ? "st-sold"
             : "st-pending";
         const locSummary = formatItemLocation(req);
-        const cleanTg = String(req.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
         const buyer = req.buyer || {};
-        const buyerId = String(req.owner_id || buyer.id || "");
+        const buyerId = String(req.owner_id || req.buyer_telegram_id || buyer.id || "");
+        const myId = state.me && state.me.id ? String(state.me.id) : "";
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const isOwn = Boolean(myId && buyerId && myId === buyerId);
+        const canViewContact = Boolean(isAdmin || isOwn || req.my_offer_status === "approved" || req.is_unlocked);
+        const cleanTg = canViewContact
+          ? String(req.buyer_telegram_username || req.buyer_username || req.tg || buyer.username || "")
+              .trim()
+              .replace(/^@+/, "")
+              .replace(/[^a-zA-Z0-9_]/g, "")
+          : "";
+        const buyerPhoneRaw = canViewContact ? String(req.buyer_phone || req.phone || "").trim() : "";
+        const buyerPhoneTel = buyerPhoneRaw.replace(/[^+\d]/g, "");
         const buyerName = buyer.name || (cleanTg ? "@" + cleanTg : "#" + buyerId);
         const offersCount = Number(req.offers_count || 0);
         const slotsLeft = Number(req.slots_left ?? Math.max(0, Number(state.adminMaxOffers ?? state.config?.plans?.max_offers ?? 5) - offersCount));
@@ -22188,7 +22236,8 @@
           ${req.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(req.place)}</td></tr>` : ""}
           <tr><th>${esc(t("reqBudgetLabel"))}</th><td>${esc(Number(req.budget_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</td></tr>
           <tr><th>${esc(t("reqUrgencyLabel"))}</th><td>${esc(formatBuyerRequestUrgencyLabel(req.urgency))}</td></tr>
-          ${state.me && state.me.isAdmin && req.phone ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(String(req.phone || "").replace(/[^+\d]/g, ""))}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(req.phone)}</a></td></tr>` : ""}
+          ${cleanTg ? `<tr><th>Telegram</th><td><a href="https://t.me/${esc(encodeURIComponent(cleanTg))}" target="_blank" rel="noopener noreferrer" data-buyer-tg-link="${esc(cleanTg)}" style="color:var(--primary);font-weight:700;text-decoration:none;">@${esc(cleanTg)}</a></td></tr>` : ""}
+          ${buyerPhoneRaw && buyerPhoneTel ? `<tr><th>${esc(t("contactTypePhone"))}</th><td><a href="tel:${esc(buyerPhoneTel)}" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 ${esc(buyerPhoneRaw)}</a></td></tr>` : ""}
           ${req.created_at ? `<tr><th>Posted</th><td>${esc(formatDateTime(req.created_at))}</td></tr>` : ""}
         `;
 
@@ -22288,6 +22337,23 @@
         }
 
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        sheet.querySelectorAll("[data-buyer-tg-link]").forEach((lnk) => {
+          lnk.addEventListener("click", (e) => {
+            const safeTg = String(lnk.getAttribute("data-buyer-tg-link") || "").replace(/^@+/, "").replace(/[^a-zA-Z0-9_]/g, "");
+            if (!safeTg) {
+              e.preventDefault();
+              return;
+            }
+            const url = `https://t.me/${encodeURIComponent(safeTg)}`;
+            if (getTg()?.openTelegramLink) {
+              try {
+                e.preventDefault();
+                getTg()?.openTelegramLink?.(url);
+              } catch {}
+            }
+          });
+        });
 
         const buyerProfileBtn = document.getElementById("viewReqBuyerProfileBtn");
         if (buyerProfileBtn && buyerId) {
@@ -28014,6 +28080,23 @@
           });
         });
 
+        document.querySelectorAll("[data-buyer-tg-link]").forEach((lnk) => {
+          lnk.addEventListener("click", (e) => {
+            const safeTg = String(lnk.getAttribute("data-buyer-tg-link") || "").replace(/^@+/, "").replace(/[^a-zA-Z0-9_]/g, "");
+            if (!safeTg) {
+              e.preventDefault();
+              return;
+            }
+            const url = `https://t.me/${encodeURIComponent(safeTg)}`;
+            if (getTg()?.openTelegramLink) {
+              try {
+                e.preventDefault();
+                getTg()?.openTelegramLink?.(url);
+              } catch {}
+            }
+          });
+        });
+
         document.querySelectorAll("[data-req-tr]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const reqId = Number(btn.getAttribute("data-req-tr"));
@@ -28994,6 +29077,12 @@
           return;
         }
         if (notif.ref_type === "buyer_request") {
+          if (notif.kind === "payment_approved" || notif.kind === "payment_rejected") {
+            state.view = "browse";
+            state.homeMode = "requests";
+            loadBuyerRequests();
+            return;
+          }
           state.view = "profile";
           state.profileSection = "my_requests";
           loadMyRequests();

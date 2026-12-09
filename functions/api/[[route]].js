@@ -6986,15 +6986,26 @@ function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
   const urgency = row.urgency === "urgent_today" ? "urgent_today" : row.urgency === "this_month" ? "this_month" : "this_week";
   const offersCount = Math.max(0, Number(row.offers_count || 0));
   const isAdmin = Boolean(viewerAccess && viewerAccess.isAdmin);
-  const canViewPhone = isAdmin;
-  const rawPhone = row.phone ? String(row.phone).trim() : "";
+  const isOwner = Boolean(viewerAccess && viewerAccess.isOwner);
+  const isUnlocked = Boolean(viewerAccess && viewerAccess.isUnlocked);
+  const canViewContact = Boolean(isAdmin || isOwner || isUnlocked);
+  const rawPhone = String(row.phone || row.u_phone || "").trim();
+  const cleanTg = String(row.tg || row.u_username || "")
+    .trim()
+    .replace(/^@+/, "")
+    .replace(/[^a-zA-Z0-9_]/g, "");
+  const buyerId = String(row.owner_id || row.u_user_id || "");
   return {
     id: Number(row.id),
     owner_id: String(row.owner_id || ""),
-    tg: row.tg || row.u_username || "",
-    phone: canViewPhone ? rawPhone : null,
-    has_phone: isAdmin && Boolean(rawPhone),
-    is_unlocked: canViewPhone,
+    tg: canViewContact ? cleanTg : "",
+    phone: canViewContact ? (rawPhone || null) : null,
+    buyer_phone: canViewContact ? (rawPhone || null) : null,
+    buyer_username: canViewContact ? (cleanTg || null) : null,
+    buyer_telegram_username: canViewContact ? (cleanTg || null) : null,
+    buyer_telegram_id: canViewContact ? (buyerId || null) : null,
+    has_phone: canViewContact && Boolean(rawPhone),
+    is_unlocked: canViewContact,
     cat: row.cat,
     subcat: row.subcat || "",
     title: row.title,
@@ -7014,9 +7025,9 @@ function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
     approved_at: row.approved_at ? Number(row.approved_at) : null,
     fulfilled_at: row.fulfilled_at ? Number(row.fulfilled_at) : null,
     buyer: {
-      id: String(row.owner_id || ""),
-      username: row.tg || row.u_username || "",
-      name: fullName || (row.tg ? "@" + row.tg : "#" + row.owner_id),
+      id: buyerId,
+      username: canViewContact ? cleanTg : "",
+      name: fullName || (canViewContact && cleanTg ? "@" + cleanTg : buyerId ? "#" + buyerId : "Buyer"),
       tg_verified: Boolean(row.u_tg_verified)
     }
   };
@@ -13598,7 +13609,7 @@ export async function onRequest(context) {
             `SELECT r.id, r.owner_id, r.tg, r.phone, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
                     r.region, r.city, r.place, r.descr, r.media, r.status, r.offers_count,
                     r.auto_match_count, r.created_at, r.approved_at,
-                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                    u.user_id AS u_user_id, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                     u.tg_verified AS u_tg_verified
              FROM buyer_requests r
              LEFT JOIN users u ON u.user_id = r.owner_id
