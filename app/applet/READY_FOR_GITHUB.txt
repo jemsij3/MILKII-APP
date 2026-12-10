@@ -1,0 +1,5 @@
+// MILKII APP - READY FOR GITHUB SYNC
+// Files updated: public/index.html and functions/api/[[route]].js
+// All Buyer Requests removed. Product listing images fixed with backend normalization,
+// client media candidate fallback, same-origin media proxy, and emoji onerror recovery.
+// wrangler.toml database_id configured to 4668dc22-788f-4440-94cb-13d211f71ce3.
