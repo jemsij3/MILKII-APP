@@ -1,0 +1,5 @@
+// MILKII APP - WORKING HOURS FEATURE READY FOR GITHUB SYNC
+// Files modified:
+// - functions/api/[[route]].js (Working Hours database schema, serialization, and save endpoints)
+// - public/index.html (Manage My Shop Working Hours settings, presets, temporary close, and shop/item status badges)
+// All changes verified with node --check, compile_applet, and lint_applet. Ready to commit and push to main.
