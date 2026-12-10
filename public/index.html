@@ -17574,7 +17574,15 @@
 
         let bodyHtml = "";
         if (ch.loading && (!ch.posts || ch.posts.length === 0)) {
-          bodyHtml = renderSkeletonRequests(4);
+          bodyHtml = `<div class="channel-feed" aria-busy="true">${Array.from({ length: 4 }, () => `
+            <div class="skeleton-card" aria-hidden="true">
+              <div class="skeleton-body">
+                <div class="skeleton-line skeleton-shimmer" style="width:42%;height:16px;"></div>
+                <div class="skeleton-line skeleton-shimmer" style="width:92%;"></div>
+                <div class="skeleton-line skeleton-shimmer" style="width:70%;"></div>
+              </div>
+            </div>
+          `).join("")}</div>`;
         } else if (filteredPosts.length === 0) {
           bodyHtml = `
             <div class="state-box">
