@@ -5333,15 +5333,155 @@ function validateAttrs(catKey, rawAttrs) {
 }
 
 function encodePublicIdPath(publicId) {
-  return publicId
+  return String(publicId || "")
+    .replace(/^\/+/, "")
     .split("/")
+    .filter(Boolean)
     .map((seg) => encodeURIComponent(seg))
     .join("/");
 }
 
+function normalizeCloudinaryCloudName(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const urlMatch = s.match(/^https?:\/\/res\.cloudinary\.com\/([^/?#]+)/i);
+  if (urlMatch && urlMatch[1]) {
+    try {
+      return decodeURIComponent(urlMatch[1]).trim();
+    } catch {
+      return urlMatch[1].trim();
+    }
+  }
+  return s.replace(/^@+/, "").replace(/^\/+|\/+$/g, "").trim();
+}
+
+function parseMediaListValue(rawMedia) {
+  let cur = rawMedia;
+  for (let i = 0; i < 2 && typeof cur === "string"; i++) {
+    const trimmed = cur.trim();
+    if (!trimmed) return [];
+    const parsed = safeJsonParse(trimmed, null);
+    if (parsed !== null) {
+      cur = parsed;
+    } else {
+      break;
+    }
+  }
+  if (Array.isArray(cur)) return cur;
+  if (cur && typeof cur === "object") return [cur];
+  return [];
+}
+
+function isDirectImageOrRelativeUrl(val) {
+  const s = String(val || "").trim();
+  return /^(?:https?:\/\/|data:image\/|\/api\/|\/assets\/)/i.test(s);
+}
+
+function normalizePublicMedia(rawMedia, cloudName = "") {
+  const cleanCloud = normalizeCloudinaryCloudName(cloudName);
+  const items = parseMediaListValue(rawMedia);
+  const out = [];
+  for (const rawEntry of items) {
+    if (!rawEntry) continue;
+    let entryType = "";
+    let rawId = "";
+    let explicitThumb = "";
+    let explicitFull = "";
+    let explicitUrl = "";
+    let explicitPoster = "";
+
+    if (typeof rawEntry === "string") {
+      rawId = rawEntry.trim();
+      entryType = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(rawId) ? "video" : "image";
+    } else if (typeof rawEntry === "object") {
+      const tp = String(rawEntry.type || rawEntry.resource_type || "").trim().toLowerCase();
+      if (tp === "video") entryType = "video";
+      else if (tp === "image" || tp === "photo") entryType = "image";
+
+      const candidateId =
+        rawEntry.id ??
+        rawEntry.public_id ??
+        rawEntry.publicId ??
+        rawEntry.secure_url ??
+        rawEntry.url ??
+        rawEntry.src ??
+        "";
+      rawId = typeof candidateId === "string" ? candidateId.trim() : String(candidateId || "").trim();
+      if (!entryType && rawId) {
+        entryType = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(rawId) ? "video" : "image";
+      }
+      explicitThumb = typeof rawEntry.thumb_url === "string" ? rawEntry.thumb_url.trim() : "";
+      explicitFull = typeof rawEntry.full_url === "string" ? rawEntry.full_url.trim() : "";
+      explicitUrl = typeof (rawEntry.url || rawEntry.secure_url) === "string"
+        ? String(rawEntry.url || rawEntry.secure_url).trim()
+        : "";
+      explicitPoster = typeof rawEntry.poster_url === "string" ? rawEntry.poster_url.trim() : "";
+    }
+
+    if ((entryType !== "image" && entryType !== "video") || !rawId) continue;
+
+    if (isDirectImageOrRelativeUrl(rawId)) {
+      if (entryType === "image") {
+        out.push({
+          type: "image",
+          id: rawId,
+          thumb_url: explicitThumb || rawId,
+          full_url: explicitFull || rawId,
+          url: explicitUrl || rawId
+        });
+      } else {
+        out.push({
+          type: "video",
+          id: rawId,
+          url: explicitUrl || rawId,
+          ...(explicitPoster ? { poster_url: explicitPoster } : {})
+        });
+      }
+      continue;
+    }
+
+    const cleanId = rawId.replace(/^\/+/, "");
+    if (!cleanId) continue;
+    const encodedPath = encodePublicIdPath(cleanId);
+    if (entryType === "image") {
+      const cldThumb = cleanCloud
+        ? `https://res.cloudinary.com/${encodeURIComponent(cleanCloud)}/image/upload/c_fill,w_400,h_400,q_auto,f_auto/${encodedPath}`
+        : "";
+      const cldFull = cleanCloud
+        ? `https://res.cloudinary.com/${encodeURIComponent(cleanCloud)}/image/upload/w_1000,q_auto,f_auto/${encodedPath}`
+        : "";
+      const canProxy = cleanCloud && cleanId.startsWith("milkii/") && /^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp))?$/i.test(cleanId) && !cleanId.includes("..");
+      const proxyThumb = canProxy ? `/api/media/thumb/${encodedPath}` : "";
+      const proxyFull = canProxy ? `/api/media/full/${encodedPath}` : "";
+      const thumbUrl = explicitThumb || cldThumb || proxyThumb;
+      const fullUrl = explicitFull || cldFull || proxyFull;
+      out.push({
+        type: "image",
+        id: cleanId,
+        ...(thumbUrl ? { thumb_url: thumbUrl } : {}),
+        ...(fullUrl ? { full_url: fullUrl, url: explicitUrl || fullUrl } : {})
+      });
+    } else {
+      const cldVideo = cleanCloud
+        ? `https://res.cloudinary.com/${encodeURIComponent(cleanCloud)}/video/upload/q_auto/${encodedPath}.mp4`
+        : "";
+      const cldPoster = cleanCloud
+        ? `https://res.cloudinary.com/${encodeURIComponent(cleanCloud)}/video/upload/so_0,w_800,c_fill,h_800/${encodedPath}.jpg`
+        : "";
+      out.push({
+        type: "video",
+        id: cleanId,
+        ...(explicitUrl || cldVideo ? { url: explicitUrl || cldVideo } : {}),
+        ...(explicitPoster || cldPoster ? { poster_url: explicitPoster || cldPoster } : {})
+      });
+    }
+  }
+  return out;
+}
+
 function getCloudinaryConfig(env) {
   return {
-    cloudName: String((env && env.CLOUDINARY_CLOUD_NAME) || "").trim(),
+    cloudName: normalizeCloudinaryCloudName(env && env.CLOUDINARY_CLOUD_NAME),
     apiKey: String((env && env.CLOUDINARY_API_KEY) || "").trim(),
     apiSecret: String((env && env.CLOUDINARY_API_SECRET) || "").trim()
   };
@@ -5593,7 +5733,7 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
   return { duplicate: false };
 }
 
-function serializePublicItem(row, plansCfg = null) {
+function serializePublicItem(row, plansCfg = null, cloudName = "") {
   const reviewCount = Number(row.seller_review_count || 0);
   const avgRating =
     reviewCount > 0 && Number.isFinite(Number(row.seller_avg_rating))
@@ -5712,7 +5852,7 @@ function serializePublicItem(row, plansCfg = null) {
     desc: row.descr,
     text_lang: row.text_lang === "om" || row.text_lang === "am" ? row.text_lang : "en",
     attrs: safeJsonParse(row.attrs, {}),
-    media: safeJsonParse(row.media, []),
+    media: normalizePublicMedia(row.media, cloudName),
     tg: row.tg,
     phone: row.phone ? String(row.phone) : "",
     featured: isFeaturedActive,
@@ -5742,7 +5882,7 @@ function serializePublicItem(row, plansCfg = null) {
   };
 }
 
-function serializeOwnerItem(row, plansCfg = null) {
+function serializeOwnerItem(row, plansCfg = null, cloudName = "") {
   const hasParentProduct =
     row.parent_product_id !== undefined &&
     row.parent_product_id !== null &&
@@ -5755,7 +5895,7 @@ function serializeOwnerItem(row, plansCfg = null) {
       : null;
 
   return {
-    ...serializePublicItem(row, plansCfg),
+    ...serializePublicItem(row, plansCfg, cloudName),
     wholesale_price: rawWholesale,
     parent_product_id: hasParentProduct ? String(row.parent_product_id).trim() : null,
     supplier_user_id: hasParentProduct && row.supplier_user_id ? String(row.supplier_user_id) : null,
@@ -5773,11 +5913,11 @@ function serializeOwnerItem(row, plansCfg = null) {
   };
 }
 
-function serializeAdminItem(row, plansCfg = null) {
+function serializeAdminItem(row, plansCfg = null, cloudName = "") {
   const aiSafety = safeJsonParse(row.ai_safety, null);
   const receiptAi = safeJsonParse(row.receipt_ai, null);
   return {
-    ...serializeOwnerItem(row, plansCfg),
+    ...serializeOwnerItem(row, plansCfg, cloudName),
     owner_id: row.owner_id,
     ai_safety: aiSafety && typeof aiSafety === "object"
       ? {
@@ -6690,7 +6830,8 @@ async function handleEditItem(request, env, user, itemId) {
   ).bind(itemId).first();
 
   const settings = await getSettings(env.DB);
-  return json({ ok: true, item: updated ? serializeOwnerItem(updated, settings?.plans) : null });
+  const cloudCfg = getCloudinaryConfig(env);
+  return json({ ok: true, item: updated ? serializeOwnerItem(updated, settings?.plans, cloudCfg.cloudName) : null });
 }
 
 async function handleRepostItem(context, request, env, user, routeParentId = null) {
@@ -6881,11 +7022,12 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
        WHERE i.id = ? LIMIT 1`
     ).bind(newId).first();
   }
+  const cloudCfg = getCloudinaryConfig(env);
   return json(
     {
       ok: true,
       id: newId,
-      item: createdRow ? serializeOwnerItem(createdRow, settings?.plans) : null
+      item: createdRow ? serializeOwnerItem(createdRow, settings?.plans, cloudCfg.cloudName) : null
     },
     201
   );
@@ -7784,7 +7926,7 @@ function parseNaturalSearchQuery(rawText) {
   };
 }
 
-async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBindings = [], poolLimit = 180) {
+async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBindings = [], poolLimit = 180, cloudName = "") {
   await ensureResellerSchema(db);
   const conditions = [
     "i.status = 'approved'",
@@ -7816,7 +7958,7 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                LIMIT ?`;
   const res = await runWithShopSchemaRetry(db, () => db.prepare(sql).bind(...extraBindings, poolLimit).all());
   return (res.results || [])
-    .map((row) => serializePublicItem(row, settings?.plans))
+    .map((row) => serializePublicItem(row, settings?.plans, cloudName))
     .filter((item) => !item.is_expired)
     .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
 }
@@ -7861,8 +8003,8 @@ function scoreListingMatch(item, parsed) {
   return { score, kwHits };
 }
 
-async function searchLiveListings(db, settings, parsed, limit = 8) {
-  const pool = await fetchLiveApprovedPool(db, settings, [], [], 220);
+async function searchLiveListings(db, settings, parsed, limit = 8, cloudName = "") {
+  const pool = await fetchLiveApprovedPool(db, settings, [], [], 220, cloudName);
 
   const exactCandidates = [];
   const nearAlternatives = [];
@@ -9928,6 +10070,59 @@ export async function onRequest(context) {
     });
   }
 
+  // GET /api/media/(thumb|full)/<public_id> (public same-origin image proxy fallback for listing photos)
+  if (method === "GET" && route.length >= 3 && route[0] === "media" && (route[1] === "thumb" || route[1] === "full")) {
+    const variant = route[1];
+    let publicId = "";
+    try {
+      publicId = route.slice(2).map((seg) => decodeURIComponent(String(seg || ""))).join("/").replace(/^\/+/, "").trim();
+    } catch {
+      return err("Invalid media path.", 400);
+    }
+    if (
+      !publicId ||
+      !publicId.startsWith("milkii/") ||
+      publicId.includes("..") ||
+      !/^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp))?$/i.test(publicId)
+    ) {
+      return err("Invalid media ID.", 400);
+    }
+    const cloud = getCloudinaryConfig(env);
+    if (!cloud.cloudName) {
+      return err("Media host is not configured.", 404);
+    }
+    const encodedPath = encodePublicIdPath(publicId);
+    const basePrefix = `https://res.cloudinary.com/${encodeURIComponent(cloud.cloudName)}/image/upload`;
+    const transform = variant === "thumb" ? "c_fill,w_400,h_400,q_auto,f_jpg" : "w_1000,q_auto,f_jpg";
+    const candidates = [
+      `${basePrefix}/${transform}/${encodedPath}`,
+      `${basePrefix}/${encodedPath}`
+    ];
+    for (const targetUrl of candidates) {
+      try {
+        const upRes = await fetch(targetUrl, {
+          headers: { Accept: "image/*" }
+        });
+        if (upRes.ok && upRes.body) {
+          const ct = String(upRes.headers.get("content-type") || "image/jpeg").toLowerCase();
+          if (ct.startsWith("image/")) {
+            return new Response(upRes.body, {
+              status: 200,
+              headers: {
+                "Content-Type": ct,
+                "Cache-Control": "public, max-age=86400",
+                "X-Content-Type-Options": "nosniff"
+              }
+            });
+          }
+        }
+      } catch {
+        // Try next candidate URL
+      }
+    }
+    return err("Media not found.", 404);
+  }
+
   const schemaOk = await ensureSchema(env);
   if (!schemaOk) {
     return err("Database is not connected. Check the DB binding.", 503);
@@ -11211,6 +11406,7 @@ export async function onRequest(context) {
       const minPriceParam = url.searchParams.get("min_price");
       const maxPriceParam = url.searchParams.get("max_price");
 
+      const cloudCfg = getCloudinaryConfig(env);
       const hasExtendedFilters = Boolean(qParam || catParam || subcatParam || minPriceParam !== null || maxPriceParam !== null);
       if (hasExtendedFilters) {
         const settings = await getSettings(env.DB);
@@ -11224,7 +11420,7 @@ export async function onRequest(context) {
         if (minPriceParam !== null && minPriceParam !== "" && Number.isFinite(Number(minPriceParam))) parsed.minPrice = Number(minPriceParam);
         if (maxPriceParam !== null && maxPriceParam !== "" && Number.isFinite(Number(maxPriceParam))) parsed.maxPrice = Number(maxPriceParam);
 
-        const searchRes = await searchLiveListings(env.DB, settings, parsed, 80);
+        const searchRes = await searchLiveListings(env.DB, settings, parsed, 80, cloudCfg.cloudName);
         const allFilteredItems = [
           ...(Array.isArray(searchRes.matches) ? searchRes.matches : []),
           ...(Array.isArray(searchRes.alternatives) ? searchRes.alternatives : [])
@@ -11253,7 +11449,7 @@ export async function onRequest(context) {
             })
           );
         }
-        return json({ items: searchRes.matches, alternatives: searchRes.alternatives, parsed_filters: parsed });
+        return json({ items: searchRes.matches, alternatives: searchRes.alternatives, parsed_filters: parsed, cloud_name: cloudCfg.cloudName });
       }
 
       const conditions = ["i.status = 'approved'"];
@@ -11299,7 +11495,7 @@ export async function onRequest(context) {
         })
       ]);
       const items = (results || [])
-        .map((row) => serializePublicItem(row, settings?.plans))
+        .map((row) => serializePublicItem(row, settings?.plans, cloudCfg.cloudName))
         .filter((item) => !item.is_expired)
         .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
       const { countsMap, viewerFollowingSet } = await getFollowSummaryMaps(
@@ -11313,7 +11509,7 @@ export async function onRequest(context) {
           it.seller.is_following = viewerFollowingSet.has(it.owner_id);
         }
       }
-      return json({ items });
+      return json({ items, cloud_name: cloudCfg.cloudName });
     }
 
     // GET /api/items/:id (fetch a single approved listing for deep linking)
@@ -11323,6 +11519,7 @@ export async function onRequest(context) {
         return err("Invalid item ID.");
       }
 
+      const cloudCfg = getCloudinaryConfig(env);
       await ensureResellerSchema(env.DB);
       const [row, settings] = await Promise.all([
         runWithShopSchemaRetry(env.DB, () =>
@@ -11362,7 +11559,7 @@ export async function onRequest(context) {
         return err("Listing is not available.", 404);
       }
 
-      const item = serializePublicItem(row, settings?.plans);
+      const item = serializePublicItem(row, settings?.plans, cloudCfg.cloudName);
       if (item.is_expired) {
         return err("This listing has expired.", 404);
       }
@@ -11372,11 +11569,12 @@ export async function onRequest(context) {
         item.seller.is_following = fc.is_following;
       }
 
-      return json({ item });
+      return json({ item, cloud_name: cloudCfg.cloudName });
     }
 
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
+      const cloudCfg = getCloudinaryConfig(env);
       await ensureResellerSchema(env.DB);
       const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
         getSettings(env.DB),
@@ -11442,11 +11640,11 @@ export async function onRequest(context) {
       }
 
       const items = (results || []).map((row) => ({
-        ...serializeOwnerItem(row, settings?.plans),
+        ...serializeOwnerItem(row, settings?.plans, cloudCfg.cloudName),
         deals: dealsByItem.get(row.id) || []
       }));
       const hiddenUpdateIds = (hiddenRows || []).map((r) => Number(r.item_id)).filter((id) => Number.isInteger(id) && id > 0);
-      return json({ items, hidden_update_ids: hiddenUpdateIds });
+      return json({ items, hidden_update_ids: hiddenUpdateIds, cloud_name: cloudCfg.cloudName });
     }
 
     // POST /api/items
@@ -11580,6 +11778,7 @@ export async function onRequest(context) {
         )
       ]);
 
+      const cloudCfg = getCloudinaryConfig(env);
       const statsByOwner = new Map();
       for (const it of approvedItemsRes.results || []) {
         if (String(it.status || "") !== "approved") continue;
@@ -11603,7 +11802,7 @@ export async function onRequest(context) {
             cat: it.cat || "",
             title: it.title || "",
             price: Number(it.price || 0),
-            media: safeJsonParse(it.media, []),
+            media: normalizePublicMedia(it.media, cloudCfg.cloudName),
             status: "approved",
             created_at: Number(it.created_at || 0)
           });
@@ -11665,7 +11864,7 @@ export async function onRequest(context) {
           (b.last_seen || 0) - (a.last_seen || 0)
       );
 
-      return json({ shops });
+      return json({ shops, cloud_name: cloudCfg.cloudName });
     }
 
     // GET /api/sellers/:id (public seller profile, reviews, and eligible unreviewed completed deals for viewer)
@@ -11830,6 +12029,7 @@ export async function onRequest(context) {
         };
       });
 
+      const cloudCfg = getCloudinaryConfig(env);
       const activeItems = (itemsRes.results || [])
         .map((row) =>
           serializePublicItem({
@@ -11843,7 +12043,7 @@ export async function onRequest(context) {
             u_vip_expires_at: sellerVipExpiresAt,
             seller_avg_rating: avgRating,
             seller_review_count: reviewCount
-          }, settings?.plans)
+          }, settings?.plans, cloudCfg.cloudName)
         )
         .filter((item) => !item.is_expired)
         .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
@@ -11859,7 +12059,8 @@ export async function onRequest(context) {
         seller: sellerSummary,
         reviews,
         items: activeItems,
-        eligible_deals: eligibleDeals
+        eligible_deals: eligibleDeals,
+        cloud_name: cloudCfg.cloudName
       });
     }
 
@@ -13792,8 +13993,10 @@ export async function onRequest(context) {
           ).first()
         ]);
 
+        const cloudCfg = getCloudinaryConfig(env);
         return json({
-          items: (results || []).map((row) => serializeAdminItem(row, settings?.plans)),
+          items: (results || []).map((row) => serializeAdminItem(row, settings?.plans, cloudCfg.cloudName)),
+          cloud_name: cloudCfg.cloudName,
           stats: {
             total: Number(statsRow?.total || 0),
             pending: Number(statsRow?.pending || 0),

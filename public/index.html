@@ -8763,7 +8763,8 @@
         items: "milkii_cache_items_v1",
         announcements: "milkii_cache_announcements_v1",
         me: "milkii_cache_me_v1",
-        channel: "milkii_cache_channel_v1"
+        channel: "milkii_cache_channel_v1",
+        cloudName: "milkii_cache_cloud_name_v1"
       };
 
       const CHANNEL_TR_STORAGE_KEY = "milkii_channel_tr_cache_v3";
@@ -9049,6 +9050,7 @@
         adminTopupStats: null,
         translationCache: new Map(),
         entityFailedKeys: {},
+        runtimeCloudName: "",
         channelViewedIds: new Set(),
         channel: createEmptyChannelState(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
@@ -12265,9 +12267,16 @@
       }
 
       function hydrateOfflineCache() {
+        const cachedCloud = readOfflineCache(OFFLINE_CACHE_KEYS.cloudName);
+        if (typeof cachedCloud === "string" && cachedCloud.trim()) {
+          state.runtimeCloudName = normalizeClientCloudName(cachedCloud);
+        }
         const cachedCfg = readOfflineCache(OFFLINE_CACHE_KEYS.config);
         if (cachedCfg && typeof cachedCfg === "object" && cachedCfg.categories) {
           state.config = cachedCfg;
+          if (cachedCfg.cloud_name) {
+            rememberCloudName(cachedCfg.cloud_name);
+          }
           if (cachedCfg.app_control && cachedCfg.app_control.global_theme) {
             applyAppGlobalTheme(cachedCfg.app_control.global_theme);
           }
@@ -12378,6 +12387,9 @@
                 }
                 throw httpErr;
               }
+              if (data && typeof data === "object" && typeof data.cloud_name === "string" && data.cloud_name.trim()) {
+                rememberCloudName(data.cloud_name);
+              }
               if (state.offlineBanner) state.offlineBanner = false;
               if (state.me && state.me.id) {
                 state.meLastActiveAt = Math.floor(Date.now() / 1000);
@@ -12426,33 +12438,258 @@
         throw lastErr || new Error("Request failed");
       }
 
-      function cloudThumbUrl(id) {
-        const cloud = state.config ? state.config.cloud_name : "";
-        return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/image/upload/c_fill,w_400,h_400,q_auto,f_auto/${id}`;
+      function normalizeClientCloudName(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        const m = s.match(/^https?:\/\/res\.cloudinary\.com\/([^/?#]+)/i);
+        if (m && m[1]) {
+          try {
+            return decodeURIComponent(m[1]).trim();
+          } catch {
+            return m[1].trim();
+          }
+        }
+        return s.replace(/^@+/, "").replace(/^\/+|\/+$/g, "").trim();
       }
 
-      function cloudFullUrl(id) {
-        const cloud = state.config ? state.config.cloud_name : "";
-        return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/image/upload/w_1000,q_auto,f_auto/${id}`;
+      function rememberCloudName(raw) {
+        const clean = normalizeClientCloudName(raw);
+        if (!clean) return "";
+        state.runtimeCloudName = clean;
+        if (state.config && typeof state.config === "object" && !state.config.cloud_name) {
+          state.config.cloud_name = clean;
+        }
+        writeOfflineCache(OFFLINE_CACHE_KEYS.cloudName, clean);
+        return clean;
       }
 
-      function cloudVideoUrl(id) {
-        const cloud = state.config ? state.config.cloud_name : "";
-        return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/video/upload/q_auto/${id}.mp4`;
+      function getConfiguredCloudName() {
+        const raw =
+          (state.config && state.config.cloud_name) ||
+          state.runtimeCloudName ||
+          readOfflineCache(OFFLINE_CACHE_KEYS.cloudName) ||
+          "";
+        return normalizeClientCloudName(raw);
       }
 
-      function cloudVideoPosterUrl(id) {
-        const cloud = state.config ? state.config.cloud_name : "";
-        return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/video/upload/so_0,w_800,c_fill,h_800/${id}.jpg`;
+      function encodeClientPublicIdPath(publicId) {
+        return String(publicId || "")
+          .replace(/^\/+/, "")
+          .split("/")
+          .filter(Boolean)
+          .map((seg) => encodeURIComponent(seg))
+          .join("/");
+      }
+
+      function isDirectMediaUrl(val) {
+        const s = String(val || "").trim();
+        return /^(?:https?:\/\/|data:image\/|blob:|\/api\/|\/assets\/)/i.test(s);
+      }
+
+      function parseClientMediaArray(media) {
+        let cur = media;
+        for (let i = 0; i < 2 && typeof cur === "string"; i++) {
+          const trimmed = cur.trim();
+          if (!trimmed) return [];
+          try {
+            cur = JSON.parse(trimmed);
+          } catch {
+            return [];
+          }
+        }
+        if (Array.isArray(cur)) return cur;
+        if (cur && typeof cur === "object") return [cur];
+        return [];
+      }
+
+      function normalizeClientMediaEntry(entry) {
+        if (!entry) return null;
+        if (typeof entry === "string") {
+          const raw = entry.trim();
+          if (!raw) return null;
+          const isVid = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(raw);
+          return {
+            type: isVid ? "video" : "image",
+            id: isDirectMediaUrl(raw) ? raw : raw.replace(/^\/+/, ""),
+            thumb_url: isDirectMediaUrl(raw) && !isVid ? raw : "",
+            full_url: isDirectMediaUrl(raw) && !isVid ? raw : "",
+            url: isDirectMediaUrl(raw) ? raw : "",
+            poster_url: ""
+          };
+        }
+        if (typeof entry !== "object") return null;
+        const tpRaw = String(entry.type || entry.resource_type || "").trim().toLowerCase();
+        const rawId = String(
+          entry.id ??
+            entry.public_id ??
+            entry.publicId ??
+            entry.secure_url ??
+            entry.url ??
+            entry.src ??
+            entry.thumb_url ??
+            entry.full_url ??
+            ""
+        ).trim();
+        const thumbUrl = typeof entry.thumb_url === "string" ? entry.thumb_url.trim() : "";
+        const fullUrl = typeof entry.full_url === "string" ? entry.full_url.trim() : "";
+        const directUrl = typeof (entry.url || entry.secure_url || entry.src) === "string"
+          ? String(entry.url || entry.secure_url || entry.src).trim()
+          : "";
+        const posterUrl = typeof entry.poster_url === "string" ? entry.poster_url.trim() : "";
+        let tp = "";
+        if (tpRaw === "video") tp = "video";
+        else if (tpRaw === "image" || tpRaw === "photo") tp = "image";
+        else if (rawId || thumbUrl || fullUrl || directUrl) {
+          tp = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(rawId || directUrl) ? "video" : "image";
+        }
+        if (!tp) return null;
+        const cleanId = rawId && !isDirectMediaUrl(rawId) ? rawId.replace(/^\/+/, "") : rawId;
+        if (!cleanId && !thumbUrl && !fullUrl && !directUrl) return null;
+        return {
+          type: tp,
+          id: cleanId,
+          thumb_url: thumbUrl,
+          full_url: fullUrl,
+          url: directUrl,
+          poster_url: posterUrl
+        };
+      }
+
+      function buildCloudinaryUrlWithVariant(entryOrId, variant = "thumb") {
+        const norm = normalizeClientMediaEntry(entryOrId);
+        if (!norm) return "";
+        if (variant === "thumb" && isDirectMediaUrl(norm.thumb_url)) return norm.thumb_url;
+        if (variant === "full" && isDirectMediaUrl(norm.full_url)) return norm.full_url;
+        if ((variant === "thumb" || variant === "full") && isDirectMediaUrl(norm.url)) return norm.url;
+        if (variant === "video" && isDirectMediaUrl(norm.url)) return norm.url;
+        if (variant === "poster" && isDirectMediaUrl(norm.poster_url)) return norm.poster_url;
+        if (isDirectMediaUrl(norm.id)) return norm.id;
+
+        const cleanId = String(norm.id || "").replace(/^\/+/, "").trim();
+        if (!cleanId) return "";
+        const encodedPath = encodeClientPublicIdPath(cleanId);
+        const cloud = getConfiguredCloudName();
+        const isProxyableMilkii =
+          cleanId.startsWith("milkii/") &&
+          /^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp))?$/i.test(cleanId) &&
+          !cleanId.includes("..");
+
+        if (variant === "video") {
+          return cloud
+            ? `https://res.cloudinary.com/${encodeURIComponent(cloud)}/video/upload/q_auto/${encodedPath}.mp4`
+            : "";
+        }
+        if (variant === "poster") {
+          return cloud
+            ? `https://res.cloudinary.com/${encodeURIComponent(cloud)}/video/upload/so_0,w_800,c_fill,h_800/${encodedPath}.jpg`
+            : "";
+        }
+        if (!cloud) {
+          return isProxyableMilkii ? `/api/media/${variant === "full" ? "full" : "thumb"}/${encodedPath}` : "";
+        }
+        if (variant === "raw") {
+          return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/image/upload/${encodedPath}`;
+        }
+        if (variant === "full") {
+          return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/image/upload/w_1000,q_auto,f_auto/${encodedPath}`;
+        }
+        return `https://res.cloudinary.com/${encodeURIComponent(cloud)}/image/upload/c_fill,w_400,h_400,q_auto,f_auto/${encodedPath}`;
+      }
+
+      function cloudThumbUrl(idOrEntry) {
+        return buildCloudinaryUrlWithVariant(idOrEntry, "thumb");
+      }
+
+      function cloudFullUrl(idOrEntry) {
+        return buildCloudinaryUrlWithVariant(idOrEntry, "full");
+      }
+
+      function cloudVideoUrl(idOrEntry) {
+        return buildCloudinaryUrlWithVariant(idOrEntry, "video");
+      }
+
+      function cloudVideoPosterUrl(idOrEntry) {
+        return buildCloudinaryUrlWithVariant(idOrEntry, "poster");
+      }
+
+      function getListingMediaCandidates(entryOrId, variant = "thumb") {
+        const norm = normalizeClientMediaEntry(entryOrId);
+        if (!norm) return [];
+        const list = [];
+        const addUrl = (u) => {
+          const s = String(u || "").trim();
+          if (s && !list.includes(s)) list.push(s);
+        };
+        addUrl(buildCloudinaryUrlWithVariant(norm, variant));
+        const cleanId = String(norm.id || "").replace(/^\/+/, "").trim();
+        if (cleanId && !isDirectMediaUrl(cleanId)) {
+          const encodedPath = encodeClientPublicIdPath(cleanId);
+          if (
+            cleanId.startsWith("milkii/") &&
+            /^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp))?$/i.test(cleanId) &&
+            !cleanId.includes("..")
+          ) {
+            addUrl(`/api/media/${variant === "full" ? "full" : "thumb"}/${encodedPath}`);
+          }
+          addUrl(buildCloudinaryUrlWithVariant(norm, "raw"));
+        }
+        return list;
+      }
+
+      window.__milkiiHandleImgError = function (imgEl) {
+        if (!imgEl) return;
+        const rawList = String(imgEl.getAttribute("data-fb-list") || "");
+        const fallbacks = rawList ? rawList.split("|").filter(Boolean) : [];
+        const idx = Number(imgEl.getAttribute("data-fb-idx") || "0");
+        if (idx < fallbacks.length) {
+          imgEl.setAttribute("data-fb-idx", String(idx + 1));
+          imgEl.src = fallbacks[idx];
+          return;
+        }
+        imgEl.onerror = null;
+        imgEl.style.display = "none";
+        const parent = imgEl.parentElement;
+        if (parent) {
+          const fallbackEl = parent.querySelector(".img-fallback-emoji, .card-emoji");
+          if (fallbackEl) {
+            fallbackEl.style.display = "inline-flex";
+          }
+        }
+      };
+
+      function renderListingMediaImgHtml(entryOrId, opts = {}) {
+        const variant = opts.variant === "full" ? "full" : "thumb";
+        const candidates = getListingMediaCandidates(entryOrId, variant);
+        const emoji = String(opts.emoji || "📦");
+        const fallbackCls = opts.fallbackCls || "img-fallback-emoji";
+        if (candidates.length === 0) {
+          return `<span class="${esc(fallbackCls)}">${esc(emoji)}</span>`;
+        }
+        const primary = candidates[0];
+        const rest = candidates.slice(1);
+        const cls = opts.cls !== undefined ? opts.cls : "select-none";
+        const alt = opts.alt !== undefined ? opts.alt : "";
+        const imgIdAttr = opts.id ? ` id="${esc(opts.id)}"` : "";
+        const loadingAttr = opts.eager ? ` decoding="async"` : ` loading="lazy" decoding="async"`;
+        const fbAttr = rest.length ? ` data-fb-list="${esc(rest.join("|"))}" data-fb-idx="0"` : "";
+        return `<img${imgIdAttr} class="${esc(cls)}" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(primary)}"${fbAttr} onerror="window.__milkiiHandleImgError && window.__milkiiHandleImgError(this)" alt="${esc(alt)}"${loadingAttr} /><span class="${esc(fallbackCls)}" style="display:none;">${esc(emoji)}</span>`;
       }
 
       function getCoverImage(media) {
-        if (!Array.isArray(media)) return null;
-        return media.find((m) => m && m.type === "image") || null;
+        const arr = parseClientMediaArray(media);
+        for (const item of arr) {
+          const norm = normalizeClientMediaEntry(item);
+          if (norm && norm.type === "image") return norm;
+        }
+        return null;
       }
 
       function hasVideoMedia(media) {
-        return Array.isArray(media) && media.some((m) => m && m.type === "video");
+        const arr = parseClientMediaArray(media);
+        return arr.some((m) => {
+          const norm = normalizeClientMediaEntry(m);
+          return Boolean(norm && norm.type === "video");
+        });
       }
 
       function getOptionText(field, val) {
@@ -12722,11 +12959,7 @@
         return `
           <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
             <div class="card-media">
-              ${
-                cover
-                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(itemDisp.title)}" loading="lazy" />`
-                  : `<span class="card-emoji">${esc(cat ? cat.emoji : "📦")}</span>`
-              }
+              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itemDisp.title, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
               ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
             </div>
@@ -13063,11 +13296,7 @@
                         <div class="row-card">
                           <div class="row-main">
                             <div class="row-thumb">
-                              ${
-                                cover
-                                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
-                                  : esc(cat ? cat.emoji : "📦")
-                              }
+                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
                             </div>
                             <div class="row-info">
                               <div class="row-title">${esc(it.title)}</div>
@@ -13773,11 +14002,7 @@
                                           return `
                                             <button type="button" class="mall-prod-tile" data-mall-open-item="${esc(it.id)}" data-mall-seller-id="${esc(sh.id)}">
                                               <div class="mall-prod-thumb">
-                                                ${
-                                                  cover
-                                                    ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />`
-                                                    : esc(catObj ? catObj.emoji : "📦")
-                                                }
+                                                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: catObj ? catObj.emoji : "📦", eager: true })}
                                               </div>
                                               <div class="mall-prod-info">
                                                 <div class="mall-prod-title">${esc(it.title)}</div>
@@ -14761,11 +14986,7 @@
                         <div class="row-card">
                           <div class="row-main">
                             <div class="row-thumb">
-                              ${
-                                cover
-                                  ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="" loading="lazy" />`
-                                  : esc(cat ? cat.emoji : "📦")
-                              }
+                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
                             </div>
                             <div class="row-info">
                               <div class="row-title">${esc(it.title)}</div>
@@ -18864,7 +19085,7 @@
           catCountMap.set(cKey, (catCountMap.get(cKey) || 0) + 1);
           if (!catThumbMap.has(cKey)) {
             const cov = getCoverImage(it.media);
-            if (cov && cov.id) catThumbMap.set(cKey, cov.id);
+            if (cov) catThumbMap.set(cKey, cov);
           }
         }
         const shopCategories = Array.from(catCountMap.entries()).map(([k, count]) => ({
@@ -18873,7 +19094,7 @@
           emoji: cats[k] ? (cats[k].emoji || "📦") : "📦",
           nameOnly: cats[k] ? lval(cats[k].label) : k,
           label: cats[k] ? `${cats[k].emoji || ""} ${lval(cats[k].label)}`.trim() : k,
-          thumbId: catThumbMap.get(k) || ""
+          thumbMedia: catThumbMap.get(k) || null
         }));
         if (state.sellerListingCatFilter !== "all" && !catCountMap.has(state.sellerListingCatFilter)) {
           state.sellerListingCatFilter = "all";
@@ -18892,7 +19113,7 @@
           return `
             <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
               <div class="shop-product-thumb">
-                ${cover ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cover.id))}" alt="${esc(it.title)}" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
               </div>
               <div class="shop-product-body">
                 <div class="shop-product-title">${esc(it.title)}</div>
@@ -19118,7 +19339,7 @@
                                (c) => `
                                  <button type="button" class="shop-home-cat-card" data-shop-home-cat="${esc(c.key)}">
                                    <div class="shop-home-cat-icon" aria-hidden="true">
-                                     ${c.thumbId ? `<img class="select-none" draggable="false" src="${esc(cloudThumbUrl(c.thumbId))}" alt="" loading="lazy" />` : esc(c.emoji)}
+                                     ${c.thumbMedia ? renderListingMediaImgHtml(c.thumbMedia, { variant: "thumb", alt: "", emoji: c.emoji }) : esc(c.emoji)}
                                    </div>
                                    <div class="shop-home-cat-info">
                                      <div class="shop-home-cat-name">${esc(c.nameOnly)} (${esc(c.count)})</div>
@@ -19819,7 +20040,7 @@
                 ? `<button type="button" id="lightboxPrevBtn" class="lightbox-nav-btn prev" aria-label="${esc(t("prevPhoto"))}">‹</button>`
                 : ""
             }
-            <img id="lightboxImg" class="lightbox-img select-none" src="${esc(cloudFullUrl(photoItems[idx].id))}" alt="${esc(title)}" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" />
+            ${renderListingMediaImgHtml(photoItems[idx], { variant: "full", id: "lightboxImg", cls: "lightbox-img select-none", alt: title, emoji: "🖼️", eager: true })}
             ${
               photoItems.length > 1
                 ? `<button type="button" id="lightboxNextBtn" class="lightbox-nav-btn next" aria-label="${esc(t("nextPhoto"))}">›</button>`
@@ -19889,7 +20110,19 @@
           tx = 0;
           ty = 0;
           if (img) {
-            img.src = cloudFullUrl(photoItems[idx].id);
+            const cands = getListingMediaCandidates(photoItems[idx], "full");
+            const fallbackEl = stage ? stage.querySelector(".img-fallback-emoji, .card-emoji") : null;
+            if (cands.length) {
+              if (fallbackEl) fallbackEl.style.display = "none";
+              img.setAttribute("data-fb-list", cands.slice(1).join("|"));
+              img.setAttribute("data-fb-idx", "0");
+              img.style.display = "";
+              img.onerror = function () { window.__milkiiHandleImgError && window.__milkiiHandleImgError(this); };
+              img.src = cands[0];
+            } else {
+              img.style.display = "none";
+              if (fallbackEl) fallbackEl.style.display = "inline-flex";
+            }
           }
           if (counterEl) {
             counterEl.textContent = `${idx + 1} / ${photoItems.length}`;
@@ -20107,8 +20340,8 @@
                 if (m.type === "video") {
                   return `
                     <div class="gallery-slide">
-                      <video controls playsinline muted preload="none" poster="${esc(cloudVideoPosterUrl(m.id))}">
-                        <source src="${esc(cloudVideoUrl(m.id))}" type="video/mp4" />
+                      <video controls playsinline muted preload="none" poster="${esc(cloudVideoPosterUrl(m))}">
+                        <source src="${esc(cloudVideoUrl(m))}" type="video/mp4" />
                       </video>
                     </div>
                   `;
@@ -20117,7 +20350,7 @@
                 photoItems.push(m);
                 return `
                   <div class="gallery-slide is-clickable" data-lightbox-idx="${photoIdx}" role="button" tabindex="0" aria-label="${esc(t("tapToZoom"))}">
-                    <img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudFullUrl(m.id))}" alt="${esc(item.title)}" loading="lazy" />
+                    ${renderListingMediaImgHtml(m, { variant: "full", alt: item.title || "", emoji: cat ? cat.emoji : "📦" })}
                     <span class="gallery-zoom-hint" aria-hidden="true">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="15 3 21 3 21 9"></polyline>
