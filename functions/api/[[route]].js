@@ -46,17 +46,13 @@ const DEFAULT_PACKAGES = {
   }
 };
 
-const DEFAULT_BUYER_REQUEST_UNLOCK_FEE = 25;
-
 const DEFAULT_PLANS = {
   campaign: { ...DEFAULT_CAMPAIGN },
   packages: {
     starter: { ...DEFAULT_PACKAGES.starter },
     premium: { ...DEFAULT_PACKAGES.premium },
     vip_elite: { ...DEFAULT_PACKAGES.vip_elite }
-  },
-  buyer_request_unlock_fee: DEFAULT_BUYER_REQUEST_UNLOCK_FEE,
-  max_offers: 5
+  }
 };
 
 const VALID_GLOBAL_THEMES = new Set([
@@ -2247,7 +2243,6 @@ async function ensureShopSchemaRuntime(db) {
   ).run().catch(() => {});
   await ensureMissingColumns(db, "users", USERS_SHOP_COLUMNS).catch(() => {});
   await ensureMissingColumns(db, "items", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
-  await ensureMissingColumns(db, "buyer_requests", [{ name: "phone", def: "phone TEXT DEFAULT ''" }]).catch(() => {});
   resellerSchemaReady = false;
   resellerSchemaPromise = null;
   await ensureResellerSchema(db).catch(() => {});
@@ -2476,7 +2471,6 @@ async function ensureUserPublicId(db) {
 
 const DEFAULT_NOTIFICATION_PREFS = {
   new_listings: true,
-  buyer_requests: true,
   wallet_vip: true,
   system_admin: true
 };
@@ -2484,7 +2478,6 @@ const DEFAULT_NOTIFICATION_PREFS = {
 function serializeNotificationPrefs(row) {
   return {
     new_listings: row?.notify_new_listings === undefined || row?.notify_new_listings === null ? true : Number(row.notify_new_listings) !== 0,
-    buyer_requests: row?.notify_buyer_requests === undefined || row?.notify_buyer_requests === null ? true : Number(row.notify_buyer_requests) !== 0,
     wallet_vip: row?.notify_wallet_vip === undefined || row?.notify_wallet_vip === null ? true : Number(row.notify_wallet_vip) !== 0,
     system_admin: row?.notify_system_admin === undefined || row?.notify_system_admin === null ? true : Number(row.notify_system_admin) !== 0
   };
@@ -2492,11 +2485,7 @@ function serializeNotificationPrefs(row) {
 
 function getNotifPrefKeyForEvent(kind, refType = null) {
   const k = String(kind || "").toLowerCase();
-  const rt = String(refType || "").toLowerCase();
   if (k === "new_listing_follow" || k === "new_listing_match") return "new_listings";
-  if (k.startsWith("buyer_request_") || (rt === "buyer_request" && (k === "listing_approved" || k === "listing_rejected"))) {
-    return "buyer_requests";
-  }
   if (
     k === "payment_approved" ||
     k === "payment_rejected" ||
@@ -2517,7 +2506,6 @@ async function getUserNotificationPrefs(db, userId) {
       () =>
         db.prepare(
           `SELECT COALESCE(notify_new_listings, 1) AS notify_new_listings,
-                  COALESCE(notify_buyer_requests, 1) AS notify_buyer_requests,
                   COALESCE(notify_wallet_vip, 1) AS notify_wallet_vip,
                   COALESCE(notify_system_admin, 1) AS notify_system_admin
            FROM users WHERE user_id = ?`
@@ -2546,7 +2534,7 @@ async function createNotification(db, { userId, scope = "user", kind = "general"
       const existing = await db.prepare(
         `SELECT id FROM notifications
          WHERE user_id = ? AND scope = 'user' AND ref_type = 'item' AND ref_id = ?
-           AND kind IN ('new_listing_follow', 'new_listing_match', 'buyer_request_match')
+           AND kind IN ('new_listing_follow', 'new_listing_match')
          LIMIT 1`
       ).bind(uid, String(refId)).first().catch(() => null);
       if (existing && existing.id) {
@@ -2650,14 +2638,6 @@ async function ensureSchema(env) {
           { name: "parent_product_id", def: "parent_product_id TEXT DEFAULT NULL" },
           { name: "supplier_user_id", def: "supplier_user_id TEXT DEFAULT NULL" },
           { name: "supplier_username", def: "supplier_username TEXT DEFAULT NULL" }
-        ]);
-      } catch {
-        criticalSchemaOk = false;
-      }
-
-      try {
-        await ensureMissingColumns(env.DB, "buyer_requests", [
-          { name: "phone", def: "phone TEXT DEFAULT ''" }
         ]);
       } catch {
         criticalSchemaOk = false;
@@ -4002,16 +3982,6 @@ function normalizePlansConfig(rawPlans) {
     };
   };
 
-  const unlockFeeRaw = Number(rawPlans?.buyer_request_unlock_fee);
-  const buyerRequestUnlockFee = Number.isInteger(unlockFeeRaw) && unlockFeeRaw >= 0 && unlockFeeRaw <= 10000
-    ? unlockFeeRaw
-    : DEFAULT_BUYER_REQUEST_UNLOCK_FEE;
-
-  const maxOffersRaw = Number(rawPlans?.max_offers);
-  const maxOffers = Number.isInteger(maxOffersRaw) && maxOffersRaw >= 1 && maxOffersRaw <= 50
-    ? maxOffersRaw
-    : 5;
-
   return {
     campaign: {
       enabled: rawCamp.enabled !== undefined ? Boolean(rawCamp.enabled) : DEFAULT_CAMPAIGN.enabled,
@@ -4025,9 +3995,7 @@ function normalizePlansConfig(rawPlans) {
       starter: normPkg("starter"),
       premium: normPkg("premium"),
       vip_elite: normPkg("vip_elite")
-    },
-    buyer_request_unlock_fee: buyerRequestUnlockFee,
-    max_offers: maxOffers
+    }
   };
 }
 
@@ -4845,20 +4813,6 @@ function validatePlansSection(p, existingPlans = null) {
     };
   }
 
-  const rawUnlockFee = p.buyer_request_unlock_fee !== undefined && p.buyer_request_unlock_fee !== ""
-    ? Number(p.buyer_request_unlock_fee)
-    : Number(existingPlans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
-  if (!Number.isInteger(rawUnlockFee) || rawUnlockFee < 0 || rawUnlockFee > 10000) {
-    return { error: "Offer Unlock Price must be an integer between 0 and 10000 ETB." };
-  }
-
-  const rawMaxOffers = p.max_offers !== undefined && p.max_offers !== ""
-    ? Number(p.max_offers)
-    : Number(existingPlans?.max_offers ?? 5);
-  if (!Number.isInteger(rawMaxOffers) || rawMaxOffers < 1 || rawMaxOffers > 50) {
-    return { error: "Maximum offers limit must be an integer between 1 and 50." };
-  }
-
   return {
     data: {
       campaign: {
@@ -4869,9 +4823,7 @@ function validatePlansSection(p, existingPlans = null) {
         free_duration_days: freeDur,
         notice_message: noticeMsg
       },
-      packages: cleanPackages,
-      buyer_request_unlock_fee: rawUnlockFee,
-      max_offers: rawMaxOffers
+      packages: cleanPackages
     }
   };
 }
@@ -5046,27 +4998,13 @@ function validateSettingsPayload(body, existingSettings) {
 
   if (typeof body.section === "string") {
     const section = body.section.trim();
-    if (!["plans", "payment", "limits", "ai", "app_control", "offer_unlock"].includes(section)) {
+    if (!["plans", "payment", "limits", "ai", "app_control"].includes(section)) {
       return { error: "Invalid settings section." };
     }
     const payload = body.data !== undefined ? body.data : body[section];
     if (section === "plans") {
       const res = validatePlansSection(payload, existingSettings?.plans);
       return res.error ? res : { section, data: res.data };
-    }
-    if (section === "offer_unlock") {
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        return { error: "Invalid offer unlock settings payload." };
-      }
-      const mergedInput = {
-        ...(existingSettings?.plans || DEFAULT_PLANS),
-        ...(payload.buyer_request_unlock_fee !== undefined
-          ? { buyer_request_unlock_fee: payload.buyer_request_unlock_fee }
-          : {}),
-        ...(payload.max_offers !== undefined ? { max_offers: payload.max_offers } : {})
-      };
-      const res = validatePlansSection(mergedInput, existingSettings?.plans);
-      return res.error ? res : { section: "plans", data: res.data, adminAllowed: true };
     }
     if (section === "app_control") {
       const res = validateAppControlSection(payload, existingSettings?.app_control);
@@ -5641,7 +5579,7 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
     };
   }
 
-  // 4. Check wallet_topups and buyer_request_offers tables
+  // 4. Check wallet_topups table
   const existingTopup = await db.prepare(
     `SELECT id, status FROM wallet_topups WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved') LIMIT 1`
   ).bind(payMethod, normRef).first();
@@ -5649,16 +5587,6 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
     return {
       duplicate: true,
       message: `This payment transaction reference (${normRef}) is already associated with wallet top-up #${existingTopup.id} (${existingTopup.status}).`
-    };
-  }
-
-  const existingOffer = await db.prepare(
-    `SELECT id, status FROM buyer_request_offers WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved') LIMIT 1`
-  ).bind(payMethod, normRef).first();
-  if (existingOffer) {
-    return {
-      duplicate: true,
-      message: `This payment transaction reference (${normRef}) is already associated with offer #${existingOffer.id} (${existingOffer.status}).`
     };
   }
 
@@ -6544,8 +6472,7 @@ async function handleCreateItem(context, request, env, user) {
     };
     safeWaitUntil(
       context,
-      runAutoMatchForApprovedListing(context, env, approvedListingPayload)
-        .then(() => notifySmartNewListingMatches(context, env, approvedListingPayload))
+      notifySmartNewListingMatches(context, env, approvedListingPayload)
     );
   }
 
@@ -6981,161 +6908,6 @@ function extractMatchTokens(str) {
   return Array.from(new Set(raw));
 }
 
-function serializeBuyerRequest(row, maxOffers = 5, viewerAccess = {}) {
-  const fullName = [row.u_first_name, row.u_last_name].filter(Boolean).join(" ").trim();
-  const urgency = row.urgency === "urgent_today" ? "urgent_today" : row.urgency === "this_month" ? "this_month" : "this_week";
-  const offersCount = Math.max(0, Number(row.offers_count || 0));
-  const isAdmin = Boolean(viewerAccess && viewerAccess.isAdmin);
-  const isOwner = Boolean(viewerAccess && viewerAccess.isOwner);
-  const isUnlocked = Boolean(viewerAccess && viewerAccess.isUnlocked);
-  const canViewContact = Boolean(isAdmin || isOwner || isUnlocked);
-  const rawPhone = String(row.phone || row.u_phone || "").trim();
-  const cleanTg = String(row.tg || row.u_username || "")
-    .trim()
-    .replace(/^@+/, "")
-    .replace(/[^a-zA-Z0-9_]/g, "");
-  const buyerId = String(row.owner_id || row.u_user_id || "");
-  return {
-    id: Number(row.id),
-    owner_id: String(row.owner_id || ""),
-    tg: canViewContact ? cleanTg : "",
-    phone: canViewContact ? (rawPhone || null) : null,
-    buyer_phone: canViewContact ? (rawPhone || null) : null,
-    buyer_username: canViewContact ? (cleanTg || null) : null,
-    buyer_telegram_username: canViewContact ? (cleanTg || null) : null,
-    buyer_telegram_id: canViewContact ? (buyerId || null) : null,
-    has_phone: canViewContact && Boolean(rawPhone),
-    is_unlocked: canViewContact,
-    cat: row.cat,
-    subcat: row.subcat || "",
-    title: row.title,
-    budget_etb: Number(row.budget_etb || 0),
-    urgency,
-    region: row.region || "",
-    city: row.city || "",
-    place: row.place || "",
-    desc: row.descr || "",
-    media: safeJsonParse(row.media, []),
-    status: row.status || "pending",
-    reject_reason: row.reject_reason || null,
-    offers_count: offersCount,
-    slots_left: Math.max(0, maxOffers - offersCount),
-    auto_match_count: Number(row.auto_match_count || 0),
-    created_at: Number(row.created_at || 0),
-    approved_at: row.approved_at ? Number(row.approved_at) : null,
-    fulfilled_at: row.fulfilled_at ? Number(row.fulfilled_at) : null,
-    buyer: {
-      id: buyerId,
-      username: canViewContact ? cleanTg : "",
-      name: fullName || (canViewContact && cleanTg ? "@" + cleanTg : buyerId ? "#" + buyerId : "Buyer"),
-      tg_verified: Boolean(row.u_tg_verified)
-    }
-  };
-}
-
-async function runAutoMatchForApprovedListing(context, env, itemRow) {
-  try {
-    if (!itemRow || !itemRow.id || !itemRow.cat) return;
-    const { results: reqs } = await env.DB.prepare(
-      `SELECT id, owner_id, tg, cat, subcat, title, budget_etb, city, auto_match_count
-       FROM buyer_requests
-       WHERE status = 'approved'
-         AND cat = ?
-         AND owner_id != ?
-         AND COALESCE(auto_match_count, 0) < 3
-       ORDER BY COALESCE(approved_at, created_at) DESC
-       LIMIT 100`
-    ).bind(itemRow.cat, String(itemRow.owner_id || "")).all();
-
-    if (!Array.isArray(reqs) || reqs.length === 0) return;
-
-    const itemTokens = new Set([
-      ...extractMatchTokens(itemRow.title || ""),
-      ...extractMatchTokens(itemRow.descr || "")
-    ]);
-    const itemCityNorm = String(itemRow.city || "").trim().toLowerCase();
-    const itemSubcat = String(itemRow.subcat || "").trim();
-    const itemPrice = Number(itemRow.price || 0);
-    const nowSec = Math.floor(Date.now() / 1000);
-    const botUsername = await getBotUsername(env);
-
-    for (const req of reqs) {
-      const budget = Number(req.budget_etb || 0);
-      if (budget <= 0 || itemPrice <= 0) continue;
-      const maxAllowedPrice = Math.round(budget * 1.15);
-      if (itemPrice > maxAllowedPrice) continue;
-
-      const reqTokens = extractMatchTokens(req.title || "");
-      let overlap = 0;
-      for (const tk of reqTokens) {
-        if (itemTokens.has(tk)) overlap += 1;
-      }
-      const keywordRatio = reqTokens.length > 0 ? overlap / reqTokens.length : 0;
-      const sameSubcatAndCity = Boolean(
-        req.subcat &&
-        itemSubcat &&
-        req.subcat === itemSubcat &&
-        itemCityNorm &&
-        String(req.city || "").trim().toLowerCase() === itemCityNorm
-      );
-
-      if (keywordRatio < 0.5 && !sameSubcatAndCity) continue;
-
-      const isNearBudget = itemPrice > budget ? 1 : 0;
-      const score = Number((keywordRatio + (sameSubcatAndCity ? 0.5 : 0)).toFixed(2));
-
-      const ins = await env.DB.prepare(
-        `INSERT OR IGNORE INTO buyer_request_matches (request_id, item_id, match_score, is_near_budget, created_at)
-         VALUES (?, ?, ?, ?, ?)`
-      ).bind(req.id, itemRow.id, score, isNearBudget, nowSec).run();
-
-      if (!ins.meta || ins.meta.changes === 0) continue;
-
-      const incRes = await env.DB.prepare(
-        `UPDATE buyer_requests
-         SET auto_match_count = COALESCE(auto_match_count, 0) + 1
-         WHERE id = ? AND COALESCE(auto_match_count, 0) < 3`
-      ).bind(req.id).run();
-
-      if (!incRes.meta || incRes.meta.changes === 0) continue;
-
-      const nearNote = isNearBudget ? " (Near your budget)" : "";
-      const notifTitle = "✨ Matching Listing Found!";
-      const notifBody = `New listing "${itemRow.title}" (${itemPrice.toLocaleString("en-US")} ETB${nearNote}) matches your Buyer Request "${req.title}".`;
-
-      const created = await createNotification(env.DB, {
-        userId: req.owner_id,
-        scope: "user",
-        kind: "buyer_request_match",
-        title: notifTitle,
-        body: notifBody,
-        refType: "item",
-        refId: String(itemRow.id)
-      });
-
-      if (created) {
-        try {
-          const buyerUser = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?")
-            .bind(String(req.owner_id))
-            .first();
-          if (buyerUser && Number(buyerUser.can_dm) === 1) {
-            const deepLink = botUsername
-              ? `\nOpen listing: https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(itemRow.id))}`
-              : "";
-            await sendTelegramMessage(
-              env,
-              req.owner_id,
-              `✨ Match for your Buyer Request "${req.title}":\n${itemRow.title} — ${itemPrice.toLocaleString("en-US")} ETB${nearNote}${deepLink}`
-            );
-          }
-        } catch {}
-      }
-    }
-  } catch {
-    // Non-blocking deterministic auto-match
-  }
-}
-
 function normalizeSearchSignalText(raw) {
   return String(raw || "")
     .replace(/\s+/g, " ")
@@ -7242,7 +7014,7 @@ async function notifySmartNewListingMatches(context, env, itemRow) {
       }
     } catch {}
 
-    // 2. Saved/recent searches, category/item-view interests & buyer request interest matches
+    // 2. Saved/recent searches & category/item-view interests
     const catLabel = (CATEGORIES[itemCat]?.label?.en) || itemCat || "your interests";
     const fullText = [
       itemTitle,
@@ -7328,34 +7100,6 @@ async function notifySmartNewListingMatches(context, env, itemRow) {
             reasonTitle: "🔔 Recommended for You",
             reasonDesc: `${catLabel} listings you browsed`
           });
-        }
-      } catch {}
-    }
-
-    // 2c. Active buyer request keyword/category interest fallback (for users not already notified by auto-match)
-    if (itemCat && matchCandidates.size < MAX_PER_LISTING) {
-      try {
-        const reqRes = await env.DB.prepare(
-          `SELECT r.owner_id AS user_id, r.title,
-                  COALESCE(u.notify_new_listings, 1) AS notify_new_listings
-           FROM buyer_requests r
-           LEFT JOIN users u ON u.user_id = r.owner_id
-           WHERE r.status = 'approved' AND r.cat = ? AND r.owner_id != ?
-           ORDER BY COALESCE(r.approved_at, r.created_at) DESC
-           LIMIT 80`
-        ).bind(itemCat, sellerId).all();
-        for (const r of reqRes?.results || []) {
-          const uid = String(r.user_id || "").trim();
-          if (!uid || notifiedUsers.has(uid) || matchCandidates.has(uid)) continue;
-          if (Number(r.notify_new_listings) === 0) continue;
-          const rTokens = extractMatchTokens(r.title || "");
-          const hit = rTokens.some((tk) => itemTokens.has(tk));
-          if (hit) {
-            matchCandidates.set(uid, {
-              reasonTitle: "🔔 New Listing Alert",
-              reasonDesc: `request "${r.title}"`
-            });
-          }
         }
       } catch {}
     }
@@ -8832,7 +8576,6 @@ async function getSyncedAppKnowledge(db, settings) {
       .prepare(
         `SELECT
            (SELECT COUNT(*) FROM items WHERE status = 'approved') AS active_items,
-           (SELECT COUNT(*) FROM buyer_requests WHERE status = 'approved') AS active_buyer_requests,
            (SELECT COUNT(*) FROM users WHERE COALESCE(vip_shop_access, 0) = 1 OR shop_name IS NOT NULL OR shop_banner_url IS NOT NULL) AS active_vip_shops`
       )
       .first()
@@ -8879,7 +8622,6 @@ async function getSyncedAppKnowledge(db, settings) {
 
   const runtime = {
     hasForSale: activeTables.has("items") && categoryEntries.length > 0,
-    hasBuyerRequests: activeTables.has("buyer_requests") && activeTables.has("buyer_request_offers"),
     hasWallet: activeTables.has("wallet_topups") && activeTables.has("wallet_transactions"),
     hasVipShops: Boolean(settings?.plans?.packages?.vip_elite),
     hasDealsReviews: activeTables.has("deals") && activeTables.has("seller_reviews"),
@@ -8887,7 +8629,6 @@ async function getSyncedAppKnowledge(db, settings) {
     hasLocalImageSearch: true,
     hasDirectTelegramOnly: true,
     activeItemsCount: Number(liveCountsRow?.active_items || 0),
-    activeBuyerRequestsCount: Number(liveCountsRow?.active_buyer_requests || 0),
     activeVipShopsCount: Number(liveCountsRow?.active_vip_shops || 0)
   };
 
@@ -8911,7 +8652,6 @@ async function getSyncedAppKnowledge(db, settings) {
 function buildLiveAppContext(settings, liveKnowledge = null) {
   const runtime = liveKnowledge?.runtime || {
     hasForSale: Object.keys(CATEGORIES || {}).length > 0,
-    hasBuyerRequests: true,
     hasWallet: true,
     hasVipShops: Boolean(settings?.plans?.packages?.vip_elite),
     hasDealsReviews: true,
@@ -8919,7 +8659,6 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
     hasLocalImageSearch: true,
     hasDirectTelegramOnly: true,
     activeItemsCount: 0,
-    activeBuyerRequestsCount: 0,
     activeVipShopsCount: 0
   };
 
@@ -8974,7 +8713,6 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
   const starterPkg = pkgs.starter || DEFAULT_PACKAGES.starter;
   const premiumPkg = pkgs.premium || DEFAULT_PACKAGES.premium;
   const vipPkg = pkgs.vip_elite || DEFAULT_PACKAGES.vip_elite;
-  const unlockFee = Number(settings?.plans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
   const lim = settings?.limits || DEFAULT_LIMITS;
 
   const activeModules = [];
@@ -8983,14 +8721,9 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
       `- "For Sale" Marketplace (ACTIVE, ${runtime.activeItemsCount} live listings): Browse/search/filter across ${liveKnowledge?.categoryCount || Object.keys(CATEGORIES || {}).length} categories (Properties/Houses, Vehicles, Electronics, Fashion/Clothing, Home/Furniture, Babies & Kids, Health & Beauty, Agriculture & Food, Sports & Outdoors, Education, Community, Jobs, Services) and ${liveKnowledge?.regionsCount || REGIONS.length} Ethiopian regions (with City/Town & Neighborhood). Listings include Birr (ETB) pricing, optional Negotiable tags, and category specs, and are sorted by tier: VIP Elite -> Premium/Featured -> Starter -> Free (newest first within each tier). Posting takes 6 steps (requires Telegram @username, 1–6 photos, optional <=10s video).`
     );
   }
-  if (runtime.hasBuyerRequests) {
-    activeModules.push(
-      `- "Buyer Requests" Reverse Marketplace (ACTIVE, ${runtime.activeBuyerRequestsCount} live requests): Separate Home tab ("For Sale" vs "Buyer Requests"). Bottom "+" button splits into "Sell an Item or Service" and "Post a Buyer Request (Free)". Buyers post what they want + Ready Budget (ETB) + Urgency (Urgent Today / This Week) + Region + dynamic City/Town (or custom town) + 0 to 6 optional reference photos (admin-reviewed). Max 5 seller offers per request; sellers unlock a lead slot for ${unlockFee} ETB and contact buyers directly on Telegram. Smart Auto-Match alerts buyers in "Profile > My Requests" when matching listings go live.`
-    );
-  }
   if (runtime.hasWallet) {
     activeModules.push(
-      `- "My Wallet" (ETB Credit) & Payments (ACTIVE in Profile > My Wallet): Peer-to-peer buyer-seller item payments happen directly between buyer and seller (Bank transfer, Telebirr, or cash upon safe in-person inspection). In-app "My Wallet" stores non-withdrawable ETB credit for listing boosts, VIP packages, and Buyer Request offer unlocks. Users can top up Wallet (50 to 500,000 ETB via ${paymentSummary} + TX ref + optional receipt -> Admin approval) for instant checkout, or submit a direct manual payment receipt for Admin approval.`
+      `- "My Wallet" (ETB Credit) & Payments (ACTIVE in Profile > My Wallet): Peer-to-peer buyer-seller item payments happen directly between buyer and seller (Bank transfer, Telebirr, or cash upon safe in-person inspection). In-app "My Wallet" stores non-withdrawable ETB credit for listing boosts and VIP packages. Users can top up Wallet (50 to 500,000 ETB via ${paymentSummary} + TX ref + optional receipt -> Admin approval) for instant checkout, or submit a direct manual payment receipt for Admin approval.`
     );
   }
   if (runtime.hasVipShops) {
@@ -9010,7 +8743,7 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
   }
   if (runtime.hasTranslation) {
     activeModules.push(
-      `- Trilingual App & "Translate with AI" (ACTIVE): Built for Ethiopia in English, Afaan Oromoo (om), and Amharic (am), with instant UI language switching plus "Translate with AI" buttons (English, Afaan Oromoo, አማርኛ) on Listings and Buyer Requests.`
+      `- Trilingual App & "Translate with AI" (ACTIVE): Built for Ethiopia in English, Afaan Oromoo (om), and Amharic (am), with instant UI language switching plus "Translate with AI" buttons (English, Afaan Oromoo, አማርኛ) on Listings.`
     );
   }
   if (runtime.hasDealsReviews) {
@@ -9032,9 +8765,6 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
     `- Starter Tier: ${starterPkg.title} = ${starterPkg.price} ETB (${starterPkg.duration_days} days, ${starterPkg.scope}).`,
     `- Premium / Featured Tier: ${premiumPkg.title} = ${premiumPkg.price} ETB (${premiumPkg.duration_days} days, ${premiumPkg.scope}).`,
     `- VIP Elite Membership: ${vipPkg.title} = ${vipPkg.price} ETB (${vipPkg.duration_days} days, ${vipPkg.scope}).`,
-    runtime.hasBuyerRequests
-      ? `- Buyer Requests Pricing: Posting a Buyer Request is FREE (0 ETB). Seller Lead Unlock Fee per offer = ${unlockFee} ETB (Wallet Instant or Manual Transfer).`
-      : "- Buyer Requests module is not active.",
     `- Active Manual Payment Methods: ${paymentSummary}.`,
     `- Account Limits: Max pending items: ${lim.standard_max_pending} standard / ${lim.vip_max_pending} VIP; Daily posts: ${lim.standard_daily_posts} standard / ${lim.vip_daily_posts} VIP; Daily AI requests: ${lim.standard_ai_daily} standard / ${lim.vip_ai_daily} VIP; Media per listing: up to ${LIMITS.maxImages} photos (10 MB each) + optional ${LIMITS.maxVideos} video (<= ${LIMITS.maxVideoSeconds}s, 30 MB).`
   ].join("\n");
@@ -9487,17 +9217,6 @@ async function handleAi(request, env, user) {
               itRow &&
               String(itRow.title || "").trim() === (cleanTexts[0] || "") &&
               (cleanTexts.length === 1 || String(itRow.descr || "").trim() === (cleanTexts[1] || ""))
-            ) {
-              verifiedPublicEntity = true;
-            }
-          } else if (entType === "buyer_request") {
-            const reqRow = await env.DB.prepare(
-              "SELECT id, title, descr FROM buyer_requests WHERE id = ? AND status = 'approved'"
-            ).bind(entId).first();
-            if (
-              reqRow &&
-              String(reqRow.title || "").trim() === (cleanTexts[0] || "") &&
-              (cleanTexts.length === 1 || String(reqRow.descr || "").trim() === (cleanTexts[1] || ""))
             ) {
               verifiedPublicEntity = true;
             }
@@ -10421,7 +10140,6 @@ export async function onRequest(context) {
         regions: REGIONS,
         categories: CATEGORIES,
         plans: settings.plans,
-        buyer_request_unlock_fee: Number(settings.plans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE),
         app_control: settings.app_control || DEFAULT_APP_CONTROL,
         payment: publicPayment,
         limits: {
@@ -10689,7 +10407,6 @@ export async function onRequest(context) {
               `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
                       vip_shop_access, COALESCE(vip_display, 1) AS vip_display, COALESCE(hide_online, 0) AS hide_online,
                       COALESCE(notify_new_listings, 1) AS notify_new_listings,
-                      COALESCE(notify_buyer_requests, 1) AS notify_buyer_requests,
                       COALESCE(notify_wallet_vip, 1) AS notify_wallet_vip,
                       COALESCE(notify_system_admin, 1) AS notify_system_admin,
                       shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
@@ -10705,7 +10422,7 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT first_name, last_name, first_seen, last_seen, tg_verified, security_status, vip_status, vip_expires_at,
                       vip_shop_access, 1 AS vip_display, 0 AS hide_online,
-                      1 AS notify_new_listings, 1 AS notify_buyer_requests, 1 AS notify_wallet_vip, 1 AS notify_system_admin,
+                      1 AS notify_new_listings, 1 AS notify_wallet_vip, 1 AS notify_system_admin,
                       shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
@@ -10876,18 +10593,16 @@ export async function onRequest(context) {
         const current = await getUserNotificationPrefs(env.DB, user.id);
         const next = {
           new_listings: typeof body.new_listings === "boolean" ? body.new_listings : current.new_listings,
-          buyer_requests: typeof body.buyer_requests === "boolean" ? body.buyer_requests : current.buyer_requests,
           wallet_vip: typeof body.wallet_vip === "boolean" ? body.wallet_vip : current.wallet_vip,
           system_admin: typeof body.system_admin === "boolean" ? body.system_admin : current.system_admin
         };
         await runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `UPDATE users
-             SET notify_new_listings = ?, notify_buyer_requests = ?, notify_wallet_vip = ?, notify_system_admin = ?
+             SET notify_new_listings = ?, notify_wallet_vip = ?, notify_system_admin = ?
              WHERE user_id = ?`
           ).bind(
             next.new_listings ? 1 : 0,
-            next.buyer_requests ? 1 : 0,
             next.wallet_vip ? 1 : 0,
             next.system_admin ? 1 : 0,
             user.id
@@ -13572,662 +13287,6 @@ export async function onRequest(context) {
       return json({ id: topupId, status: "pending", amount }, 201);
     }
 
-    // ========================================================
-    // BUYER REQUESTS (REVERSE MARKETPLACE) ROUTES
-    // ========================================================
-
-    // GET /api/buyer-requests
-    if (method === "GET" && route.length === 1 && route[0] === "buyer-requests") {
-      const url = new URL(request.url);
-      const regionParam = (url.searchParams.get("region") || "").trim();
-      const cityParam = (url.searchParams.get("city") || "").trim();
-      const catParam = (url.searchParams.get("cat") || "").trim();
-      const subcatParam = (url.searchParams.get("subcat") || "").trim();
-
-      const conditions = ["r.status = 'approved'"];
-      const bindings = [];
-      if (regionParam && VALID_REGION_SET.has(regionParam)) {
-        conditions.push("r.region = ?");
-        bindings.push(regionParam);
-      }
-      if (cityParam) {
-        conditions.push("INSTR(LOWER(COALESCE(r.city, '')), LOWER(?)) > 0");
-        bindings.push(cityParam);
-      }
-      if (catParam && CATEGORIES[catParam]) {
-        conditions.push("r.cat = ?");
-        bindings.push(catParam);
-      }
-      if (subcatParam) {
-        conditions.push("r.subcat = ?");
-        bindings.push(subcatParam);
-      }
-
-      const [{ results }, myOffersRes] = await Promise.all([
-        runWithShopSchemaRetry(env.DB, () => {
-          const stmt = env.DB.prepare(
-            `SELECT r.id, r.owner_id, r.tg, r.phone, r.cat, r.subcat, r.title, r.budget_etb, r.urgency,
-                    r.region, r.city, r.place, r.descr, r.media, r.status, r.offers_count,
-                    r.auto_match_count, r.created_at, r.approved_at,
-                    u.user_id AS u_user_id, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                    u.tg_verified AS u_tg_verified
-             FROM buyer_requests r
-             LEFT JOIN users u ON u.user_id = r.owner_id
-             LEFT JOIN banned b ON b.user_id = r.owner_id
-             WHERE ${conditions.join(" AND ")}
-               AND b.user_id IS NULL
-               AND COALESCE(u.security_status, 'normal') != 'blocked'
-             ORDER BY CASE WHEN r.urgency = 'urgent_today' THEN 0 WHEN r.urgency = 'this_week' THEN 1 ELSE 2 END,
-                      COALESCE(r.approved_at, r.created_at) DESC, r.id DESC
-             LIMIT 200`
-          );
-          return bindings.length ? stmt.bind(...bindings).all() : stmt.all();
-        }),
-        env.DB.prepare(
-          "SELECT request_id, status FROM buyer_request_offers WHERE seller_id = ? AND status IN ('pending', 'approved')"
-        ).bind(user.id).all()
-      ]);
-
-      const myOfferMap = new Map();
-      for (const o of myOffersRes.results || []) {
-        myOfferMap.set(Number(o.request_id), o.status);
-      }
-
-      const isAdminViewer = Boolean(user.isAdmin);
-      const requests = (results || []).map((row) => {
-        const myStatus = myOfferMap.get(Number(row.id)) || null;
-        const isOwner = String(row.owner_id || "") === String(user.id);
-        const isUnlocked = myStatus === "approved";
-        const s = serializeBuyerRequest(row, 5, {
-          isOwner,
-          isAdmin: isAdminViewer,
-          isUnlocked
-        });
-        s.my_offer_status = myStatus;
-        return s;
-      });
-      return json({ requests });
-    }
-
-    // GET /api/buyer-requests/mine
-    if (method === "GET" && route.length === 2 && route[0] === "buyer-requests" && route[1] === "mine") {
-      const [settings, reqRes, offersRes, matchesRes] = await Promise.all([
-        getSettings(env.DB),
-        runWithShopSchemaRetry(env.DB, () =>
-          env.DB.prepare(
-            `SELECT r.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name, u.tg_verified AS u_tg_verified
-             FROM buyer_requests r
-             LEFT JOIN users u ON u.user_id = r.owner_id
-             WHERE r.owner_id = ?
-             ORDER BY r.created_at DESC, r.id DESC
-             LIMIT 100`
-          ).bind(user.id).all()
-        ),
-        env.DB.prepare(
-          `SELECT o.id, o.request_id, o.seller_id, o.seller_tg, o.seller_name, o.offer_price, o.message, o.created_at, o.approved_at
-           FROM buyer_request_offers o
-           INNER JOIN buyer_requests r ON r.id = o.request_id
-           WHERE r.owner_id = ? AND o.status = 'approved'
-           ORDER BY COALESCE(o.approved_at, o.created_at) DESC, o.id DESC
-           LIMIT 300`
-        ).bind(user.id).all(),
-        runWithShopSchemaRetry(env.DB, () =>
-          env.DB.prepare(
-            `SELECT m.request_id, m.match_score, m.is_near_budget, m.created_at AS matched_at,
-                    i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
-                    i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
-                    u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
-                    COALESCE(u.vip_display, 1) AS u_vip_display,
-                    sr.avg_rating AS seller_avg_rating, COALESCE(sr.review_count, 0) AS seller_review_count
-             FROM buyer_request_matches m
-             INNER JOIN buyer_requests r ON r.id = m.request_id
-             INNER JOIN items i ON i.id = m.item_id
-             LEFT JOIN users u ON u.user_id = i.owner_id
-             LEFT JOIN (
-               SELECT seller_id, AVG(rating) AS avg_rating, COUNT(*) AS review_count
-               FROM seller_reviews WHERE status = 'valid' GROUP BY seller_id
-             ) sr ON sr.seller_id = i.owner_id
-             WHERE r.owner_id = ? AND i.status = 'approved'
-             ORDER BY m.created_at DESC, m.id DESC
-             LIMIT 200`
-          ).bind(user.id).all()
-        )
-      ]);
-
-      const offersByReq = new Map();
-      for (const o of offersRes.results || []) {
-        const rid = Number(o.request_id);
-        if (!offersByReq.has(rid)) offersByReq.set(rid, []);
-        offersByReq.get(rid).push({
-          id: Number(o.id),
-          request_id: rid,
-          seller_id: String(o.seller_id),
-          seller_tg: o.seller_tg,
-          seller_name: o.seller_name || `@${o.seller_tg}`,
-          offer_price: Number(o.offer_price || 0),
-          message: o.message,
-          created_at: Number(o.approved_at || o.created_at || 0)
-        });
-      }
-
-      const matchesByReq = new Map();
-      for (const m of matchesRes.results || []) {
-        const rid = Number(m.request_id);
-        if (!matchesByReq.has(rid)) matchesByReq.set(rid, []);
-        const serialized = serializePublicItem(m, settings?.plans);
-        serialized.is_near_budget = Boolean(m.is_near_budget);
-        serialized.match_score = Number(m.match_score || 0);
-        matchesByReq.get(rid).push(serialized);
-      }
-
-      const maxOffers = Number(settings?.plans?.max_offers ?? 5);
-      const requests = (reqRes.results || []).map((row) => {
-        const base = serializeBuyerRequest(row, maxOffers, {
-          isOwner: true,
-          isAdmin: Boolean(user.isAdmin),
-          isUnlocked: true
-        });
-        base.offers = offersByReq.get(base.id) || [];
-        base.matches = matchesByReq.get(base.id) || [];
-        return base;
-      });
-
-      return json({ requests });
-    }
-
-    // POST /api/buyer-requests
-    if (method === "POST" && route.length === 1 && route[0] === "buyer-requests") {
-      if (await isUserBanned(env.DB, user.id)) {
-        return err("Your account has been banned.", 403);
-      }
-      const sec = await getUserSecurityState(env.DB, user.id);
-      if (sec.isBlocked) {
-        return err("Your account is blocked pending security review.", 403);
-      }
-      if (!user.username) {
-        return err("You need a Telegram username so sellers can message you. Please set one in Telegram Settings and reopen MILKII APP.", 400);
-      }
-
-      const rate = await checkRateLimit(env.DB, `post_req:${user.id}`, 6, 600);
-      if (!rate.allowed) {
-        return err("Too many Buyer Requests submitted. Please wait a few minutes.", 429);
-      }
-
-      const body = await readJsonBody(request);
-      if (!body || typeof body !== "object") {
-        return err("Invalid request body.");
-      }
-
-      const cat = typeof body.cat === "string" ? body.cat.trim() : "";
-      if (!CATEGORIES[cat]) {
-        return err("Please select a valid category.");
-      }
-      const subcat = typeof body.subcat === "string" ? body.subcat.trim() : "";
-      const subcatObj = getSubcategoryObj(cat, subcat);
-      if (!subcatObj) {
-        return err("Please select a valid subcategory.");
-      }
-
-      const title = typeof body.title === "string" ? body.title.trim() : "";
-      if (title.length < 3 || title.length > 80) {
-        return err("What you need (title) must be between 3 and 80 characters.");
-      }
-
-      const budgetEtb = Number(body.budget_etb);
-      if (!Number.isInteger(budgetEtb) || budgetEtb < 1 || budgetEtb > 100000000) {
-        return err("Ready Budget must be a whole number between 1 and 100,000,000 ETB.");
-      }
-
-      const urgency = body.urgency === "urgent_today" ? "urgent_today" : body.urgency === "this_month" ? "this_month" : "this_week";
-      const region = typeof body.region === "string" ? body.region.trim() : "";
-      if (!VALID_REGION_SET.has(region)) {
-        return err("Please select a valid region in Ethiopia.");
-      }
-      const city = typeof body.city === "string" ? body.city.trim() : "";
-      if (city.length < 2 || city.length > 40) {
-        return err("City or town must be between 2 and 40 characters.");
-      }
-      const place = typeof body.place === "string" ? body.place.trim().slice(0, 40) : "";
-      const descr = typeof body.desc === "string" ? body.desc.trim() : "";
-      if (descr.length < 10 || descr.length > 400) {
-        return err("Details must be between 10 and 400 characters.");
-      }
-
-      const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : "";
-
-      const rawMedia = Array.isArray(body.media) ? body.media : [];
-      if (rawMedia.length > 6) {
-        return err("At most 6 reference photos are allowed on a Buyer Request.");
-      }
-      const verifiedMedia = [];
-      for (const m of rawMedia) {
-        if (!m || typeof m !== "object" || m.type !== "image") {
-          return err("Only image photos are allowed on a Buyer Request.");
-        }
-        const check = await verifyCloudinaryAsset(env, m, user.id);
-        if (!check.ok) {
-          await destroyMediaList(env, rawMedia);
-          return err(check.error, 400);
-        }
-        verifiedMedia.push(check.entry);
-      }
-
-      const nowSec = Math.floor(Date.now() / 1000);
-      const ins = await runWithShopSchemaRetry(env.DB, () =>
-        env.DB.prepare(
-          `INSERT INTO buyer_requests (
-             owner_id, tg, phone, cat, subcat, title, budget_etb, urgency, region, city, place, descr, media, status, offers_count, auto_match_count, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, 0, ?)`
-        ).bind(
-          user.id,
-          user.username,
-          phone || null,
-          cat,
-          subcat,
-          title,
-          budgetEtb,
-          urgency,
-          region,
-          city,
-          place || null,
-          descr,
-          JSON.stringify(verifiedMedia),
-          nowSec
-        ).run()
-      );
-
-      const reqId = ins?.meta?.last_row_id || null;
-      const catLabel = CATEGORIES[cat]?.label?.en || cat;
-      safeWaitUntil(
-        context,
-        notifyAdmins(env, `🎯 New Buyer Request #${reqId || ""} waiting approval:\n${title} (${catLabel})\nBudget: ${budgetEtb.toLocaleString("en-US")} ETB · @${user.username}`)
-      );
-      safeWaitUntil(
-        context,
-        createAdminNotifications(
-          env,
-          "new_listing",
-          "New Buyer Request Waiting 🎯",
-          `@${user.username} requested "${title}" (Budget: ${budgetEtb.toLocaleString("en-US")} ETB).`,
-          "buyer_request",
-          reqId ? String(reqId) : null
-        )
-      );
-
-      return json({ id: reqId, status: "pending" }, 201);
-    }
-
-    // POST /api/buyer-requests/:id/fulfill
-    if (method === "POST" && route.length === 3 && route[0] === "buyer-requests" && route[2] === "fulfill") {
-      const reqId = Number(route[1]);
-      if (!Number.isInteger(reqId) || reqId <= 0) {
-        return err("Invalid Buyer Request ID.");
-      }
-      const existing = await env.DB.prepare("SELECT id, owner_id, status FROM buyer_requests WHERE id = ?")
-        .bind(reqId).first();
-      if (!existing) {
-        return err("Buyer Request not found.", 404);
-      }
-      if (String(existing.owner_id) !== user.id && !user.isAdmin) {
-        return err("Forbidden.", 403);
-      }
-      const nowSec = Math.floor(Date.now() / 1000);
-      await env.DB.prepare(
-        "UPDATE buyer_requests SET status = 'fulfilled', fulfilled_at = COALESCE(fulfilled_at, ?) WHERE id = ?"
-      ).bind(nowSec, reqId).run();
-      return json({ ok: true, status: "fulfilled" });
-    }
-
-    // POST /api/buyer-requests/:id/delete or DELETE /api/buyer-requests/:id
-    if (
-      (method === "POST" && route.length === 3 && route[0] === "buyer-requests" && route[2] === "delete") ||
-      (method === "DELETE" && route.length === 2 && route[0] === "buyer-requests")
-    ) {
-      const reqId = Number(route[1]);
-      if (!Number.isInteger(reqId) || reqId <= 0) {
-        return err("Invalid Buyer Request ID.");
-      }
-      const existing = await env.DB.prepare("SELECT id, owner_id, title, media FROM buyer_requests WHERE id = ?")
-        .bind(reqId).first();
-      if (!existing) {
-        return err("Buyer Request not found.", 404);
-      }
-      if (String(existing.owner_id) !== String(user.id) && !user.isAdmin) {
-        return err("Forbidden.", 403);
-      }
-      const media = safeJsonParse(existing.media, []);
-      try {
-        const stmts = [
-          env.DB.prepare("DELETE FROM buyer_request_matches WHERE request_id = ?").bind(reqId),
-          env.DB.prepare("DELETE FROM buyer_request_offers WHERE request_id = ?").bind(reqId),
-          env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId)
-        ];
-        if (user.isAdmin) {
-          stmts.push(
-            prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, existing.title || null)
-          );
-        }
-        await env.DB.batch(stmts);
-      } catch {
-        await env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId).run();
-      }
-      await destroyMediaList(env, media);
-      return json({ ok: true });
-    }
-
-    // POST /api/buyer-requests/:id/offers (Send Offer + Lead Unlock Dual Checkout)
-    if (method === "POST" && route.length === 3 && route[0] === "buyer-requests" && route[2] === "offers") {
-      const reqId = Number(route[1]);
-      if (!Number.isInteger(reqId) || reqId <= 0) {
-        return err("Invalid Buyer Request ID.");
-      }
-      if (await isUserBanned(env.DB, user.id)) {
-        return err("Your account has been banned.", 403);
-      }
-      const sec = await getUserSecurityState(env.DB, user.id);
-      if (sec.isBlocked) {
-        return err("Your account is blocked pending security review.", 403);
-      }
-      if (!user.username) {
-        return err("You need a Telegram @username set in Telegram Settings so the buyer can message you.", 400);
-      }
-
-      const settings = await getSettings(env.DB);
-      const maxOffers = Number(settings.plans?.max_offers ?? 5);
-
-      const reqRow = await env.DB.prepare(
-        `SELECT id, owner_id, tg, title, budget_etb, status, offers_count
-         FROM buyer_requests WHERE id = ?`
-      ).bind(reqId).first();
-      if (!reqRow || reqRow.status !== "approved") {
-        return err("This Buyer Request is no longer active.", 404);
-      }
-      if (String(reqRow.owner_id) === user.id) {
-        return err("You cannot send an offer to your own Buyer Request.", 400);
-      }
-      if (Number(reqRow.offers_count || 0) >= maxOffers) {
-        return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 400);
-      }
-
-      const dupSellerOffer = await env.DB.prepare(
-        "SELECT id, status FROM buyer_request_offers WHERE request_id = ? AND seller_id = ?"
-      ).bind(reqId, user.id).first();
-      if (dupSellerOffer && dupSellerOffer.status !== "rejected") {
-        return err(
-          dupSellerOffer.status === "pending"
-            ? "Your offer for this request is already awaiting Admin approval."
-            : "You have already submitted an offer for this Buyer Request.",
-          409
-        );
-      }
-
-      const body = await readJsonBody(request);
-      const offerPrice = Number(body?.offer_price);
-      if (!Number.isInteger(offerPrice) || offerPrice < 1 || offerPrice > 100000000) {
-        return err("Offer Price must be a whole number between 1 and 100,000,000 ETB.");
-      }
-      const message = typeof body?.message === "string" ? body.message.trim() : "";
-      if (message.length < 5 || message.length > 300) {
-        return err("Offer message / condition must be between 5 and 300 characters.");
-      }
-      const unlockFee = Number(settings.plans?.buyer_request_unlock_fee ?? DEFAULT_BUYER_REQUEST_UNLOCK_FEE);
-      const pay = body?.pay && typeof body.pay === "object" ? body.pay : {};
-      const paySource = pay.source === "wallet" ? "wallet" : "manual";
-      const nowSec = Math.floor(Date.now() / 1000);
-      const sellerName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || `@${user.username}`;
-
-      if (unlockFee === 0) {
-        const slotRes = await env.DB.prepare(
-          `UPDATE buyer_requests
-           SET offers_count = COALESCE(offers_count, 0) + 1
-           WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?`
-        ).bind(reqId, maxOffers).run();
-
-        if (!slotRes.meta || slotRes.meta.changes === 0) {
-          return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 409);
-        }
-
-        let offerId = null;
-        try {
-          if (dupSellerOffer && dupSellerOffer.status === "rejected") {
-            await env.DB.prepare(
-              `UPDATE buyer_request_offers
-               SET seller_tg = ?, seller_name = ?, offer_price = ?, message = ?, fee = 0,
-                   pay_source = 'free', pay_method = 'Free', pay_ref = NULL, receipt = NULL, receipt_hash = NULL,
-                   status = 'approved', reject_reason = NULL, created_at = ?, approved_at = ?
-               WHERE id = ?`
-            ).bind(user.username, sellerName, offerPrice, message, nowSec, nowSec, dupSellerOffer.id).run();
-            offerId = dupSellerOffer.id;
-          } else {
-            const ins = await env.DB.prepare(
-              `INSERT INTO buyer_request_offers (
-                 request_id, seller_id, seller_tg, seller_name, offer_price, message, fee,
-                 pay_source, pay_method, pay_ref, status, created_at, approved_at
-               ) VALUES (?, ?, ?, ?, ?, ?, 0, 'free', 'Free', NULL, 'approved', ?, ?)`
-            ).bind(reqId, user.id, user.username, sellerName, offerPrice, message, nowSec, nowSec).run();
-            offerId = ins?.meta?.last_row_id || null;
-          }
-        } catch (e) {
-          await env.DB.prepare("UPDATE buyer_requests SET offers_count = MAX(0, COALESCE(offers_count, 0) - 1) WHERE id = ?")
-            .bind(reqId).run().catch(() => {});
-          throw e;
-        }
-
-        safeWaitUntil(
-          context,
-          createNotification(env.DB, {
-            userId: reqRow.owner_id,
-            scope: "user",
-            kind: "buyer_request_offer",
-            title: "💬 New Offer on Your Buyer Request!",
-            body: `@${user.username} offered ${offerPrice.toLocaleString("en-US")} ETB for "${reqRow.title}". Open My Requests to chat on Telegram.`,
-            refType: "buyer_request",
-            refId: String(reqId)
-          })
-        );
-        try {
-          const buyerDm = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?").bind(String(reqRow.owner_id)).first();
-          if (buyerDm && Number(buyerDm.can_dm) === 1) {
-            safeWaitUntil(
-              context,
-              sendTelegramMessage(
-                env,
-                reqRow.owner_id,
-                `💬 New Offer on your Buyer Request "${reqRow.title}":\nPrice: ${offerPrice.toLocaleString("en-US")} ETB\nSeller: @${user.username}\nMessage: ${message}\n\nOpen MILKII APP > My Requests to review & chat.`
-              )
-            );
-          }
-        } catch {}
-
-        return json({ ok: true, id: offerId, status: "approved", paid_via: "free" }, 201);
-      }
-
-      if (paySource === "wallet") {
-        const deductRes = await env.DB.prepare(
-          `UPDATE users
-           SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) - ?
-           WHERE user_id = ? AND COALESCE(wallet_balance_etb, 0) >= ?`
-        ).bind(unlockFee, user.id, unlockFee).run();
-        if (!deductRes.meta || deductRes.meta.changes === 0) {
-          return err("Insufficient MILKII Wallet balance. Please top up your wallet or choose Direct Manual Transfer.", 400);
-        }
-
-        const slotRes = await env.DB.prepare(
-          `UPDATE buyer_requests
-           SET offers_count = COALESCE(offers_count, 0) + 1
-           WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?`
-        ).bind(reqId, maxOffers).run();
-
-        if (!slotRes.meta || slotRes.meta.changes === 0) {
-          await env.DB.prepare("UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?")
-            .bind(unlockFee, user.id).run().catch(() => {});
-          return err(`All ${maxOffers} offer slots for this Buyer Request are already filled.`, 409);
-        }
-
-        const payRef = `WLT-OFFER-${reqId}-${nowSec}-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
-        let offerId = null;
-        try {
-          if (dupSellerOffer && dupSellerOffer.status === "rejected") {
-            await env.DB.prepare(
-              `UPDATE buyer_request_offers
-               SET seller_tg = ?, seller_name = ?, offer_price = ?, message = ?, fee = ?,
-                   pay_source = 'wallet', pay_method = 'Wallet', pay_ref = ?, receipt = NULL, receipt_hash = NULL,
-                   status = 'approved', reject_reason = NULL, created_at = ?, approved_at = ?
-               WHERE id = ?`
-            ).bind(user.username, sellerName, offerPrice, message, unlockFee, payRef, nowSec, nowSec, dupSellerOffer.id).run();
-            offerId = dupSellerOffer.id;
-          } else {
-            const ins = await env.DB.prepare(
-              `INSERT INTO buyer_request_offers (
-                 request_id, seller_id, seller_tg, seller_name, offer_price, message, fee,
-                 pay_source, pay_method, pay_ref, status, created_at, approved_at
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, 'wallet', 'Wallet', ?, 'approved', ?, ?)`
-            ).bind(reqId, user.id, user.username, sellerName, offerPrice, message, unlockFee, payRef, nowSec, nowSec).run();
-            offerId = ins?.meta?.last_row_id || null;
-          }
-        } catch (e) {
-          await env.DB.batch([
-            env.DB.prepare("UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?").bind(unlockFee, user.id),
-            env.DB.prepare("UPDATE buyer_requests SET offers_count = MAX(0, COALESCE(offers_count, 0) - 1) WHERE id = ?").bind(reqId)
-          ]).catch(() => {});
-          throw e;
-        }
-
-        const balRow = await env.DB.prepare("SELECT COALESCE(wallet_balance_etb, 0) AS bal FROM users WHERE user_id = ?")
-          .bind(user.id).first();
-        const balAfter = Number(balRow?.bal || 0);
-
-        await env.DB.batch([
-          env.DB.prepare(
-            `INSERT INTO wallet_transactions (
-               user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
-             ) VALUES (?, 'spend', ?, ?, 'buyer_request_offer', ?, ?, 'Wallet', ?, ?)`
-          ).bind(user.id, -unlockFee, balAfter, String(offerId || reqId), `Buyer Request Offer: ${reqRow.title}`, payRef, nowSec),
-          env.DB.prepare(
-            `INSERT INTO income_records (
-               item_id, seller_id, seller_username, item_title, item_cat, plan,
-               amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
-             ) VALUES (NULL, ?, ?, ?, NULL, 'buyer_request_unlock', ?, 'Wallet', ?, 'completed', 'wallet_instant', ?, ?)`
-          ).bind(user.id, user.username, `Offer Unlock: ${reqRow.title}`, unlockFee, payRef, nowSec, nowSec)
-        ]);
-
-        safeWaitUntil(
-          context,
-          createNotification(env.DB, {
-            userId: reqRow.owner_id,
-            scope: "user",
-            kind: "buyer_request_offer",
-            title: "💬 New Offer on Your Buyer Request!",
-            body: `@${user.username} offered ${offerPrice.toLocaleString("en-US")} ETB for "${reqRow.title}". Open My Requests to chat on Telegram.`,
-            refType: "buyer_request",
-            refId: String(reqId)
-          })
-        );
-        try {
-          const buyerDm = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?").bind(String(reqRow.owner_id)).first();
-          if (buyerDm && Number(buyerDm.can_dm) === 1) {
-            safeWaitUntil(
-              context,
-              sendTelegramMessage(
-                env,
-                reqRow.owner_id,
-                `💬 New Offer on your Buyer Request "${reqRow.title}":\nPrice: ${offerPrice.toLocaleString("en-US")} ETB\nSeller: @${user.username}\nMessage: ${message}\n\nOpen MILKII APP > My Requests to review & chat.`
-              )
-            );
-          }
-        } catch {}
-
-        return json({ ok: true, id: offerId, status: "approved", paid_via: "wallet", balance_after: balAfter }, 201);
-      }
-
-      // Direct Manual Transfer flow for Buyer Request Offer Unlock
-      const payMethod = typeof pay.method === "string" ? pay.method.trim() : "";
-      if (!PAYMENT_METHOD_META[payMethod]) {
-        return err("Please select a valid payment method.");
-      }
-      const pmCfg = settings.payment && settings.payment[payMethod];
-      if (!pmCfg || pmCfg.enabled !== true || !pmCfg.number || !pmCfg.holder) {
-        return err(`${pmCfg?.label || payMethod} payment is currently unavailable.`, 400);
-      }
-      const payRef = normalizePayRef(typeof pay.ref === "string" ? pay.ref : "");
-      if (!payRef || payRef.length < 3 || payRef.length > 60) {
-        return err("Please enter a valid payment transaction reference.");
-      }
-      const dupCheck = await checkDuplicatePaymentRef(env.DB, payMethod, payRef);
-      if (dupCheck.duplicate) {
-        return err(dupCheck.message, 409);
-      }
-
-      const receipt = typeof pay.receipt === "string" ? pay.receipt.trim() : "";
-      if (!receipt || receipt.length >= LIMITS.maxReceiptChars) {
-        return err("Please upload a compressed payment receipt screenshot (under 700 KB).");
-      }
-      const decodedReceipt = decodeBase64DataUrl(receipt);
-      if (!decodedReceipt || !isValidImageMagicBytes(decodedReceipt.mime, decodedReceipt.bytes)) {
-        return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
-      }
-      const receiptHash = await sha256Hex(decodedReceipt.bytes);
-
-      try {
-        await env.DB.prepare(
-          `INSERT INTO payment_references (pay_method, norm_ref, user_id, status, created_at)
-           VALUES (?, ?, ?, 'reserved', ?)`
-        ).bind(payMethod, payRef, user.id, nowSec).run();
-      } catch (e) {
-        const msg = String(e && e.message ? e.message : e).toLowerCase();
-        if (msg.includes("unique") || msg.includes("constraint")) {
-          return err(`This transaction reference (${payRef}) has already been used or submitted.`, 409);
-        }
-        throw e;
-      }
-
-      let offerId = null;
-      try {
-        if (dupSellerOffer && dupSellerOffer.status === "rejected") {
-          await env.DB.prepare(
-            `UPDATE buyer_request_offers
-             SET seller_tg = ?, seller_name = ?, offer_price = ?, message = ?, fee = ?,
-                 pay_source = 'manual', pay_method = ?, pay_ref = ?, receipt = ?, receipt_hash = ?,
-                 status = 'pending', reject_reason = NULL, created_at = ?, approved_at = NULL
-             WHERE id = ?`
-          ).bind(user.username, sellerName, offerPrice, message, unlockFee, payMethod, payRef, receipt, receiptHash, nowSec, dupSellerOffer.id).run();
-          offerId = dupSellerOffer.id;
-        } else {
-          const ins = await env.DB.prepare(
-            `INSERT INTO buyer_request_offers (
-               request_id, seller_id, seller_tg, seller_name, offer_price, message, fee,
-               pay_source, pay_method, pay_ref, receipt, receipt_hash, status, created_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, 'pending', ?)`
-          ).bind(reqId, user.id, user.username, sellerName, offerPrice, message, unlockFee, payMethod, payRef, receipt, receiptHash, nowSec).run();
-          offerId = ins?.meta?.last_row_id || null;
-        }
-      } catch (e) {
-        await env.DB.prepare("DELETE FROM payment_references WHERE pay_method = ? AND norm_ref = ?")
-          .bind(payMethod, payRef).run().catch(() => {});
-        throw e;
-      }
-
-      safeWaitUntil(
-        context,
-        notifyAdmins(env, `💬 New Buyer Request Offer Unlock #${offerId || ""}\nRequest: ${reqRow.title}\nSeller: @${user.username} (${offerPrice.toLocaleString("en-US")} ETB)\nFee: ${unlockFee} ETB · ${pmCfg.label} · Ref: ${payRef}`)
-      );
-      safeWaitUntil(
-        context,
-        createAdminNotifications(
-          env,
-          "new_payment",
-          "New Offer Unlock Payment 💬",
-          `@${user.username} submitted an offer (${offerPrice.toLocaleString("en-US")} ETB) for "${reqRow.title}" (${unlockFee} ETB via ${pmCfg.label}).`,
-          "request_offer",
-          offerId ? String(offerId) : null
-        )
-      );
-
-      return json({ ok: true, id: offerId, status: "pending" }, 201);
-    }
-
     // Channel routes (Educational Channel feed, view tracking, cached translation, reactions, instant comments)
     if (route[0] === "channel") {
       // GET /api/channel/feed?folder=all|<id>&q=...&lang=en|om|am
@@ -14945,8 +14004,7 @@ export async function onRequest(context) {
           );
           safeWaitUntil(
             context,
-            runAutoMatchForApprovedListing(context, env, item)
-              .then(() => notifySmartNewListingMatches(context, env, item))
+            notifySmartNewListingMatches(context, env, item)
           );
           if (vipActivatedDays > 0) {
             safeWaitUntil(
@@ -15447,30 +14505,22 @@ export async function onRequest(context) {
         };
 
         const emptyItemTotals = { total: 0, approved: 0, pending: 0, sold: 0, rejected: 0, reported: 0 };
-        const emptyReqTotals = { total: 0, approved: 0, pending: 0, fulfilled: 0, rejected: 0 };
 
         const [
           userTotalsRow,
           itemTotalsRow,
-          reqTotalsRow,
           periodIncomeRow,
           allIncomeRow,
           dailyItemNewRows,
-          dailyReqNewRows,
           dailyItemAppRows,
-          dailyReqAppRows,
           dailyIncomeRows,
           itemCatRows,
-          reqCatRows,
           itemRegionRows,
-          reqRegionRows,
           itemCityRows,
-          reqCityRows,
           planRows,
           planIncomeRows,
           incomeRecordRows,
           missingItemIncomeRows,
-          missingOfferIncomeRows,
           deletedIncomeAuditRows
         ] = await Promise.all([
           safeFirst(
@@ -15499,19 +14549,6 @@ export async function onRequest(context) {
           ),
           safeFirst(
             env.DB.prepare(
-              `SELECT
-                 COUNT(*) AS total,
-                 COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
-                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
-                 COALESCE(SUM(CASE WHEN status = 'fulfilled' THEN 1 ELSE 0 END), 0) AS fulfilled,
-                 COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected
-               FROM buyer_requests
-               WHERE COALESCE(created_at, approved_at, 0) >= ?`
-            ).bind(startSec),
-            emptyReqTotals
-          ),
-          safeFirst(
-            env.DB.prepare(
               "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?"
             ).bind(startSec),
             { income: 0 }
@@ -15532,27 +14569,10 @@ export async function onRequest(context) {
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
-               FROM buyer_requests
-               WHERE created_at >= ?
-               GROUP BY day`
-            ).bind(startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
               `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
                       COUNT(*) AS cnt
                FROM items
                WHERE status IN ('approved', 'sold') AND COALESCE(approved_at, created_at, 0) >= ?
-               GROUP BY day`
-            ).bind(startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
-              `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
-                      COUNT(*) AS cnt
-               FROM buyer_requests
-               WHERE status IN ('approved', 'fulfilled') AND COALESCE(approved_at, created_at, 0) >= ?
                GROUP BY day`
             ).bind(startSec)
           ),
@@ -15577,16 +14597,6 @@ export async function onRequest(context) {
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT cat,
-                      COUNT(*) AS count,
-                      COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
-               FROM buyer_requests
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
-               GROUP BY cat`
-            ).bind(startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
               `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
                       COUNT(*) AS count
                FROM items
@@ -15596,25 +14606,8 @@ export async function onRequest(context) {
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
-                      COUNT(*) AS count
-               FROM buyer_requests
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
-               GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')`
-            ).bind(startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
               `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
                FROM items
-               WHERE city IS NOT NULL AND TRIM(city) != '' AND COALESCE(created_at, approved_at, 0) >= ?
-               GROUP BY LOWER(TRIM(city))`
-            ).bind(startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
-              `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
-               FROM buyer_requests
                WHERE city IS NOT NULL AND TRIM(city) != '' AND COALESCE(created_at, approved_at, 0) >= ?
                GROUP BY LOWER(TRIM(city))`
             ).bind(startSec)
@@ -15663,28 +14656,6 @@ export async function onRequest(context) {
             )
           ),
           safeAll(
-            env.DB.prepare(
-              `SELECT o.id, COALESCE(o.fee, 0) AS amount,
-                      COALESCE(o.approved_at, o.created_at, 0) AS ts
-               FROM buyer_request_offers o
-               WHERE o.status = 'approved'
-                 AND COALESCE(o.fee, 0) > 0
-                 AND NOT EXISTS (
-                   SELECT 1 FROM income_records ir
-                   WHERE ir.plan = 'buyer_request_unlock'
-                     AND ir.status = 'completed'
-                     AND (
-                       (o.pay_ref IS NOT NULL AND TRIM(o.pay_ref) != '' AND UPPER(REPLACE(TRIM(COALESCE(ir.pay_ref, '')), ' ', '')) = UPPER(REPLACE(TRIM(o.pay_ref), ' ', '')))
-                       OR (
-                         (o.pay_ref IS NULL OR TRIM(o.pay_ref) = '')
-                         AND ir.seller_id = o.seller_id
-                         AND COALESCE(ir.paid_at, ir.created_at, 0) = COALESCE(o.approved_at, o.created_at, 0)
-                       )
-                     )
-                 )`
-            )
-          ),
-          safeAll(
             env.DB.prepare("SELECT details FROM audit_log WHERE action = 'income_delete'")
           )
         ]);
@@ -15700,12 +14671,12 @@ export async function onRequest(context) {
         }
 
         const newByDay = new Map();
-        for (const r of [...dailyItemNewRows, ...dailyReqNewRows]) {
+        for (const r of dailyItemNewRows) {
           if (r.day) newByDay.set(r.day, (newByDay.get(r.day) || 0) + Number(r.cnt || 0));
         }
 
         const appByDay = new Map();
-        for (const r of [...dailyItemAppRows, ...dailyReqAppRows]) {
+        for (const r of dailyItemAppRows) {
           if (r.day) appByDay.set(r.day, (appByDay.get(r.day) || 0) + Number(r.cnt || 0));
         }
 
@@ -15738,9 +14709,6 @@ export async function onRequest(context) {
           if (deletedItemIncomeIds.has(Number(r.id))) continue;
           addExtraIncome(r.plan || "standard", r.amount, r.ts);
         }
-        for (const r of missingOfferIncomeRows) {
-          addExtraIncome("buyer_request_unlock", r.amount, r.ts);
-        }
 
         const daily = [];
         for (let i = 0; i < days; i++) {
@@ -15754,7 +14722,7 @@ export async function onRequest(context) {
         }
 
         const catMap = new Map();
-        for (const r of [...itemCatRows, ...reqCatRows]) {
+        for (const r of itemCatRows) {
           const k = r.cat || "other";
           const cur = catMap.get(k) || { cat: k, count: 0, approved: 0 };
           cur.count += Number(r.count || 0);
@@ -15763,13 +14731,13 @@ export async function onRequest(context) {
         }
 
         const regionMap = new Map();
-        for (const r of [...itemRegionRows, ...reqRegionRows]) {
+        for (const r of itemRegionRows) {
           const k = r.region || "Unknown";
           regionMap.set(k, (regionMap.get(k) || 0) + Number(r.count || 0));
         }
 
         const cityMap = new Map();
-        for (const r of [...itemCityRows, ...reqCityRows]) {
+        for (const r of itemCityRows) {
           const key = r.city_key || String(r.city || "").trim().toLowerCase();
           if (!key) continue;
           const cur = cityMap.get(key) || { city: r.city, count: 0 };
@@ -15809,11 +14777,11 @@ export async function onRequest(context) {
           }
         }
 
-        const totalCombined = Number(itemTotalsRow?.total || 0) + Number(reqTotalsRow?.total || 0);
-        const approvedCombined = Number(itemTotalsRow?.approved || 0) + Number(reqTotalsRow?.approved || 0);
-        const pendingCombined = Number(itemTotalsRow?.pending || 0) + Number(reqTotalsRow?.pending || 0);
-        const soldCombined = Number(itemTotalsRow?.sold || 0) + Number(reqTotalsRow?.fulfilled || 0);
-        const rejectedCombined = Number(itemTotalsRow?.rejected || 0) + Number(reqTotalsRow?.rejected || 0);
+        const totalCombined = Number(itemTotalsRow?.total || 0);
+        const approvedCombined = Number(itemTotalsRow?.approved || 0);
+        const pendingCombined = Number(itemTotalsRow?.pending || 0);
+        const soldCombined = Number(itemTotalsRow?.sold || 0);
+        const rejectedCombined = Number(itemTotalsRow?.rejected || 0);
         const reportedCombined = Number(itemTotalsRow?.reported || 0);
         const approvalRate =
           approvedCombined + rejectedCombined > 0
@@ -16529,7 +15497,7 @@ export async function onRequest(context) {
         return json(settings);
       }
 
-      // PUT /api/admin/settings (owners only, except admin-scoped sections app_control / offer_unlock)
+      // PUT /api/admin/settings (owners only, except admin-scoped app_control)
       if (method === "PUT" && route.length === 2 && route[1] === "settings") {
         const body = await readJsonBody(request);
         const oldSettings = await getSettings(env.DB);
@@ -16821,7 +15789,7 @@ export async function onRequest(context) {
       }
 
       // ========================================================
-      // ADMIN: WALLET TOP-UPS, BUYER REQUESTS & OFFER UNLOCKS
+      // ADMIN: WALLET TOP-UPS
       // ========================================================
 
       // GET /api/admin/wallet-topups?tab=pending|all
@@ -16997,337 +15965,6 @@ export async function onRequest(context) {
             body: `Your top-up of ${Number(row.amount).toLocaleString("en-US")} ETB was rejected.` + (reason ? ` Reason: ${reason}` : ""),
             refType: "wallet",
             refId: String(topupId)
-          })
-        );
-        return json({ ok: true });
-      }
-
-      // GET /api/admin/buyer-requests?tab=pending|all
-      if (method === "GET" && route.length === 2 && route[1] === "buyer-requests") {
-        const url = new URL(request.url);
-        const tab = url.searchParams.get("tab") === "all" ? "all" : "pending";
-        const whereSql = tab === "pending" ? "WHERE r.status = 'pending'" : "";
-        const { results } = await env.DB.prepare(
-          `SELECT r.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name, u.tg_verified AS u_tg_verified
-           FROM buyer_requests r
-           LEFT JOIN users u ON u.user_id = r.owner_id
-           ${whereSql}
-           ORDER BY r.created_at DESC, r.id DESC
-           LIMIT 200`
-        ).all();
-        const settings = await getSettings(env.DB);
-       const maxOffers = Number(settings?.plans?.max_offers ?? 5);
-       return json({
-         requests: (results || []).map((row) =>
-           serializeBuyerRequest(row, maxOffers, {
-             isOwner: false,
-             isAdmin: true,
-             isUnlocked: true
-           })
-         )
-       });
-      }
-
-      // POST /api/admin/buyer-requests/:id/(approve|reject|ban|delete)
-      if (method === "POST" && route.length === 4 && route[1] === "buyer-requests") {
-        const reqId = Number(route[2]);
-        const action = route[3];
-        if (!Number.isInteger(reqId) || reqId <= 0 || !["approve", "reject", "ban", "delete"].includes(action)) {
-          return err("Invalid Buyer Request action.");
-        }
-        const reqRow = await env.DB.prepare("SELECT id, owner_id, title, status, media FROM buyer_requests WHERE id = ?")
-          .bind(reqId).first();
-        if (!reqRow) {
-          return err("Buyer Request not found.", 404);
-        }
-        const nowSec = Math.floor(Date.now() / 1000);
-
-        if (action === "approve") {
-          await env.DB.batch([
-            env.DB.prepare(
-              "UPDATE buyer_requests SET status = 'approved', reject_reason = NULL, approved_at = COALESCE(approved_at, ?) WHERE id = ?"
-            ).bind(nowSec, reqId),
-            prepareAuditStmt(env.DB, user, "buyer_request_approve", "buyer_request", reqId, reqRow.title)
-          ]);
-          safeWaitUntil(
-            context,
-            createNotification(env.DB, {
-              userId: reqRow.owner_id,
-              scope: "user",
-              kind: "listing_approved",
-              title: "Buyer Request Approved 🎯",
-              body: `Your Buyer Request "${reqRow.title}" is now live! Sellers can now submit offers.`,
-              refType: "buyer_request",
-              refId: String(reqId)
-            })
-          );
-          try {
-            const uRow = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?").bind(String(reqRow.owner_id)).first();
-            if (uRow && Number(uRow.can_dm) === 1) {
-              safeWaitUntil(context, sendTelegramMessage(env, reqRow.owner_id, `🎯 Your Buyer Request "${reqRow.title}" has been approved and is now live on MILKII APP!`));
-            }
-          } catch {}
-          return json({ ok: true });
-        }
-
-        if (action === "ban") {
-          const body = await readJsonBody(request);
-          const banRes = await banUserCore(context, env, user, reqRow.owner_id, body?.reason);
-          if (banRes.ok) {
-            try {
-              const { results: userReqs } = await env.DB.prepare(
-                "SELECT id, media FROM buyer_requests WHERE owner_id = ?"
-              ).bind(String(reqRow.owner_id)).all();
-              const reqMedia = [];
-              for (const ur of userReqs || []) {
-                const parsed = safeJsonParse(ur.media, []);
-                for (const m of parsed) reqMedia.push(m);
-              }
-              await env.DB.batch([
-                env.DB.prepare(
-                  "DELETE FROM buyer_request_matches WHERE request_id IN (SELECT id FROM buyer_requests WHERE owner_id = ?)"
-                ).bind(String(reqRow.owner_id)),
-                env.DB.prepare(
-                  "DELETE FROM buyer_request_offers WHERE request_id IN (SELECT id FROM buyer_requests WHERE owner_id = ?)"
-                ).bind(String(reqRow.owner_id)),
-                env.DB.prepare("DELETE FROM buyer_requests WHERE owner_id = ?").bind(String(reqRow.owner_id))
-              ]).catch(async () => {
-                await env.DB.prepare("DELETE FROM buyer_requests WHERE owner_id = ?").bind(String(reqRow.owner_id)).run().catch(() => {});
-              });
-              if (reqMedia.length > 0) {
-                await destroyMediaList(env, reqMedia);
-              }
-            } catch {}
-          }
-          return banRes;
-        }
-
-        if (action === "delete") {
-          const media = safeJsonParse(reqRow.media, []);
-          try {
-            await env.DB.batch([
-              env.DB.prepare("DELETE FROM buyer_request_matches WHERE request_id = ?").bind(reqId),
-              env.DB.prepare("DELETE FROM buyer_request_offers WHERE request_id = ?").bind(reqId),
-              env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId),
-              prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, reqRow.title || null)
-            ]);
-          } catch {
-            await env.DB.batch([
-              env.DB.prepare("DELETE FROM buyer_requests WHERE id = ?").bind(reqId),
-              prepareAuditStmt(env.DB, user, "buyer_request_delete", "buyer_request", reqId, reqRow.title || null)
-            ]);
-          }
-          await destroyMediaList(env, media);
-          return json({ ok: true });
-        }
-
-        const body = await readJsonBody(request);
-        const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
-        await env.DB.batch([
-          env.DB.prepare("UPDATE buyer_requests SET status = 'rejected', reject_reason = ? WHERE id = ?").bind(reason || null, reqId),
-          prepareAuditStmt(env.DB, user, "buyer_request_reject", "buyer_request", reqId, reason || null)
-        ]);
-        safeWaitUntil(
-          context,
-          createNotification(env.DB, {
-            userId: reqRow.owner_id,
-            scope: "user",
-            kind: "listing_rejected",
-            title: "Buyer Request Rejected ❌",
-            body: `Your Buyer Request "${reqRow.title}" was rejected.` + (reason ? ` Reason: ${reason}` : ""),
-            refType: "buyer_request",
-            refId: String(reqId)
-          })
-        );
-        return json({ ok: true });
-      }
-
-      // GET /api/admin/request-offers?tab=pending|all
-      if (method === "GET" && route.length === 2 && route[1] === "request-offers") {
-        const url = new URL(request.url);
-        const tab = url.searchParams.get("tab") === "all" ? "all" : "pending";
-        const whereSql = tab === "pending" ? "WHERE o.status = 'pending'" : "";
-        const { results } = await env.DB.prepare(
-          `SELECT o.id, o.request_id, o.seller_id, o.seller_tg, o.seller_name, o.offer_price, o.message,
-                  o.fee, o.pay_source, o.pay_method, o.pay_ref,
-                  CASE WHEN o.receipt IS NOT NULL AND o.receipt != '' THEN 1 ELSE 0 END AS has_receipt,
-                  o.status, o.reject_reason, o.created_at, o.approved_at,
-                  r.title AS req_title, r.budget_etb AS req_budget, r.offers_count AS req_offers_count
-           FROM buyer_request_offers o
-           LEFT JOIN buyer_requests r ON r.id = o.request_id
-           ${whereSql}
-           ORDER BY o.created_at DESC, o.id DESC
-           LIMIT 200`
-        ).all();
-        return json({
-          offers: (results || []).map((o) => ({
-            id: o.id,
-            request_id: o.request_id,
-            req_title: o.req_title || `Request #${o.request_id}`,
-            req_budget: Number(o.req_budget || 0),
-            req_offers_count: Number(o.req_offers_count || 0),
-            seller_id: o.seller_id,
-            seller_tg: o.seller_tg,
-            seller_name: o.seller_name || `@${o.seller_tg}`,
-            offer_price: Number(o.offer_price || 0),
-            message: o.message,
-            fee: (o.fee === null || o.fee === undefined || (Number(o.fee) === 0 && o.pay_source === "manual"))
-              ? DEFAULT_BUYER_REQUEST_UNLOCK_FEE
-              : Number(o.fee),
-            pay_source: o.pay_source || "manual",
-            pay_method: o.pay_method || null,
-            pay_ref: o.pay_ref || null,
-            has_receipt: Boolean(o.has_receipt),
-            status: o.status,
-            reject_reason: o.reject_reason || null,
-            created_at: o.created_at
-          }))
-        });
-      }
-
-      // GET /api/admin/offer-receipt/:id
-      if (method === "GET" && route.length === 3 && route[1] === "offer-receipt") {
-        const offerId = Number(route[2]);
-        if (!Number.isInteger(offerId) || offerId <= 0) {
-          return err("Invalid offer ID.");
-        }
-        const row = await env.DB.prepare("SELECT receipt FROM buyer_request_offers WHERE id = ?").bind(offerId).first();
-        if (!row || !row.receipt) {
-          return err("Receipt not found.", 404);
-        }
-        const decoded = decodeBase64DataUrl(row.receipt);
-        if (!decoded) {
-          return err("Invalid receipt image.", 500);
-        }
-        return new Response(decoded.bytes, {
-          status: 200,
-          headers: { "Content-Type": decoded.mime, "Cache-Control": "private, no-store" }
-        });
-      }
-
-      // POST /api/admin/request-offers/:id/(approve|reject)
-      if (method === "POST" && route.length === 4 && route[1] === "request-offers") {
-        const offerId = Number(route[2]);
-        const action = route[3];
-        if (!Number.isInteger(offerId) || offerId <= 0 || !["approve", "reject"].includes(action)) {
-          return err("Invalid offer action.");
-        }
-        const o = await env.DB.prepare(
-          `SELECT o.*, r.owner_id AS req_owner_id, r.title AS req_title, r.status AS req_status, r.offers_count AS req_offers_count
-           FROM buyer_request_offers o
-           LEFT JOIN buyer_requests r ON r.id = o.request_id
-           WHERE o.id = ?`
-        ).bind(offerId).first();
-        if (!o) {
-          return err("Offer not found.", 404);
-        }
-        if (o.status !== "pending") {
-          return err(`Offer #${offerId} is already ${o.status}.`, 409);
-        }
-        const nowSec = Math.floor(Date.now() / 1000);
-        const normRef = normalizePayRef(o.pay_ref);
-
-        if (action === "approve") {
-          const settings = await getSettings(env.DB);
-          const maxOffers = Number(settings.plans?.max_offers ?? 5);
-          if (o.req_status !== "approved" || Number(o.req_offers_count || 0) >= maxOffers) {
-            return err(`Cannot approve: This Buyer Request is already closed or has reached ${maxOffers} offers.`, 409);
-          }
-
-          const claimOfferRes = await env.DB.prepare(
-            "UPDATE buyer_request_offers SET status = 'approved', reject_reason = NULL, approved_at = ? WHERE id = ? AND status = 'pending'"
-          ).bind(nowSec, offerId).run();
-          if (!claimOfferRes.meta || claimOfferRes.meta.changes === 0) {
-            return err(`Offer #${offerId} has already been processed.`, 409);
-          }
-
-          const slotRes = await env.DB.prepare(
-            "UPDATE buyer_requests SET offers_count = COALESCE(offers_count, 0) + 1 WHERE id = ? AND status = 'approved' AND COALESCE(offers_count, 0) < ?"
-          ).bind(o.request_id, maxOffers).run();
-          if (!slotRes.meta || slotRes.meta.changes === 0) {
-            await env.DB.prepare(
-              "UPDATE buyer_request_offers SET status = 'pending', approved_at = NULL WHERE id = ? AND status = 'approved'"
-            ).bind(offerId).run().catch(() => {});
-            return err(`All ${maxOffers} offer slots for this request are already filled.`, 409);
-          }
-
-          const recordedFee =
-            o.fee === null || o.fee === undefined || (Number(o.fee) === 0 && o.pay_source === "manual")
-              ? DEFAULT_BUYER_REQUEST_UNLOCK_FEE
-              : Number(o.fee);
-          await env.DB.batch([
-            env.DB.prepare(
-              `INSERT INTO income_records (
-                 item_id, seller_id, seller_username, item_title, item_cat, plan,
-                 amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
-               ) VALUES (NULL, ?, ?, ?, NULL, 'buyer_request_unlock', ?, ?, ?, 'completed', ?, ?, ?)`
-            ).bind(o.seller_id, o.seller_tg, `Offer Unlock: ${o.req_title || "#" + o.request_id}`, recordedFee, o.pay_method, normRef || o.pay_ref, user.id, nowSec, Number(o.created_at || nowSec)),
-            env.DB.prepare("UPDATE payment_references SET status = 'completed', updated_at = ? WHERE pay_method = ? AND norm_ref = ?")
-              .bind(nowSec, o.pay_method, normRef),
-            prepareAuditStmt(env.DB, user, "request_offer_approve", "request_offer", offerId, `${o.req_title} -> @${o.seller_tg}`)
-          ]);
-
-          safeWaitUntil(
-            context,
-            createNotification(env.DB, {
-              userId: o.seller_id,
-              scope: "user",
-              kind: "payment_approved",
-              title: "Offer Sent to Buyer 💬",
-              body: `Your offer (${Number(o.offer_price).toLocaleString("en-US")} ETB) for "${o.req_title}" was approved and delivered to the buyer.`,
-              refType: "buyer_request",
-              refId: String(o.request_id)
-            })
-          );
-          if (o.req_owner_id) {
-            safeWaitUntil(
-              context,
-              createNotification(env.DB, {
-                userId: o.req_owner_id,
-                scope: "user",
-                kind: "buyer_request_offer",
-                title: "💬 New Offer on Your Buyer Request!",
-                body: `@${o.seller_tg} offered ${Number(o.offer_price).toLocaleString("en-US")} ETB for "${o.req_title}". Open My Requests to chat on Telegram.`,
-                refType: "buyer_request",
-                refId: String(o.request_id)
-              })
-            );
-            try {
-              const buyerDm = await env.DB.prepare("SELECT can_dm FROM users WHERE user_id = ?").bind(String(o.req_owner_id)).first();
-              if (buyerDm && Number(buyerDm.can_dm) === 1) {
-                safeWaitUntil(
-                  context,
-                  sendTelegramMessage(
-                    env,
-                    o.req_owner_id,
-                    `💬 New Offer on your Buyer Request "${o.req_title}":\nPrice: ${Number(o.offer_price).toLocaleString("en-US")} ETB\nSeller: @${o.seller_tg}\nMessage: ${o.message}\n\nOpen MILKII APP > My Requests to review & chat.`
-                  )
-                );
-              }
-            } catch {}
-          }
-          return json({ ok: true });
-        }
-
-        const body = await readJsonBody(request);
-        const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
-        await env.DB.batch([
-          env.DB.prepare("UPDATE buyer_request_offers SET status = 'rejected', reject_reason = ? WHERE id = ?")
-            .bind(reason || null, offerId),
-          env.DB.prepare("UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'")
-            .bind(nowSec, o.pay_method, normRef),
-          prepareAuditStmt(env.DB, user, "request_offer_reject", "request_offer", offerId, reason || null)
-        ]);
-        safeWaitUntil(
-          context,
-          createNotification(env.DB, {
-            userId: o.seller_id,
-            scope: "user",
-            kind: "payment_rejected",
-            title: "Offer Unlock Rejected ❌",
-            body: `Your offer for "${o.req_title}" was rejected.` + (reason ? ` Reason: ${reason}` : ""),
-            refType: "buyer_request",
-            refId: String(o.request_id)
           })
         );
         return json({ ok: true });
