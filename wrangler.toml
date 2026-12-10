@@ -5,7 +5,7 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "milkii-db"
-database_id = "milkii-db"
+database_id = "4668dc22-788f-4440-94cb-13d211f71ce3"
 
 [ai]
 binding = "AI"
