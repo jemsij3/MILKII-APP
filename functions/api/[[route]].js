@@ -2005,7 +2005,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS posts_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0, admin_warning TEXT, admin_warning_at INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', shop_working_hours TEXT, invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0, admin_warning TEXT, admin_warning_at INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2132,6 +2132,7 @@ const USERS_SHOP_COLUMNS = [
   { name: "shop_tiktok_url", def: "shop_tiktok_url TEXT" },
   { name: "shop_telegram_channel_url", def: "shop_telegram_channel_url TEXT" },
   { name: "social_links_status", def: "social_links_status TEXT DEFAULT 'none'" },
+  { name: "shop_working_hours", def: "shop_working_hours TEXT" },
   { name: "invited_followers_count", def: "invited_followers_count INTEGER DEFAULT 0" },
   { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
   { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
@@ -2674,6 +2675,7 @@ async function ensureSchema(env) {
           { name: "shop_tiktok_url", def: "shop_tiktok_url TEXT" },
           { name: "shop_telegram_channel_url", def: "shop_telegram_channel_url TEXT" },
           { name: "social_links_status", def: "social_links_status TEXT DEFAULT 'none'" },
+          { name: "shop_working_hours", def: "shop_working_hours TEXT" },
           { name: "invited_followers_count", def: "invited_followers_count INTEGER DEFAULT 0" },
           { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
           { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
@@ -3573,6 +3575,69 @@ function normalizeShopSocialUrl(raw, kind) {
   return { ok: false, error: "Invalid URL." };
 }
 
+const WORKING_HOURS_DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+function normalizeClockTime(val, fallback) {
+  const s = typeof val === "string" ? val.trim() : "";
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)) return s;
+  return fallback;
+}
+
+function getDefaultShopWorkingHours() {
+  return {
+    enabled: false,
+    preset: "mon_sat",
+    tempClosed: false,
+    openTime: "08:30",
+    closeTime: "18:00",
+    days: {
+      mon: { open: true, from: "08:30", to: "18:00" },
+      tue: { open: true, from: "08:30", to: "18:00" },
+      wed: { open: true, from: "08:30", to: "18:00" },
+      thu: { open: true, from: "08:30", to: "18:00" },
+      fri: { open: true, from: "08:30", to: "18:00" },
+      sat: { open: true, from: "08:30", to: "18:00" },
+      sun: { open: false, from: "09:00", to: "17:00" }
+    }
+  };
+}
+
+function normalizeShopWorkingHours(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  let obj = raw;
+  if (typeof obj === "string") {
+    const trimmed = obj.trim();
+    if (!trimmed) return null;
+    obj = safeJsonParse(trimmed, null);
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+
+  const def = getDefaultShopWorkingHours();
+  const rawPreset = String(obj.preset || "").trim();
+  const preset = rawPreset === "24_7" || rawPreset === "mon_sat" || rawPreset === "custom" ? rawPreset : def.preset;
+  const openTime = normalizeClockTime(obj.openTime ?? obj.open_time, def.openTime);
+  const closeTime = normalizeClockTime(obj.closeTime ?? obj.close_time, def.closeTime);
+  const rawDays = obj.days && typeof obj.days === "object" && !Array.isArray(obj.days) ? obj.days : {};
+  const days = {};
+  for (const dayKey of WORKING_HOURS_DAY_KEYS) {
+    const srcDay = rawDays[dayKey] && typeof rawDays[dayKey] === "object" ? rawDays[dayKey] : null;
+    const dDef = def.days[dayKey];
+    days[dayKey] = {
+      open: srcDay ? Boolean(srcDay.open) : Boolean(dDef.open),
+      from: normalizeClockTime(srcDay?.from, dDef.from),
+      to: normalizeClockTime(srcDay?.to, dDef.to)
+    };
+  }
+  return {
+    enabled: Boolean(obj.enabled),
+    preset,
+    tempClosed: Boolean(obj.tempClosed ?? obj.temp_closed),
+    openTime,
+    closeTime,
+    days
+  };
+}
+
 function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverride = undefined) {
   const vipShopAccess = Number(row?.vip_shop_access || 0) === 1;
   const rawSocialStatus = String(row?.social_links_status || "none").toLowerCase();
@@ -3588,6 +3653,7 @@ function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverr
 
   const shopRegion = String(row?.shop_region || "").trim();
   const shopCity = String(row?.shop_city || "").trim();
+  const workingHours = normalizeShopWorkingHours(row?.shop_working_hours);
 
   return {
     vipShopAccess,
@@ -3603,6 +3669,7 @@ function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverr
     shopTiktokUrl: showSocial ? String(row?.shop_tiktok_url || "") : "",
     shopTelegramChannelUrl: showSocial ? String(row?.shop_telegram_channel_url || "") : "",
     socialLinksStatus,
+    workingHours,
     invitedFollowersCount: Math.max(0, Number(row?.invited_followers_count || 0)),
     invitedByShopId: String(row?.invited_by_shop_id || ""),
     buyersServedCount: Math.max(0, Number(row?.buyers_served_count || 0)),
@@ -5877,7 +5944,8 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
       vipStatus: sellerVipActive,
       vipExpiresAt: sellerVipExpiresAt,
       avg_rating: avgRating,
-      review_count: reviewCount
+      review_count: reviewCount,
+      workingHours: normalizeShopWorkingHours(row.u_shop_working_hours ?? row.shop_working_hours)
     }
   };
 }
@@ -7942,6 +8010,7 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                       u.tg_verified AS u_tg_verified,
                       u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                       COALESCE(u.vip_display, 1) AS u_vip_display,
+                      u.shop_working_hours AS u_shop_working_hours,
                       sr.avg_rating AS seller_avg_rating,
                       COALESCE(sr.review_count, 0) AS seller_review_count
                FROM items i
@@ -10606,7 +10675,7 @@ export async function onRequest(context) {
                       COALESCE(notify_system_admin, 1) AS notify_system_admin,
                       shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
-                      social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      social_links_status, shop_working_hours, invited_followers_count, invited_by_shop_id, buyers_served_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
                       admin_warning, admin_warning_at
                FROM users WHERE user_id = ?`
@@ -10621,7 +10690,7 @@ export async function onRequest(context) {
                       shop_name, shop_tagline, NULL AS shop_region, NULL AS shop_city, shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
-                      social_links_status, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      social_links_status, NULL AS shop_working_hours, invited_followers_count, invited_by_shop_id, buyers_served_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
                       NULL AS admin_warning, 0 AS admin_warning_at
                FROM users WHERE user_id = ?`
@@ -10990,7 +11059,7 @@ export async function onRequest(context) {
         env.DB.prepare(
           `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url,
                   banner_removal_reason, banner_removed_at,
-                  shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                  shop_tiktok_url, shop_telegram_channel_url, social_links_status, shop_working_hours,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
                   avg_response_minutes, response_samples_count
            FROM users WHERE user_id = ?`
@@ -11071,10 +11140,28 @@ export async function onRequest(context) {
         nextSocialStatus = "pending";
       }
 
+      let nextWorkingHoursJson = shopOwnerRow.shop_working_hours ?? null;
+      const hasWorkingHoursField =
+        body &&
+        (Object.prototype.hasOwnProperty.call(body, "workingHours") ||
+          Object.prototype.hasOwnProperty.call(body, "working_hours"));
+      if (hasWorkingHoursField) {
+        const rawWh = body.workingHours !== undefined ? body.workingHours : body.working_hours;
+        if (rawWh === null || rawWh === "") {
+          nextWorkingHoursJson = null;
+        } else {
+          const normWh = normalizeShopWorkingHours(rawWh);
+          if (!normWh) {
+            return err("Invalid working hours configuration.");
+          }
+          nextWorkingHoursJson = JSON.stringify(normWh);
+        }
+      }
+
       await runWithShopSchemaRetry(env.DB, () =>
         env.DB.prepare(
           `UPDATE users
-           SET shop_name = ?, shop_tagline = ?, shop_region = ?, shop_city = ?, shop_tiktok_url = ?, shop_telegram_channel_url = ?, social_links_status = ?
+           SET shop_name = ?, shop_tagline = ?, shop_region = ?, shop_city = ?, shop_tiktok_url = ?, shop_telegram_channel_url = ?, social_links_status = ?, shop_working_hours = ?
            WHERE user_id = ?`
         )
           .bind(
@@ -11085,6 +11172,7 @@ export async function onRequest(context) {
             nextTt || null,
             nextTg || null,
             nextSocialStatus,
+            nextWorkingHoursJson,
             user.id
           )
           .run()
@@ -11104,7 +11192,7 @@ export async function onRequest(context) {
         env.DB.prepare(
           `SELECT vip_status, vip_expires_at, vip_shop_access, shop_name, shop_tagline, shop_region, shop_city, shop_banner_url,
                   banner_removal_reason, banner_removed_at,
-                  shop_tiktok_url, shop_telegram_channel_url, social_links_status,
+                  shop_tiktok_url, shop_telegram_channel_url, social_links_status, shop_working_hours,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
                   avg_response_minutes, response_samples_count
            FROM users WHERE user_id = ?`
@@ -11472,6 +11560,7 @@ export async function onRequest(context) {
                           u.tg_verified AS u_tg_verified,
                           u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                           COALESCE(u.vip_display, 1) AS u_vip_display,
+                          u.shop_working_hours AS u_shop_working_hours,
                           sr.avg_rating AS seller_avg_rating,
                           COALESCE(sr.review_count, 0) AS seller_review_count
                    FROM items i
@@ -11532,6 +11621,7 @@ export async function onRequest(context) {
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                     COALESCE(u.vip_display, 1) AS u_vip_display,
+                    u.shop_working_hours AS u_shop_working_hours,
                     sr.avg_rating AS seller_avg_rating,
                     COALESCE(sr.review_count, 0) AS seller_review_count
              FROM items i
@@ -11590,6 +11680,7 @@ export async function onRequest(context) {
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                     COALESCE(u.vip_display, 1) AS u_vip_display,
+                    u.shop_working_hours AS u_shop_working_hours,
                     sr.avg_rating AS seller_avg_rating,
                     COALESCE(sr.review_count, 0) AS seller_review_count
              FROM items i
@@ -11682,7 +11773,7 @@ export async function onRequest(context) {
                       COALESCE(u.vip_display, 1) AS vip_display,
                       COALESCE(u.hide_online, 0) AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
-                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
                FROM users u
@@ -11703,7 +11794,7 @@ export async function onRequest(context) {
                       0 AS hide_online,
                       COALESCE(u.vip_shop_access, 0) AS vip_shop_access,
                       u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
-                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
                FROM users u
@@ -11886,7 +11977,7 @@ export async function onRequest(context) {
                       COALESCE(u.hide_online, 0) AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.banner_removal_reason, u.banner_removed_at,
-                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
@@ -11904,7 +11995,7 @@ export async function onRequest(context) {
                       0 AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
-                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
@@ -12041,6 +12132,7 @@ export async function onRequest(context) {
             u_vip_display: sellerVipDisplay ? 1 : 0,
             u_vip_status: sellerVipActive ? 1 : 0,
             u_vip_expires_at: sellerVipExpiresAt,
+            u_shop_working_hours: sellerRow.shop_working_hours,
             seller_avg_rating: avgRating,
             seller_review_count: reviewCount
           }, settings?.plans, cloudCfg.cloudName)
@@ -14337,7 +14429,7 @@ export async function onRequest(context) {
                   COALESCE(u.hide_online, 0) AS hide_online,
                   u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                   u.banner_removal_reason, u.banner_removed_at,
-                  u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                  u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                   u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                   u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
                   COALESCE(ic.itemCount, 0) AS itemCount,
@@ -14381,7 +14473,7 @@ export async function onRequest(context) {
                       0 AS hide_online,
                       u.vip_shop_access, u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
-                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status,
+                      u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
                       COALESCE(ic.itemCount, 0) AS itemCount,

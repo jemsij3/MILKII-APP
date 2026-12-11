@@ -3599,6 +3599,179 @@
       flex-shrink: 0;
     }
 
+    .wh-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      line-height: 1.35;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    button.wh-status-pill {
+      cursor: pointer;
+    }
+
+    .wh-status-pill.is-open {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.42);
+      color: #4ade80;
+    }
+
+    .wh-status-pill.is-closed {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.36);
+      color: #fca5a5;
+    }
+
+    .wh-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .wh-schedule-drawer {
+      width: 100%;
+      flex-basis: 100%;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .wh-schedule-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .wh-schedule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      color: var(--text-muted);
+    }
+
+    .wh-schedule-row.is-today {
+      background: rgba(44, 163, 104, 0.14);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .wh-manage-box {
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .wh-manage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wh-preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .wh-preset-btn {
+      min-height: 36px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wh-preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .wh-time-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .wh-custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .wh-day-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 1fr;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .wh-day-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .wh-day-time {
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .wh-temp-closed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
     .admin-presence-bar {
       display: flex;
       align-items: center;
@@ -5792,6 +5965,18 @@
       color: #111827;
     }
 
+    html[data-app-theme="clean_daylight_market"] .wh-status-pill.is-open {
+      background: #DCFCE7;
+      border-color: #86EFAC;
+      color: #166534;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .wh-status-pill.is-closed {
+      background: #FEE2E2;
+      border-color: #FCA5A5;
+      color: #991B1B;
+    }
+
     html[data-app-theme="clean_daylight_market"] .shop-about-row,
     html[data-app-theme="clean_daylight_market"] .mall-trust-line {
       border-color: #E5E7EB;
@@ -6613,6 +6798,35 @@
         vipSocialRuleHint: "Max 1 TikTok link & 1 Telegram Channel link. Delete/replace to update — newly added or replaced links stay hidden until Admin approves.",
         vipSocialDeleteBtn: "Delete",
         vipSocialReplaceBtn: "Replace",
+        whSectionTitle: "Working Hours",
+        whToggleLabel: "Working Hours",
+        whToggleHint: "Show buyers when your shop is open or closed",
+        whPreset247: "24/7",
+        whPresetMonSat: "Mon–Sat",
+        whPresetCustom: "Custom",
+        whTempClosedLabel: "Temporarily Closed",
+        whTempClosedHint: "Pause open status without losing your saved schedule",
+        whOpenTimeLabel: "Open Time",
+        whCloseTimeLabel: "Close Time",
+        whOpenNowUntil: "Open Now · Closes {time}",
+        whOpenNow: "Open Now",
+        whOpen247: "Open 24/7",
+        whBadge247Short: "24/7",
+        whClosedBadge: "Closed",
+        whClosedOpensAt: "Closed · Opens {when}",
+        whTempClosedBadge: "Temporarily Closed",
+        whTodayLabel: "Today",
+        whDayClosed: "Closed",
+        whWeeklyTitle: "Weekly Schedule",
+        whAllDays247Hint: "Open 24 hours, 7 days a week",
+        whSavedPausedHint: "Working hours are currently turned off. Your saved schedule is kept.",
+        whDayMon: "Mon",
+        whDayTue: "Tue",
+        whDayWed: "Wed",
+        whDayThu: "Thu",
+        whDayFri: "Fri",
+        whDaySat: "Sat",
+        whDaySun: "Sun",
         vipEliteBenefitsHeading: "VIP ELITE — VIP Merchant Membership Benefits",
         vipEliteSocialBenefitLine: "Shop Social Media Links: 1 TikTok link + 1 Telegram Channel link on profile (Admin approval required when added or replaced)",
         presenceActive: "Active",
@@ -7512,6 +7726,35 @@
         vipSocialRuleHint: "Liinkii TikTok 1 fi Chaanala Telegram 1 qofa. Jijjiiruuf isa duraa haqaa/bakka buusaa — hanga Admin eeyyamutti ni dhokata.",
         vipSocialDeleteBtn: "Haqi",
         vipSocialReplaceBtn: "Bakka Buusi",
+        whSectionTitle: "Sa'aatii Hojii",
+        whToggleLabel: "Sa'aatii Hojii",
+        whToggleHint: "Bittoonni yeroo suuqiin banamaa fi cufaa ta'u haa argan",
+        whPreset247: "24/7",
+        whPresetMonSat: "Wix–San",
+        whPresetCustom: "Filannoo",
+        whTempClosedLabel: "Yeroof Cufaa",
+        whTempClosedHint: "Sagantaa ol-kaa'ame osoo hin balleessin yeroof cufi",
+        whOpenTimeLabel: "Sa'aatii Baniinsa",
+        whCloseTimeLabel: "Sa'aatii Cufiinsa",
+        whOpenNowUntil: "Amma Banaadha · {time} cufama",
+        whOpenNow: "Amma Banaadha",
+        whOpen247: "24/7 Banaadha",
+        whBadge247Short: "24/7",
+        whClosedBadge: "Cufaa",
+        whClosedOpensAt: "Cufaa · {when} banama",
+        whTempClosedBadge: "Yeroof Cufaa",
+        whTodayLabel: "Har'a",
+        whDayClosed: "Cufaa",
+        whWeeklyTitle: "Sagantaa Torbanii",
+        whAllDays247Hint: "Guyyaa hundaa sa'aatii 24 banaadha",
+        whSavedPausedHint: "Sa'aatiin hojii yeroof dhaabameera. Sagantaan kee ol-kaa'amee jira.",
+        whDayMon: "Wix",
+        whDayTue: "Kib",
+        whDayWed: "Rob",
+        whDayThu: "Kam",
+        whDayFri: "Jim",
+        whDaySat: "San",
+        whDaySun: "Dil",
         vipEliteBenefitsHeading: "Faayidaalee VIP ELITE — Miseensummaa Daldaalaa",
         vipEliteSocialBenefitLine: "Liinkiiwwan Hawaasummaa Suuqii: TikTok 1 + Chaanala Telegram 1 (yeroo dabalame/jijjiirame eeyyama Admintiin)",
         presenceActive: "Toora irra jira",
@@ -8411,6 +8654,35 @@
         vipSocialRuleHint: "ከፍተኛው 1 ቲክቶክ እና 1 ቴሌግራም ቻናል ሊንክ። ለመቀየር ያጥፉ/ይተኩ — አድሚን እስኪያጸድቀው ድረስ በይፋ አይታይም።",
         vipSocialDeleteBtn: "አጥፋ",
         vipSocialReplaceBtn: "ቀይር",
+        whSectionTitle: "የስራ ሰዓታት",
+        whToggleLabel: "የስራ ሰዓታት",
+        whToggleHint: "ገዢዎች ሱቅዎ ክፍት ወይም ዝግ መሆኑን እንዲያዩ ያድርጉ",
+        whPreset247: "24/7",
+        whPresetMonSat: "ሰኞ–ቅዳሜ",
+        whPresetCustom: "ብጁ",
+        whTempClosedLabel: "ለጊዜው ተዘግቷል",
+        whTempClosedHint: "የተቀመጠውን ሰዓት ሳያጡ ለጊዜው ዝግ ያድርጉ",
+        whOpenTimeLabel: "መክፈቻ ሰዓት",
+        whCloseTimeLabel: "መዝጊያ ሰዓት",
+        whOpenNowUntil: "አሁን ክፍት ነው · {time} ይዘጋል",
+        whOpenNow: "አሁን ክፍት ነው",
+        whOpen247: "24/7 ክፍት ነው",
+        whBadge247Short: "24/7",
+        whClosedBadge: "ዝግ ነው",
+        whClosedOpensAt: "ዝግ ነው · {when} ይከፈታል",
+        whTempClosedBadge: "ለጊዜው ተዘግቷል",
+        whTodayLabel: "ዛሬ",
+        whDayClosed: "ዝግ",
+        whWeeklyTitle: "ሳምንታዊ የስራ ሰዓት",
+        whAllDays247Hint: "በሳምንት 7 ቀናት 24 ሰዓት ክፍት ነው",
+        whSavedPausedHint: "የስራ ሰዓት አሁን ጠፍቷል። የተቀመጠው መርሃ ግብር ተይዟል።",
+        whDayMon: "ሰኞ",
+        whDayTue: "ማክሰ",
+        whDayWed: "ረቡዕ",
+        whDayThu: "ሐሙስ",
+        whDayFri: "ዓርብ",
+        whDaySat: "ቅዳሜ",
+        whDaySun: "እሁድ",
         vipEliteBenefitsHeading: "የVIP ELITE — VIP ነጋዴ አባልነት ጥቅሞች",
         vipEliteSocialBenefitLine: "የሱቅ ማህበራዊ ሚዲያ ሊንኮች፦ 1 ቲክቶክ + 1 ቴሌግራም ቻናል ሊንክ (ሲታከል ወይም ሲቀየር በአድሚን የሚጸድቅ)",
         presenceActive: "ንቁ",
@@ -9029,6 +9301,7 @@
         popupMaxNotifId: 0,
         seenPopupKeys: new Set(),
         sellerListingCatFilter: "all",
+        sellerWorkingHoursOpen: false,
         shopManageSaving: false,
         shopBannerUploading: false,
         shopManageError: "",
@@ -11719,6 +11992,271 @@
         if (sheet) sheet.classList.toggle("sheet-fullscreen", Boolean(isFull));
       }
 
+      const WORKING_HOURS_DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+      function normalizeClientClockTime(val, fallback) {
+        const s = typeof val === "string" ? val.trim() : "";
+        if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)) return s;
+        return fallback;
+      }
+
+      function getDefaultWorkingHours() {
+        return {
+          enabled: false,
+          preset: "mon_sat",
+          tempClosed: false,
+          openTime: "08:30",
+          closeTime: "18:00",
+          days: {
+            mon: { open: true, from: "08:30", to: "18:00" },
+            tue: { open: true, from: "08:30", to: "18:00" },
+            wed: { open: true, from: "08:30", to: "18:00" },
+            thu: { open: true, from: "08:30", to: "18:00" },
+            fri: { open: true, from: "08:30", to: "18:00" },
+            sat: { open: true, from: "08:30", to: "18:00" },
+            sun: { open: false, from: "09:00", to: "17:00" }
+          }
+        };
+      }
+
+      function cloneWorkingHours(raw) {
+        const def = getDefaultWorkingHours();
+        if (!raw || typeof raw !== "object") return def;
+        const preset = raw.preset === "24_7" || raw.preset === "mon_sat" || raw.preset === "custom" ? raw.preset : def.preset;
+        const openTime = normalizeClientClockTime(raw.openTime ?? raw.open_time, def.openTime);
+        const closeTime = normalizeClientClockTime(raw.closeTime ?? raw.close_time, def.closeTime);
+        const srcDays = raw.days && typeof raw.days === "object" ? raw.days : {};
+        const days = {};
+        for (const dayKey of WORKING_HOURS_DAY_KEYS) {
+          const d = srcDays[dayKey] && typeof srcDays[dayKey] === "object" ? srcDays[dayKey] : null;
+          const dDef = def.days[dayKey];
+          days[dayKey] = {
+            open: d ? Boolean(d.open) : Boolean(dDef.open),
+            from: normalizeClientClockTime(d?.from, dDef.from),
+            to: normalizeClientClockTime(d?.to, dDef.to)
+          };
+        }
+        return {
+          enabled: Boolean(raw.enabled),
+          preset,
+          tempClosed: Boolean(raw.tempClosed ?? raw.temp_closed),
+          openTime,
+          closeTime,
+          days
+        };
+      }
+
+      function parseMinutesFromClock(hhmm) {
+        const parts = String(hhmm || "").split(":");
+        if (parts.length !== 2) return 0;
+        const h = Number(parts[0]);
+        const m = Number(parts[1]);
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return 0;
+        return h * 60 + m;
+      }
+
+      function formatClockDisplay(hhmm) {
+        const parts = String(hhmm || "").split(":");
+        if (parts.length !== 2) return String(hhmm || "");
+        const h24 = Number(parts[0]);
+        const m = Number(parts[1]);
+        if (!Number.isFinite(h24) || !Number.isFinite(m)) return String(hhmm || "");
+        const suffix = h24 >= 12 ? "PM" : "AM";
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+      }
+
+      function getWorkingHoursDayLabel(dayKey) {
+        const map = {
+          mon: t("whDayMon"),
+          tue: t("whDayTue"),
+          wed: t("whDayWed"),
+          thu: t("whDayThu"),
+          fri: t("whDayFri"),
+          sat: t("whDaySat"),
+          sun: t("whDaySun")
+        };
+        return map[dayKey] || dayKey;
+      }
+
+      function getEthiopiaNowInfo() {
+        // Ethiopia (EAT) is fixed at UTC+3 year-round
+        const eat = new Date(Date.now() + 3 * 3600 * 1000);
+        const jsDay = eat.getUTCDay(); // 0=Sun..6=Sat
+        const idxMap = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+        const dayKey = idxMap[jsDay] || "mon";
+        const dayIndex = WORKING_HOURS_DAY_KEYS.indexOf(dayKey);
+        const nowMins = eat.getUTCHours() * 60 + eat.getUTCMinutes();
+        return { dayKey, dayIndex: dayIndex >= 0 ? dayIndex : 0, nowMins };
+      }
+
+      function getEffectiveDayHours(wh, dayKey) {
+        if (!wh) return { open: false, from: "08:30", to: "18:00" };
+        if (wh.preset === "24_7") {
+          return { open: true, from: "00:00", to: "23:59", allDay: true };
+        }
+        if (wh.preset === "mon_sat") {
+          return {
+            open: dayKey !== "sun",
+            from: wh.openTime || "08:30",
+            to: wh.closeTime || "18:00",
+            allDay: false
+          };
+        }
+        const d = wh.days && wh.days[dayKey] ? wh.days[dayKey] : { open: false, from: "08:30", to: "18:00" };
+        return { open: Boolean(d.open), from: d.from || "08:30", to: d.to || "18:00", allDay: false };
+      }
+
+      function computeWorkingHoursStatus(rawWh) {
+        if (!rawWh || typeof rawWh !== "object" || !rawWh.enabled) return null;
+        const wh = cloneWorkingHours(rawWh);
+        if (!wh.enabled) return null;
+        const { dayIndex, nowMins } = getEthiopiaNowInfo();
+
+        const scheduleRows = WORKING_HOURS_DAY_KEYS.map((dk, i) => {
+          const eff = getEffectiveDayHours(wh, dk);
+          return {
+            key: dk,
+            label: getWorkingHoursDayLabel(dk),
+            isToday: i === dayIndex,
+            open: eff.open,
+            text: eff.allDay
+              ? t("whBadge247Short")
+              : eff.open
+              ? `${formatClockDisplay(eff.from)} – ${formatClockDisplay(eff.to)}`
+              : t("whDayClosed")
+          };
+        });
+
+        if (wh.tempClosed) {
+          return {
+            enabled: true,
+            isOpen: false,
+            state: "temp_closed",
+            headerLabel: t("whTempClosedBadge"),
+            compactLabel: t("whClosedBadge"),
+            scheduleRows
+          };
+        }
+
+        if (wh.preset === "24_7") {
+          return {
+            enabled: true,
+            isOpen: true,
+            state: "24_7",
+            headerLabel: t("whOpen247"),
+            compactLabel: t("whBadge247Short"),
+            scheduleRows
+          };
+        }
+
+        const todayKey = WORKING_HOURS_DAY_KEYS[dayIndex];
+        const prevKey = WORKING_HOURS_DAY_KEYS[(dayIndex + 6) % 7];
+        const todayCfg = getEffectiveDayHours(wh, todayKey);
+        const prevCfg = getEffectiveDayHours(wh, prevKey);
+
+        // Check overnight carry-over from yesterday
+        if (prevCfg.open) {
+          const pFrom = parseMinutesFromClock(prevCfg.from);
+          const pTo = parseMinutesFromClock(prevCfg.to);
+          if (pTo < pFrom && nowMins < pTo) {
+            return {
+              enabled: true,
+              isOpen: true,
+              state: "open",
+              headerLabel: t("whOpenNowUntil", { time: formatClockDisplay(prevCfg.to) }),
+              compactLabel: t("whOpenNow"),
+              scheduleRows
+            };
+          }
+        }
+
+        // Check if open right now today
+        if (todayCfg.open) {
+          const tFrom = parseMinutesFromClock(todayCfg.from);
+          const tTo = parseMinutesFromClock(todayCfg.to);
+          const isOpenToday = tTo > tFrom ? (nowMins >= tFrom && nowMins < tTo) : tTo < tFrom ? nowMins >= tFrom : true;
+          if (isOpenToday) {
+            return {
+              enabled: true,
+              isOpen: true,
+              state: "open",
+              headerLabel: t("whOpenNowUntil", { time: formatClockDisplay(todayCfg.to) }),
+              compactLabel: t("whOpenNow"),
+              scheduleRows
+            };
+          }
+          if (nowMins < tFrom) {
+            return {
+              enabled: true,
+              isOpen: false,
+              state: "closed",
+              headerLabel: t("whClosedOpensAt", { when: formatClockDisplay(todayCfg.from) }),
+              compactLabel: t("whClosedBadge"),
+              scheduleRows
+            };
+          }
+        }
+
+        // Find next open day within the next 7 days
+        let nextWhen = "";
+        for (let offset = 1; offset <= 7; offset++) {
+          const nextKey = WORKING_HOURS_DAY_KEYS[(dayIndex + offset) % 7];
+          const nextCfg = getEffectiveDayHours(wh, nextKey);
+          if (nextCfg.open) {
+            nextWhen = `${getWorkingHoursDayLabel(nextKey)} ${formatClockDisplay(nextCfg.from)}`;
+            break;
+          }
+        }
+
+        return {
+          enabled: true,
+          isOpen: false,
+          state: "closed",
+          headerLabel: nextWhen ? t("whClosedOpensAt", { when: nextWhen }) : t("whClosedBadge"),
+          compactLabel: t("whClosedBadge"),
+          scheduleRows
+        };
+      }
+
+      function renderWorkingHoursCompactBadge(rawWh) {
+        const status = computeWorkingHoursStatus(rawWh);
+        if (!status) return "";
+        return `<span class="wh-status-pill ${status.isOpen ? "is-open" : "is-closed"}"><span class="wh-status-dot" aria-hidden="true"></span><span>${esc(status.compactLabel)}</span></span>`;
+      }
+
+      function renderWorkingHoursShopHeaderHtml(rawWh, expanded = false) {
+        const status = computeWorkingHoursStatus(rawWh);
+        if (!status) return "";
+        return `
+          <button type="button" id="shopWorkingHoursBadge" class="wh-status-pill ${status.isOpen ? "is-open" : "is-closed"}" aria-expanded="${expanded ? "true" : "false"}">
+            <span class="wh-status-dot" aria-hidden="true"></span>
+            <span>${esc(status.headerLabel)}</span>
+            <span aria-hidden="true" style="font-size:10px;opacity:0.8;">${expanded ? "▴" : "▾"}</span>
+          </button>
+          ${
+            expanded
+              ? `<div class="wh-schedule-drawer" id="shopWorkingHoursDrawer">
+                   <div class="wh-schedule-head">
+                     <span>🕒 ${esc(t("whWeeklyTitle"))}</span>
+                     ${status.state === "temp_closed" ? `<span style="color:var(--danger-ink, #fca5a5);font-size:11px;">${esc(t("whTempClosedBadge"))}</span>` : ""}
+                   </div>
+                   ${status.scheduleRows
+                     .map(
+                       (r) => `
+                         <div class="wh-schedule-row${r.isToday ? " is-today" : ""}">
+                           <span>${esc(r.label)}${r.isToday ? ` · ${esc(t("whTodayLabel"))}` : ""}</span>
+                           <span>${esc(r.text)}</span>
+                         </div>
+                       `
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
+        `;
+      }
+
       function openManageShopSheet(draftOverride = null) {
         const me = state.me || {};
         if (!me.id) return;
@@ -11739,8 +12277,11 @@
           shopTiktokUrl: savedTiktok,
           shopTelegramChannelUrl: savedTgChannel,
           unlockTiktok: !savedTiktok,
-          unlockTgChannel: !savedTgChannel
+          unlockTgChannel: !savedTgChannel,
+          workingHours: cloneWorkingHours(me.workingHours)
         };
+        const wh = cloneWorkingHours(draft.workingHours);
+        draft.workingHours = wh;
 
         const regionsList = getRegions().length ? getRegions() : MALL_ETHIOPIA_REGIONS;
         const selectedRegObj = regionsList.find((r) => r && r.v === draft.shopRegion) || null;
@@ -11849,6 +12390,73 @@
               <div class="row-sub" style="margin-top:4px;">${esc(t("shopLocationNoApprovalHint"))}</div>
             </div>
 
+            <div class="wh-manage-box">
+              <div class="wh-manage-head">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:800;">🕒 ${esc(t("whSectionTitle"))}</div>
+                  <div class="row-sub" style="margin-top:2px;">${esc(t("whToggleHint"))}</div>
+                </div>
+                <label class="cmp-switch-wrap" style="flex-shrink:0;">
+                  <input id="shopWhEnabledInput" type="checkbox"${wh.enabled ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                  <span class="cmp-switch${wh.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                  <span class="cmp-switch-text">${wh.enabled ? "ON" : "OFF"}</span>
+                </label>
+              </div>
+              ${
+                wh.enabled
+                  ? `
+                    <div class="wh-preset-row">
+                      <button type="button" class="wh-preset-btn${wh.preset === "24_7" ? " active" : ""}" data-wh-preset="24_7">${esc(t("whPreset247"))}</button>
+                      <button type="button" class="wh-preset-btn${wh.preset === "mon_sat" ? " active" : ""}" data-wh-preset="mon_sat">${esc(t("whPresetMonSat"))}</button>
+                      <button type="button" class="wh-preset-btn${wh.preset === "custom" ? " active" : ""}" data-wh-preset="custom">${esc(t("whPresetCustom"))}</button>
+                    </div>
+                    ${
+                      wh.preset === "24_7"
+                        ? `<div class="row-sub" style="margin-top:8px;">🕒 ${esc(t("whAllDays247Hint"))}</div>`
+                        : wh.preset === "mon_sat"
+                        ? `<div class="wh-time-grid">
+                             <div>
+                               <label class="field-label" for="shopWhOpenTimeInput" style="font-size:11.5px;"><span>${esc(t("whOpenTimeLabel"))}</span></label>
+                               <input id="shopWhOpenTimeInput" class="wh-day-time" type="time" value="${esc(wh.openTime)}" />
+                             </div>
+                             <div>
+                               <label class="field-label" for="shopWhCloseTimeInput" style="font-size:11.5px;"><span>${esc(t("whCloseTimeLabel"))}</span></label>
+                               <input id="shopWhCloseTimeInput" class="wh-day-time" type="time" value="${esc(wh.closeTime)}" />
+                             </div>
+                           </div>
+                           <div class="row-sub" style="margin-top:6px;">${esc(t("whPresetMonSat"))} · ${esc(t("whDaySun"))}: ${esc(t("whDayClosed"))}</div>`
+                        : `<div class="wh-custom-list">
+                             ${WORKING_HOURS_DAY_KEYS.map((dk) => {
+                               const dCfg = wh.days[dk] || { open: false, from: "08:30", to: "18:00" };
+                               return `
+                                 <div class="wh-day-row">
+                                   <label class="wh-day-toggle">
+                                     <input type="checkbox" data-wh-day-toggle="${esc(dk)}"${dCfg.open ? " checked" : ""} />
+                                     <span>${esc(getWorkingHoursDayLabel(dk))}</span>
+                                   </label>
+                                   <input type="time" class="wh-day-time" data-wh-day-from="${esc(dk)}" value="${esc(dCfg.from)}"${!dCfg.open ? " disabled" : ""} />
+                                   <input type="time" class="wh-day-time" data-wh-day-to="${esc(dk)}" value="${esc(dCfg.to)}"${!dCfg.open ? " disabled" : ""} />
+                                 </div>
+                               `;
+                             }).join("")}
+                           </div>`
+                    }
+                    <div class="wh-temp-closed-row">
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-size:12.5px;font-weight:800;color:${wh.tempClosed ? "var(--danger-ink, #fca5a5)" : "var(--text)"};">⏸ ${esc(t("whTempClosedLabel"))}</div>
+                        <div class="row-sub" style="margin-top:2px;">${esc(t("whTempClosedHint"))}</div>
+                      </div>
+                      <label class="cmp-switch-wrap" style="flex-shrink:0;">
+                        <input id="shopWhTempClosedInput" type="checkbox"${wh.tempClosed ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                        <span class="cmp-switch${wh.tempClosed ? " on" : ""}" style="${wh.tempClosed ? "background:var(--danger);border-color:var(--danger);" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                        <span class="cmp-switch-text">${wh.tempClosed ? "ON" : "OFF"}</span>
+                      </label>
+                    </div>
+                  `
+                  : (me.workingHours ? `<div class="row-sub" style="margin-top:6px;">${esc(t("whSavedPausedHint"))}</div>` : "")
+              }
+            </div>
+
             ${
               vipActive
                 ? `
@@ -11910,6 +12518,32 @@
         const cityEl = document.getElementById("shopCityInput");
         const tiktokEl = document.getElementById("shopTiktokInput");
         const tgChEl = document.getElementById("shopTgChannelInput");
+        const whEnabledEl = document.getElementById("shopWhEnabledInput");
+        const whTempClosedEl = document.getElementById("shopWhTempClosedInput");
+        const whOpenTimeEl = document.getElementById("shopWhOpenTimeInput");
+        const whCloseTimeEl = document.getElementById("shopWhCloseTimeInput");
+
+        const readWorkingHoursFromDom = () => {
+          const next = cloneWorkingHours(draft.workingHours);
+          if (whEnabledEl) next.enabled = Boolean(whEnabledEl.checked);
+          if (whTempClosedEl) next.tempClosed = Boolean(whTempClosedEl.checked);
+          if (whOpenTimeEl && whOpenTimeEl.value) next.openTime = normalizeClientClockTime(whOpenTimeEl.value, next.openTime);
+          if (whCloseTimeEl && whCloseTimeEl.value) next.closeTime = normalizeClientClockTime(whCloseTimeEl.value, next.closeTime);
+          sheet.querySelectorAll("[data-wh-day-toggle]").forEach((cb) => {
+            const dk = cb.getAttribute("data-wh-day-toggle");
+            if (dk && next.days[dk]) next.days[dk].open = Boolean(cb.checked);
+          });
+          sheet.querySelectorAll("[data-wh-day-from]").forEach((inp) => {
+            const dk = inp.getAttribute("data-wh-day-from");
+            if (dk && next.days[dk] && inp.value) next.days[dk].from = normalizeClientClockTime(inp.value, next.days[dk].from);
+          });
+          sheet.querySelectorAll("[data-wh-day-to]").forEach((inp) => {
+            const dk = inp.getAttribute("data-wh-day-to");
+            if (dk && next.days[dk] && inp.value) next.days[dk].to = normalizeClientClockTime(inp.value, next.days[dk].to);
+          });
+          return next;
+        };
+
         const getCurrentDraft = () => ({
           shopName: nameEl ? nameEl.value : draft.shopName,
           shopTagline: taglineEl ? taglineEl.value : draft.shopTagline,
@@ -11918,7 +12552,47 @@
           shopTiktokUrl: tiktokEl ? tiktokEl.value : draft.shopTiktokUrl,
           shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl,
           unlockTiktok: Boolean(draft.unlockTiktok),
-          unlockTgChannel: Boolean(draft.unlockTgChannel)
+          unlockTgChannel: Boolean(draft.unlockTgChannel),
+          workingHours: readWorkingHoursFromDom()
+        });
+
+        const reopenKeepingScroll = (d) => {
+          const prevScroll = sheet.scrollTop || 0;
+          openManageShopSheet(d);
+          sheet.scrollTop = prevScroll;
+        };
+
+        if (whEnabledEl) {
+          whEnabledEl.addEventListener("change", () => {
+            const d = getCurrentDraft();
+            d.workingHours.enabled = Boolean(whEnabledEl.checked);
+            reopenKeepingScroll(d);
+          });
+        }
+
+        if (whTempClosedEl) {
+          whTempClosedEl.addEventListener("change", () => {
+            const d = getCurrentDraft();
+            d.workingHours.tempClosed = Boolean(whTempClosedEl.checked);
+            reopenKeepingScroll(d);
+          });
+        }
+
+        sheet.querySelectorAll("[data-wh-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const presetVal = btn.getAttribute("data-wh-preset");
+            if (!presetVal) return;
+            const d = getCurrentDraft();
+            d.workingHours.preset = presetVal;
+            reopenKeepingScroll(d);
+          });
+        });
+
+        sheet.querySelectorAll("[data-wh-day-toggle]").forEach((cb) => {
+          cb.addEventListener("change", () => {
+            const d = getCurrentDraft();
+            reopenKeepingScroll(d);
+          });
         });
 
         if (taglineEl) {
@@ -11931,7 +12605,7 @@
         if (regionEl) {
           regionEl.addEventListener("change", () => {
             const d = getCurrentDraft();
-            openManageShopSheet(d);
+            reopenKeepingScroll(d);
           });
         }
 
@@ -11984,7 +12658,8 @@
                   shopRegion: String(d.shopRegion || "").trim(),
                   shopCity: String(d.shopCity || "").trim(),
                   shopTiktokUrl: "",
-                  shopTelegramChannelUrl: String(d.shopTelegramChannelUrl || "").trim()
+                  shopTelegramChannelUrl: String(d.shopTelegramChannelUrl || "").trim(),
+                  workingHours: d.workingHours
                 })
               });
               syncShopDataToState(res);
@@ -12030,7 +12705,8 @@
                   shopRegion: String(d.shopRegion || "").trim(),
                   shopCity: String(d.shopCity || "").trim(),
                   shopTiktokUrl: String(d.shopTiktokUrl || "").trim(),
-                  shopTelegramChannelUrl: ""
+                  shopTelegramChannelUrl: "",
+                  workingHours: d.workingHours
                 })
               });
               syncShopDataToState(res);
@@ -12105,7 +12781,8 @@
                 shopName: String(currentDraft.shopName || "").trim(),
                 shopTagline: String(currentDraft.shopTagline || "").trim(),
                 shopRegion: String(currentDraft.shopRegion || "").trim(),
-                shopCity: String(currentDraft.shopCity || "").trim()
+                shopCity: String(currentDraft.shopCity || "").trim(),
+                workingHours: currentDraft.workingHours
               };
               if (vipActive) {
                 payload.shopTiktokUrl = String(currentDraft.shopTiktokUrl || "").trim();
@@ -18925,6 +19602,7 @@
         state.sellerReturnItem = returnItem || null;
         state.sellerOwnProfileMenu = Boolean(opts && opts.ownProfileMenu);
         state.sellerListingCatFilter = "all";
+        state.sellerWorkingHoursOpen = false;
         state.sellerProfileTab = "home";
         state.sellerCatDrawerOpen = false;
         state.sellerProfileLoading = true;
@@ -19227,6 +19905,7 @@
                     }
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
                       ${renderPresenceBadgeHtml(sellerPresence)}
+                      ${renderWorkingHoursShopHeaderHtml(s.workingHours, Boolean(state.sellerWorkingHoursOpen))}
                       ${viewerIsAdmin ? `<span class="row-sub" style="margin:0;">ID: ${esc(s.id)}</span>` : ""}
                     </div>
                     ${
@@ -19559,6 +20238,18 @@
         if (sellerFollowingStatBtn) {
           sellerFollowingStatBtn.addEventListener("click", () => {
             openFollowsModal(s.id, "following");
+          });
+        }
+
+        const shopWhBadge = document.getElementById("shopWorkingHoursBadge");
+        if (shopWhBadge) {
+          shopWhBadge.addEventListener("click", () => {
+            const scrollEl = sheet.querySelector(".shop-fs-scroll");
+            const prevTop = scrollEl ? scrollEl.scrollTop : 0;
+            state.sellerWorkingHoursOpen = !state.sellerWorkingHoursOpen;
+            renderSellerProfileSheet();
+            const nextScrollEl = sheet.querySelector(".shop-fs-scroll");
+            if (nextScrollEl) nextScrollEl.scrollTop = prevTop;
           });
         }
 
@@ -20442,6 +21133,7 @@
                         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                           <strong style="font-size:14px;">${esc(sellerName || (sellerHandle ? "@" + sellerHandle : "#" + sellerId))}</strong>
                           ${renderVerifiedBadge(Boolean(seller.tg_verified))}
+                          ${renderWorkingHoursCompactBadge(seller.workingHours)}
                         </div>
                         <div class="row-sub" id="sheetSellerRatingText">
                           ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)} · <span id="itemSellerFollowersCount">${esc(itemSellerFollowers)}</span> ${esc(itemSellerFollowers === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
