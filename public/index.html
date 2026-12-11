@@ -22771,7 +22771,10 @@
         };
       }
 
-      async function openReceiptDialog(itemId) {
+      async function openReceiptDialog(itemId, opts = {}) {
+        const isTopup = opts && opts.kind === "topup";
+        const imgEndpoint = isTopup ? `/api/admin/topup-receipt/${itemId}` : `/api/admin/receipt/${itemId}`;
+        const inspectEndpoint = isTopup ? `/api/admin/topup-receipt-inspect/${itemId}` : `/api/admin/receipt-inspect/${itemId}`;
         const bd = document.getElementById("dialogBackdrop");
         const dc = document.getElementById("dialogContent");
         dc.innerHTML = `
@@ -22803,14 +22806,18 @@
           const ext = insp.extracted || {};
           const risk = insp.risk_level || "low";
           const flags = Array.isArray(insp.flags) ? insp.flags : [];
+          const expectedLabel = isTopup ? "Expected Top-Up" : "Expected Fee";
+          const expectedDetail = isTopup
+            ? `${esc(formatPrice(insp.expected_fee))} (Wallet Top-Up)`
+            : `${esc(formatPrice(insp.expected_fee))} (${esc(insp.plan || "")})`;
           box.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <strong>🤖 ${esc(t("aiReceiptHeading"))}</strong>
               <span class="risk-pill risk-${esc(risk)}">${esc(risk)}</span>
             </div>
             <div class="ai-receipt-kv">
-              <div class="ai-receipt-k">Expected Fee</div>
-              <div class="ai-receipt-v">${esc(formatPrice(insp.expected_fee))} (${esc(insp.plan || "")})</div>
+              <div class="ai-receipt-k">${expectedLabel}</div>
+              <div class="ai-receipt-v">${expectedDetail}</div>
               <div class="ai-receipt-k">Extracted Amount</div>
               <div class="ai-receipt-v">${ext.amount_birr !== null && ext.amount_birr !== undefined ? esc(formatPrice(ext.amount_birr)) : "-"} · ${esc(insp.amount_match || "unknown")}</div>
               <div class="ai-receipt-k">Submitted Ref</div>
@@ -22838,9 +22845,9 @@
               reBtn.disabled = true;
               reBtn.textContent = t("aiTyping");
               try {
-                const res2 = await api(`/api/admin/receipt-inspect/${itemId}`, { method: "POST" });
+                const res2 = await api(inspectEndpoint, { method: "POST" });
                 renderReceiptInspection(res2.inspection || null);
-                loadAdminItems();
+                if (!isTopup) loadAdminItems();
               } catch (err2) {
                 showToast(err2.message);
                 reBtn.disabled = false;
@@ -22852,10 +22859,10 @@
 
         try {
           const [imgRes, inspRes] = await Promise.all([
-            fetch(`/api/admin/receipt/${itemId}`, {
+            fetch(imgEndpoint, {
               headers: { "X-Init-Data": initData, "X-Lang": state.lang }
             }),
-            api(`/api/admin/receipt-inspect/${itemId}`).catch(() => null)
+            api(inspectEndpoint).catch(() => null)
           ]);
           if (!imgRes.ok) throw new Error("Could not load receipt");
           const blob = await imgRes.blob();
@@ -27495,7 +27502,7 @@
         document.querySelectorAll("[data-admin-topup-receipt]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const tid = Number(btn.getAttribute("data-admin-topup-receipt"));
-            if (tid) openGenericReceiptDialog(`/api/admin/topup-receipt/${tid}`, t("receiptTitle"));
+            if (tid) openReceiptDialog(tid, { kind: "topup" });
           });
         });
 

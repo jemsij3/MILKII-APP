@@ -2050,7 +2050,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS conversation_states (conversation_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, deleted_msg_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS recent_seller_chats (user_id TEXT NOT NULL, chat_key TEXT NOT NULL, seller_tg TEXT NOT NULL, item_id INTEGER NOT NULL DEFAULT 0, title TEXT, price INTEGER, last_at INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (user_id, chat_key))`,
   `CREATE TABLE IF NOT EXISTS hidden_listing_updates (user_id TEXT NOT NULL, item_id INTEGER NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id))`,
-  `CREATE TABLE IF NOT EXISTS wallet_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, amount INTEGER NOT NULL, pay_method TEXT NOT NULL, pay_ref TEXT NOT NULL, receipt TEXT, receipt_hash TEXT, status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS wallet_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, amount INTEGER NOT NULL, pay_method TEXT NOT NULL, pay_ref TEXT NOT NULL, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_wallet_topups_user ON wallet_topups(user_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_wallet_topups_status ON wallet_topups(status, created_at)`,
   `CREATE TABLE IF NOT EXISTS wallet_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, ref_type TEXT, ref_id TEXT, title TEXT NOT NULL, pay_method TEXT, pay_ref TEXT, created_at INTEGER NOT NULL)`,
@@ -2713,6 +2713,12 @@ async function ensureSchema(env) {
       } catch {}
 
       try {
+        await ensureMissingColumns(env.DB, "wallet_topups", [
+          { name: "receipt_ai", def: "receipt_ai TEXT" }
+        ]);
+      } catch {}
+
+      try {
         await ensureUserPublicId(env.DB);
       } catch {}
 
@@ -2720,6 +2726,7 @@ async function ensureSchema(env) {
         ...indexStatements,
         "CREATE INDEX IF NOT EXISTS idx_items_cat_subcat ON items(cat, subcat)",
         "CREATE INDEX IF NOT EXISTS idx_items_receipt_hash ON items(receipt_hash)",
+        "CREATE INDEX IF NOT EXISTS idx_wallet_topups_receipt_hash ON wallet_topups(receipt_hash)",
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_public_id ON users(public_id)"
       ];
       try {
@@ -5882,7 +5889,7 @@ function normalizePayRef(raw) {
   return raw.trim().toUpperCase().replace(/\s+/g, "");
 }
 
-async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = null) {
+async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = null, excludeTopupId = null) {
   if (!payMethod || !normRef) return { duplicate: false };
 
   // 1. Check completed payments in income_records
@@ -5923,6 +5930,8 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
   if (excludeItemId) {
     refSql += ` AND (item_id IS NULL OR item_id != ?)`;
     refParams.push(excludeItemId);
+  } else if (excludeTopupId) {
+    refSql += ` AND item_id IS NOT NULL`;
   }
   refSql += ` LIMIT 1`;
   const existingRef = await db.prepare(refSql).bind(...refParams).first();
@@ -5934,9 +5943,14 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
   }
 
   // 4. Check wallet_topups table
-  const existingTopup = await db.prepare(
-    `SELECT id, status FROM wallet_topups WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved') LIMIT 1`
-  ).bind(payMethod, normRef).first();
+  let topupSql = `SELECT id, status FROM wallet_topups WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved')`;
+  const topupParams = [payMethod, normRef];
+  if (excludeTopupId) {
+    topupSql += ` AND id != ?`;
+    topupParams.push(excludeTopupId);
+  }
+  topupSql += ` LIMIT 1`;
+  const existingTopup = await db.prepare(topupSql).bind(...topupParams).first();
   if (existingTopup) {
     return {
       duplicate: true,
@@ -8972,6 +8986,276 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
   };
 
   await env.DB.prepare("UPDATE items SET receipt_ai = ? WHERE id = ?")
+    .bind(JSON.stringify(inspection), row.id)
+    .run()
+    .catch(() => {});
+
+  return { ok: true, inspection };
+}
+
+async function inspectWalletTopupReceipt(env, topupId, { forceRefresh = false, settings = null } = {}) {
+  const row = await env.DB.prepare(
+    `SELECT id, user_id, username, amount, pay_method, pay_ref, receipt, receipt_hash, receipt_ai, status, created_at
+     FROM wallet_topups
+     WHERE id = ?`
+  ).bind(topupId).first();
+
+  if (!row) {
+    return { ok: false, status: 404, error: "Wallet top-up not found." };
+  }
+  if (!row.receipt) {
+    return { ok: false, status: 404, error: "No payment receipt uploaded for this wallet top-up." };
+  }
+
+  const cached = safeJsonParse(row.receipt_ai, null);
+  if (!forceRefresh && cached && typeof cached === "object" && cached.inspected_at) {
+    const normSub = normalizePayRef(row.pay_ref || "");
+    const normExt = normalizePayRef(cached.extracted?.transaction_id || "");
+    const hashToCheck = cached.receipt_hash || row.receipt_hash || "";
+    const [liveDupTopupImg, liveDupItemImg, liveSubRefDup, liveExtRefDup] = await Promise.all([
+      hashToCheck
+        ? env.DB.prepare("SELECT id, user_id, username, amount, status FROM wallet_topups WHERE receipt_hash = ? AND id != ? LIMIT 5").bind(hashToCheck, row.id).all()
+        : Promise.resolve({ results: [] }),
+      hashToCheck
+        ? env.DB.prepare("SELECT id, owner_id, title, status FROM items WHERE receipt_hash = ? LIMIT 5").bind(hashToCheck).all()
+        : Promise.resolve({ results: [] }),
+      row.pay_method && normSub
+        ? checkDuplicatePaymentRef(env.DB, row.pay_method, normSub, null, row.id)
+        : Promise.resolve({ duplicate: false }),
+      row.pay_method && normExt && normExt !== normSub
+        ? checkDuplicatePaymentRef(env.DB, row.pay_method, normExt, null, row.id)
+        : Promise.resolve({ duplicate: false })
+    ]);
+    const liveDupTopups = (liveDupTopupImg.results || []).map((r) => ({ id: r.id, user_id: r.user_id, username: r.username, amount: r.amount, status: r.status }));
+    const liveDupImgs = (liveDupItemImg.results || []).map((r) => ({ id: r.id, owner_id: r.owner_id, title: r.title, status: r.status }));
+    const mergedFlags = Array.isArray(cached.flags) ? [...cached.flags] : [];
+    if (liveSubRefDup.duplicate && !mergedFlags.includes(liveSubRefDup.message)) {
+      mergedFlags.push(liveSubRefDup.message);
+    }
+    if (liveExtRefDup.duplicate) {
+      const msg = `OCR-extracted reference: ${liveExtRefDup.message}`;
+      if (!mergedFlags.includes(msg)) mergedFlags.push(msg);
+    }
+    if (liveDupTopups.length > 0) {
+      const msg = `Duplicate receipt screenshot also attached to wallet top-up #${liveDupTopups.map((x) => x.id).join(", #")}.`;
+      if (!mergedFlags.includes(msg)) mergedFlags.push(msg);
+    }
+    if (liveDupImgs.length > 0) {
+      const msg = `Duplicate receipt screenshot also attached to listing #${liveDupImgs.map((x) => x.id).join(", #")}.`;
+      if (!mergedFlags.includes(msg)) mergedFlags.push(msg);
+    }
+    const hasDup = Boolean(liveSubRefDup.duplicate || liveExtRefDup.duplicate || liveDupTopups.length > 0 || liveDupImgs.length > 0);
+    return {
+      ok: true,
+      inspection: {
+        ...cached,
+        duplicate_ref_found: Boolean(cached.duplicate_ref_found || liveSubRefDup.duplicate || liveExtRefDup.duplicate),
+        duplicate_image_topups: liveDupTopups.length ? liveDupTopups : (cached.duplicate_image_topups || []),
+        duplicate_image_items: liveDupImgs.length ? liveDupImgs : (cached.duplicate_image_items || []),
+        flags: mergedFlags,
+        risk_level: hasDup ? "high" : (cached.risk_level || "low")
+      }
+    };
+  }
+
+  const cfg = settings || (await getSettings(env.DB));
+  const resolvedReceipt = await resolveStoredReceiptImage(env, row.receipt, { withDataUrl: true });
+  if (!resolvedReceipt.ok) {
+    return { ok: false, status: resolvedReceipt.status || 400, error: resolvedReceipt.error || "Stored receipt image format is invalid." };
+  }
+
+  let receiptHash = row.receipt_hash || "";
+  if (!receiptHash) {
+    receiptHash = await sha256Hex(resolvedReceipt.bytes);
+    await env.DB.prepare("UPDATE wallet_topups SET receipt_hash = ? WHERE id = ?")
+      .bind(receiptHash, row.id)
+      .run()
+      .catch(() => {});
+  }
+
+  const [dupTopupRes, dupItemRes] = await Promise.all([
+    env.DB.prepare(
+      "SELECT id, user_id, username, amount, status FROM wallet_topups WHERE receipt_hash = ? AND id != ? LIMIT 5"
+    ).bind(receiptHash, row.id).all(),
+    env.DB.prepare(
+      "SELECT id, owner_id, title, status FROM items WHERE receipt_hash = ? LIMIT 5"
+    ).bind(receiptHash).all()
+  ]);
+  const duplicateImageTopups = (dupTopupRes.results || []).map((r) => ({
+    id: r.id,
+    user_id: r.user_id,
+    username: r.username,
+    amount: r.amount,
+    status: r.status
+  }));
+  const duplicateImageItems = (dupItemRes.results || []).map((r) => ({
+    id: r.id,
+    owner_id: r.owner_id,
+    title: r.title,
+    status: r.status
+  }));
+
+  const normSubmittedRef = normalizePayRef(row.pay_ref || "");
+  const refDupCheck =
+    row.pay_method && normSubmittedRef
+      ? await checkDuplicatePaymentRef(env.DB, row.pay_method, normSubmittedRef, null, row.id)
+      : { duplicate: false };
+
+  const ocrSystem = [
+    "You are an objective payment receipt OCR inspector for an Ethiopian marketplace.",
+    "Extract ONLY factual fields clearly visible in the receipt screenshot.",
+    "Never invent or guess illegible numbers or IDs—use null for missing/unreadable fields.",
+    "Respond ONLY with valid JSON matching this schema:",
+    '{"is_receipt":true,"provider":"string or null","transaction_id":"string or null","amount_birr":number_or_null,"currency":"ETB/Birr or string or null","date_time":"string or null","sender":"string or null","receiver":"string or null","image_quality":"clear|blurry|cropped|unreadable","anomalies":["string"]}'
+  ].join("\n");
+
+  const ocrPrompt =
+    "Inspect this payment receipt image carefully. Extract transaction ID/reference, paid amount in Birr, currency, date/time, sender, receiver, bank/wallet provider (e.g. CBE, Telebirr, CBE Birr, Awash, Abyssinia, Dashen, M-Pesa), image quality, and any visible inconsistencies, cropped edges, missing fields, or signs of digital editing.";
+
+  const aiRes = await runVisionAi(env, ocrSystem, ocrPrompt, resolvedReceipt.dataUrl, cfg, { maxTokens: 700 });
+  const parsedOcr = aiRes.ok ? safeParseAiJson(aiRes.text) : null;
+
+  const extracted = {
+    is_receipt: parsedOcr?.is_receipt !== false,
+    provider: typeof parsedOcr?.provider === "string" ? parsedOcr.provider.trim().slice(0, 80) : null,
+    transaction_id: typeof parsedOcr?.transaction_id === "string" ? parsedOcr.transaction_id.trim().slice(0, 80) : null,
+    amount_birr: Number.isFinite(Number(parsedOcr?.amount_birr)) ? Number(parsedOcr.amount_birr) : null,
+    currency: typeof parsedOcr?.currency === "string" ? parsedOcr.currency.trim().slice(0, 20) : null,
+    date_time: typeof parsedOcr?.date_time === "string" ? parsedOcr.date_time.trim().slice(0, 80) : null,
+    sender: typeof parsedOcr?.sender === "string" ? parsedOcr.sender.trim().slice(0, 100) : null,
+    receiver: typeof parsedOcr?.receiver === "string" ? parsedOcr.receiver.trim().slice(0, 100) : null,
+    image_quality: ["clear", "blurry", "cropped", "unreadable"].includes(parsedOcr?.image_quality)
+      ? parsedOcr.image_quality
+      : aiRes.ok
+      ? "clear"
+      : "unreadable",
+    anomalies: Array.isArray(parsedOcr?.anomalies)
+      ? parsedOcr.anomalies.filter((a) => typeof a === "string" && a.trim()).map((a) => a.trim().slice(0, 140)).slice(0, 5)
+      : []
+  };
+
+  const expectedAmount = Number(row.amount || 0);
+  const flags = [];
+  let riskScore = 0;
+
+  if (!aiRes.ok || !parsedOcr) {
+    flags.push("AI could not cleanly extract receipt text; manual visual inspection is required.");
+    riskScore += 25;
+  } else if (extracted.is_receipt === false) {
+    flags.push("Uploaded image does not look like a valid bank or wallet transfer receipt.");
+    riskScore += 60;
+  }
+
+  let amountMatch = "unknown";
+  if (extracted.amount_birr !== null && expectedAmount > 0) {
+    const diff = Math.abs(extracted.amount_birr - expectedAmount);
+    if (diff < 1) {
+      amountMatch = "exact";
+    } else if (extracted.amount_birr < expectedAmount) {
+      amountMatch = "underpaid";
+      flags.push(`Amount mismatch: receipt shows ${extracted.amount_birr} Birr, expected ${expectedAmount} Birr for wallet top-up.`);
+      riskScore += 55;
+    } else {
+      amountMatch = "overpaid";
+      flags.push(`Amount differs: receipt shows ${extracted.amount_birr} Birr vs wallet top-up amount ${expectedAmount} Birr.`);
+      riskScore += 15;
+    }
+  } else if (expectedAmount > 0) {
+    flags.push(`Top-up amount could not be confirmed from the screenshot (expected ${expectedAmount} Birr).`);
+    riskScore += 20;
+  }
+
+  const normExtractedRef = normalizePayRef(extracted.transaction_id || "");
+  let refMatch = "unknown";
+  let extractedDupCheck = { duplicate: false };
+  if (normExtractedRef && normSubmittedRef) {
+    if (normExtractedRef === normSubmittedRef) {
+      refMatch = "exact";
+    } else if (normExtractedRef.includes(normSubmittedRef) || normSubmittedRef.includes(normExtractedRef)) {
+      refMatch = "partial";
+      flags.push(`Extracted reference (${normExtractedRef}) only partially matches submitted reference (${normSubmittedRef}).`);
+      riskScore += 20;
+    } else {
+      refMatch = "mismatch";
+      flags.push(`Transaction reference mismatch: receipt shows ${normExtractedRef}, user entered ${normSubmittedRef}.`);
+      riskScore += 45;
+    }
+  } else if (!normExtractedRef && aiRes.ok) {
+    flags.push("Transaction ID / reference number is missing or unreadable in the receipt image.");
+    riskScore += 25;
+  }
+
+  if (row.pay_method && normExtractedRef && normExtractedRef !== normSubmittedRef) {
+    extractedDupCheck = await checkDuplicatePaymentRef(env.DB, row.pay_method, normExtractedRef, null, row.id);
+  }
+
+  const duplicateRefFound = Boolean(refDupCheck.duplicate || extractedDupCheck.duplicate);
+  if (refDupCheck.duplicate) {
+    flags.push(refDupCheck.message);
+    riskScore += 70;
+  }
+  if (extractedDupCheck.duplicate) {
+    flags.push(`OCR-extracted reference: ${extractedDupCheck.message}`);
+    riskScore += 70;
+  }
+
+  if (duplicateImageTopups.length > 0) {
+    flags.push(`Duplicate receipt screenshot also attached to wallet top-up #${duplicateImageTopups.map((x) => x.id).join(", #")}.`);
+    riskScore += 70;
+  }
+  if (duplicateImageItems.length > 0) {
+    flags.push(`Duplicate receipt screenshot also attached to listing #${duplicateImageItems.map((x) => x.id).join(", #")}.`);
+    riskScore += 70;
+  }
+
+  if (extracted.provider && row.pay_method) {
+    const pmLabel = String(cfg?.payment?.[row.pay_method]?.label || row.pay_method).toLowerCase();
+    const provLow = extracted.provider.toLowerCase();
+    const keyLow = row.pay_method.toLowerCase();
+    if (!provLow.includes(keyLow) && !pmLabel.includes(provLow) && !(keyLow === "cbe" && provLow.includes("commercial bank")) && !(keyLow === "cbebirr" && provLow.includes("cbe birr"))) {
+      flags.push(`Provider notice: receipt indicates "${extracted.provider}" while selected method is ${row.pay_method}.`);
+      riskScore += 20;
+    }
+  }
+
+  if (!extracted.date_time && aiRes.ok) {
+    flags.push("Transaction date/time was not clearly visible.");
+    riskScore += 10;
+  }
+  if (extracted.image_quality === "cropped" || extracted.image_quality === "blurry" || extracted.image_quality === "unreadable") {
+    flags.push(`Image quality rated "${extracted.image_quality}".`);
+    riskScore += 15;
+  }
+  for (const anom of extracted.anomalies) {
+    flags.push(`Visual indicator: ${anom}`);
+    riskScore += 25;
+  }
+
+  const risk_level = riskScore >= 50 ? "high" : riskScore >= 20 ? "medium" : "low";
+
+  const inspection = {
+    topup_id: row.id,
+    plan: "wallet_topup",
+    expected_fee: expectedAmount,
+    submitted_method: row.pay_method || "",
+    submitted_ref: normSubmittedRef || row.pay_ref || "",
+    receipt_hash: receiptHash,
+    extracted,
+    amount_match: amountMatch,
+    ref_match: refMatch,
+    duplicate_ref_found: duplicateRefFound,
+    duplicate_image_topups: duplicateImageTopups,
+    duplicate_image_items: duplicateImageItems,
+    risk_level,
+    flags: Array.from(new Set(flags)),
+    ai_model: aiRes.model || "",
+    ai_status: aiRes.ok ? "ok" : "unavailable",
+    inspected_at: Math.floor(Date.now() / 1000),
+    manual_approval_required: true,
+    verification_disclaimer: "AI inspection is advisory only. Always verify actual funds received in your bank or mobile wallet before manually approving."
+  };
+
+  await env.DB.prepare("UPDATE wallet_topups SET receipt_ai = ? WHERE id = ?")
     .bind(JSON.stringify(inspection), row.id)
     .run()
     .catch(() => {});
@@ -16464,6 +16748,22 @@ export async function onRequest(context) {
             "X-Content-Type-Options": "nosniff"
           }
         });
+      }
+
+      // GET or POST /api/admin/topup-receipt-inspect/:id (AI receipt inspection — advisory only; manual admin approval required)
+      if ((method === "GET" || method === "POST") && route.length === 3 && route[1] === "topup-receipt-inspect") {
+        const topupId = Number(route[2]);
+        if (!Number.isInteger(topupId) || topupId <= 0) {
+          return err("Invalid top-up ID.");
+        }
+        const url = new URL(request.url);
+        const forceRefresh = method === "POST" || url.searchParams.get("refresh") === "1";
+        const inspectRes = await inspectWalletTopupReceipt(env, topupId, { forceRefresh });
+        if (!inspectRes.ok) {
+          return err(inspectRes.error || "Could not inspect receipt.", inspectRes.status || 400);
+        }
+        await audit(env.DB, user, "topup_receipt_ai_inspect", "wallet_topup", topupId, inspectRes.inspection?.risk_level || "low");
+        return json({ ok: true, inspection: inspectRes.inspection });
       }
 
       // POST /api/admin/wallet-topups/:id/(approve|reject)
