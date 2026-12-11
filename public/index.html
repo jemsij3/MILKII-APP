@@ -6915,7 +6915,14 @@
         annErrTitle: "Title must be 2 to 100 characters.",
         annErrMessage: "Message must be 3 to 1000 characters.",
         confirmDeleteAudit: "Delete this audit log record? This cannot be undone.",
+        confirmDeleteAuditBatch: "Delete selected audit log records?",
         auditDeletedOk: "Audit record deleted.",
+        auditBatchDeletedOk: "Selected audit records deleted.",
+        selectWalletTx: "Select transaction",
+        selectAllTx: "Select All",
+        deleteSelectedTx: "Delete Selected",
+        confirmDeleteWalletTx: "Delete selected wallet transaction history records?",
+        walletTxDeletedOk: "Transaction history records deleted.",
         incomeRecordsHeading: "Completed Payment & Income Records",
         incomeRecordsDesc: "Preserved permanently even when listings are deleted.",
         incomeRecordsEmpty: "No completed payment records yet.",
@@ -15993,7 +16000,22 @@
                  </div>`
               : ""
           }
-          <h3 style="margin:0 0 8px;font-size:15px;">${esc(t("txHistoryTitle"))}</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;">
+            <h3 style="margin:0;font-size:15px;">${esc(t("txHistoryTitle"))}</h3>
+            ${
+              txs.length > 0
+                ? `<div style="display:flex;align-items:center;gap:8px;">
+                     <label style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;">
+                       <input type="checkbox" id="walletTxSelectAllChk" ${state.walletTxSelected && txs.length > 0 && txs.every((x) => state.walletTxSelected.has(x.id)) ? "checked" : ""} style="width:15px;height:15px;accent-color:#10b981;" />
+                       ${esc(t("selectAllTx"))}
+                     </label>
+                     <button type="button" id="walletTxDeleteSelectedBtn" class="btn btn-sm btn-danger" ${!state.walletTxSelected || state.walletTxSelected.size === 0 ? "disabled" : ""}>
+                       ${esc(t("deleteSelectedTx"))}
+                     </button>
+                   </div>`
+                : ""
+            }
+          </div>
           ${
             state.walletLoading
               ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
@@ -16003,13 +16025,18 @@
                    ${txs
                      .map((tx) => {
                        const isPlus = Number(tx.amount) >= 0;
+                       const isChecked = state.walletTxSelected && state.walletTxSelected.has(tx.id);
                        return `
-                         <div class="wallet-tx-row">
+                         <div class="wallet-tx-row" style="align-items:center;gap:10px;">
+                           <input type="checkbox" class="wallet-tx-chk" data-wallet-tx-id="${esc(tx.id)}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;" />
                            <div style="min-width:0;flex:1;">
                              <div style="font-weight:700;font-size:13.5px;">${esc(tx.title)}</div>
                              <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · ${esc(t("walletBalShort"))} ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                            </div>
-                           <div class="${isPlus ? "wallet-amt-plus" : "wallet-amt-minus"}">${isPlus ? "+" : ""}${esc(Number(tx.amount).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                           <div style="display:flex;align-items:center;gap:8px;">
+                             <div class="${isPlus ? "wallet-amt-plus" : "wallet-amt-minus"}">${isPlus ? "+" : ""}${esc(Number(tx.amount).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                             <button type="button" class="btn btn-sm btn-danger" data-wallet-tx-single-delete="${esc(tx.id)}" title="${esc(t("deleteBtn"))}" style="padding:4px 8px;font-size:11px;">✕</button>
+                           </div>
                          </div>
                        `;
                      })
@@ -16604,7 +16631,19 @@
         if (state.auditRows.length === 0) {
           return `<div class="state-box"><span class="emoji">📜</span>${esc(t("auditEmpty"))}</div>`;
         }
+        const auditSelected = state.adminAuditSelected || new Set();
+        const allIds = state.auditRows.map((r) => r.id);
+        const isAllSelected = allIds.length > 0 && allIds.every((id) => auditSelected.has(id));
         return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:var(--card-bg,#123322);padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;">
+              <input type="checkbox" id="auditSelectAllChk" ${isAllSelected ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;" />
+              ${esc(t("selectAllTx"))} (${auditSelected.size} selected)
+            </label>
+            <button type="button" id="auditDeleteSelectedBtn" class="btn btn-sm btn-danger" ${auditSelected.size === 0 ? "disabled" : ""}>
+              ${esc(t("deleteSelectedTx"))}
+            </button>
+          </div>
           <div class="list-stack">
             ${state.auditRows
               .map((r) => {
@@ -16621,19 +16660,23 @@
                 } else if (r.target_id) {
                   targetText = r.target_id;
                 }
+                const isChecked = auditSelected.has(r.id);
                 return `
                   <div class="row-card">
-                    <div class="audit-row-head">
-                      <div style="min-width:0;flex:1;">
-                        <div class="row-title">${esc(auditActionLabel(r.action))}</div>
-                        <div class="row-sub">
-                          ${esc(formatDateTime(r.created_at))} · ${esc(adminName)}
+                    <div class="audit-row-head" style="align-items:center;">
+                      <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">
+                        <input type="checkbox" class="audit-item-chk" data-audit-id="${esc(r.id)}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;margin-top:3px;accent-color:#10b981;" />
+                        <div style="min-width:0;flex:1;">
+                          <div class="row-title">${esc(auditActionLabel(r.action))}</div>
+                          <div class="row-sub">
+                            ${esc(formatDateTime(r.created_at))} · ${esc(adminName)}
+                          </div>
                         </div>
                       </div>
                       <button type="button" class="btn btn-sm btn-danger" data-audit-delete="${esc(r.id)}">${esc(t("deleteBtn"))}</button>
                     </div>
-                    ${targetText ? `<div class="row-sub">${esc(targetText)}</div>` : ""}
-                    ${r.details ? `<div class="detail-desc" style="margin:6px 0 0;padding:8px 10px;font-size:12px;">${esc(r.details)}</div>` : ""}
+                    ${targetText ? `<div class="row-sub" style="margin-left:26px;">${esc(targetText)}</div>` : ""}
+                    ${r.details ? `<div class="detail-desc" style="margin:6px 0 0 26px;padding:8px 10px;font-size:12px;">${esc(r.details)}</div>` : ""}
                   </div>
                 `;
               })
