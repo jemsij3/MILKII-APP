@@ -3909,7 +3909,11 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
   const caption = lines.join("\n").slice(0, 1020);
   const bannerPath = String(sellerRow.shop_banner_url || "").trim();
   const hasPublicHttpsOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost");
-  const photoUrl = bannerPath && hasPublicHttpsOrigin ? `${originUrl.replace(/\/+$/, "")}${bannerPath}` : "";
+  const photoUrl = /^https:\/\//i.test(bannerPath)
+    ? bannerPath
+    : bannerPath && hasPublicHttpsOrigin
+    ? `${originUrl.replace(/\/+$/, "")}${bannerPath}`
+    : "";
 
   const uniqueId = `milkii_shop_${sellerId}_${Date.now()}`;
   const replyMarkup = {
@@ -5619,7 +5623,27 @@ function getCloudinaryConfig(env) {
   };
 }
 
-async function verifyCloudinaryAsset(env, entry, userId) {
+function extractCloudinaryPublicIdFromUrl(rawUrl, expectedCloudName = "") {
+  const s = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  if (!s || s.includes("..")) return null;
+  const m = s.match(
+    /^https:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(?:v\d+\/)?(milkii\/[a-zA-Z0-9/_-]+?)(?:\.(?:jpg|jpeg|png|webp))?(?:[?#].*)?$/i
+  );
+  if (!m || !m[1] || !m[2]) return null;
+  let urlCloud = "";
+  try {
+    urlCloud = decodeURIComponent(m[1]).trim();
+  } catch {
+    urlCloud = m[1].trim();
+  }
+  const cleanExpected = normalizeCloudinaryCloudName(expectedCloudName);
+  if (cleanExpected && urlCloud !== cleanExpected) return null;
+  const publicId = m[2].replace(/^\/+|\/+$/g, "");
+  if (!publicId || publicId.includes("..") || !/^[a-zA-Z0-9/_-]+$/.test(publicId)) return null;
+  return { cloudName: urlCloud, publicId };
+}
+
+async function verifyCloudinaryAsset(env, entry, userId, options = {}) {
   if (!entry || typeof entry !== "object") {
     return { ok: false, error: "Invalid media item." };
   }
@@ -5627,7 +5651,8 @@ async function verifyCloudinaryAsset(env, entry, userId) {
   if (type !== "image" && type !== "video") {
     return { ok: false, error: "Invalid media type." };
   }
-  const expectedPrefix = `milkii/items/${userId}/`;
+  const folder = options?.folder === "banners" || options?.folder === "receipts" ? options.folder : "items";
+  const expectedPrefix = `milkii/${folder}/${userId}/`;
   if (
     typeof id !== "string" ||
     !id.startsWith(expectedPrefix) ||
@@ -5682,7 +5707,64 @@ async function verifyCloudinaryAsset(env, entry, userId) {
     }
   }
 
-  return { ok: true, entry: { type, id } };
+  const rawSecure = typeof info.secure_url === "string" ? info.secure_url.trim() : "";
+  const canonicalPrefix = `https://res.cloudinary.com/${encodeURIComponent(cloud.cloudName)}/${type}/upload/`;
+  const plainPrefix = `https://res.cloudinary.com/${cloud.cloudName}/${type}/upload/`;
+  const secureUrl =
+    rawSecure.startsWith(canonicalPrefix) || rawSecure.startsWith(plainPrefix)
+      ? rawSecure
+      : `${canonicalPrefix}${encodePublicIdPath(id)}${fmt ? `.${fmt}` : ""}`;
+
+  return { ok: true, entry: { type, id }, secureUrl, format: fmt, bytes };
+}
+
+async function verifyCloudinaryImageUrlAsset(env, rawUrl, userId, folder, options = {}) {
+  const cloud = getCloudinaryConfig(env);
+  if (!cloud.cloudName || !cloud.apiKey || !cloud.apiSecret) {
+    return { ok: false, error: "Cloudinary is not configured on the server." };
+  }
+  const parsed = extractCloudinaryPublicIdFromUrl(rawUrl, cloud.cloudName);
+  if (!parsed || !parsed.publicId.startsWith(`milkii/${folder}/${userId}/`)) {
+    return { ok: false, error: "Image must be uploaded via Cloudinary." };
+  }
+  const check = await verifyCloudinaryAsset(env, { type: "image", id: parsed.publicId }, userId, { folder });
+  if (!check.ok) {
+    return check;
+  }
+  const result = {
+    ok: true,
+    url: check.secureUrl,
+    publicId: parsed.publicId,
+    format: check.format,
+    bytes: null,
+    mime: ""
+  };
+  if (options?.fetchBytes) {
+    try {
+      const imgRes = await fetch(check.secureUrl, { headers: { Accept: "image/*" } });
+      if (!imgRes.ok) {
+        return { ok: false, error: "Could not retrieve uploaded image from Cloudinary." };
+      }
+      const bytes = new Uint8Array(await imgRes.arrayBuffer());
+      if (bytes.length === 0 || bytes.length > LIMITS.maxImageBytes) {
+        return { ok: false, error: "Uploaded image size is invalid." };
+      }
+      const mime =
+        check.format === "png"
+          ? "image/png"
+          : check.format === "webp"
+          ? "image/webp"
+          : "image/jpeg";
+      if (!isValidImageMagicBytes(mime, bytes)) {
+        return { ok: false, error: "Invalid image file content." };
+      }
+      result.bytes = bytes;
+      result.mime = mime;
+    } catch {
+      return { ok: false, error: "Could not verify uploaded image content." };
+    }
+  }
+  return result;
 }
 
 async function destroyCloudinaryAsset(env, entry) {
@@ -6092,6 +6174,72 @@ function decodeBase64DataUrl(dataUrl) {
   return { mime, bytes };
 }
 
+function uint8ToBase64(bytes) {
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
+  let bin = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    bin += String.fromCharCode.apply(null, arr.subarray(i, i + chunkSize));
+  }
+  return btoa(bin);
+}
+
+async function resolveStoredReceiptImage(env, receiptVal, options = {}) {
+  const raw = typeof receiptVal === "string" ? receiptVal.trim() : "";
+  if (!raw) {
+    return { ok: false, status: 404, error: "Receipt not found." };
+  }
+  if (raw.startsWith("data:")) {
+    const decoded = decodeBase64DataUrl(raw);
+    if (!decoded) {
+      return { ok: false, status: 400, error: "Stored receipt image format is invalid." };
+    }
+    return {
+      ok: true,
+      mime: decoded.mime,
+      bytes: decoded.bytes,
+      dataUrl: raw,
+      isLegacyBase64: true
+    };
+  }
+  const cloud = getCloudinaryConfig(env);
+  const parsed = extractCloudinaryPublicIdFromUrl(raw, cloud.cloudName || "");
+  if (!parsed) {
+    return { ok: false, status: 400, error: "Stored receipt image URL is invalid." };
+  }
+  try {
+    const imgRes = await fetch(raw, { headers: { Accept: "image/*" } });
+    if (!imgRes.ok) {
+      return { ok: false, status: 502, error: "Could not load receipt image from Cloudinary." };
+    }
+    const bytes = new Uint8Array(await imgRes.arrayBuffer());
+    if (bytes.length === 0) {
+      return { ok: false, status: 502, error: "Empty receipt image." };
+    }
+    const ctHeader = String(imgRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    const mime =
+      ctHeader === "image/png" || ctHeader === "image/webp" || ctHeader === "image/jpeg"
+        ? ctHeader
+        : ctHeader === "image/jpg"
+        ? "image/jpeg"
+        : isValidImageMagicBytes("image/webp", bytes)
+        ? "image/webp"
+        : isValidImageMagicBytes("image/png", bytes)
+        ? "image/png"
+        : "image/jpeg";
+    return {
+      ok: true,
+      mime,
+      bytes,
+      url: raw,
+      dataUrl: options?.withDataUrl ? `data:${mime};base64,${uint8ToBase64(bytes)}` : "",
+      isLegacyBase64: false
+    };
+  } catch {
+    return { ok: false, status: 502, error: "Could not load receipt image." };
+  }
+}
+
 async function sha256Hex(bytes) {
   const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
   const digest = await crypto.subtle.digest("SHA-256", buf);
@@ -6116,10 +6264,13 @@ async function handleUploadSign(request, env, user) {
   if (sec.isBlocked) {
     return err("Your account is blocked pending security review.", 403);
   }
-  if (!user.username && !user.isAdmin) {
+  const body = await readJsonBody(request);
+  const rawPurpose = typeof body?.purpose === "string" ? body.purpose.trim().toLowerCase() : "item";
+  const purpose = rawPurpose === "banner" || rawPurpose === "receipt" ? rawPurpose : "item";
+  if (purpose === "item" && !user.username && !user.isAdmin) {
     return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
   }
-  const body = await readJsonBody(request);
+
   const isBatch = body && Array.isArray(body.types);
   const typesList = isBatch ? body.types : body ? [body.type] : [];
 
@@ -6129,6 +6280,9 @@ async function handleUploadSign(request, env, user) {
     typesList.some((tp) => tp !== "image" && tp !== "video")
   ) {
     return err("Invalid upload type.");
+  }
+  if (purpose !== "item" && typesList.some((tp) => tp !== "image")) {
+    return err("Only image uploads are allowed for this action.");
   }
 
   const cloud = getCloudinaryConfig(env);
@@ -6150,10 +6304,11 @@ async function handleUploadSign(request, env, user) {
     return err(`Daily upload limit reached (${maxUploads} per day). Try again tomorrow.`, 429);
   }
 
+  const folder = purpose === "banner" ? "banners" : purpose === "receipt" ? "receipts" : "items";
   const timestamp = Math.floor(Date.now() / 1000);
   const signatures = await Promise.all(
     typesList.map(async (tp) => {
-      const public_id = `milkii/items/${user.id}/${crypto.randomUUID()}`;
+      const public_id = `milkii/${folder}/${user.id}/${crypto.randomUUID()}`;
       const allowed_formats = tp === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp";
       const signature = await signCloudinaryParams(
         { allowed_formats, public_id, timestamp },
@@ -6196,9 +6351,6 @@ async function handleUploadProxy(request, env, user) {
   if (sec.isBlocked) {
     return err("Your account is blocked pending security review.", 403);
   }
-  if (!user.username && !user.isAdmin) {
-    return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
-  }
   const cloud = getCloudinaryConfig(env);
   if (!cloud.cloudName || !cloud.apiKey || !cloud.apiSecret) {
     return err("Cloudinary is not configured.", 500);
@@ -6211,9 +6363,18 @@ async function handleUploadProxy(request, env, user) {
     return err("Invalid upload payload.");
   }
 
+  const rawPurpose = String(incoming.get("purpose") || "item").trim().toLowerCase();
+  const purpose = rawPurpose === "banner" || rawPurpose === "receipt" ? rawPurpose : "item";
+  if (purpose === "item" && !user.username && !user.isAdmin) {
+    return err("Please set a Telegram username in Telegram Settings before uploading.", 400);
+  }
+
   const type = String(incoming.get("type") || "").trim();
   if (type !== "image" && type !== "video") {
     return err("Invalid upload type.");
+  }
+  if (purpose !== "item" && type !== "image") {
+    return err("Only image uploads are allowed for this action.");
   }
   const file = incoming.get("file");
   if (!file || typeof file !== "object" || typeof file.arrayBuffer !== "function") {
@@ -6239,8 +6400,9 @@ async function handleUploadProxy(request, env, user) {
     return err(`Daily upload limit reached (${maxUploads} per day). Try again tomorrow.`, 429);
   }
 
+  const folder = purpose === "banner" ? "banners" : purpose === "receipt" ? "receipts" : "items";
   const timestamp = Math.floor(Date.now() / 1000);
-  const public_id = `milkii/items/${user.id}/${crypto.randomUUID()}`;
+  const public_id = `milkii/${folder}/${user.id}/${crypto.randomUUID()}`;
   const allowed_formats = type === "video" ? "mp4,mov,webm" : "jpg,jpeg,png,webp";
   const signature = await signCloudinaryParams(
     { allowed_formats, public_id, timestamp },
@@ -6265,20 +6427,21 @@ async function handleUploadProxy(request, env, user) {
     return err("Could not reach Cloudinary right now.", 502);
   }
 
+  const cldData = await cldRes.json().catch(() => null);
   if (!cldRes.ok) {
     let cldMsg = "Cloudinary upload failed.";
-    try {
-      const cldData = await cldRes.json();
-      if (cldData?.error?.message) {
-        cldMsg = `Cloudinary: ${cldData.error.message}`;
-      }
-    } catch {
-      // Ignore parse failure
+    if (cldData?.error?.message) {
+      cldMsg = `Cloudinary: ${cldData.error.message}`;
     }
     return err(cldMsg, 502);
   }
 
-  return json({ id: public_id, type });
+  const secureUrl =
+    typeof cldData?.secure_url === "string" && cldData.secure_url.trim().startsWith("https://res.cloudinary.com/")
+      ? cldData.secure_url.trim()
+      : `https://res.cloudinary.com/${encodeURIComponent(cloud.cloudName)}/${type}/upload/${encodePublicIdPath(public_id)}`;
+
+  return json({ id: public_id, type, url: secureUrl });
 }
 
 async function handleCreateItem(context, request, env, user) {
@@ -6481,15 +6644,15 @@ async function handleCreateItem(context, request, env, user) {
         return err("Please enter a valid payment transaction reference.");
       }
       const receipt = typeof pay.receipt === "string" ? pay.receipt.trim() : "";
-      if (!receipt || receipt.length >= LIMITS.maxReceiptChars) {
-        return err("Please upload a compressed payment receipt screenshot (under 700 KB).");
+      if (!receipt || receipt.startsWith("data:")) {
+        return err("Please upload your payment receipt screenshot via Cloudinary.", 400);
       }
-      const decodedReceipt = decodeBase64DataUrl(receipt);
-      if (!decodedReceipt || !isValidImageMagicBytes(decodedReceipt.mime, decodedReceipt.bytes)) {
-        return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
+      const verifiedReceipt = await verifyCloudinaryImageUrlAsset(env, receipt, user.id, "receipts", { fetchBytes: true });
+      if (!verifiedReceipt.ok) {
+        return err(verifiedReceipt.error || "Invalid payment receipt image.", 400);
       }
-      receiptData = receipt;
-      receiptHash = await sha256Hex(decodedReceipt.bytes);
+      receiptData = verifiedReceipt.url;
+      receiptHash = await sha256Hex(verifiedReceipt.bytes);
 
       const dupCheck = await checkDuplicatePaymentRef(env.DB, payMethod, payRef);
       if (dupCheck.duplicate) {
@@ -8622,14 +8785,14 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
   }
 
   const cfg = settings || (await getSettings(env.DB));
-  const decoded = decodeBase64DataUrl(row.receipt);
-  if (!decoded) {
-    return { ok: false, status: 400, error: "Stored receipt image format is invalid." };
+  const resolvedReceipt = await resolveStoredReceiptImage(env, row.receipt, { withDataUrl: true });
+  if (!resolvedReceipt.ok) {
+    return { ok: false, status: resolvedReceipt.status || 400, error: resolvedReceipt.error || "Stored receipt image format is invalid." };
   }
 
   let receiptHash = row.receipt_hash || "";
   if (!receiptHash) {
-    receiptHash = await sha256Hex(decoded.bytes);
+    receiptHash = await sha256Hex(resolvedReceipt.bytes);
     await env.DB.prepare("UPDATE items SET receipt_hash = ? WHERE id = ?")
       .bind(receiptHash, row.id)
       .run()
@@ -8665,7 +8828,7 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
   const ocrPrompt =
     "Inspect this payment receipt image carefully. Extract transaction ID/reference, paid amount in Birr, currency, date/time, sender, receiver, bank/wallet provider (e.g. CBE, Telebirr, CBE Birr, Awash, Abyssinia, Dashen, M-Pesa), image quality, and any visible inconsistencies, cropped edges, missing fields, or signs of digital editing.";
 
-  const aiRes = await runVisionAi(env, ocrSystem, ocrPrompt, row.receipt, cfg, { maxTokens: 700 });
+  const aiRes = await runVisionAi(env, ocrSystem, ocrPrompt, resolvedReceipt.dataUrl, cfg, { maxTokens: 700 });
   const parsedOcr = aiRes.ok ? safeParseAiJson(aiRes.text) : null;
 
   const extracted = {
@@ -10227,6 +10390,7 @@ export async function onRequest(context) {
     if (
       !publicId ||
       !publicId.startsWith("milkii/") ||
+      publicId.startsWith("milkii/receipts/") ||
       publicId.includes("..") ||
       !/^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp))?$/i.test(publicId)
     ) {
@@ -10323,7 +10487,7 @@ export async function onRequest(context) {
     }
   }
 
-  // GET /api/shops/:id/banner (public image binary stored in D1)
+  // GET /api/shops/:id/banner (serves Cloudinary banner or legacy D1 Base64 row)
   if (method === "GET" && route.length === 3 && route[0] === "shops" && route[2] === "banner") {
     const shopOwnerId = String(route[1] || "").trim();
     if (!/^\d{1,20}$/.test(shopOwnerId)) {
@@ -10331,33 +10495,54 @@ export async function onRequest(context) {
     }
     try {
       const row = await env.DB.prepare(
-        `SELECT sb.mime_type, sb.data_base64, u.shop_banner_url,
+        `SELECT u.shop_banner_url, sb.mime_type, sb.data_base64,
                 CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
-         FROM shop_banners sb
-         JOIN users u ON u.user_id = sb.user_id
+         FROM users u
+         LEFT JOIN shop_banners sb ON sb.user_id = u.user_id
          LEFT JOIN banned b ON b.user_id = u.user_id
-         WHERE sb.user_id = ?
+         WHERE u.user_id = ?
          LIMIT 1`
       )
         .bind(shopOwnerId)
         .first();
-      if (!row || Number(row.is_banned || 0) === 1 || !row.shop_banner_url || !row.data_base64) {
+      if (!row || Number(row.is_banned || 0) === 1 || !row.shop_banner_url) {
         return err("Shop banner not found.", 404);
       }
-      const binStr = atob(row.data_base64);
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) {
-        bytes[i] = binStr.charCodeAt(i);
-      }
-      const mime = row.mime_type === "image/webp" ? "image/webp" : "image/jpeg";
-      return new Response(bytes, {
-        status: 200,
-        headers: {
-          "Content-Type": mime,
-          "Cache-Control": "public, max-age=86400",
-          "X-Content-Type-Options": "nosniff"
+      if (row.data_base64) {
+        const binStr = atob(row.data_base64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          bytes[i] = binStr.charCodeAt(i);
         }
-      });
+        const mime = row.mime_type === "image/webp" ? "image/webp" : "image/jpeg";
+        return new Response(bytes, {
+          status: 200,
+          headers: {
+            "Content-Type": mime,
+            "Cache-Control": "public, max-age=86400",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      }
+      const bannerUrl = String(row.shop_banner_url || "").trim();
+      const cloud = getCloudinaryConfig(env);
+      if (extractCloudinaryPublicIdFromUrl(bannerUrl, cloud.cloudName || "")) {
+        const upRes = await fetch(bannerUrl, { headers: { Accept: "image/*" } });
+        if (upRes.ok && upRes.body) {
+          const ct = String(upRes.headers.get("content-type") || "image/jpeg").toLowerCase();
+          if (ct.startsWith("image/")) {
+            return new Response(upRes.body, {
+              status: 200,
+              headers: {
+                "Content-Type": ct,
+                "Cache-Control": "public, max-age=86400",
+                "X-Content-Type-Options": "nosniff"
+              }
+            });
+          }
+        }
+      }
+      return err("Shop banner not found.", 404);
     } catch {
       return err("Shop banner not found.", 404);
     }
@@ -11283,13 +11468,13 @@ export async function onRequest(context) {
       });
     }
 
-    // POST /api/shop/banner (Any non-banned user uploads compressed <200KB WebP/JPEG banner directly without AI moderation)
+    // POST /api/shop/banner (Uploads compressed banner to Cloudinary and saves URL in users.shop_banner_url)
     if (method === "POST" && route.length === 2 && route[0] === "shop" && route[1] === "banner") {
       if (await isUserBanned(env.DB, user.id)) {
         return err("Your account has been banned.", 403);
       }
       const shopOwnerRow = await env.DB.prepare(
-        "SELECT user_id FROM users WHERE user_id = ?"
+        "SELECT user_id, shop_banner_url FROM users WHERE user_id = ?"
       )
         .bind(user.id)
         .first();
@@ -11304,16 +11489,13 @@ export async function onRequest(context) {
 
       const body = await readJsonBody(request);
       const isAiGenerated = Boolean(body?.is_ai_generated);
-      const dataUrl = typeof body?.data_url === "string" ? body.data_url.trim() : "";
-      const decoded = decodeBase64DataUrl(dataUrl);
-      if (!decoded || (decoded.mime !== "image/webp" && decoded.mime !== "image/jpeg")) {
-        return err("Shop banner must be a WebP or JPEG image.");
+      const rawBannerUrl = String(body?.banner_url ?? body?.url ?? body?.shop_banner_url ?? "").trim();
+      if (!rawBannerUrl || rawBannerUrl.startsWith("data:")) {
+        return err("Shop banner must be uploaded via Cloudinary.", 400);
       }
-      if (decoded.bytes.length === 0 || decoded.bytes.length > 200 * 1024) {
-        return err("Compressed shop banner must be under 200 KB.");
-      }
-      if (!isValidBannerMagicBytes(decoded.mime, decoded.bytes)) {
-        return err("Invalid image file header.");
+      const verifiedBanner = await verifyCloudinaryImageUrlAsset(env, rawBannerUrl, user.id, "banners");
+      if (!verifiedBanner.ok) {
+        return err(verifiedBanner.error || "Invalid shop banner URL.", 400);
       }
 
       let aiRequestsToday = null;
@@ -11338,23 +11520,15 @@ export async function onRequest(context) {
         aiRequestsToday = Number(aiUsageRow?.n || 0);
       }
 
-      const base64Part = dataUrl.slice(dataUrl.indexOf(",") + 1);
       const nowSec = Math.floor(Date.now() / 1000);
-      const bannerUrl = `/api/shops/${encodeURIComponent(user.id)}/banner?v=${nowSec}`;
+      const bannerUrl = verifiedBanner.url;
+      const prevCloud = extractCloudinaryPublicIdFromUrl(shopOwnerRow.shop_banner_url || "");
 
       await runWithShopSchemaRetry(
         env.DB,
         () =>
           env.DB.batch([
-            env.DB.prepare(
-              `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
-               VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT(user_id) DO UPDATE SET
-                 mime_type = excluded.mime_type,
-                 data_base64 = excluded.data_base64,
-                 size_bytes = excluded.size_bytes,
-                 updated_at = excluded.updated_at`
-            ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
+            env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
             env.DB.prepare(
               "UPDATE users SET shop_banner_url = ?, banner_removal_reason = NULL, banner_removed_at = NULL WHERE user_id = ?"
             ).bind(bannerUrl, user.id),
@@ -11364,18 +11538,14 @@ export async function onRequest(context) {
           ]),
         () =>
           env.DB.batch([
-            env.DB.prepare(
-              `INSERT INTO shop_banners (user_id, mime_type, data_base64, size_bytes, updated_at)
-               VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT(user_id) DO UPDATE SET
-                 mime_type = excluded.mime_type,
-                 data_base64 = excluded.data_base64,
-                 size_bytes = excluded.size_bytes,
-                 updated_at = excluded.updated_at`
-            ).bind(user.id, decoded.mime, base64Part, decoded.bytes.length, nowSec),
+            env.DB.prepare("DELETE FROM shop_banners WHERE user_id = ?").bind(user.id),
             env.DB.prepare("UPDATE users SET shop_banner_url = ? WHERE user_id = ?").bind(bannerUrl, user.id)
           ])
       );
+
+      if (prevCloud && prevCloud.publicId !== verifiedBanner.publicId) {
+        safeWaitUntil(context, destroyCloudinaryAsset(env, { type: "image", id: prevCloud.publicId }));
+      }
 
       return json({
         ok: true,
@@ -11392,13 +11562,14 @@ export async function onRequest(context) {
         return err("Your account has been banned.", 403);
       }
       const shopOwnerRow = await env.DB.prepare(
-        "SELECT user_id FROM users WHERE user_id = ?"
+        "SELECT user_id, shop_banner_url FROM users WHERE user_id = ?"
       )
         .bind(user.id)
         .first();
       if (!shopOwnerRow) {
         return err("Shop profile not found.", 404);
       }
+      const prevCloud = extractCloudinaryPublicIdFromUrl(shopOwnerRow.shop_banner_url || "");
       const nowSec = Math.floor(Date.now() / 1000);
       await runWithShopSchemaRetry(
         env.DB,
@@ -11418,6 +11589,9 @@ export async function onRequest(context) {
             env.DB.prepare("UPDATE users SET shop_banner_url = NULL WHERE user_id = ?").bind(user.id)
           ])
       );
+      if (prevCloud) {
+        safeWaitUntil(context, destroyCloudinaryAsset(env, { type: "image", id: prevCloud.publicId }));
+      }
       return json({ ok: true, shopBannerUrl: "", bannerRemovalReason: "", bannerRemovedAt: 0 });
     }
 
@@ -13598,15 +13772,15 @@ export async function onRequest(context) {
       let receiptHash = null;
       const rawReceipt = typeof body?.receipt === "string" ? body.receipt.trim() : "";
       if (rawReceipt) {
-        if (rawReceipt.length >= LIMITS.maxReceiptChars) {
-          return err("Receipt image must be under 700 KB.");
+        if (rawReceipt.startsWith("data:")) {
+          return err("Please upload the receipt image via Cloudinary.", 400);
         }
-        const decoded = decodeBase64DataUrl(rawReceipt);
-        if (!decoded || !isValidImageMagicBytes(decoded.mime, decoded.bytes)) {
-          return err("Receipt must be a valid JPEG, PNG, or WEBP image.");
+        const verifiedReceipt = await verifyCloudinaryImageUrlAsset(env, rawReceipt, user.id, "receipts", { fetchBytes: true });
+        if (!verifiedReceipt.ok) {
+          return err(verifiedReceipt.error || "Invalid receipt image.", 400);
         }
-        receiptData = rawReceipt;
-        receiptHash = await sha256Hex(decoded.bytes);
+        receiptData = verifiedReceipt.url;
+        receiptHash = await sha256Hex(verifiedReceipt.bytes);
       }
 
       const nowSec = Math.floor(Date.now() / 1000);
@@ -14124,7 +14298,7 @@ export async function onRequest(context) {
         });
       }
 
-      // GET /api/admin/receipt/:id
+      // GET /api/admin/receipt/:id (supports both Cloudinary URLs and legacy Base64)
       if (method === "GET" && route.length === 3 && route[1] === "receipt") {
         const itemId = Number(route[2]);
         if (!Number.isInteger(itemId) || itemId <= 0) {
@@ -14136,16 +14310,17 @@ export async function onRequest(context) {
         if (!row || !row.receipt) {
           return err("Receipt not found.", 404);
         }
-        const decoded = decodeBase64DataUrl(row.receipt);
-        if (!decoded) {
-          return err("Invalid receipt data.", 500);
+        const resolved = await resolveStoredReceiptImage(env, row.receipt);
+        if (!resolved.ok) {
+          return err(resolved.error || "Invalid receipt data.", resolved.status || 500);
         }
         await audit(env.DB, user, "receipt_view", "item", itemId, row.title || null);
-        return new Response(decoded.bytes, {
+        return new Response(resolved.bytes, {
           status: 200,
           headers: {
-            "Content-Type": decoded.mime,
-            "Cache-Control": "private, no-store"
+            "Content-Type": resolved.mime,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff"
           }
         });
       }
@@ -14588,10 +14763,11 @@ export async function onRequest(context) {
         if (!targetId) {
           return err("Invalid user ID.");
         }
-        const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+        const targetUser = await env.DB.prepare("SELECT user_id, username, shop_banner_url FROM users WHERE user_id = ?").bind(targetId).first();
         if (!targetUser) {
           return err("User not found.", 404);
         }
+        const prevCloud = extractCloudinaryPublicIdFromUrl(targetUser.shop_banner_url || "");
         const body = await readJsonBody(request);
         const rawReason = typeof body?.reason === "string" ? body.reason.replace(/\s+/g, " ").trim().slice(0, 240) : "";
         const warningReason = rawReason || "Prohibited or inappropriate shop banner removed by admin moderation.";
@@ -14608,6 +14784,9 @@ export async function onRequest(context) {
             prepareAuditStmt(env.DB, user, "vip_shop_banner_remove", "user", targetId, `${targetUser.username || targetId}: ${warningReason}`.slice(0, 240))
           ])
         );
+        if (prevCloud) {
+          safeWaitUntil(context, destroyCloudinaryAsset(env, { type: "image", id: prevCloud.publicId }));
+        }
         safeWaitUntil(context, createNotification(env.DB, {
           userId: targetId,
           scope: "user",
@@ -16157,7 +16336,7 @@ export async function onRequest(context) {
         });
       }
 
-      // GET /api/admin/topup-receipt/:id
+      // GET /api/admin/topup-receipt/:id (supports both Cloudinary URLs and legacy Base64)
       if (method === "GET" && route.length === 3 && route[1] === "topup-receipt") {
         const topupId = Number(route[2]);
         if (!Number.isInteger(topupId) || topupId <= 0) {
@@ -16167,13 +16346,17 @@ export async function onRequest(context) {
         if (!row || !row.receipt) {
           return err("Receipt not found.", 404);
         }
-        const decoded = decodeBase64DataUrl(row.receipt);
-        if (!decoded) {
-          return err("Invalid receipt image.", 500);
+        const resolved = await resolveStoredReceiptImage(env, row.receipt);
+        if (!resolved.ok) {
+          return err(resolved.error || "Invalid receipt image.", resolved.status || 500);
         }
-        return new Response(decoded.bytes, {
+        return new Response(resolved.bytes, {
           status: 200,
-          headers: { "Content-Type": decoded.mime, "Cache-Control": "private, no-store" }
+          headers: {
+            "Content-Type": resolved.mime,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff"
+          }
         });
       }
 

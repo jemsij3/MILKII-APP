@@ -9439,6 +9439,8 @@
           payMethod: "",
           payRef: "",
           receiptDataUrl: "",
+          receiptPreviewUrl: "",
+          receiptUploading: false,
           receiptName: "",
           submitting: false,
           error: ""
@@ -9526,6 +9528,8 @@
           payMethod: "",
           payRef: "",
           receiptDataUrl: "",
+          receiptPreviewUrl: "",
+          receiptUploading: false,
           confirmLegal: false,
           submitting: false,
           submitted: false,
@@ -11375,10 +11379,16 @@
         state.shopManageError = "";
         openManageShopSheet(currentDraft || undefined);
         try {
+          const blob = dataUrlToBlob(dataUrl);
+          const ext = blob.type === "image/webp" ? "webp" : "jpg";
+          const uploadedUrl = await uploadImageBlobToCloudinary(blob, {
+            purpose: "banner",
+            fileName: `banner.${ext}`
+          });
           const res = await api("/api/shop/banner", {
             method: "POST",
             body: JSON.stringify({
-              data_url: dataUrl,
+              banner_url: uploadedUrl,
               ...(isAiGenerated ? { is_ai_generated: true } : {})
             })
           });
@@ -12855,6 +12865,7 @@
           uploadBtn.addEventListener("click", () => fileInput.click());
           fileInput.addEventListener("change", async () => {
             const file = fileInput.files && fileInput.files[0];
+            fileInput.value = "";
             if (!file) return;
             const currentDraft = getCurrentDraft();
             try {
@@ -15475,17 +15486,22 @@
                        <input id="topUpReceiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
                      </label>
                      ${
-                       tf.receiptDataUrl
+                       tf.receiptUploading
+                         ? `<div style="margin-top:8px;">
+                              <span class="neg-badge">${esc(t("channelPostUploading"))}</span>
+                              ${tf.receiptPreviewUrl ? `<img src="${esc(tf.receiptPreviewUrl)}" class="receipt-preview" alt="" />` : ""}
+                            </div>`
+                         : tf.receiptDataUrl
                          ? `<div style="margin-top:8px;">
                               <span class="neg-badge">${esc(t("receiptReady"))}</span>
-                              <img src="${esc(tf.receiptDataUrl)}" class="receipt-preview" alt="" />
+                              <img src="${esc(tf.receiptPreviewUrl || tf.receiptDataUrl)}" class="receipt-preview" alt="" />
                             </div>`
                          : ""
                      }
                    </div>
                    ${tf.error ? `<div class="field-error" style="margin-bottom:8px;">${esc(tf.error)}</div>` : ""}
-                   <button type="button" id="submitTopUpBtn" class="btn btn-primary" style="width:100%;" ${tf.submitting || !pm ? "disabled" : ""}>
-                     ${esc(tf.submitting ? t("submitting") : t("topUpSubmitBtn"))}
+                   <button type="button" id="submitTopUpBtn" class="btn btn-primary" style="width:100%;" ${tf.submitting || tf.receiptUploading || !pm ? "disabled" : ""}>
+                     ${esc(tf.submitting ? t("submitting") : tf.receiptUploading ? t("channelPostUploading") : t("topUpSubmitBtn"))}
                    </button>
                  </div>`
               : ""
@@ -17764,7 +17780,7 @@
           }
           const pm = activePayMethods.find((m) => m.key === p.payMethod) || null;
           const hasPayAccount = Boolean(pm && pm.number && pm.holder);
-          nextDisabled = p.paySource === "wallet" ? !walletEnough : !hasPayAccount;
+          nextDisabled = p.paySource === "wallet" ? !walletEnough : (!hasPayAccount || Boolean(p.receiptUploading));
           const numLbl = pm && pm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
           const holderLbl = pm && pm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
           bodyHtml = `
@@ -17854,10 +17870,15 @@
                       <input id="receiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
                     </label>
                     ${
-                      p.receiptDataUrl
+                      p.receiptUploading
+                        ? `<div style="margin-top:8px;">
+                             <span class="neg-badge">${esc(t("channelPostUploading"))}</span>
+                             ${p.receiptPreviewUrl ? `<img src="${esc(p.receiptPreviewUrl)}" class="receipt-preview" alt="" />` : ""}
+                           </div>`
+                        : p.receiptDataUrl
                         ? `<div style="margin-top:8px;">
                              <span class="neg-badge">${esc(t("receiptReady"))}</span>
-                             <img src="${esc(p.receiptDataUrl)}" class="receipt-preview" alt="" />
+                             <img src="${esc(p.receiptPreviewUrl || p.receiptDataUrl)}" class="receipt-preview" alt="" />
                            </div>`
                         : ""
                     }
@@ -19365,7 +19386,7 @@
             f.media.push(entry);
             renderChannelPostSheet();
             try {
-              const blob = await compressImageFile(rawFile, 1280, 0.84);
+              const blob = await compressImageFile(rawFile, 1200, 0.84);
               entry.previewUrl = URL.createObjectURL(blob);
               renderChannelPostSheet();
               const sign = await api("/api/upload-sign", {
@@ -22739,6 +22760,91 @@
         });
       }
 
+      function dataUrlToBlob(dataUrl) {
+        const s = typeof dataUrl === "string" ? dataUrl.trim() : "";
+        const m = s.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!m) throw new Error(t("errPhotoRead"));
+        const mime = m[1] === "image/jpg" ? "image/jpeg" : m[1];
+        const binStr = atob(m[2]);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i += 1) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mime });
+      }
+
+      async function uploadImageBlobToCloudinary(blob, { purpose = "item", fileName = "image.jpg" } = {}) {
+        if (!blob) throw new Error(t("errPhotoRead"));
+        const cleanPurpose = purpose === "banner" || purpose === "receipt" ? purpose : "item";
+        try {
+          const sign = await api("/api/upload-sign", {
+            method: "POST",
+            body: JSON.stringify({ type: "image", purpose: cleanPurpose })
+          });
+          const form = new FormData();
+          form.append("file", blob, fileName);
+          form.append("api_key", String(sign.api_key || "").trim());
+          form.append("timestamp", String(sign.timestamp));
+          form.append("public_id", sign.public_id);
+          form.append("allowed_formats", sign.allowed_formats);
+          form.append("signature", sign.signature);
+
+          const directRes = await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.timeout = 120000;
+            xhr.open(
+              "POST",
+              `https://api.cloudinary.com/v1_1/${encodeURIComponent(String(sign.cloud_name || "").trim())}/image/upload`
+            );
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) {
+                let parsed = null;
+                try { parsed = JSON.parse(xhr.responseText || "{}"); } catch {}
+                const secureUrl =
+                  parsed && typeof parsed.secure_url === "string" && parsed.secure_url.startsWith("https://res.cloudinary.com/")
+                    ? parsed.secure_url
+                    : `https://res.cloudinary.com/${encodeURIComponent(String(sign.cloud_name || "").trim())}/image/upload/${sign.public_id}`;
+                resolve(secureUrl);
+              } else {
+                let msg = `Upload failed (${xhr.status})`;
+                try {
+                  const errJson = JSON.parse(xhr.responseText || "{}");
+                  if (errJson?.error?.message) msg = errJson.error.message;
+                } catch {}
+                reject(new Error(msg));
+              }
+            };
+            xhr.onerror = () => {
+              const netErr = new Error("Network error");
+              netErr.isNetwork = true;
+              reject(netErr);
+            };
+            xhr.ontimeout = () => {
+              const netErr = new Error("Upload timed out");
+              netErr.isNetwork = true;
+              reject(netErr);
+            };
+            xhr.send(form);
+          });
+          return directRes;
+        } catch (directErr) {
+          if (directErr && directErr.isNetwork) {
+            const fallbackForm = new FormData();
+            fallbackForm.append("type", "image");
+            fallbackForm.append("purpose", cleanPurpose);
+            fallbackForm.append("file", blob, fileName);
+            const proxyRes = await api("/api/upload", {
+              method: "POST",
+              body: fallbackForm
+            });
+            if (proxyRes && typeof proxyRes.url === "string" && proxyRes.url.startsWith("https://res.cloudinary.com/")) {
+              return proxyRes.url;
+            }
+          }
+          throw directErr;
+        }
+      }
+
       async function prefetchUploadSigns(items) {
         const list = (items || []).filter((m) => m && !m.prefetchedSign && !m.aborted);
         if (!list.length) return;
@@ -23102,7 +23208,9 @@
           if (p.payRef.trim().length < 3) {
             errors.payRef = t("payRefErr");
           }
-          if (!p.receiptDataUrl) {
+          if (p.receiptUploading) {
+            errors.receipt = t("channelPostUploading");
+          } else if (!p.receiptDataUrl) {
             errors.receipt = t("receiptErr");
           }
         }
@@ -23317,6 +23425,7 @@
 
       async function submitTopUpRequestForm() {
         const tf = state.topUpForm;
+        if (tf.submitting || tf.receiptUploading) return;
         const amt = Number(tf.amount);
         if (!Number.isInteger(amt) || amt < 50 || amt > 500000) {
           tf.error = t("topUpErrAmount");
@@ -23349,9 +23458,14 @@
               receipt: tf.receiptDataUrl || ""
             })
           });
+          if (tf.receiptPreviewUrl) {
+            try { URL.revokeObjectURL(tf.receiptPreviewUrl); } catch {}
+          }
           tf.open = false;
           tf.payRef = "";
           tf.receiptDataUrl = "";
+          tf.receiptPreviewUrl = "";
+          tf.receiptUploading = false;
           tf.submitting = false;
           showToast(t("topUpSubmittedOk"));
           await loadWallet();
@@ -26685,18 +26799,40 @@
         if (receiptPicker) {
           receiptPicker.addEventListener("change", async (e) => {
             const file = e.target.files && e.target.files[0];
+            e.target.value = "";
             if (!file) return;
             try {
-              const blob = await compressImageFile(file, 900, 0.7);
-              const dataUrl = await blobToDataUrl(blob);
-              if (dataUrl.length >= 700000) {
+              const blob = await compressImageFile(file, 1200, 0.78);
+              if (blob.size > 10 * 1024 * 1024) {
                 showToast(t("errPhotoBig"));
                 return;
               }
-              state.post.receiptDataUrl = dataUrl;
+              if (state.post.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.post.receiptPreviewUrl); } catch {}
+              }
+              state.post.receiptPreviewUrl = URL.createObjectURL(blob);
+              state.post.receiptDataUrl = "";
+              state.post.receiptUploading = true;
+              if (state.post.errors) state.post.errors.receipt = "";
+              renderApp();
+              const uploadedUrl = await uploadImageBlobToCloudinary(blob, {
+                purpose: "receipt",
+                fileName: "receipt.jpg"
+              });
+              state.post.receiptDataUrl = uploadedUrl;
+              state.post.receiptUploading = false;
               renderApp();
             } catch (err) {
-              showToast(err.message || t("errPhotoRead"));
+              if (state.post.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.post.receiptPreviewUrl); } catch {}
+              }
+              state.post.receiptPreviewUrl = "";
+              state.post.receiptDataUrl = "";
+              state.post.receiptUploading = false;
+              const msg = (err && err.message) || t("errUpload");
+              if (state.post.errors) state.post.errors.receipt = msg;
+              showToast(msg);
+              renderApp();
             }
           });
         }
@@ -26783,18 +26919,40 @@
         if (topUpReceiptPicker) {
           topUpReceiptPicker.addEventListener("change", async (e) => {
             const f = e.target.files && e.target.files[0];
+            e.target.value = "";
             if (!f) return;
             try {
-              const blob = await compressImageFile(f, 900, 0.7);
-              const dataUrl = await blobToDataUrl(blob);
-              if (dataUrl.length >= 700000) {
+              const blob = await compressImageFile(f, 1200, 0.78);
+              if (blob.size > 10 * 1024 * 1024) {
                 showToast(t("errPhotoBig"));
                 return;
               }
-              state.topUpForm.receiptDataUrl = dataUrl;
+              if (state.topUpForm.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.topUpForm.receiptPreviewUrl); } catch {}
+              }
+              state.topUpForm.receiptPreviewUrl = URL.createObjectURL(blob);
+              state.topUpForm.receiptDataUrl = "";
+              state.topUpForm.receiptUploading = true;
+              state.topUpForm.error = "";
+              renderApp();
+              const uploadedUrl = await uploadImageBlobToCloudinary(blob, {
+                purpose: "receipt",
+                fileName: "receipt.jpg"
+              });
+              state.topUpForm.receiptDataUrl = uploadedUrl;
+              state.topUpForm.receiptUploading = false;
               renderApp();
             } catch (err2) {
-              showToast(err2.message || t("errPhotoRead"));
+              if (state.topUpForm.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.topUpForm.receiptPreviewUrl); } catch {}
+              }
+              state.topUpForm.receiptPreviewUrl = "";
+              state.topUpForm.receiptDataUrl = "";
+              state.topUpForm.receiptUploading = false;
+              const msg = (err2 && err2.message) || t("errUpload");
+              state.topUpForm.error = msg;
+              showToast(msg);
+              renderApp();
             }
           });
         }
