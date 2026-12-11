@@ -4640,21 +4640,23 @@ function isTranslationValidForTarget(srcText, trText, targetLang, srcLang = "aut
   const tr = String(trText || "").trim();
   if (!tr) return false;
   const effSrc = srcLang !== "auto" ? srcLang : detectMessageLang(src, "en");
-  const words = src.split(/\s+/).filter(Boolean);
+  const srcNoEmoji = src.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").trim();
+  const words = srcNoEmoji.split(/\s+/).filter(Boolean);
   const isShortBrandOrToken =
     words.length <= 2 &&
-    src.length <= 16 &&
-    /^[A-Za-z0-9._+/& -]{1,16}$/.test(src) &&
+    srcNoEmoji.length > 0 &&
+    srcNoEmoji.length <= 16 &&
+    /^[A-Za-z0-9._+/& -]{1,16}$/.test(srcNoEmoji) &&
     words.every((w) => /^[A-Z0-9._+-]+$/.test(w) || w.length <= 6);
   if (effSrc !== targetLang) {
     if (targetLang === "am") {
-      if (!isShortBrandOrToken && /[A-Za-z]/.test(src) && !/[\u1200-\u137f]/.test(tr)) return false;
+      if (!isShortBrandOrToken && /[A-Za-z]/.test(srcNoEmoji) && !/[\u1200-\u137f]/.test(tr)) return false;
       if (words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     } else if (targetLang === "en") {
-      if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
+      if (/[\u1200-\u137f]/.test(srcNoEmoji) && !/[A-Za-z]/.test(tr)) return false;
       if (effSrc === "om" && words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     } else if (targetLang === "om") {
-      if (/[\u1200-\u137f]/.test(src) && !/[A-Za-z]/.test(tr)) return false;
+      if (/[\u1200-\u137f]/.test(srcNoEmoji) && !/[A-Za-z]/.test(tr)) return false;
       if (effSrc === "en" && words.length >= 3 && tr.toLowerCase() === src.toLowerCase()) return false;
     }
   }
@@ -4713,6 +4715,69 @@ function serializeChannelFolder(row, trRow = null, targetLang = "") {
     created_at: Number(row.created_at || 0),
     updated_at: Number(row.updated_at || 0)
   };
+}
+
+async function resolveChannelFoldersWithTranslations(env, folderRows, reqLang, preloadedTrById = null) {
+  const rows = Array.isArray(folderRows) ? folderRows : [];
+  if (rows.length === 0) return { folders: [], folderMap: new Map() };
+  let trById = preloadedTrById;
+  if (!trById) {
+    const trRes = await env.DB.prepare(
+      `SELECT folder_id, source_hash, name_tr
+       FROM channel_folder_translations
+       WHERE target_lang = ?`
+    ).bind(reqLang).all();
+    trById = new Map();
+    for (const r of trRes.results || []) {
+      trById.set(Number(r.folder_id), r);
+    }
+  }
+
+  const folderHashes = await Promise.all(
+    rows.map((f) => sha256Hex(encoder.encode(String(f.name || ""))))
+  );
+
+  let settingsPromise = null;
+  const getFeedSettings = () => {
+    if (!settingsPromise) settingsPromise = getSettings(env.DB);
+    return settingsPromise;
+  };
+
+  const folders = await Promise.all(
+    rows.map(async (f, idx) => {
+      const cached = trById.get(Number(f.id));
+      let validTr = cached && cached.source_hash === folderHashes[idx] ? cached : null;
+      const preliminary = serializeChannelFolder(f, validTr, validTr ? reqLang : "");
+      if (preliminary.is_custom_name && !validTr && f.name) {
+        const detFolderLang = detectMessageLang(f.name, "en");
+        if (detFolderLang !== reqLang) {
+          try {
+            const settings = await getFeedSettings();
+            const trName = await translateChannelTextCached(env, settings, f.name, reqLang, detFolderLang);
+            if (trName) {
+              const nowSec = Math.floor(Date.now() / 1000);
+              await env.DB.prepare(
+                `INSERT INTO channel_folder_translations (folder_id, target_lang, source_hash, name_tr, updated_at)
+                 VALUES (?, ?, ?, ?, ?)
+                 ON CONFLICT(folder_id, target_lang) DO UPDATE SET
+                   source_hash = excluded.source_hash,
+                   name_tr = excluded.name_tr,
+                   updated_at = excluded.updated_at`
+              ).bind(Number(f.id), reqLang, folderHashes[idx], trName, nowSec).run().catch(() => {});
+              validTr = { name_tr: trName, source_hash: folderHashes[idx] };
+            }
+          } catch {}
+        }
+      }
+      return serializeChannelFolder(f, validTr, validTr ? reqLang : "");
+    })
+  );
+
+  const folderMap = new Map();
+  for (const obj of folders) {
+    folderMap.set(obj.id, obj);
+  }
+  return { folders, folderMap };
 }
 
 function serializeChannelPost(row, myReactions = [], trRow = null, folderObj = null, targetLang = "") {
@@ -7764,7 +7829,7 @@ function detectMessageLang(text, fallback = "en") {
     "nagahee", "bulchaa", "qaamaan", "irraa", "keessaa", "kami", "eessa",
     "baga", "nagaan", "hubachiisa", "odeeffannoo", "barnoota", "gorsa", "seera", "daldala",
     "hojii", "carraa", "dabalataa", "hordofaa", "dubbisaa", "hubadhaa", "jalqaba", "xumura",
-    "rakkoo", "furmaata", "beeksisaa", "chaanaalii", "milkii", "maaloo", "eeyyee", "lakki",
+    "rakkoo", "furmaata", "beeksisaa", "chaanaalii", "maaloo", "eeyyee", "lakki",
     "yeroo", "guyyaa", "har'a", "boruu", "torban", "mana", "biyya", "namoota", "hunda",
     "tokko", "lama", "sadii", "kana", "isaan", "koottaa", "ilaalaa", "argattu", "kennina",
     "barbaaddan", "akkasumas", "garuu", "yookaan", "malee", "wajjin", "hunduma", "qajeelfama"
@@ -7780,7 +7845,7 @@ function detectMessageLang(text, fallback = "en") {
     (omHits >= 1 && (qubeeVowelHits >= 1 || glottalHits >= 1)) ||
     qubeeVowelHits >= 3 ||
     glottalHits >= 2 ||
-    /\b(akkam|akkamitti|barbaada|meeshaa|maxxansa|kaffaltii|gatiin|birrii|keessatti|finfinnee|baajata|gaaffii|dhiyeessii|odeeffannoo|qajeelfama|chaanaalii|hubachiisa)\b/i.test(low)
+    /\b(akkam|akkamitti|barbaada|meeshaa|maxxansa|kaffaltii|gatiin|birrii|keessatti|finfinnee|baajata|gaaffii|dhiyeessii|odeeffannoo|qajeelfama|chaanaalii|hubachiisa|barnoota|gorsa|bashannana|teeknoolojii|daldala|beeksisa|miimii|oduu)\b/i.test(low)
   ) {
     return "om";
   }
@@ -9439,6 +9504,17 @@ async function handleAi(request, env, user) {
               annRow &&
               String(annRow.title || "").trim() === (cleanTexts[0] || "") &&
               (cleanTexts.length === 1 || String(annRow.message || "").trim() === (cleanTexts[1] || ""))
+            ) {
+              verifiedPublicEntity = true;
+            }
+          } else if (entType === "channel_folder") {
+            const cfRow = await env.DB.prepare(
+              "SELECT id, name FROM channel_folders WHERE id = ?"
+            ).bind(entId).first();
+            if (
+              cfRow &&
+              cleanTexts.length === 1 &&
+              String(cfRow.name || "").trim() === (cleanTexts[0] || "")
             ) {
               verifiedPublicEntity = true;
             }
@@ -13608,42 +13684,12 @@ export async function onRequest(context) {
           folderTrById.set(Number(r.folder_id), r);
         }
 
-        const folderHashes = await Promise.all(
-          (foldersRes.results || []).map((f) => sha256Hex(encoder.encode(String(f.name || ""))))
+        const { folders, folderMap } = await resolveChannelFoldersWithTranslations(
+          env,
+          foldersRes.results || [],
+          reqLang,
+          folderTrById
         );
-        const folderMap = new Map();
-        const folders = [];
-        let feedSettingsCache = null;
-        for (let idx = 0; idx < (foldersRes.results || []).length; idx++) {
-          const f = foldersRes.results[idx];
-          const cached = folderTrById.get(Number(f.id));
-          let validTr = cached && cached.source_hash === folderHashes[idx] ? cached : null;
-          const preliminary = serializeChannelFolder(f, validTr, validTr ? reqLang : "");
-          if (preliminary.is_custom_name && !validTr && f.name) {
-            const detFolderLang = detectMessageLang(f.name, "en");
-            if (detFolderLang !== reqLang) {
-              try {
-                if (!feedSettingsCache) feedSettingsCache = await getSettings(env.DB);
-                const trName = await translateChannelTextCached(env, feedSettingsCache, f.name, reqLang, detFolderLang);
-                if (trName) {
-                  const nowSec = Math.floor(Date.now() / 1000);
-                  await env.DB.prepare(
-                    `INSERT INTO channel_folder_translations (folder_id, target_lang, source_hash, name_tr, updated_at)
-                     VALUES (?, ?, ?, ?, ?)
-                     ON CONFLICT(folder_id, target_lang) DO UPDATE SET
-                       source_hash = excluded.source_hash,
-                       name_tr = excluded.name_tr,
-                       updated_at = excluded.updated_at`
-                  ).bind(Number(f.id), reqLang, folderHashes[idx], trName, nowSec).run().catch(() => {});
-                  validTr = { name_tr: trName, source_hash: folderHashes[idx] };
-                }
-              } catch {}
-            }
-          }
-          const obj = serializeChannelFolder(f, validTr, validTr ? reqLang : "");
-          folderMap.set(obj.id, obj);
-          folders.push(obj);
-        }
 
         const whereParts = [];
         const binds = [];
@@ -13678,60 +13724,37 @@ export async function onRequest(context) {
 
         const postIds = rawPosts.map((p) => Number(p.id));
         const myReactionsMap = new Map();
-        const postTrMap = new Map();
 
         if (postIds.length > 0) {
           const placeholders = postIds.map(() => "?").join(", ");
-          const [rxRes, trRes] = await Promise.all([
-            env.DB.prepare(
-              `SELECT post_id, reaction
-               FROM channel_post_reactions
-               WHERE user_id = ? AND post_id IN (${placeholders})`
-            ).bind(user.id, ...postIds).all(),
-            env.DB.prepare(
-              `SELECT post_id, source_hash, title_tr, body_tr
-               FROM channel_post_translations
-               WHERE target_lang = ? AND post_id IN (${placeholders})`
-            ).bind(reqLang, ...postIds).all()
-          ]);
+          const rxRes = await env.DB.prepare(
+            `SELECT post_id, reaction
+             FROM channel_post_reactions
+             WHERE user_id = ? AND post_id IN (${placeholders})`
+          ).bind(user.id, ...postIds).all();
           for (const rx of rxRes.results || []) {
             const pid = Number(rx.post_id);
             if (!myReactionsMap.has(pid)) myReactionsMap.set(pid, []);
             myReactionsMap.get(pid).push(rx.reaction);
           }
-          for (const tr of trRes.results || []) {
-            postTrMap.set(Number(tr.post_id), tr);
-          }
         }
 
-        const postHashes = await Promise.all(
-          rawPosts.map((p) => computeChannelPostHash(p.title, p.body))
-        );
-
-        let posts = rawPosts.map((p, idx) => {
+        // Keep actual post content (title/body) strictly in the poster's original language while translating folder categories.
+        let posts = rawPosts.map((p) => {
           const pid = Number(p.id);
-          const combinedSrc = `${String(p.title || "").trim()} ${String(p.body || "").trim()}`.trim();
-          const detSrcLang = combinedSrc ? detectMessageLang(combinedSrc, p.source_lang || "en") : (p.source_lang || "en");
-          const cachedTr = detSrcLang !== reqLang ? postTrMap.get(pid) : null;
-          let validTr = cachedTr && cachedTr.source_hash === postHashes[idx] ? cachedTr : null;
-          if (validTr) {
-            const titleOk = !String(p.title || "").trim() || isTranslationValidForTarget(p.title, validTr.title_tr, reqLang, detSrcLang);
-            const bodyOk = !String(p.body || "").trim() || isTranslationValidForTarget(p.body, validTr.body_tr, reqLang, detSrcLang);
-            if (!titleOk || !bodyOk) validTr = null;
-          }
           const fObj = folderMap.get(Number(p.folder_id)) || null;
           return serializeChannelPost(
             p,
             myReactionsMap.get(pid) || [],
-            validTr,
+            null,
             fObj,
-            validTr ? reqLang : ""
+            ""
           );
         });
 
         if (qParam) {
           posts = posts.filter((p) => {
-            const hay = `${p.title} ${p.body} ${p.title_tr} ${p.body_tr} ${p.folder_name} ${p.folder_name_tr}`.toLowerCase();
+            const hay = `${p.title} ${p.body} ${p.folder_name} ${p.folder_name_tr}`.toLowerCase();
             return hay.includes(qParam);
           });
         }
@@ -16270,9 +16293,15 @@ export async function onRequest(context) {
         // POST /api/admin/channel/folders
         if (method === "POST" && route.length === 3 && route[2] === "folders") {
           const body = await readJsonBody(request);
-          const name = typeof body?.name === "string" ? body.name.trim() : "";
+          const name = typeof body?.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
           if (name.length < 2 || name.length > 40) {
             return err("Folder name must be between 2 and 40 characters.");
+          }
+          const dup = await env.DB.prepare(
+            "SELECT id FROM channel_folders WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+          ).bind(name).first();
+          if (dup) {
+            return err("A folder with this name already exists.");
           }
           const maxSortRow = await env.DB.prepare("SELECT COALESCE(MAX(sort_order), 0) AS mx FROM channel_folders").first();
           const nextOrder = Number(maxSortRow?.mx || 0) + 1;
@@ -16288,7 +16317,9 @@ export async function onRequest(context) {
             .bind(user.id, user.username || null, String(folderId), name, nowSec).run().catch(() => {});
 
           const row = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
-          return json({ ok: true, folder: serializeChannelFolder(row) }, 201);
+          const reqLang = parseHeaderLang(request) || "en";
+          const { folders: resolved } = await resolveChannelFoldersWithTranslations(env, row ? [row] : [], reqLang);
+          return json({ ok: true, folder: resolved[0] || serializeChannelFolder(row) }, 201);
         }
 
         // POST /api/admin/channel/folders/reorder
@@ -16313,9 +16344,15 @@ export async function onRequest(context) {
           if (!existing) return err("Folder not found.", 404);
 
           const body = await readJsonBody(request);
-          const name = typeof body?.name === "string" ? body.name.trim() : "";
+          const name = typeof body?.name === "string" ? body.name.replace(/\s+/g, " ").trim() : "";
           if (name.length < 2 || name.length > 40) {
             return err("Folder name must be between 2 and 40 characters.");
+          }
+          const dup = await env.DB.prepare(
+            "SELECT id FROM channel_folders WHERE id != ? AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+          ).bind(folderId, name).first();
+          if (dup) {
+            return err("A folder with this name already exists.");
           }
           const nowSec = Math.floor(Date.now() / 1000);
           await env.DB.batch([
@@ -16324,35 +16361,75 @@ export async function onRequest(context) {
             prepareAuditStmt(env.DB, user, "channel_folder_rename", "channel_folder", folderId, name)
           ]);
           const updated = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
-          return json({ ok: true, folder: serializeChannelFolder(updated) });
+          const reqLang = parseHeaderLang(request) || "en";
+          const { folders: resolved } = await resolveChannelFoldersWithTranslations(env, updated ? [updated] : [], reqLang);
+          return json({ ok: true, folder: resolved[0] || serializeChannelFolder(updated) });
         }
 
         // DELETE /api/admin/channel/folders/:id
         if (method === "DELETE" && route.length === 4 && route[2] === "folders") {
           const folderId = Number(route[3]);
           if (!Number.isInteger(folderId) || folderId <= 0) return err("Invalid folder ID.");
+          const existing = await env.DB.prepare("SELECT * FROM channel_folders WHERE id = ?").bind(folderId).first();
+          if (!existing) return err("Folder not found.", 404);
           const totalFoldersRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM channel_folders").first();
           if (Number(totalFoldersRow?.cnt || 0) <= 1) {
             return err("At least one folder must remain.");
           }
           const postCntRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM channel_posts WHERE folder_id = ?").bind(folderId).first();
+          const postCnt = Number(postCntRow?.cnt || 0);
           const url = new URL(request.url);
           const reassignTo = Number(url.searchParams.get("reassign_to") || 0);
-          if (Number(postCntRow?.cnt || 0) > 0) {
+          const deletePostsFlag = url.searchParams.get("delete_posts") === "1" || url.searchParams.get("delete_posts") === "true";
+          let reassignedToId = null;
+          let deletedPostsCount = 0;
+
+          if (postCnt > 0) {
             if (Number.isInteger(reassignTo) && reassignTo > 0 && reassignTo !== folderId) {
               const targetFolder = await env.DB.prepare("SELECT id FROM channel_folders WHERE id = ?").bind(reassignTo).first();
               if (!targetFolder) return err("Target folder not found.");
               await env.DB.prepare("UPDATE channel_posts SET folder_id = ? WHERE folder_id = ?").bind(reassignTo, folderId).run();
+              reassignedToId = reassignTo;
+            } else if (deletePostsFlag) {
+              const folderPostsRes = await env.DB.prepare(
+                "SELECT id, media FROM channel_posts WHERE folder_id = ?"
+              ).bind(folderId).all();
+              const folderPosts = folderPostsRes.results || [];
+              const postIds = folderPosts.map((p) => Number(p.id)).filter((n) => Number.isInteger(n) && n > 0);
+              const allMedia = [];
+              for (const fp of folderPosts) {
+                const parsed = safeJsonParse(fp.media, []);
+                if (Array.isArray(parsed)) allMedia.push(...parsed);
+              }
+              if (postIds.length > 0) {
+                const ph = postIds.map(() => "?").join(", ");
+                await env.DB.batch([
+                  env.DB.prepare(`DELETE FROM channel_post_translations WHERE post_id IN (${ph})`).bind(...postIds),
+                  env.DB.prepare(`DELETE FROM channel_post_reactions WHERE post_id IN (${ph})`).bind(...postIds),
+                  env.DB.prepare(`DELETE FROM channel_post_comments WHERE post_id IN (${ph})`).bind(...postIds),
+                  env.DB.prepare(`DELETE FROM channel_post_views WHERE post_id IN (${ph})`).bind(...postIds),
+                  env.DB.prepare(`DELETE FROM channel_posts WHERE id IN (${ph})`).bind(...postIds)
+                ]);
+                deletedPostsCount = postIds.length;
+              }
+              if (allMedia.length > 0) {
+                safeWaitUntil(context, destroyMediaList(env, allMedia));
+              }
             } else {
-              return err("This folder still contains posts. Delete or move its posts first.");
+              return err("This folder still contains posts. Move or delete its posts first.");
             }
           }
           await env.DB.batch([
             env.DB.prepare("DELETE FROM channel_folder_translations WHERE folder_id = ?").bind(folderId),
             env.DB.prepare("DELETE FROM channel_folders WHERE id = ?").bind(folderId),
-            prepareAuditStmt(env.DB, user, "channel_folder_delete", "channel_folder", folderId, null)
+            prepareAuditStmt(env.DB, user, "channel_folder_delete", "channel_folder", folderId, existing.name || null)
           ]);
-          return json({ ok: true });
+          return json({
+            ok: true,
+            deleted_folder_id: folderId,
+            reassigned_to: reassignedToId,
+            deleted_posts: deletedPostsCount
+          });
         }
 
         // POST /api/admin/channel/posts
