@@ -76,14 +76,14 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #0A2417 0%, #123322 100%);
+      border-bottom: 1px solid rgba(46, 204, 113, 0.22);
       padding: 8px 14px;
     }
 
     .topbar.topbar-home {
-      border-bottom: 0;
-      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(46, 204, 113, 0.22);
+      padding-bottom: 7px;
     }
 
     .topbar-row {
@@ -107,13 +107,13 @@
       font-weight: 800;
       letter-spacing: 0.4px;
       line-height: 1.15;
-      color: var(--primary);
+      color: #34d399;
     }
 
     .brand-tagline {
       font-size: 11.5px;
       font-weight: 500;
-      color: var(--text-muted);
+      color: rgba(226, 245, 234, 0.78);
       line-height: 1.25;
       margin-top: 2px;
       white-space: nowrap;
@@ -134,9 +134,9 @@
       height: 40px;
       padding: 0 9px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      border: 1px solid rgba(46, 204, 113, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ecfdf5;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -147,9 +147,9 @@
     .topbar-bell-btn:hover,
     .topbar-bell-btn:active,
     .topbar-bell-btn.active {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      color: var(--primary);
+      border-color: rgba(46, 204, 113, 0.6);
+      background: rgba(46, 204, 113, 0.2);
+      color: #6ee7b7;
     }
 
     .topbar-bell-badge {
@@ -166,7 +166,7 @@
       font-weight: 800;
       line-height: 17px;
       text-align: center;
-      border: 2px solid var(--surface);
+      border: 2px solid #0e2c1d;
       pointer-events: none;
     }
 
@@ -174,11 +174,17 @@
       min-height: 40px;
       padding: 6px 10px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
+      border: 1px solid rgba(46, 204, 113, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ecfdf5;
       font-weight: 600;
       font-size: 13px;
       flex-shrink: 0;
+    }
+
+    .lang-select option {
+      background: #0f2a1d;
+      color: #ecfdf5;
     }
 
     .search-wrap {
@@ -278,9 +284,152 @@
       padding: 6px 14px 16px;
     }
 
+    .browse-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 14px 6px;
+    }
+
+    .browse-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .browse-controls-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .browse-sort-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      max-width: 175px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .browse-sort-btn:hover,
+    .browse-sort-btn:active,
+    .browse-sort-btn.is-custom {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .browse-sort-arrows {
+      font-size: 12px;
+      line-height: 1;
+      opacity: 0.9;
+      flex-shrink: 0;
+    }
+
+    .browse-sort-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .browse-view-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      gap: 2px;
+    }
+
+    .browse-view-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .browse-view-btn.active {
+      background: var(--primary);
+      color: var(--btn-primary-text, #ffffff);
+    }
+
+    .sort-sheet {
+      padding-top: 12px;
+    }
+
+    .sort-option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .sort-option-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .sort-option-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .sort-option-check {
+      font-size: 15px;
+      font-weight: 800;
+      min-width: 18px;
+      text-align: right;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid.is-list {
+      grid-template-columns: 1fr;
       gap: 10px;
     }
 
@@ -293,6 +442,61 @@
       display: flex;
       flex-direction: column;
       cursor: pointer;
+    }
+
+    .card.card-list {
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .card.card-list .card-media {
+      width: 126px;
+      min-width: 126px;
+      aspect-ratio: 1 / 1;
+      border-bottom: 0;
+      border-right: 1px solid rgba(46, 57, 51, 0.85);
+      flex-shrink: 0;
+    }
+
+    .card.card-list .card-body {
+      padding: 10px 11px;
+      min-width: 0;
+      gap: 4px;
+    }
+
+    .card.card-list .card-title {
+      display: block;
+      -webkit-line-clamp: unset;
+      -webkit-box-orient: initial;
+      overflow: visible;
+      word-break: break-word;
+    }
+
+    .card.card-list .badge-star,
+    .card.card-list .badge-starter,
+    .card.card-list .badge-plan {
+      top: 6px;
+      left: 6px;
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+
+    .card.card-list .card-heart-btn {
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+    }
+
+    .card.card-list .badge-photo-count {
+      bottom: 6px;
+      right: 6px;
+    }
+
+    .card.card-list .badge-play {
+      bottom: 6px;
+      left: 6px;
     }
 
     .card.card-boost-starter {
@@ -421,17 +625,67 @@
       white-space: nowrap;
     }
 
-    .badge-play {
+    .card-heart-btn {
       position: absolute;
       top: 8px;
+      right: 8px;
+      z-index: 3;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(10, 26, 18, 0.62);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      color: #ffffff;
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card-heart-btn:active {
+      transform: scale(0.9);
+    }
+
+    .card-heart-btn.saved {
+      background: rgba(15, 23, 20, 0.78);
+      border-color: rgba(248, 113, 113, 0.55);
+    }
+
+    .badge-photo-count {
+      position: absolute;
+      bottom: 8px;
       right: 8px;
       z-index: 2;
       background: rgba(0, 0, 0, 0.68);
       color: #ffffff;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
+      line-height: 1.3;
+      letter-spacing: 0.2px;
+      pointer-events: none;
+    }
+
+    .badge-play {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.68);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 999px;
+      pointer-events: none;
     }
 
     .card-body {
@@ -5780,11 +6034,20 @@
       color: var(--primary-ink);
     }
 
+    html[data-app-theme] .topbar .brand {
+      color: #34d399;
+    }
+
     html[data-app-theme] .card-media,
     html[data-app-theme] .gallery-wrap.item-detail-gallery,
     html[data-app-theme] .gallery-wrap.item-detail-gallery .gallery-slide {
       background: var(--surface-2);
       border-bottom-color: var(--border);
+    }
+
+    html[data-app-theme] .card.card-list .card-media {
+      border-bottom: 0;
+      border-right-color: var(--border);
     }
 
     html[data-app-theme] .skeleton-shimmer {
@@ -5863,11 +6126,55 @@
     html[data-app-theme="clean_daylight_market"] .select,
     html[data-app-theme="clean_daylight_market"] .textarea,
     html[data-app-theme="clean_daylight_market"] .loc-select,
-    html[data-app-theme="clean_daylight_market"] .loc-input,
-    html[data-app-theme="clean_daylight_market"] .lang-select {
+    html[data-app-theme="clean_daylight_market"] .loc-input {
       color: #111827;
       background: #FFFFFF;
       border-color: #D1D5DB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .topbar .lang-select {
+      color: #ecfdf5;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(46, 204, 113, 0.28);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .browse-sort-btn {
+      background: #FFFFFF;
+      color: #111827;
+      border-color: #D1D5DB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .browse-sort-btn:hover,
+    html[data-app-theme="clean_daylight_market"] .browse-sort-btn:active,
+    html[data-app-theme="clean_daylight_market"] .browse-sort-btn.is-custom {
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border-color: #059669;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .browse-view-toggle {
+      background: #FFFFFF;
+      border-color: #D1D5DB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .browse-view-btn.active {
+      color: #FFFFFF;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .sort-option-btn {
+      background: #F9FAFB;
+      color: #111827;
+      border-color: #E5E7EB;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .sort-option-btn.active {
+      background: rgba(5, 150, 105, 0.12);
+      color: #047857;
+      border-color: #059669;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .card-follow-row {
+      border-top-color: #E5E7EB;
     }
 
     html[data-app-theme="clean_daylight_market"] .search-input {
@@ -6989,7 +7296,18 @@
         channelPostPublishedOk: "Channel post published!",
         channelPostPinnedOk: "Pinned to top.",
         channelPostUnpinnedOk: "Unpinned.",
-        channelPostDeletedOk: "Post deleted."
+        channelPostDeletedOk: "Post deleted.",
+        browseShowingOf: "Showing {shown} of {total}",
+        sortMenuTitle: "Sort Listings",
+        sortNewestFirst: "Newest first",
+        sortOldestFirst: "Oldest first",
+        sortPriceLowHigh: "Price: low to high",
+        sortPriceHighLow: "Price: high to low",
+        sortMostPopular: "Most popular",
+        viewGridAria: "Grid view",
+        viewListAria: "List view",
+        saveItemAria: "Save item",
+        unsaveItemAria: "Remove from saved"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -7959,7 +8277,18 @@
         channelPostPublishedOk: "Maxxansi chaanaalii maxxanfameera!",
         channelPostPinnedOk: "Gubbaatti hidhameera.",
         channelPostUnpinnedOk: "Irraa hiikameera.",
-        channelPostDeletedOk: "Maxxansi haqameera."
+        channelPostDeletedOk: "Maxxansi haqameera.",
+        browseShowingOf: "{total} keessaa {shown} agarsiisaa jira",
+        sortMenuTitle: "Meeshaalee Tartiibessi",
+        sortNewestFirst: "Haaraa dura",
+        sortOldestFirst: "Moofaa dura",
+        sortPriceLowHigh: "Gatii: xiqqaa gara guddaa",
+        sortPriceHighLow: "Gatii: guddaa gara xiqqaa",
+        sortMostPopular: "Baay'ee jaallatamaa",
+        viewGridAria: "Mul'ata giiriidii",
+        viewListAria: "Mul'ata tarree",
+        saveItemAria: "Meeshaa kuusi",
+        unsaveItemAria: "Kuusaa keessaa haqi"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -8929,7 +9258,18 @@
         channelPostPublishedOk: "የቻናል ልጥፍ ታትሟል!",
         channelPostPinnedOk: "ከላይ ተሰክቷል።",
         channelPostUnpinnedOk: "ተነቅሏል።",
-        channelPostDeletedOk: "ልጥፉ ተሰርዟል።"
+        channelPostDeletedOk: "ልጥፉ ተሰርዟል።",
+        browseShowingOf: "ከ{total} ውስጥ {shown} እየታየ ነው",
+        sortMenuTitle: "ዕቃዎችን ደርድር",
+        sortNewestFirst: "አዲስ መጀመሪያ",
+        sortOldestFirst: "የቆየ መጀመሪያ",
+        sortPriceLowHigh: "ዋጋ: ከዝቅተኛ ወደ ከፍተኛ",
+        sortPriceHighLow: "ዋጋ: ከከፍተኛ ወደ ዝቅተኛ",
+        sortMostPopular: "በጣም ተወዳጅ",
+        viewGridAria: "በፍርግርግ እይታ",
+        viewListAria: "በዝርዝር እይታ",
+        saveItemAria: "ዕቃውን አስቀምጥ",
+        unsaveItemAria: "ከተቀመጡ አስወግድ"
       }
     };
 
@@ -9302,6 +9642,22 @@
         cityFilter: "",
         catFilter: "all",
         subcatFilter: "all",
+        sortBy: (() => {
+          try {
+            const v = localStorage.getItem("milkii_sort_by");
+            return ["newest", "oldest", "price_asc", "price_desc", "popular"].includes(v) ? v : "newest";
+          } catch {
+            return "newest";
+          }
+        })(),
+        sortMenuOpen: false,
+        browseViewMode: (() => {
+          try {
+            return localStorage.getItem("milkii_view_mode") === "list" ? "list" : "grid";
+          } catch {
+            return "grid";
+          }
+        })(),
         saved: loadSavedItems(),
         recentChats: loadRecentChats(),
         mall: {
@@ -13514,6 +13870,60 @@
         });
       }
 
+      function countItemPhotos(media) {
+        const arr = parseClientMediaArray(media);
+        let cnt = 0;
+        for (const entry of arr) {
+          const norm = normalizeClientMediaEntry(entry);
+          if (norm && norm.type === "image") cnt++;
+        }
+        return cnt;
+      }
+
+      const BROWSE_SORT_OPTIONS = [
+        { id: "newest", labelKey: "sortNewestFirst" },
+        { id: "oldest", labelKey: "sortOldestFirst" },
+        { id: "price_asc", labelKey: "sortPriceLowHigh" },
+        { id: "price_desc", labelKey: "sortPriceHighLow" },
+        { id: "popular", labelKey: "sortMostPopular" }
+      ];
+
+      function getBrowseSortLabel(sortBy) {
+        const match = BROWSE_SORT_OPTIONS.find((o) => o.id === sortBy) || BROWSE_SORT_OPTIONS[0];
+        return t(match.labelKey);
+      }
+
+      function sortBrowseItems(list, sortBy) {
+        const arr = Array.isArray(list) ? list.slice() : [];
+        if (!sortBy || sortBy === "newest") {
+          return arr;
+        }
+        if (sortBy === "oldest") {
+          return arr.sort((a, b) => {
+            const ta = Number(a?.published_at || a?.created_at || 0);
+            const tb = Number(b?.published_at || b?.created_at || 0);
+            return ta - tb || Number(a?.id || 0) - Number(b?.id || 0);
+          });
+        }
+        if (sortBy === "price_asc") {
+          return arr.sort((a, b) => Number(a?.price || 0) - Number(b?.price || 0) || Number(b?.id || 0) - Number(a?.id || 0));
+        }
+        if (sortBy === "price_desc") {
+          return arr.sort((a, b) => Number(b?.price || 0) - Number(a?.price || 0) || Number(b?.id || 0) - Number(a?.id || 0));
+        }
+        if (sortBy === "popular") {
+          return arr.sort((a, b) => {
+            const va = Number(a?.views || 0);
+            const vb = Number(b?.views || 0);
+            if (vb !== va) return vb - va;
+            const ta = Number(a?.published_at || a?.created_at || 0);
+            const tb = Number(b?.published_at || b?.created_at || 0);
+            return tb - ta || Number(b?.id || 0) - Number(a?.id || 0);
+          });
+        }
+        return arr;
+      }
+
       function getOptionText(field, val) {
         if (!field || !Array.isArray(field.options)) return String(val || "");
         const opt = field.options.find((o) => o.v === val);
@@ -13568,11 +13978,12 @@
       }
 
       function isSaved(id) {
-        return state.saved.some((s) => s.id === id);
+        return state.saved.some((s) => Number(s.id) === Number(id));
       }
 
       function toggleSave(item) {
-        const idx = state.saved.findIndex((s) => s.id === item.id);
+        if (!item || item.id === undefined || item.id === null) return;
+        const idx = state.saved.findIndex((s) => Number(s.id) === Number(item.id));
         if (idx >= 0) {
           state.saved.splice(idx, 1);
         } else {
@@ -13755,6 +14166,9 @@
         const cat = state.config && state.config.categories[item.cat];
         const cover = getCoverImage(item.media);
         const hasVid = hasVideoMedia(item.media);
+        const photoCount = countItemPhotos(item.media);
+        const saved = isSaved(item.id);
+        const isList = Boolean(opts && opts.viewMode === "list");
         const summary = getCardSummary(item);
         const regionLbl = item.region ? getRegionLabel(item.region) : "";
         const cityDisplay = item.city || item.place || "";
@@ -13770,6 +14184,7 @@
           : "badge-plan";
         const cardCls = [
           "card",
+          isList ? "card-list" : "",
           item.starter_boost ? "card-boost-starter" : "",
           item.vip_spotlight ? "card-vip-spotlight" : ""
         ].filter(Boolean).join(" ");
@@ -13783,7 +14198,9 @@
             <div class="card-media">
               ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itemDisp.title, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
               ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
+              <button type="button" class="card-heart-btn${saved ? " saved" : ""}" data-toggle-save="${esc(item.id)}" aria-label="${esc(saved ? t("unsaveItemAria") : t("saveItemAria"))}" aria-pressed="${saved ? "true" : "false"}">${saved ? "❤️" : "♡"}</button>
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
+              ${photoCount > 1 ? `<span class="badge-photo-count">1/${photoCount}</span>` : ""}
             </div>
             <div class="card-body">
               <div class="card-price-row">
@@ -13933,6 +14350,11 @@
         const selectedCat = state.catFilter !== "all" ? cats[state.catFilter] : null;
         const subcats = selectedCat && Array.isArray(selectedCat.subcategories) ? selectedCat.subcategories : [];
         const filtered = state.items.filter(itemMatchesFilters);
+        const sorted = sortBrowseItems(filtered, state.sortBy);
+        const isList = state.browseViewMode === "list";
+        const activeSortLabel = getBrowseSortLabel(state.sortBy);
+        const gridViewIcon = `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.2"/><rect x="9" y="1" width="6" height="6" rx="1.2"/><rect x="1" y="9" width="6" height="6" rx="1.2"/><rect x="9" y="9" width="6" height="6" rx="1.2"/></svg>`;
+        const listViewIcon = `<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="2" width="3" height="3" rx="0.8"/><rect x="6" y="2.5" width="9" height="2" rx="1"/><rect x="1" y="6.5" width="3" height="3" rx="0.8"/><rect x="6" y="7" width="9" height="2" rx="1"/><rect x="1" y="11" width="3" height="3" rx="0.8"/><rect x="6" y="11.5" width="9" height="2" rx="1"/></svg>`;
 
         return `
           <div class="search-wrap">
@@ -13992,6 +14414,19 @@
                  </div>`
               : ""
           }
+          <div class="browse-controls-bar">
+            <div class="browse-count">${esc(t("browseShowingOf", { shown: sorted.length, total: state.items.length }))}</div>
+            <div class="browse-controls-right">
+              <button type="button" id="browseSortBtn" class="browse-sort-btn${state.sortBy !== "newest" ? " is-custom" : ""}" aria-haspopup="dialog" aria-expanded="${state.sortMenuOpen ? "true" : "false"}">
+                <span class="browse-sort-arrows" aria-hidden="true">⇅</span>
+                <span class="browse-sort-label">${esc(activeSortLabel)}</span>
+              </button>
+              <div class="browse-view-toggle" role="group" aria-label="View mode">
+                <button type="button" class="browse-view-btn${!isList ? " active" : ""}" data-browse-view="grid" aria-label="${esc(t("viewGridAria"))}" aria-pressed="${!isList ? "true" : "false"}">${gridViewIcon}</button>
+                <button type="button" class="browse-view-btn${isList ? " active" : ""}" data-browse-view="list" aria-label="${esc(t("viewListAria"))}" aria-pressed="${isList ? "true" : "false"}">${listViewIcon}</button>
+              </div>
+            </div>
+          </div>
           <main class="content">
             ${renderOfflineBanner(state.items.length > 0)}
             ${
@@ -14027,9 +14462,9 @@
                 : ""
             }
             ${
-              state.itemsLoading && filtered.length === 0
+              state.itemsLoading && sorted.length === 0
                 ? renderSkeletonGrid(6)
-                : filtered.length === 0
+                : sorted.length === 0
                 ? state.offlineBanner
                   ? `<div class="state-box">
                        <span class="emoji">📡</span>
@@ -14040,9 +14475,33 @@
                        <span class="emoji">🔍</span>
                        <div>${esc(t("emptyBrowse"))}</div>
                      </div>`
-                : `<div class="grid">${filtered.map(renderCard).join("")}</div>`
+                : `<div class="grid${isList ? " is-list" : ""}">${sorted.map((item) => renderCard(item, { viewMode: state.browseViewMode })).join("")}</div>`
             }
           </main>
+          ${
+            state.sortMenuOpen
+              ? `<div id="sortSheetBackdrop" class="backdrop open" role="presentation" style="z-index:46;">
+                   <div class="sheet sort-sheet" role="dialog" aria-modal="true" aria-label="${esc(t("sortMenuTitle"))}">
+                     <div class="sheet-handle"></div>
+                     <div class="sheet-header" style="margin-bottom:8px;">
+                       <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--text);">${esc(t("sortMenuTitle"))}</h3>
+                       <button type="button" id="sortSheetCloseBtn" class="btn btn-sm" style="min-width:34px;min-height:34px;padding:0 10px;" aria-label="${esc(t("close"))}">✕</button>
+                     </div>
+                     <div class="sort-option-list">
+                       ${BROWSE_SORT_OPTIONS.map((opt) => {
+                         const isAct = state.sortBy === opt.id;
+                         return `
+                           <button type="button" class="sort-option-btn${isAct ? " active" : ""}" data-sort-option="${esc(opt.id)}" aria-pressed="${isAct ? "true" : "false"}">
+                             <span class="sort-option-label">${esc(t(opt.labelKey))}</span>
+                             <span class="sort-option-check" aria-hidden="true">${isAct ? "✓" : ""}</span>
+                           </button>
+                         `;
+                       }).join("")}
+                     </div>
+                   </div>
+                 </div>`
+              : ""
+          }
         `;
       }
 
@@ -15579,6 +16038,7 @@
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
               { id: "wallet", label: t("walletMenuTitle"), icon: "💳", meta: walletMeta },
+              { id: "saved", label: t("profMenuSavedItems"), icon: "💛", meta: String(state.saved.length) },
               { id: "admin", label: t("profMenuAdminDashboard"), icon: "🛡️", meta: "" },
               { id: "privacy_safety", label: t("profMenuPrivacySafety"), icon: "🔒", meta: "" },
               { id: "help_support", label: t("profMenuHelpSupport"), icon: "🎧", meta: "" },
@@ -23974,6 +24434,7 @@
 
         document.querySelectorAll("[data-nav]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            state.sortMenuOpen = false;
             const target = btn.getAttribute("data-nav");
             if (target === "post") {
               if (state.view !== "post" || state.post.submitted) {
@@ -24685,6 +25146,67 @@
             state.subcatFilter = chip.getAttribute("data-subcat") || "all";
             renderApp();
             scheduleSearchSignalSave(true);
+          });
+        });
+
+        const browseSortBtn = document.getElementById("browseSortBtn");
+        if (browseSortBtn) {
+          browseSortBtn.addEventListener("click", () => {
+            state.sortMenuOpen = true;
+            renderApp();
+          });
+        }
+
+        const sortSheetBackdrop = document.getElementById("sortSheetBackdrop");
+        if (sortSheetBackdrop) {
+          sortSheetBackdrop.addEventListener("click", (e) => {
+            if (e.target === sortSheetBackdrop) {
+              state.sortMenuOpen = false;
+              renderApp();
+            }
+          });
+        }
+
+        const sortSheetCloseBtn = document.getElementById("sortSheetCloseBtn");
+        if (sortSheetCloseBtn) {
+          sortSheetCloseBtn.addEventListener("click", () => {
+            state.sortMenuOpen = false;
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll("[data-sort-option]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextSort = btn.getAttribute("data-sort-option") || "newest";
+            state.sortBy = ["newest", "oldest", "price_asc", "price_desc", "popular"].includes(nextSort) ? nextSort : "newest";
+            try { localStorage.setItem("milkii_sort_by", state.sortBy); } catch {}
+            state.sortMenuOpen = false;
+            renderApp();
+          });
+        });
+
+        document.querySelectorAll("[data-browse-view]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextViewMode = btn.getAttribute("data-browse-view") === "list" ? "list" : "grid";
+            if (state.browseViewMode !== nextViewMode) {
+              state.browseViewMode = nextViewMode;
+              try { localStorage.setItem("milkii_view_mode", state.browseViewMode); } catch {}
+              renderApp();
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-toggle-save]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = Number(btn.getAttribute("data-toggle-save"));
+            const item =
+              state.items.find((x) => Number(x.id) === id) ||
+              state.saved.find((x) => Number(x.id) === id);
+            if (!item) return;
+            toggleSave(item);
+            showToast(isSaved(item.id) ? t("unsave") : t("removedFromSaved"));
+            renderApp();
           });
         });
 
@@ -27922,6 +28444,9 @@
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && state.view === "mall" && state.mall && state.mall.locOpen) {
             state.mall.locOpen = false;
+            renderApp();
+          } else if (e.key === "Escape" && state.view === "browse" && state.sortMenuOpen) {
+            state.sortMenuOpen = false;
             renderApp();
           }
         });
