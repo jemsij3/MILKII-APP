@@ -22796,17 +22796,44 @@
         };
         document.getElementById("dlgClose").onclick = closeAndRevoke;
 
-        const renderReceiptInspection = (insp) => {
+        const renderReceiptInspection = (insp, errMsg = "") => {
           const box = document.getElementById("receiptAiBox");
           if (!box) return;
+          const wireReinspectBtn = () => {
+            const reBtn = document.getElementById("receiptReinspectBtn");
+            if (reBtn) {
+              reBtn.onclick = async () => {
+                reBtn.disabled = true;
+                reBtn.textContent = t("aiTyping");
+                try {
+                  const res2 = await api(inspectEndpoint, { method: "POST" });
+                  renderReceiptInspection(res2.inspection || null, "");
+                  if (!isTopup) loadAdminItems();
+                } catch (err2) {
+                  showToast(err2.message);
+                  reBtn.disabled = false;
+                  reBtn.innerHTML = `🔄 ${esc(t("aiReceiptReinspect"))}`;
+                }
+              };
+            }
+          };
           if (!insp) {
-            box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">AI receipt inspection is unavailable right now. Inspect receipt manually.</div>`;
+            box.innerHTML = `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <strong>🤖 ${esc(t("aiReceiptHeading"))}</strong>
+              </div>
+              <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">AI receipt inspection is unavailable right now. Inspect receipt manually.</div>
+              ${errMsg ? `<div style="margin-top:6px;padding:8px;border-radius:8px;background:rgba(220,38,38,0.08);color:#b91c1c;font-size:12px;">• ${esc(errMsg)}</div>` : ""}
+              <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">${esc(t("aiReceiptManualNote"))}</div>
+              <button type="button" id="receiptReinspectBtn" class="btn btn-sm" style="margin-top:8px;">🔄 ${esc(t("aiReceiptReinspect"))}</button>
+            `;
+            wireReinspectBtn();
             return;
           }
           const ext = insp.extracted || {};
           const risk = insp.risk_level || "low";
           const flags = Array.isArray(insp.flags) ? insp.flags : [];
-          const expectedLabel = isTopup ? "Expected Top-Up" : "Expected Fee";
+          const expectedLabel = isTopup ? "Expected Amount" : "Expected Fee";
           const expectedDetail = isTopup
             ? `${esc(formatPrice(insp.expected_fee))} (Wallet Top-Up)`
             : `${esc(formatPrice(insp.expected_fee))} (${esc(insp.plan || "")})`;
@@ -22839,30 +22866,19 @@
             <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">${esc(t("aiReceiptManualNote"))}</div>
             <button type="button" id="receiptReinspectBtn" class="btn btn-sm" style="margin-top:8px;">🔄 ${esc(t("aiReceiptReinspect"))}</button>
           `;
-          const reBtn = document.getElementById("receiptReinspectBtn");
-          if (reBtn) {
-            reBtn.onclick = async () => {
-              reBtn.disabled = true;
-              reBtn.textContent = t("aiTyping");
-              try {
-                const res2 = await api(inspectEndpoint, { method: "POST" });
-                renderReceiptInspection(res2.inspection || null);
-                if (!isTopup) loadAdminItems();
-              } catch (err2) {
-                showToast(err2.message);
-                reBtn.disabled = false;
-                reBtn.textContent = t("aiReceiptReinspect");
-              }
-            };
-          }
+          wireReinspectBtn();
         };
 
+        let inspectError = "";
         try {
           const [imgRes, inspRes] = await Promise.all([
             fetch(imgEndpoint, {
               headers: { "X-Init-Data": initData, "X-Lang": state.lang }
             }),
-            api(inspectEndpoint).catch(() => null)
+            api(inspectEndpoint).catch((errObj) => {
+              inspectError = errObj && errObj.message ? String(errObj.message) : "Could not inspect receipt.";
+              return null;
+            })
           ]);
           if (!imgRes.ok) throw new Error("Could not load receipt");
           const blob = await imgRes.blob();
@@ -22872,11 +22888,11 @@
             body.className = "";
             body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:42vh;object-fit:contain;border-radius:10px;" alt="Receipt" />`;
           }
-          renderReceiptInspection(inspRes?.inspection || null);
+          renderReceiptInspection(inspRes?.inspection || null, inspectError);
         } catch (e) {
           const body = document.getElementById("receiptBody");
           if (body) body.textContent = e.message;
-          renderReceiptInspection(null);
+          renderReceiptInspection(null, inspectError || e.message);
         }
       }
 

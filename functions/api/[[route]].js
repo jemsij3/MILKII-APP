@@ -2575,11 +2575,51 @@ function canViewStaffTelegramIds(user, settings, env) {
   return Boolean(settings?.permissions?.admin_view_staff_ids);
 }
 
-const SCHEMA_REV = "milkii_schema_v5_admin_warning";
+let walletTopupAiSchemaReady = false;
+let walletTopupAiSchemaPromise = null;
+
+async function ensureWalletTopupAiSchema(db) {
+  if (walletTopupAiSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!walletTopupAiSchemaPromise) {
+    walletTopupAiSchemaPromise = (async () => {
+      try {
+        const info = await db.prepare("PRAGMA table_info(wallet_topups)").all();
+        const cols = Array.isArray(info?.results) ? info.results : [];
+        if (cols.length === 0) return false;
+        const existing = new Set(cols.map((col) => String(col.name || "").toLowerCase()));
+        let ok = true;
+        if (!existing.has("receipt_ai")) {
+          try {
+            await db.prepare("ALTER TABLE wallet_topups ADD COLUMN receipt_ai TEXT").run();
+          } catch (e) {
+            const msg = String(e && e.message ? e.message : e).toLowerCase();
+            if (!msg.includes("duplicate column")) ok = false;
+          }
+        }
+        try {
+          await db.prepare("CREATE INDEX IF NOT EXISTS idx_wallet_topups_receipt_hash ON wallet_topups(receipt_hash)").run();
+        } catch {}
+        if (ok) walletTopupAiSchemaReady = true;
+        return ok;
+      } catch {
+        return false;
+      } finally {
+        walletTopupAiSchemaPromise = null;
+      }
+    })();
+  }
+  return walletTopupAiSchemaPromise;
+}
+
+const SCHEMA_REV = "milkii_schema_v6_topup_receipt_ai";
 
 async function ensureSchema(env) {
   if (schemaReady) {
-    await ensureResellerSchema(env?.DB);
+    await Promise.all([
+      ensureResellerSchema(env?.DB),
+      ensureWalletTopupAiSchema(env?.DB)
+    ]);
     return true;
   }
   if (!env || !env.DB || typeof env.DB.prepare !== "function") {
@@ -2590,7 +2630,10 @@ async function ensureSchema(env) {
       try {
         const revRow = await env.DB.prepare("SELECT value FROM settings WHERE key = 'schema_rev'").first();
         if (revRow && revRow.value === SCHEMA_REV) {
-          await ensureResellerSchema(env.DB);
+          await Promise.all([
+            ensureResellerSchema(env.DB),
+            ensureWalletTopupAiSchema(env.DB)
+          ]);
           schemaReady = true;
           return true;
         }
@@ -6172,12 +6215,15 @@ function serializeAdminItem(row, plansCfg = null, cloudName = "") {
 
 function decodeBase64DataUrl(dataUrl) {
   if (typeof dataUrl !== "string") return null;
-  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  const trimmed = dataUrl.trim();
+  const match = trimmed.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([\s\S]+)$/i);
   if (!match) return null;
-  const mime = match[1] === "image/jpg" ? "image/jpeg" : match[1];
+  const rawMime = match[1].toLowerCase();
+  const mime = rawMime === "image/jpg" ? "image/jpeg" : rawMime;
+  const b64 = match[2].replace(/\s+/g, "");
   let binStr = "";
   try {
-    binStr = atob(match[2]);
+    binStr = atob(b64);
   } catch {
     return null;
   }
@@ -6212,19 +6258,20 @@ async function resolveStoredReceiptImage(env, receiptVal, options = {}) {
       ok: true,
       mime: decoded.mime,
       bytes: decoded.bytes,
-      dataUrl: raw,
+      dataUrl: `data:${decoded.mime};base64,${uint8ToBase64(decoded.bytes)}`,
       isLegacyBase64: true
     };
   }
   const cloud = getCloudinaryConfig(env);
   const parsed = extractCloudinaryPublicIdFromUrl(raw, cloud.cloudName || "");
-  if (!parsed) {
+  const isGenericCloudinaryImg = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/.+$/i.test(raw);
+  if (!parsed && !isGenericCloudinaryImg) {
     return { ok: false, status: 400, error: "Stored receipt image URL is invalid." };
   }
   try {
     const imgRes = await fetch(raw, { headers: { Accept: "image/*" } });
     if (!imgRes.ok) {
-      return { ok: false, status: 502, error: "Could not load receipt image from Cloudinary." };
+      return { ok: false, status: 502, error: `Could not load receipt image from Cloudinary (HTTP ${imgRes.status}).` };
     }
     const bytes = new Uint8Array(await imgRes.arrayBuffer());
     if (bytes.length === 0) {
@@ -6249,8 +6296,9 @@ async function resolveStoredReceiptImage(env, receiptVal, options = {}) {
       dataUrl: options?.withDataUrl ? `data:${mime};base64,${uint8ToBase64(bytes)}` : "",
       isLegacyBase64: false
     };
-  } catch {
-    return { ok: false, status: 502, error: "Could not load receipt image." };
+  } catch (e) {
+    console.error("[MILKII Receipt Fetch Error]", e);
+    return { ok: false, status: 502, error: e && e.message ? `Could not load receipt image: ${e.message}` : "Could not load receipt image." };
   }
 }
 
@@ -8994,6 +9042,7 @@ async function inspectItemPaymentReceipt(env, itemId, { forceRefresh = false, se
 }
 
 async function inspectWalletTopupReceipt(env, topupId, { forceRefresh = false, settings = null } = {}) {
+  await ensureWalletTopupAiSchema(env?.DB);
   const row = await env.DB.prepare(
     `SELECT id, user_id, username, amount, pay_method, pay_ref, receipt, receipt_hash, receipt_ai, status, created_at
      FROM wallet_topups
@@ -9139,7 +9188,11 @@ async function inspectWalletTopupReceipt(env, topupId, { forceRefresh = false, s
   let riskScore = 0;
 
   if (!aiRes.ok || !parsedOcr) {
-    flags.push("AI could not cleanly extract receipt text; manual visual inspection is required.");
+    if (!aiRes.ok) {
+      console.error("[MILKII Topup Receipt AI Warn]", row.id, aiRes.error || "Unknown Vision AI error");
+    }
+    const reasonDetail = !aiRes.ok && aiRes.error ? ` (${String(aiRes.error).slice(0, 140)})` : "";
+    flags.push(`AI could not cleanly extract receipt text${reasonDetail}; manual visual inspection is required.`);
     riskScore += 25;
   } else if (extracted.is_receipt === false) {
     flags.push("Uploaded image does not look like a valid bank or wallet transfer receipt.");
@@ -14200,6 +14253,14 @@ export async function onRequest(context) {
       }
 
       const topupId = ins?.meta?.last_row_id || null;
+      if (topupId && receiptData) {
+        safeWaitUntil(
+          context,
+          inspectWalletTopupReceipt(env, topupId, { settings }).catch((e) => {
+            console.error("[MILKII Topup Receipt AI Background Error]", topupId, e);
+          })
+        );
+      }
       const who = user.username ? `@${user.username}` : `#${user.id}`;
       safeWaitUntil(
         context,
@@ -16756,14 +16817,20 @@ export async function onRequest(context) {
         if (!Number.isInteger(topupId) || topupId <= 0) {
           return err("Invalid top-up ID.");
         }
-        const url = new URL(request.url);
-        const forceRefresh = method === "POST" || url.searchParams.get("refresh") === "1";
-        const inspectRes = await inspectWalletTopupReceipt(env, topupId, { forceRefresh });
-        if (!inspectRes.ok) {
-          return err(inspectRes.error || "Could not inspect receipt.", inspectRes.status || 400);
+        try {
+          const url = new URL(request.url);
+          const forceRefresh = method === "POST" || url.searchParams.get("refresh") === "1";
+          const inspectRes = await inspectWalletTopupReceipt(env, topupId, { forceRefresh });
+          if (!inspectRes.ok) {
+            console.error("[MILKII Topup Receipt AI Inspection Failed]", topupId, inspectRes.error);
+            return err(inspectRes.error || "Could not inspect receipt.", inspectRes.status || 400);
+          }
+          await audit(env.DB, user, "topup_receipt_ai_inspect", "wallet_topup", topupId, inspectRes.inspection?.risk_level || "low");
+          return json({ ok: true, inspection: inspectRes.inspection });
+        } catch (e) {
+          console.error("[MILKII Topup Receipt AI Route Error]", topupId, e);
+          return err(e && e.message ? `AI receipt inspection error: ${e.message}` : "Could not inspect receipt.", 500);
         }
-        await audit(env.DB, user, "topup_receipt_ai_inspect", "wallet_topup", topupId, inspectRes.inspection?.risk_level || "low");
-        return json({ ok: true, inspection: inspectRes.inspection });
       }
 
       // POST /api/admin/wallet-topups/:id/(approve|reject)
