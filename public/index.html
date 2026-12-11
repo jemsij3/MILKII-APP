@@ -7196,6 +7196,7 @@
         noWalletTopups: "No wallet top-up requests in this tab.",
         topupApprovedOk: "Wallet top-up approved & balance credited.",
         topupRejectedOk: "Wallet top-up rejected.",
+        confirmDeleteTopup: "Delete this wallet top-up entry?",
         paidViaWalletBadge: "💳 Wallet Paid",
         walletBalShort: "Bal:",
         viewBtn: "View",
@@ -8177,6 +8178,7 @@
         noWalletTopups: "Gaaffiin wallet guutuu hin jiru.",
         topupApprovedOk: "Guutinsi Wallet hayyamameera.",
         topupRejectedOk: "Guutinsi Wallet haqameera.",
+        confirmDeleteTopup: "Gaaffii guutinsa wallet kana haquu?",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
         walletBalShort: "Haftee:",
         viewBtn: "Ilaali",
@@ -9158,6 +9160,7 @@
         noWalletTopups: "በዚህ ክፍል የዋሌት መሙያ ጥያቄ የለም።",
         topupApprovedOk: "የዋሌት መሙያው ጸድቋል።",
         topupRejectedOk: "የዋሌት መሙያው ውድቅ ተደርጓል።",
+        confirmDeleteTopup: "ይህ የዋሌት መሙያ መዝገብ ይሰረዝ?",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
         walletBalShort: "ቀሪ:",
         viewBtn: "ይመልከቱ",
@@ -17493,6 +17496,7 @@
                           ${tp.has_receipt ? `<button type="button" class="btn btn-sm" data-admin-topup-receipt="${esc(tp.id)}">${esc(t("btnReceipt"))}</button>` : ""}
                           ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-topup-approve="${esc(tp.id)}">${esc(t("btnApprove"))}</button>` : ""}
                           ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-topup-reject="${esc(tp.id)}">${esc(t("btnReject"))}</button>` : ""}
+                          <button type="button" class="btn btn-sm btn-danger" data-admin-topup-delete="${esc(tp.id)}">${esc(t("deleteBtn"))}</button>
                         </div>
                       </div>
                     `;
@@ -27549,6 +27553,21 @@
                   body: JSON.stringify({ reason })
                 });
                 showToast(t("topupRejectedOk"));
+                loadAdminWalletTopups();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll("[data-admin-topup-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tid = Number(btn.getAttribute("data-admin-topup-delete"));
+            if (!tid) return;
+            openConfirmDialog(t("confirmDeleteTopup"), async () => {
+              try {
+                await api(`/api/admin/wallet-topups/${tid}`, { method: "DELETE" });
                 loadAdminWalletTopups();
               } catch (e) {
                 showToast(e.message);

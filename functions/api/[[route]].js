@@ -16944,6 +16944,37 @@ export async function onRequest(context) {
         return json({ ok: true });
       }
 
+      // DELETE /api/admin/wallet-topups/:id
+      if (method === "DELETE" && route.length === 3 && route[1] === "wallet-topups") {
+        const topupId = Number(route[2]);
+        if (!Number.isInteger(topupId) || topupId <= 0) {
+          return err("Invalid wallet top-up ID.");
+        }
+        const row = await env.DB.prepare("SELECT * FROM wallet_topups WHERE id = ?").bind(topupId).first();
+        if (!row) {
+          return err("Wallet top-up request not found.", 404);
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        const normRef = normalizePayRef(row.pay_ref || "");
+        const stmts = [
+          env.DB.prepare("DELETE FROM wallet_topups WHERE id = ?").bind(topupId),
+          prepareAuditStmt(env.DB, user, "wallet_topup_delete", "wallet_topup", topupId, {
+            user_id: row.user_id,
+            amount: Number(row.amount || 0),
+            status: row.status
+          })
+        ];
+        if (row.status === "pending" && row.pay_method && normRef) {
+          stmts.push(
+            env.DB.prepare(
+              "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
+            ).bind(nowSec, row.pay_method, normRef)
+          );
+        }
+        await env.DB.batch(stmts);
+        return json({ ok: true, deleted_id: topupId });
+      }
+
       // Admin-only Channel folder & post management
       if (route[1] === "channel") {
         // POST /api/admin/channel/folders
