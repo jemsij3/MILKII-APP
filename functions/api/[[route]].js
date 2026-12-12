@@ -2083,7 +2083,13 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_user_search_signals_cat ON user_search_signals(cat, updated_at)`,
   `CREATE TABLE IF NOT EXISTS follows (id INTEGER PRIMARY KEY AUTOINCREMENT, follower_id TEXT NOT NULL, following_id TEXT NOT NULL, source TEXT DEFAULT 'manual', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE(follower_id, following_id))`,
   `CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id)`
+  `CREATE INDEX IF NOT EXISTS idx_follows_following ON follows(following_id)`,
+  `CREATE TABLE IF NOT EXISTS analytics_items (item_id INTEGER PRIMARY KEY, owner_id TEXT, cat TEXT, region TEXT, city TEXT, plan TEXT DEFAULT 'free', fee INTEGER DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', was_approved INTEGER NOT NULL DEFAULT 0, was_rejected INTEGER NOT NULL DEFAULT 0, was_sold INTEGER NOT NULL DEFAULT 0, was_reported INTEGER NOT NULL DEFAULT 0, reports_peak INTEGER NOT NULL DEFAULT 0, is_deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, approved_at INTEGER, rejected_at INTEGER, sold_at INTEGER, reported_at INTEGER, deleted_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_created ON analytics_items(created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_sold ON analytics_items(was_sold, sold_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_reported ON analytics_items(was_reported, reported_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_approved ON analytics_items(was_approved, approved_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)`
 ];
 
 let schemaReady = false;
@@ -2457,6 +2463,220 @@ async function migrateIncomeRecords(db) {
     .run();
 }
 
+let analyticsItemsSchemaReady = false;
+let analyticsItemsSchemaPromise = null;
+
+async function migrateAnalyticsItems(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'analytics_items_v1_migrated'")
+    .first()
+    .catch(() => null);
+  if (marker && marker.value === "1") {
+    return;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO analytics_items (
+         item_id, owner_id, cat, region, city, plan, fee, status,
+         was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+         created_at, approved_at, sold_at, reported_at
+       )
+       SELECT
+         id,
+         owner_id,
+         cat,
+         region,
+         city,
+         COALESCE(NULLIF(plan, ''), 'free'),
+         COALESCE(fee, 0),
+         COALESCE(NULLIF(status, ''), 'pending'),
+         CASE WHEN status IN ('approved', 'sold') OR approved_at IS NOT NULL THEN 1 ELSE 0 END,
+         CASE WHEN status = 'rejected' THEN 1 ELSE 0 END,
+         CASE WHEN status = 'sold' THEN 1 ELSE 0 END,
+         CASE WHEN COALESCE(reports, 0) > 0 THEN 1 ELSE 0 END,
+         COALESCE(reports, 0),
+         0,
+         COALESCE(created_at, approved_at, ?),
+         CASE WHEN status IN ('approved', 'sold') OR approved_at IS NOT NULL THEN COALESCE(approved_at, created_at, ?) ELSE NULL END,
+         CASE WHEN status = 'sold' THEN COALESCE(approved_at, created_at, ?) ELSE NULL END,
+         CASE WHEN COALESCE(reports, 0) > 0 THEN COALESCE(approved_at, created_at, ?) ELSE NULL END
+       FROM items`
+    )
+    .bind(nowSec, nowSec, nowSec, nowSec)
+    .run();
+
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO analytics_items (
+         item_id, owner_id, cat, region, city, plan, fee, status,
+         was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+         created_at, approved_at, deleted_at
+       )
+       SELECT
+         item_id,
+         seller_id,
+         item_cat,
+         NULL,
+         NULL,
+         COALESCE(NULLIF(plan, ''), 'standard'),
+         COALESCE(amount, 0),
+         'approved',
+         1,
+         0,
+         0,
+         0,
+         0,
+         1,
+         COALESCE(created_at, paid_at, ?),
+         COALESCE(paid_at, created_at, ?),
+         COALESCE(paid_at, created_at, ?)
+       FROM income_records
+       WHERE item_id IS NOT NULL`
+    )
+    .bind(nowSec, nowSec, nowSec)
+    .run();
+
+  try {
+    const { results: auditItemRows } = await db
+      .prepare(
+        `SELECT action, target_id, created_at
+         FROM audit_log
+         WHERE target_type = 'item'
+           AND action IN ('item_approve', 'item_reject', 'item_delete')
+         ORDER BY created_at ASC, id ASC`
+      )
+      .all();
+
+    const histMap = new Map();
+    for (const r of auditItemRows || []) {
+      const iid = Number(r.target_id);
+      if (!Number.isInteger(iid) || iid <= 0) continue;
+      const ts = Number(r.created_at || nowSec);
+      const entry = histMap.get(iid) || {
+        item_id: iid,
+        created_at: ts,
+        was_approved: 0,
+        was_rejected: 0,
+        is_deleted: 0,
+        approved_at: null,
+        rejected_at: null,
+        deleted_at: null,
+        status: "pending"
+      };
+      if (ts < entry.created_at) entry.created_at = ts;
+      if (r.action === "item_approve") {
+        entry.was_approved = 1;
+        entry.was_rejected = 0;
+        entry.approved_at = entry.approved_at || ts;
+        entry.status = "approved";
+      } else if (r.action === "item_reject") {
+        entry.was_rejected = 1;
+        entry.was_approved = 0;
+        entry.rejected_at = entry.rejected_at || ts;
+        entry.status = "rejected";
+      } else if (r.action === "item_delete") {
+        entry.is_deleted = 1;
+        entry.deleted_at = entry.deleted_at || ts;
+      }
+      histMap.set(iid, entry);
+    }
+
+    const histStmts = [];
+    for (const entry of histMap.values()) {
+      histStmts.push(
+        db
+          .prepare(
+            `INSERT INTO analytics_items (
+               item_id, status, was_approved, was_rejected, is_deleted,
+               created_at, approved_at, rejected_at, deleted_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(item_id) DO UPDATE SET
+               was_approved = CASE WHEN excluded.was_approved = 1 THEN 1 ELSE analytics_items.was_approved END,
+               was_rejected = CASE WHEN analytics_items.was_approved = 1 THEN 0 WHEN excluded.was_rejected = 1 THEN 1 ELSE analytics_items.was_rejected END,
+               approved_at = COALESCE(analytics_items.approved_at, excluded.approved_at),
+               rejected_at = COALESCE(analytics_items.rejected_at, excluded.rejected_at)`
+          )
+          .bind(
+            entry.item_id,
+            entry.status,
+            entry.was_approved,
+            entry.was_rejected,
+            entry.is_deleted,
+            entry.created_at,
+            entry.approved_at,
+            entry.rejected_at,
+            entry.deleted_at
+          )
+      );
+    }
+    for (let i = 0; i < histStmts.length; i += 50) {
+      await db.batch(histStmts.slice(i, i + 50));
+    }
+  } catch {}
+
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('analytics_items_v1_migrated', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run()
+    .catch(() => {});
+}
+
+async function ensureAnalyticsItemsSchema(db) {
+  if (analyticsItemsSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!analyticsItemsSchemaPromise) {
+    analyticsItemsSchemaPromise = (async () => {
+      try {
+        await db.batch([
+          db.prepare(
+            `CREATE TABLE IF NOT EXISTS analytics_items (
+               item_id INTEGER PRIMARY KEY,
+               owner_id TEXT,
+               cat TEXT,
+               region TEXT,
+               city TEXT,
+               plan TEXT DEFAULT 'free',
+               fee INTEGER DEFAULT 0,
+               status TEXT NOT NULL DEFAULT 'pending',
+               was_approved INTEGER NOT NULL DEFAULT 0,
+               was_rejected INTEGER NOT NULL DEFAULT 0,
+               was_sold INTEGER NOT NULL DEFAULT 0,
+               was_reported INTEGER NOT NULL DEFAULT 0,
+               reports_peak INTEGER NOT NULL DEFAULT 0,
+               is_deleted INTEGER NOT NULL DEFAULT 0,
+               created_at INTEGER NOT NULL,
+               approved_at INTEGER,
+               rejected_at INTEGER,
+               sold_at INTEGER,
+               reported_at INTEGER,
+               deleted_at INTEGER
+             )`
+          ),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_created ON analytics_items(created_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_sold ON analytics_items(was_sold, sold_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_reported ON analytics_items(was_reported, reported_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_approved ON analytics_items(was_approved, approved_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)")
+        ]);
+        await migrateAnalyticsItems(db);
+        analyticsItemsSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        analyticsItemsSchemaPromise = null;
+      }
+    })();
+  }
+  return analyticsItemsSchemaPromise;
+}
+
 async function ensureUserPublicId(db) {
   const { results } = await db.prepare("SELECT user_id FROM users WHERE public_id IS NULL OR public_id = ''").all();
   if (!results || results.length === 0) return;
@@ -2612,13 +2832,14 @@ async function ensureWalletTopupAiSchema(db) {
   return walletTopupAiSchemaPromise;
 }
 
-const SCHEMA_REV = "milkii_schema_v6_topup_receipt_ai";
+const SCHEMA_REV = "milkii_schema_v7_analytics_items";
 
 async function ensureSchema(env) {
   if (schemaReady) {
     await Promise.all([
       ensureResellerSchema(env?.DB),
-      ensureWalletTopupAiSchema(env?.DB)
+      ensureWalletTopupAiSchema(env?.DB),
+      ensureAnalyticsItemsSchema(env?.DB)
     ]);
     return true;
   }
@@ -2632,7 +2853,8 @@ async function ensureSchema(env) {
         if (revRow && revRow.value === SCHEMA_REV) {
           await Promise.all([
             ensureResellerSchema(env.DB),
-            ensureWalletTopupAiSchema(env.DB)
+            ensureWalletTopupAiSchema(env.DB),
+            ensureAnalyticsItemsSchema(env.DB)
           ]);
           schemaReady = true;
           return true;
@@ -2788,6 +3010,10 @@ async function ensureSchema(env) {
 
       try {
         await migrateIncomeRecords(env.DB);
+      } catch {}
+
+      try {
+        await ensureAnalyticsItemsSchema(env.DB);
       } catch {}
 
       try {
@@ -6884,6 +7110,32 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const newId = result?.meta?.last_row_id;
+  if (newId) {
+    try {
+      await ensureAnalyticsItemsSchema(env.DB);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO analytics_items (
+           item_id, owner_id, cat, region, city, plan, fee, status,
+           was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+           created_at, approved_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
+      )
+        .bind(
+          newId,
+          user.id,
+          cat,
+          region || null,
+          city || null,
+          plan || "free",
+          Number(fee || 0),
+          initialStatus,
+          isWalletInstant ? 1 : 0,
+          createdAt,
+          initialApprovedAt
+        )
+        .run();
+    } catch {}
+  }
   if (fee > 0 && paySource === "manual" && payRef && newId) {
     await env.DB.prepare(
       "UPDATE payment_references SET item_id = ? WHERE pay_method = ? AND norm_ref = ?"
@@ -7178,6 +7430,15 @@ async function handleEditItem(request, env, user, itemId) {
       .run()
   );
 
+  try {
+    await ensureAnalyticsItemsSchema(env.DB);
+    await env.DB.prepare(
+      "UPDATE analytics_items SET cat = ?, region = ?, city = ? WHERE item_id = ?"
+    )
+      .bind(cat, region || null, city || null, itemId)
+      .run();
+  } catch {}
+
   const updated = await env.DB.prepare(
     `SELECT i.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
             u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
@@ -7352,6 +7613,30 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
   );
 
   const newId = ins?.meta?.last_row_id || null;
+  if (newId) {
+    try {
+      await ensureAnalyticsItemsSchema(env.DB);
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO analytics_items (
+           item_id, owner_id, cat, region, city, plan, fee, status,
+           was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+           created_at, approved_at
+         ) VALUES (?, ?, ?, ?, ?, 'free', 0, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
+      )
+        .bind(
+          newId,
+          user.id,
+          parent.cat,
+          parent.region || null,
+          parent.city || null,
+          initialStatus,
+          initialVerified,
+          nowSec,
+          initialApprovedAt
+        )
+        .run();
+    } catch {}
+  }
   if (newId && initialStatus === "pending") {
     safeWaitUntil(
       context,
@@ -10693,8 +10978,9 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
     .bind(uid)
     .first();
 
+  await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
   const { results: userItems } = await env.DB.prepare(
-    `SELECT id, owner_id, tg, title, cat, plan, fee, pay_method, pay_ref, verified, status, created_at, approved_at, media
+    `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, status, COALESCE(reports, 0) AS reports, created_at, approved_at, media
      FROM items WHERE owner_id = ?`
   )
     .bind(uid)
@@ -10727,6 +11013,56 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
   const nowSec = Math.floor(Date.now() / 1000);
   const preserveStmts = [];
   for (const ui of userItems || []) {
+    const uiCreated = Number(ui.created_at || ui.approved_at || nowSec);
+    const uiApproved = (ui.status === "approved" || ui.status === "sold" || ui.approved_at) ? Number(ui.approved_at || uiCreated) : null;
+    const uiWasApproved = (ui.status === "approved" || ui.status === "sold" || ui.approved_at) ? 1 : 0;
+    const uiWasRejected = ui.status === "rejected" ? 1 : 0;
+    const uiWasSold = ui.status === "sold" ? 1 : 0;
+    const uiReports = Number(ui.reports || 0);
+    const uiWasReported = uiReports > 0 ? 1 : 0;
+    preserveStmts.push(
+      env.DB.prepare(
+        `INSERT INTO analytics_items (
+           item_id, owner_id, cat, region, city, plan, fee, status,
+           was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+           created_at, approved_at, rejected_at, sold_at, reported_at, deleted_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(item_id) DO UPDATE SET
+           cat = COALESCE(NULLIF(analytics_items.cat, ''), excluded.cat),
+           region = COALESCE(NULLIF(analytics_items.region, ''), excluded.region),
+           city = COALESCE(NULLIF(analytics_items.city, ''), excluded.city),
+           plan = COALESCE(NULLIF(analytics_items.plan, ''), excluded.plan),
+           fee = MAX(COALESCE(analytics_items.fee, 0), excluded.fee),
+           was_approved = MAX(COALESCE(analytics_items.was_approved, 0), excluded.was_approved),
+           was_rejected = MAX(COALESCE(analytics_items.was_rejected, 0), excluded.was_rejected),
+           was_sold = MAX(COALESCE(analytics_items.was_sold, 0), excluded.was_sold),
+           was_reported = MAX(COALESCE(analytics_items.was_reported, 0), excluded.was_reported),
+           reports_peak = MAX(COALESCE(analytics_items.reports_peak, 0), excluded.reports_peak),
+           is_deleted = 1,
+           deleted_at = COALESCE(analytics_items.deleted_at, excluded.deleted_at)`
+      ).bind(
+        ui.id,
+        String(ui.owner_id || uid),
+        ui.cat || null,
+        ui.region || null,
+        ui.city || null,
+        ui.plan || "free",
+        Number(ui.fee || 0),
+        ui.status || "pending",
+        uiWasApproved,
+        uiWasRejected,
+        uiWasSold,
+        uiWasReported,
+        uiReports,
+        uiCreated,
+        uiApproved,
+        uiWasRejected ? uiCreated : null,
+        uiWasSold ? (uiApproved || uiCreated) : null,
+        uiWasReported ? (uiApproved || uiCreated) : null,
+        nowSec
+      )
+    );
+
     const feeNum = Number(ui.fee || 0);
     const isPaidCompleted = feeNum > 0 && (Number(ui.verified || 0) === 1 || ui.status === "approved" || ui.status === "sold");
     if (!isPaidCompleted || deletedIncomeItemIds.has(Number(ui.id))) continue;
@@ -13308,7 +13644,7 @@ export async function onRequest(context) {
       }
 
       const item = await env.DB.prepare(
-        `SELECT id, owner_id, tg, title, cat, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, media, COALESCE(views_count, 0) AS views_count
+        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count
          FROM items WHERE id = ?`
       )
         .bind(itemId)
@@ -13376,11 +13712,42 @@ export async function onRequest(context) {
         if (!res.meta || res.meta.changes === 0) {
           return err("You already reported this item.");
         }
+        const nowSec = Math.floor(Date.now() / 1000);
         const upd = await env.DB.prepare(
           "UPDATE items SET reports = reports + 1 WHERE id = ? RETURNING reports, title"
         )
           .bind(itemId)
           .first();
+        const peakReports = Number(upd?.reports || Number(item.reports || 0) + 1);
+        try {
+          await ensureAnalyticsItemsSchema(env.DB);
+          await env.DB.prepare(
+            `INSERT INTO analytics_items (
+               item_id, owner_id, cat, region, city, plan, fee, status,
+               was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+               created_at, approved_at, reported_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 1, ?, 0, ?, ?, ?)
+             ON CONFLICT(item_id) DO UPDATE SET
+               was_reported = 1,
+               reports_peak = MAX(COALESCE(analytics_items.reports_peak, 0), excluded.reports_peak),
+               reported_at = COALESCE(analytics_items.reported_at, excluded.reported_at)`
+          )
+            .bind(
+              item.id,
+              String(item.owner_id),
+              item.cat || null,
+              item.region || null,
+              item.city || null,
+              item.plan || "free",
+              Number(item.fee || 0),
+              item.status || "approved",
+              peakReports,
+              Number(item.created_at || item.approved_at || nowSec),
+              Number(item.approved_at || item.created_at || nowSec),
+              nowSec
+            )
+            .run();
+        } catch {}
         if (Number(upd?.reports) === 3) {
           safeWaitUntil(
             context,
@@ -13397,7 +13764,40 @@ export async function onRequest(context) {
         const body = await readJsonBody(request);
         const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
         const nowSec = Math.floor(Date.now() / 1000);
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
+        const itemCreated = Number(item.created_at || item.approved_at || nowSec);
+        const itemWasApproved = (item.status === "approved" || item.status === "sold" || item.approved_at) ? 1 : 0;
         await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO analytics_items (
+               item_id, owner_id, cat, region, city, plan, fee, status,
+               was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+               created_at, approved_at, sold_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, 'sold', ?, 0, 1, ?, ?, 0, ?, ?, ?)
+             ON CONFLICT(item_id) DO UPDATE SET
+               status = 'sold',
+               was_sold = 1,
+               sold_at = COALESCE(analytics_items.sold_at, excluded.sold_at)`
+          ).bind(
+            item.id,
+            String(item.owner_id),
+            item.cat || null,
+            item.region || null,
+            item.city || null,
+            item.plan || "free",
+            Number(item.fee || 0),
+            itemWasApproved,
+            Number(item.reports || 0) > 0 ? 1 : 0,
+            Number(item.reports || 0),
+            itemCreated,
+            itemWasApproved ? Number(item.approved_at || itemCreated) : null,
+            nowSec
+          ),
+          env.DB.prepare(
+            `UPDATE analytics_items
+             SET status = 'sold', was_sold = 1, sold_at = COALESCE(sold_at, ?)
+             WHERE item_id IN (SELECT id FROM items WHERE parent_product_id = ? AND status IN ('pending', 'approved'))`
+          ).bind(nowSec, String(itemId)),
           env.DB.prepare("UPDATE items SET status = 'sold' WHERE id = ?").bind(itemId),
           env.DB.prepare(
             "UPDATE items SET status = 'sold' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
@@ -13424,9 +13824,58 @@ export async function onRequest(context) {
         if (item.owner_id !== user.id && !user.isAdmin) {
           return err("Forbidden.", 403);
         }
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const media = safeJsonParse(item.media, []);
         const nowSec = Math.floor(Date.now() / 1000);
-        const stmts = [];
+        const itemCreated = Number(item.created_at || item.approved_at || nowSec);
+        const itemApproved = (item.status === "approved" || item.status === "sold" || item.approved_at) ? Number(item.approved_at || itemCreated) : null;
+        const itemWasApproved = (item.status === "approved" || item.status === "sold" || item.approved_at) ? 1 : 0;
+        const itemWasRejected = item.status === "rejected" ? 1 : 0;
+        const itemWasSold = item.status === "sold" ? 1 : 0;
+        const itemReports = Number(item.reports || 0);
+        const itemWasReported = itemReports > 0 ? 1 : 0;
+        const stmts = [
+          env.DB.prepare(
+            `INSERT INTO analytics_items (
+               item_id, owner_id, cat, region, city, plan, fee, status,
+               was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+               created_at, approved_at, rejected_at, sold_at, reported_at, deleted_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(item_id) DO UPDATE SET
+               cat = COALESCE(NULLIF(analytics_items.cat, ''), excluded.cat),
+               region = COALESCE(NULLIF(analytics_items.region, ''), excluded.region),
+               city = COALESCE(NULLIF(analytics_items.city, ''), excluded.city),
+               plan = COALESCE(NULLIF(analytics_items.plan, ''), excluded.plan),
+               fee = MAX(COALESCE(analytics_items.fee, 0), excluded.fee),
+               was_approved = MAX(COALESCE(analytics_items.was_approved, 0), excluded.was_approved),
+               was_rejected = MAX(COALESCE(analytics_items.was_rejected, 0), excluded.was_rejected),
+               was_sold = MAX(COALESCE(analytics_items.was_sold, 0), excluded.was_sold),
+               was_reported = MAX(COALESCE(analytics_items.was_reported, 0), excluded.was_reported),
+               reports_peak = MAX(COALESCE(analytics_items.reports_peak, 0), excluded.reports_peak),
+               is_deleted = 1,
+               deleted_at = COALESCE(analytics_items.deleted_at, excluded.deleted_at)`
+          ).bind(
+            item.id,
+            String(item.owner_id),
+            item.cat || null,
+            item.region || null,
+            item.city || null,
+            item.plan || "free",
+            Number(item.fee || 0),
+            item.status || "pending",
+            itemWasApproved,
+            itemWasRejected,
+            itemWasSold,
+            itemWasReported,
+            itemReports,
+            itemCreated,
+            itemApproved,
+            itemWasRejected ? itemCreated : null,
+            itemWasSold ? (itemApproved || itemCreated) : null,
+            itemWasReported ? (itemApproved || itemCreated) : null,
+            nowSec
+          )
+        ];
         const feeNum = Number(item.fee || 0);
         const isPaidCompleted = feeNum > 0 && (Number(item.verified || 0) === 1 || item.status === "approved" || item.status === "sold");
         if (isPaidCompleted) {
@@ -13467,6 +13916,11 @@ export async function onRequest(context) {
           }
         }
         stmts.push(
+          env.DB.prepare(
+            `UPDATE analytics_items
+             SET status = 'rejected'
+             WHERE item_id IN (SELECT id FROM items WHERE parent_product_id = ? AND status IN ('pending', 'approved'))`
+          ).bind(String(itemId)),
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId),
@@ -14912,7 +15366,7 @@ export async function onRequest(context) {
         }
 
         const item = await env.DB.prepare(
-          `SELECT id, owner_id, tg, title, cat, subcat, price, city, descr, status, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
+          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, descr, status, plan, fee, pay_method, pay_ref, verified, COALESCE(reports, 0) AS reports, approved_at, created_at
            FROM items
            WHERE id = ?`
         )
@@ -14926,6 +15380,7 @@ export async function onRequest(context) {
           if (item.status === "approved") {
             return err(`Listing #${itemId} is already approved.`, 409);
           }
+          await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
           const nowSec = Math.floor(Date.now() / 1000);
           const paidAmount = Number(item.fee || 0);
           const wasVerified = Boolean(Number(item.verified || 0));
@@ -14953,6 +15408,31 @@ export async function onRequest(context) {
 
           const stmts = [
             env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
+            env.DB.prepare(
+              `INSERT INTO analytics_items (
+                 item_id, owner_id, cat, region, city, plan, fee, status,
+                 was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+                 created_at, approved_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', 1, 0, 0, ?, ?, 0, ?, ?)
+               ON CONFLICT(item_id) DO UPDATE SET
+                 status = 'approved',
+                 was_approved = 1,
+                 was_rejected = 0,
+                 approved_at = COALESCE(analytics_items.approved_at, excluded.approved_at),
+                 is_deleted = 0`
+            ).bind(
+              item.id,
+              String(item.owner_id),
+              item.cat || null,
+              item.region || null,
+              item.city || null,
+              item.plan || "free",
+              paidAmount,
+              Number(item.reports || 0) > 0 ? 1 : 0,
+              Number(item.reports || 0),
+              Number(item.created_at || nowSec),
+              Number(item.approved_at || nowSec)
+            ),
             prepareAuditStmt(env.DB, user, "item_approve", "item", itemId, item.title || null)
           ];
 
@@ -15079,6 +15559,8 @@ export async function onRequest(context) {
         }
 
         if (action === "reject") {
+          await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
+          const nowSec = Math.floor(Date.now() / 1000);
           const body = await readJsonBody(request);
           const reason =
             body && typeof body.reason === "string"
@@ -15088,6 +15570,31 @@ export async function onRequest(context) {
             env.DB.prepare(
               "UPDATE items SET status = 'rejected', reject_reason = ? WHERE id = ?"
             ).bind(reason || null, itemId),
+            env.DB.prepare(
+              `INSERT INTO analytics_items (
+                 item_id, owner_id, cat, region, city, plan, fee, status,
+                 was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+                 created_at, rejected_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, 'rejected', 0, 1, 0, ?, ?, 0, ?, ?)
+               ON CONFLICT(item_id) DO UPDATE SET
+                 status = 'rejected',
+                 was_approved = 0,
+                 was_rejected = 1,
+                 rejected_at = COALESCE(analytics_items.rejected_at, excluded.rejected_at),
+                 is_deleted = 0`
+            ).bind(
+              item.id,
+              String(item.owner_id),
+              item.cat || null,
+              item.region || null,
+              item.city || null,
+              item.plan || "free",
+              Number(item.fee || 0),
+              Number(item.reports || 0) > 0 ? 1 : 0,
+              Number(item.reports || 0),
+              Number(item.created_at || nowSec),
+              nowSec
+            ),
             prepareAuditStmt(env.DB, user, "item_reject", "item", itemId, reason || null)
           ];
           if (item.pay_method && item.pay_ref) {
@@ -15097,7 +15604,7 @@ export async function onRequest(context) {
                 env.DB.prepare(
                   `UPDATE payment_references SET status = 'released', updated_at = ?
                    WHERE pay_method = ? AND norm_ref = ? AND item_id = ? AND status = 'reserved'`
-                ).bind(Math.floor(Date.now() / 1000), item.pay_method, normRef, itemId)
+                ).bind(nowSec, item.pay_method, normRef, itemId)
               );
             }
           }
@@ -15532,19 +16039,16 @@ export async function onRequest(context) {
         return json({ ok: true });
       }
 
-      // GET /api/admin/analytics?days=30
+      // GET /api/admin/analytics?days=30 (supports 1..3650 or 'all')
       if (method === "GET" && route.length === 2 && route[1] === "analytics") {
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const url = new URL(request.url);
-        const daysParam = url.searchParams.get("days");
-        const days = daysParam === null ? 30 : Number(daysParam);
-        if (days !== 7 && days !== 30 && days !== 90) {
-          return err("Invalid days parameter. Allowed values: 7, 30, 90.");
+        const rawDays = (url.searchParams.get("days") || "30").trim().toLowerCase();
+        const isAllTime = rawDays === "all" || rawDays === "0";
+        const days = isAllTime ? 0 : Number(rawDays);
+        if (!isAllTime && (!Number.isInteger(days) || days < 1 || days > 3650)) {
+          return err("Invalid days parameter. Enter a whole number from 1 to 3650, or 'all'.");
         }
-
-        const todayStr = todayUtc();
-        const todayMidnightMs = new Date(`${todayStr}T00:00:00Z`).getTime();
-        const startMs = todayMidnightMs - (days - 1) * 86400000;
-        const startSec = Math.floor(startMs / 1000);
 
         const safeFirst = async (stmt, fallback) => {
           try {
@@ -15563,11 +16067,47 @@ export async function onRequest(context) {
           }
         };
 
-        const emptyItemTotals = { total: 0, approved: 0, pending: 0, sold: 0, rejected: 0, reported: 0 };
+        const todayStr = todayUtc();
+        const todayMidnightMs = new Date(`${todayStr}T00:00:00Z`).getTime();
+        const allFlag = isAllTime ? 1 : 0;
+        const startMs = isAllTime ? 0 : (todayMidnightMs - (days - 1) * 86400000);
+        const startSec = isAllTime ? 0 : Math.floor(startMs / 1000);
+
+        let chartDays = isAllTime ? 30 : Math.min(days, 365);
+        if (isAllTime) {
+          const earliestRow = await safeFirst(
+            env.DB.prepare(
+              `SELECT
+                 (SELECT MIN(created_at) FROM analytics_items WHERE created_at > 0) AS min_item_ts,
+                 (SELECT MIN(COALESCE(paid_at, created_at)) FROM income_records WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) > 0) AS min_inc_ts`
+            ),
+            { min_item_ts: null, min_inc_ts: null }
+          );
+          const candidates = [earliestRow?.min_item_ts, earliestRow?.min_inc_ts]
+            .map((v) => Number(v || 0))
+            .filter((v) => v > 0);
+          if (candidates.length > 0) {
+            const minTsMs = Math.min(...candidates) * 1000;
+            const spanDays = Math.floor((todayMidnightMs - new Date(new Date(minTsMs).toISOString().slice(0, 10) + "T00:00:00Z").getTime()) / 86400000) + 1;
+            chartDays = Math.max(7, Math.min(365, spanDays));
+          }
+        }
+        const chartStartMs = todayMidnightMs - (chartDays - 1) * 86400000;
+        const chartStartSec = Math.floor(chartStartMs / 1000);
+
+        const emptyLiveQueue = { approved: 0, pending: 0 };
+        const emptyAnalyticsTotals = {
+          total: 0,
+          sold: 0,
+          reported: 0,
+          decidedApproved: 0,
+          decidedRejected: 0
+        };
 
         const [
           userTotalsRow,
-          itemTotalsRow,
+          liveQueueRow,
+          analyticsTotalsRow,
           periodIncomeRow,
           allIncomeRow,
           dailyItemNewRows,
@@ -15586,30 +16126,43 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT
                  COUNT(*) AS users,
-                 COALESCE(SUM(CASE WHEN COALESCE(first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS newUsers,
-                 COALESCE(SUM(CASE WHEN COALESCE(last_seen, first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS activeUsers
+                 COALESCE(SUM(CASE WHEN (? = 1 OR COALESCE(first_seen, 0) >= ?) THEN 1 ELSE 0 END), 0) AS newUsers,
+                 COALESCE(SUM(CASE WHEN (? = 1 OR COALESCE(last_seen, first_seen, 0) >= ?) THEN 1 ELSE 0 END), 0) AS activeUsers
                FROM users`
-            ).bind(startSec, startSec),
+            ).bind(allFlag, startSec, allFlag, startSec),
             { users: 0, newUsers: 0, activeUsers: 0 }
           ),
           safeFirst(
             env.DB.prepare(
               `SELECT
-                 COUNT(*) AS total,
                  COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved,
-                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
-                 COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold,
-                 COALESCE(SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected,
-                 COALESCE(SUM(CASE WHEN COALESCE(reports, 0) > 0 THEN 1 ELSE 0 END), 0) AS reported
-               FROM items
-               WHERE COALESCE(created_at, approved_at, 0) >= ?`
-            ).bind(startSec),
-            emptyItemTotals
+                 COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending
+               FROM items`
+            ),
+            emptyLiveQueue
           ),
           safeFirst(
             env.DB.prepare(
-              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?"
-            ).bind(startSec),
+              `SELECT
+                 COALESCE(SUM(CASE WHEN (? = 1 OR created_at >= ?) THEN 1 ELSE 0 END), 0) AS total,
+                 COALESCE(SUM(CASE WHEN was_sold = 1 AND (? = 1 OR COALESCE(sold_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS sold,
+                 COALESCE(SUM(CASE WHEN was_reported = 1 AND (? = 1 OR COALESCE(reported_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS reported,
+                 COALESCE(SUM(CASE WHEN was_approved = 1 AND (? = 1 OR COALESCE(approved_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS decidedApproved,
+                 COALESCE(SUM(CASE WHEN was_rejected = 1 AND (? = 1 OR COALESCE(rejected_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS decidedRejected
+               FROM analytics_items`
+            ).bind(
+              allFlag, startSec,
+              allFlag, startSec,
+              allFlag, startSec,
+              allFlag, startSec,
+              allFlag, startSec
+            ),
+            emptyAnalyticsTotals
+          ),
+          safeFirst(
+            env.DB.prepare(
+              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND (? = 1 OR COALESCE(paid_at, created_at, 0) >= ?)"
+            ).bind(allFlag, startSec),
             { income: 0 }
           ),
           safeFirst(
@@ -15620,20 +16173,20 @@ export async function onRequest(context) {
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(COALESCE(created_at, approved_at), 'unixepoch') AS day, COUNT(*) AS cnt
-               FROM items
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
+              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+               FROM analytics_items
+               WHERE created_at >= ?
                GROUP BY day`
-            ).bind(startSec)
+            ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
                       COUNT(*) AS cnt
-               FROM items
-               WHERE status IN ('approved', 'sold') AND COALESCE(approved_at, created_at, 0) >= ?
+               FROM analytics_items
+               WHERE was_approved = 1 AND COALESCE(approved_at, created_at, 0) >= ?
                GROUP BY day`
-            ).bind(startSec)
+            ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
@@ -15642,45 +16195,46 @@ export async function onRequest(context) {
                FROM income_records
                WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
                GROUP BY day`
-            ).bind(startSec)
+            ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT cat,
+              `SELECT COALESCE(NULLIF(TRIM(ai.cat), ''), 'other') AS cat,
                       COUNT(*) AS count,
-                      COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
-               FROM items
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
-               GROUP BY cat`
-            ).bind(startSec)
+                      COALESCE(SUM(CASE WHEN i.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
+               FROM analytics_items ai
+               LEFT JOIN items i ON i.id = ai.item_id
+               WHERE (? = 1 OR ai.created_at >= ?)
+               GROUP BY COALESCE(NULLIF(TRIM(ai.cat), ''), 'other')`
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
                       COUNT(*) AS count
-               FROM items
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               FROM analytics_items
+               WHERE (? = 1 OR created_at >= ?)
                GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')`
-            ).bind(startSec)
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
-               FROM items
-               WHERE city IS NOT NULL AND TRIM(city) != '' AND COALESCE(created_at, approved_at, 0) >= ?
+               FROM analytics_items
+               WHERE city IS NOT NULL AND TRIM(city) != '' AND (? = 1 OR created_at >= ?)
                GROUP BY LOWER(TRIM(city))`
-            ).bind(startSec)
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
                       COUNT(*) AS count
-               FROM items
-               WHERE status IN ('approved', 'sold')
-                 AND COALESCE(approved_at, created_at, 0) >= ?
+               FROM analytics_items
+               WHERE was_approved = 1
+                 AND (? = 1 OR COALESCE(approved_at, created_at, 0) >= ?)
                GROUP BY COALESCE(NULLIF(plan, ''), 'free')
                ORDER BY count DESC`
-            ).bind(startSec)
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
@@ -15688,9 +16242,9 @@ export async function onRequest(context) {
                       COUNT(*) AS paidCount,
                       COALESCE(SUM(amount), 0) AS income
                FROM income_records
-               WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+               WHERE status = 'completed' AND (? = 1 OR COALESCE(paid_at, created_at, 0) >= ?)
                GROUP BY COALESCE(NULLIF(plan, ''), 'standard')`
-            ).bind(startSec)
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
@@ -15700,10 +16254,10 @@ export async function onRequest(context) {
                FROM income_records ir
                LEFT JOIN items i ON i.id = ir.item_id
                WHERE ir.status = 'completed'
-                 AND COALESCE(ir.paid_at, ir.created_at, 0) >= ?
+                 AND (? = 1 OR COALESCE(ir.paid_at, ir.created_at, 0) >= ?)
                ORDER BY COALESCE(ir.paid_at, ir.created_at, 0) DESC, ir.id DESC
                LIMIT 200`
-            ).bind(startSec)
+            ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
@@ -15753,10 +16307,11 @@ export async function onRequest(context) {
           const amt = Number(amount || 0);
           if (amt <= 0) return;
           extraAllIncome += amt;
-          if (Number(tsSec || 0) >= startSec) {
+          const tsNum = Number(tsSec || 0);
+          if (isAllTime || tsNum >= startSec) {
             extraPeriodIncome += amt;
-            if (Number(tsSec || 0) > 0) {
-              const dayStr = new Date(Number(tsSec) * 1000).toISOString().slice(0, 10);
+            if (tsNum >= chartStartSec) {
+              const dayStr = new Date(tsNum * 1000).toISOString().slice(0, 10);
               incByDay.set(dayStr, (incByDay.get(dayStr) || 0) + amt);
             }
             const prev = extraPlanIncome.get(planName) || { paidCount: 0, income: 0 };
@@ -15772,8 +16327,8 @@ export async function onRequest(context) {
         }
 
         const daily = [];
-        for (let i = 0; i < days; i++) {
-          const dStr = new Date(startMs + i * 86400000).toISOString().slice(0, 10);
+        for (let i = 0; i < chartDays; i++) {
+          const dStr = new Date(chartStartMs + i * 86400000).toISOString().slice(0, 10);
           daily.push({
             day: dStr,
             newItems: newByDay.get(dStr) || 0,
@@ -15838,27 +16393,29 @@ export async function onRequest(context) {
           }
         }
 
-        const totalCombined = Number(itemTotalsRow?.total || 0);
-        const approvedCombined = Number(itemTotalsRow?.approved || 0);
-        const pendingCombined = Number(itemTotalsRow?.pending || 0);
-        const soldCombined = Number(itemTotalsRow?.sold || 0);
-        const rejectedCombined = Number(itemTotalsRow?.rejected || 0);
-        const reportedCombined = Number(itemTotalsRow?.reported || 0);
-        const decidedApproved = approvedCombined + soldCombined;
+        const totalCombined = Number(analyticsTotalsRow?.total || 0);
+        const approvedLive = Number(liveQueueRow?.approved || 0);
+        const pendingLive = Number(liveQueueRow?.pending || 0);
+        const soldCombined = Number(analyticsTotalsRow?.sold || 0);
+        const reportedCombined = Number(analyticsTotalsRow?.reported || 0);
+        const decidedApproved = Number(analyticsTotalsRow?.decidedApproved || 0);
+        const decidedRejected = Number(analyticsTotalsRow?.decidedRejected || 0);
         const approvalRate =
-          decidedApproved + rejectedCombined > 0
-            ? Number((decidedApproved / (decidedApproved + rejectedCombined)).toFixed(4))
+          decidedApproved + decidedRejected > 0
+            ? Number((decidedApproved / (decidedApproved + decidedRejected)).toFixed(4))
             : 0;
 
         return json({
-          days,
+          days: isAllTime ? "all" : days,
+          isAllTime,
+          chartDays,
           totals: {
             users: Number(userTotalsRow?.users || 0),
             newUsers: Number(userTotalsRow?.newUsers || 0),
             activeUsers: Number(userTotalsRow?.activeUsers || 0),
             items: totalCombined,
-            approved: approvedCombined,
-            pending: pendingCombined,
+            approved: approvedLive,
+            pending: pendingLive,
             sold: soldCombined,
             reported: reportedCombined,
             income: Number(periodIncomeRow?.income || 0) + extraPeriodIncome,

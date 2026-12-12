@@ -2654,6 +2654,41 @@
       margin-top: 4px;
     }
 
+    .analytics-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin: 2px 0 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .analytics-filter-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .analytics-filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .analytics-days-input {
+      width: 108px;
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     .hbar-row {
       margin-bottom: 8px;
     }
@@ -6702,6 +6737,11 @@
         days7: "7 days",
         days30: "30 days",
         days90: "90 days",
+        analyticsCustomDaysLabel: "Date range (days)",
+        analyticsDaysPlaceholder: "e.g. 30",
+        analyticsApplyBtn: "Apply",
+        analyticsAllBtn: "All",
+        analyticsInvalidDaysErr: "Enter a whole number of days between 1 and 3650.",
         statUsers: "Users",
         statNewUsers: "New users",
         statActiveUsers: "Active users",
@@ -7691,6 +7731,11 @@
         days7: "Guyyaa 7",
         days30: "Guyyaa 30",
         days90: "Guyyaa 90",
+        analyticsCustomDaysLabel: "Daangaa guyyaa",
+        analyticsDaysPlaceholder: "fkn. 30",
+        analyticsApplyBtn: "Hojiirra oolchi",
+        analyticsAllBtn: "Hunda",
+        analyticsInvalidDaysErr: "Lakkoofsa guutuu guyyaa 1 hanga 3650 gidduutti galchi.",
         statUsers: "Fayyadamtoota",
         statNewUsers: "Haaraa",
         statActiveUsers: "Sichi'oo",
@@ -8680,6 +8725,11 @@
         days7: "7 ቀናት",
         days30: "30 ቀናት",
         days90: "90 ቀናት",
+        analyticsCustomDaysLabel: "የቀናት ገደብ (ቀናት)",
+        analyticsDaysPlaceholder: "ለምሳሌ 30",
+        analyticsApplyBtn: "ተግብር",
+        analyticsAllBtn: "ሁሉም",
+        analyticsInvalidDaysErr: "ከ1 እስከ 3650 ያለ ሙሉ የቀን ቁጥር ያስገቡ።",
         statUsers: "ተጠቃሚዎች",
         statNewUsers: "አዲስ",
         statActiveUsers: "ንቁ",
@@ -9679,6 +9729,7 @@
         usersLoading: false,
         analytics: null,
         analyticsDays: 30,
+        analyticsDaysDraft: "30",
         analyticsLoading: false,
         auditRows: [],
         auditNext: null,
@@ -16255,7 +16306,7 @@
         const padBottom = 18;
         const plotH = h - padBottom - 8;
         const step = w / rows.length;
-        const barW = Math.max(2, step - (rows.length > 35 ? 1 : 2));
+        const barW = Math.min(48, Math.max(2, step - (rows.length > 35 ? 1 : 2)));
         const bars = rows
           .map((r, i) => {
             const v = Number(r[valueKey] || 0);
@@ -16267,6 +16318,11 @@
           .join("");
         const firstDay = rows[0]?.day || "";
         const lastDay = rows[rows.length - 1]?.day || "";
+        const dateAxis =
+          rows.length === 1
+            ? `<text x="${(w / 2).toFixed(2)}" y="${h - 4}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${esc(firstDay)}</text>`
+            : `<text x="0" y="${h - 4}" font-size="9" fill="var(--text-muted)">${esc(firstDay)}</text>
+               <text x="${w}" y="${h - 4}" text-anchor="end" font-size="9" fill="var(--text-muted)">${esc(lastDay)}</text>`;
         return `
           <div class="chart-card">
             <div class="chart-head">
@@ -16276,8 +16332,7 @@
             <svg viewBox="0 0 ${w} ${h}" width="100%" height="120" role="img" aria-label="${esc(titleText)}">
               <line x1="0" y1="${h - padBottom}" x2="${w}" y2="${h - padBottom}" stroke="var(--border)" stroke-width="1" />
               ${bars}
-              <text x="0" y="${h - 4}" font-size="9" fill="var(--text-muted)">${esc(firstDay)}</text>
-              <text x="${w}" y="${h - 4}" text-anchor="end" font-size="9" fill="var(--text-muted)">${esc(lastDay)}</text>
+              ${dateAxis}
             </svg>
           </div>
         `;
@@ -16530,19 +16585,25 @@
       function renderAdminAnalyticsSection() {
         const d = state.analytics;
         const cats = state.config ? state.config.categories : {};
-        const dayOpts = [
-          { d: 7, lbl: t("days7") },
-          { d: 30, lbl: t("days30") },
-          { d: 90, lbl: t("days90") }
-        ];
+        const isAllActive = state.analyticsDays === "all";
         const selector = `
-          <div class="chips-wrap" style="padding:2px 0 12px;">
-            ${dayOpts
-              .map(
-                (o) =>
-                  `<button type="button" class="chip${state.analyticsDays === o.d ? " active" : ""}" data-analytics-days="${o.d}">${esc(o.lbl)}</button>`
-              )
-              .join("")}
+          <div class="analytics-filter-bar">
+            <label class="analytics-filter-label" for="analyticsDaysInput">${esc(t("analyticsCustomDaysLabel"))}</label>
+            <div class="analytics-filter-controls">
+              <input
+                id="analyticsDaysInput"
+                type="number"
+                min="1"
+                max="3650"
+                step="1"
+                inputmode="numeric"
+                class="input analytics-days-input"
+                placeholder="${esc(t("analyticsDaysPlaceholder"))}"
+                value="${esc(state.analyticsDaysDraft)}"
+              />
+              <button type="button" id="analyticsDaysApplyBtn" class="btn btn-primary btn-sm">${esc(t("analyticsApplyBtn"))}</button>
+              <button type="button" id="analyticsDaysAllBtn" class="chip${isAllActive ? " active" : ""}">${esc(t("analyticsAllBtn"))}</button>
+            </div>
           </div>
         `;
         if (state.analyticsLoading) {
@@ -16555,6 +16616,10 @@
         const sumNewItems = (d.daily || []).reduce((acc, r) => acc + Number(r.newItems || 0), 0);
         const sumPeriodIncome = (d.daily || []).reduce((acc, r) => acc + Number(r.income || 0), 0);
         const ratePct = Math.round(Number(d.approvalRate || 0) * 100);
+        const chartWindowTag =
+          d.chartDays && (d.isAllTime || (Number(d.days) > 0 && Number(d.days) > Number(d.chartDays)))
+            ? ` (${d.chartDays}d)`
+            : "";
 
         return `
           ${selector}
@@ -16574,13 +16639,13 @@
             d.daily || [],
             "newItems",
             t("chartNewItemsPerDay"),
-            `${t("statTotal")}: ${sumNewItems.toLocaleString("en-US")}`
+            `${t("statTotal")}: ${sumNewItems.toLocaleString("en-US")}${chartWindowTag}`
           )}
           ${renderBarChartSvg(
             d.daily || [],
             "income",
             t("chartIncomePerDay"),
-            `${t("statTotal")}: ${sumPeriodIncome.toLocaleString("en-US")} ${t("birr")}`
+            `${t("statTotal")}: ${sumPeriodIncome.toLocaleString("en-US")} ${t("birr")}${chartWindowTag}`
           )}
           ${renderHorizontalBars(
             t("chartByCategory"),
@@ -24099,12 +24164,13 @@
       }
 
       async function loadAdminAnalytics() {
-        const reqDays = Number(state.analyticsDays) || 30;
+        const reqDays = state.analyticsDays === "all" ? "all" : (Number(state.analyticsDays) || 30);
         state.analyticsLoading = true;
         renderApp();
         try {
           const data = await api(`/api/admin/analytics?days=${encodeURIComponent(reqDays)}`);
-          if ((Number(state.analyticsDays) || 30) === reqDays) {
+          const curDays = state.analyticsDays === "all" ? "all" : (Number(state.analyticsDays) || 30);
+          if (curDays === reqDays) {
             state.analytics = data;
           }
         } catch (e) {
@@ -25687,12 +25753,41 @@
           usersLoadMoreBtn.addEventListener("click", () => loadAdminUsers(true));
         }
 
-        document.querySelectorAll("[data-analytics-days]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.analyticsDays = Number(btn.getAttribute("data-analytics-days")) || 30;
+        const analyticsDaysInput = document.getElementById("analyticsDaysInput");
+        const applyCustomAnalyticsDays = () => {
+          const rawVal = String(analyticsDaysInput ? analyticsDaysInput.value : state.analyticsDaysDraft || "").trim();
+          const n = Number(rawVal);
+          if (!rawVal || !Number.isInteger(n) || n < 1 || n > 3650) {
+            showToast(t("analyticsInvalidDaysErr"));
+            return;
+          }
+          state.analyticsDays = n;
+          state.analyticsDaysDraft = String(n);
+          loadAdminAnalytics();
+        };
+        if (analyticsDaysInput) {
+          analyticsDaysInput.addEventListener("input", () => {
+            state.analyticsDaysDraft = analyticsDaysInput.value;
+          });
+          analyticsDaysInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              applyCustomAnalyticsDays();
+            }
+          });
+        }
+        const analyticsDaysApplyBtn = document.getElementById("analyticsDaysApplyBtn");
+        if (analyticsDaysApplyBtn) {
+          analyticsDaysApplyBtn.addEventListener("click", applyCustomAnalyticsDays);
+        }
+        const analyticsDaysAllBtn = document.getElementById("analyticsDaysAllBtn");
+        if (analyticsDaysAllBtn) {
+          analyticsDaysAllBtn.addEventListener("click", () => {
+            state.analyticsDays = "all";
+            state.analyticsDaysDraft = "";
             loadAdminAnalytics();
           });
-        });
+        }
 
         document.querySelectorAll("[data-income-delete]").forEach((btn) => {
           btn.addEventListener("click", () => {
