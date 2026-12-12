@@ -9975,6 +9975,7 @@
           attrs: {},
           region: "",
           city: "",
+          cityChipsOpen: true,
           place: "",
           textLang: cleanLang,
           title: "",
@@ -12872,17 +12873,29 @@
         const savedTiktok = String(me.shopTiktokUrl || "").trim();
         const savedTgChannel = String(me.shopTelegramChannelUrl || "").trim();
 
-        const draft = draftOverride || {
-          shopName: String(me.shopName || ""),
-          shopTagline: String(me.shopTagline || ""),
-          shopRegion: String(me.shopRegion || me.shop_region || ""),
-          shopCity: String(me.shopCity || me.shop_city || ""),
-          shopTiktokUrl: savedTiktok,
-          shopTelegramChannelUrl: savedTgChannel,
-          unlockTiktok: !savedTiktok,
-          unlockTgChannel: !savedTgChannel,
-          workingHours: cloneWorkingHours(me.workingHours)
-        };
+        const draft = draftOverride
+          ? Object.assign(
+              {
+                cityChipsOpen:
+                  draftOverride.cityChipsOpen !== undefined
+                    ? Boolean(draftOverride.cityChipsOpen)
+                    : !String(draftOverride.shopCity || "").trim()
+              },
+              draftOverride
+            )
+          : {
+              shopName: String(me.shopName || ""),
+              shopTagline: String(me.shopTagline || ""),
+              shopRegion: String(me.shopRegion || me.shop_region || ""),
+              shopCity: String(me.shopCity || me.shop_city || ""),
+              cityChipsOpen: !String(me.shopCity || me.shop_city || "").trim(),
+              shopTiktokUrl: savedTiktok,
+              shopTelegramChannelUrl: savedTgChannel,
+              unlockTiktok: !savedTiktok,
+              unlockTgChannel: !savedTgChannel,
+              workingHours: cloneWorkingHours(me.workingHours)
+            };
+        let shopCityChipsOpen = Boolean(draft.cityChipsOpen);
         const wh = cloneWorkingHours(draft.workingHours);
         draft.workingHours = wh;
 
@@ -12981,10 +12994,10 @@
               <input id="shopCityInput" class="input" type="text" maxlength="40" value="${esc(draft.shopCity)}" placeholder="${esc(t("shopLocationCityPlaceholder"))}" />
               ${
                 regionCitySuggestions.length
-                  ? `<div class="quick-places">
+                  ? `<div id="shopCityQuickPlaces" class="quick-places"${shopCityChipsOpen ? "" : ' style="display:none;"'}>
                       ${regionCitySuggestions
                         .map(
-                          (c) => `<button type="button" class="quick-place-btn" data-shop-pick-city="${esc(c)}">${esc(c)}</button>`
+                          (c) => `<button type="button" class="quick-place-btn${draft.shopCity === c ? " active" : ""}" data-shop-pick-city="${esc(c)}">${esc(c)}</button>`
                         )
                         .join("")}
                     </div>`
@@ -13152,6 +13165,7 @@
           shopTagline: taglineEl ? taglineEl.value : draft.shopTagline,
           shopRegion: regionEl ? regionEl.value : draft.shopRegion,
           shopCity: cityEl ? cityEl.value : draft.shopCity,
+          cityChipsOpen: shopCityChipsOpen,
           shopTiktokUrl: tiktokEl ? tiktokEl.value : draft.shopTiktokUrl,
           shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl,
           unlockTiktok: Boolean(draft.unlockTiktok),
@@ -13207,12 +13221,21 @@
 
         if (regionEl) {
           regionEl.addEventListener("change", () => {
+            shopCityChipsOpen = true;
             const d = getCurrentDraft();
+            d.cityChipsOpen = true;
             reopenKeepingScroll(d);
           });
         }
 
         if (cityEl) {
+          const openShopCityChips = () => {
+            shopCityChipsOpen = true;
+            const qp = document.getElementById("shopCityQuickPlaces");
+            if (qp) qp.style.display = "";
+          };
+          cityEl.addEventListener("focus", openShopCityChips);
+          cityEl.addEventListener("click", openShopCityChips);
           cityEl.addEventListener("input", () => {
             const cnt = document.getElementById("shopCityCount");
             if (cnt) cnt.textContent = `${cityEl.value.length}/40`;
@@ -13227,6 +13250,12 @@
               const cnt = document.getElementById("shopCityCount");
               if (cnt) cnt.textContent = `${val.length}/40`;
             }
+            shopCityChipsOpen = false;
+            sheet.querySelectorAll("[data-shop-pick-city]").forEach((b) => {
+              b.classList.toggle("active", (b.getAttribute("data-shop-pick-city") || "") === val);
+            });
+            const qp = document.getElementById("shopCityQuickPlaces");
+            if (qp) qp.style.display = "none";
           });
         });
 
@@ -18202,24 +18231,20 @@
               <input id="fCity" class="input" type="text" maxlength="40" value="${esc(p.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
               ${
                 citySuggestions.length
-                  ? `<div class="quick-places">
-                      ${citySuggestions
-                        .map(
-                          (c) => `<button type="button" class="quick-place-btn" data-pick-city="${esc(c)}">${esc(c)}</button>`
-                        )
-                        .join("")}
-                    </div>`
+                  ? (() => {
+                      const showPostCityChips =
+                        p.cityChipsOpen !== undefined ? Boolean(p.cityChipsOpen) : !String(p.city || "").trim();
+                      return `<div id="postCityQuickPlaces" class="quick-places"${showPostCityChips ? "" : ' style="display:none;"'}>
+                          ${citySuggestions
+                            .map(
+                              (c) => `<button type="button" class="quick-place-btn${p.city === c ? " active" : ""}" data-pick-city="${esc(c)}">${esc(c)}</button>`
+                            )
+                            .join("")}
+                        </div>`;
+                    })()
                   : ""
               }
               ${p.errors.city ? `<div class="field-error">${esc(p.errors.city)}</div>` : ""}
-            </div>
-            <div class="field-group">
-              <label class="field-label">
-                <span>${esc(t("placeLabel"))}</span>
-                <span class="char-count" id="placeCount">${p.place.length}/40</span>
-              </label>
-              <input id="fPlace" class="input" type="text" maxlength="40" value="${esc(p.place)}" placeholder="${esc(t("placePlaceholder"))}" />
-              ${p.errors.place ? `<div class="field-error">${esc(p.errors.place)}</div>` : ""}
             </div>
             <div class="field-group">
               <label class="field-label"><span>${esc(t("textLangLabel"))}<span class="req">*</span></span></label>
@@ -24632,7 +24657,7 @@
             const sec = btn.getAttribute("data-profile-sec");
             const isAdmin = Boolean(state.me && state.me.isAdmin);
             if (sec === "admin" && !isAdmin) return;
-            if ((sec === "mine" || sec === "saved") && isAdmin) return;
+            if (sec === "mine" && isAdmin) return;
             if (sec === "overview") {
               state.view = "profile";
               state.profileSection = "menu";
@@ -25444,6 +25469,7 @@
             p.subcat = it.subcat || "";
             p.region = it.region || "";
             p.city = it.city || "";
+            p.cityChipsOpen = !String(it.city || "").trim();
             p.place = it.place || "";
             p.textLang = it.text_lang === "om" || it.text_lang === "am" ? it.text_lang : "en";
             p.title = it.title || "";
@@ -27435,6 +27461,7 @@
         if (fRegion) {
           fRegion.addEventListener("change", (e) => {
             state.post.region = e.target.value;
+            state.post.cityChipsOpen = true;
             if (state.post.errors.region) delete state.post.errors.region;
             renderApp();
           });
@@ -27442,6 +27469,13 @@
 
         const fCity = document.getElementById("fCity");
         if (fCity) {
+          const openPostCityChips = () => {
+            state.post.cityChipsOpen = true;
+            const qp = document.getElementById("postCityQuickPlaces");
+            if (qp) qp.style.display = "";
+          };
+          fCity.addEventListener("focus", openPostCityChips);
+          fCity.addEventListener("click", openPostCityChips);
           fCity.addEventListener("input", () => {
             state.post.city = fCity.value;
             const c = document.getElementById("cityCount");
@@ -27451,19 +27485,12 @@
 
         document.querySelectorAll("[data-pick-city]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            state.post.city = btn.getAttribute("data-pick-city");
+            state.post.city = btn.getAttribute("data-pick-city") || "";
+            state.post.cityChipsOpen = false;
+            if (state.post.errors.city) delete state.post.errors.city;
             renderApp();
           });
         });
-
-        const fPlace = document.getElementById("fPlace");
-        if (fPlace) {
-          fPlace.addEventListener("input", () => {
-            state.post.place = fPlace.value;
-            const c = document.getElementById("placeCount");
-            if (c) c.textContent = `${fPlace.value.length}/40`;
-          });
-        }
 
         const fTextLang = document.getElementById("fTextLang");
         if (fTextLang) {
