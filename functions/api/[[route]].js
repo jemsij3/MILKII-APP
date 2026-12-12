@@ -14171,6 +14171,33 @@ export async function onRequest(context) {
       });
     }
 
+    // DELETE /api/wallet or DELETE /api/wallet/transactions (delete selected transaction history entries without altering wallet balance)
+    if (
+      method === "DELETE" &&
+      route[0] === "wallet" &&
+      (route.length === 1 || (route.length === 2 && route[1] === "transactions"))
+    ) {
+      const body = await readJsonBody(request);
+      const rawIds = Array.isArray(body?.ids)
+        ? Array.from(new Set(body.ids.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0)))
+        : [];
+      if (rawIds.length === 0) {
+        return err("No transaction IDs provided.");
+      }
+      let deletedCount = 0;
+      for (let i = 0; i < rawIds.length; i += 50) {
+        const chunk = rawIds.slice(i, i + 50);
+        const placeholders = chunk.map(() => "?").join(",");
+        const res = await env.DB.prepare(
+          `DELETE FROM wallet_transactions WHERE user_id = ? AND id IN (${placeholders})`
+        )
+          .bind(user.id, ...chunk)
+          .run();
+        deletedCount += Number(res?.meta?.changes || 0);
+      }
+      return json({ ok: true, deleted_count: deletedCount });
+    }
+
     // POST /api/wallet/topup
     if (method === "POST" && route.length === 2 && route[0] === "wallet" && route[1] === "topup") {
       if (await isUserBanned(env.DB, user.id)) {
@@ -16419,6 +16446,32 @@ export async function onRequest(context) {
         const next = hasMore && rows.length ? rows[rows.length - 1].id : null;
 
         return json({ rows, next });
+      }
+
+      // DELETE /api/admin/audit/bulk (authorized owner deletes selected audit log entries)
+      if (method === "DELETE" && route.length === 3 && route[1] === "audit" && route[2] === "bulk") {
+        if (!user.isOwner) {
+          return err("Owner access required.", 403);
+        }
+        const body = await readJsonBody(request);
+        const rawIds = Array.isArray(body?.ids)
+          ? Array.from(new Set(body.ids.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0)))
+          : [];
+        if (rawIds.length === 0) {
+          return err("No audit record IDs provided.");
+        }
+        let deletedCount = 0;
+        for (let i = 0; i < rawIds.length; i += 50) {
+          const chunk = rawIds.slice(i, i + 50);
+          const placeholders = chunk.map(() => "?").join(",");
+          const res = await env.DB.prepare(
+            `DELETE FROM audit_log WHERE id IN (${placeholders})`
+          )
+            .bind(...chunk)
+            .run();
+          deletedCount += Number(res?.meta?.changes || 0);
+        }
+        return json({ ok: true, deleted_count: deletedCount });
       }
 
       // DELETE /api/admin/audit/:id (authorized owner/admin deletes single audit log entry)

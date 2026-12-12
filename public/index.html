@@ -7904,7 +7904,14 @@
         annErrTitle: "Mata dureen arfii 2 hanga 100 ta'uu qaba.",
         annErrMessage: "Ergaan arfii 3 hanga 1000 ta'uu qaba.",
         confirmDeleteAudit: "Galmee kana haquu? Deebi'uu hin danda'u.",
+        confirmDeleteAuditBatch: "Galmeewwan filataman haquu?",
         auditDeletedOk: "Galmeen haqameera.",
+        auditBatchDeletedOk: "Galmeewwan filataman haqamaniiru.",
+        selectWalletTx: "Kaffaltii filadhu",
+        selectAllTx: "Hunda Filadhu",
+        deleteSelectedTx: "Kan Filataman Haqi",
+        confirmDeleteWalletTx: "Seenaa kaffaltii wallet filataman haquu?",
+        walletTxDeletedOk: "Seenaan kaffaltii haqameera.",
         incomeRecordsHeading: "Galmee Kaffaltii fi Galii Xumurame",
         incomeRecordsDesc: "Meeshaan yoo haqameyyuu galmeen galii hin badu.",
         incomeRecordsEmpty: "Galmeen kaffaltii xumurame amma hin jiru.",
@@ -8886,7 +8893,14 @@
         annErrTitle: "ርዕሱ ከ2 እስከ 100 ፊደላት መሆን አለበት።",
         annErrMessage: "መልዕክቱ ከ3 እስከ 1000 ፊደላት መሆን አለበት።",
         confirmDeleteAudit: "ይህ የኦዲት መዝገብ ይሰረዝ? መመለስ አይቻልም።",
+        confirmDeleteAuditBatch: "የተመረጡት የኦዲት መዝገቦች ይሰረዙ?",
         auditDeletedOk: "የኦዲት መዝገቡ ተሰርዟል።",
+        auditBatchDeletedOk: "የተመረጡት የኦዲት መዝገቦች ተሰርዘዋል።",
+        selectWalletTx: "ግብይቱን ይምረጡ",
+        selectAllTx: "ሁሉንም ምረጥ",
+        deleteSelectedTx: "የተመረጡትን ሰርዝ",
+        confirmDeleteWalletTx: "የተመረጡትን የዋሌት ግብይት ታሪክ መዝገቦች መሰረዝ?",
+        walletTxDeletedOk: "የግብይት ታሪክ መዝገቦች ተሰርዘዋል።",
         incomeRecordsHeading: "የተጠናቀቁ ክፍያዎች እና የገቢ መዝገቦች",
         incomeRecordsDesc: "ማስታወቂያዎች ቢሰረዙም የገቢ መዝገቦች በቋሚነት ይቀመጣሉ።",
         incomeRecordsEmpty: "እስካሁን የተጠናቀቀ የክፍያ መዝገብ የለም።",
@@ -9637,6 +9651,7 @@
         auditRows: [],
         auditNext: null,
         auditLoading: false,
+        adminAuditSelected: new Set(),
         settingsDraft: null,
         settingsLoading: false,
         settingsSaving: false,
@@ -9799,6 +9814,7 @@
         shopManageError: "",
         wallet: { balance_etb: 0, topups: [], transactions: [] },
         walletLoading: false,
+        walletTxSelected: new Set(),
         topUpForm: {
           open: false,
           amount: "500",
@@ -16000,17 +16016,22 @@
                  </div>`
               : ""
           }
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;">
+          ${(() => {
+            const walletSelected = state.walletTxSelected instanceof Set ? state.walletTxSelected : (state.walletTxSelected = new Set());
+            const selectedTxCount = txs.filter((x) => walletSelected.has(Number(x.id))).length;
+            const allTxSelected = txs.length > 0 && selectedTxCount === txs.length;
+            return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px;flex-wrap:wrap;">
             <h3 style="margin:0;font-size:15px;">${esc(t("txHistoryTitle"))}</h3>
             ${
               txs.length > 0
                 ? `<div style="display:flex;align-items:center;gap:8px;">
-                     <label style="display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;">
-                       <input type="checkbox" id="walletTxSelectAllChk" ${state.walletTxSelected && txs.length > 0 && txs.every((x) => state.walletTxSelected.has(x.id)) ? "checked" : ""} style="width:15px;height:15px;accent-color:#10b981;" />
-                       ${esc(t("selectAllTx"))}
+                     <label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;">
+                       <input type="checkbox" id="walletTxSelectAllChk" ${allTxSelected ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;" />
+                       <span>${esc(t("selectAllTx"))}</span>
                      </label>
-                     <button type="button" id="walletTxDeleteSelectedBtn" class="btn btn-sm btn-danger" ${!state.walletTxSelected || state.walletTxSelected.size === 0 ? "disabled" : ""}>
-                       ${esc(t("deleteSelectedTx"))}
+                     <button type="button" id="walletTxDeleteSelectedBtn" class="btn btn-sm btn-danger" ${selectedTxCount === 0 ? "disabled" : ""}>
+                       ${esc(t("deleteSelectedTx"))}${selectedTxCount > 0 ? ` (${selectedTxCount})` : ""}
                      </button>
                    </div>`
                 : ""
@@ -16024,18 +16045,19 @@
               : `<div class="wallet-tx-list">
                    ${txs
                      .map((tx) => {
+                       const txId = Number(tx.id);
                        const isPlus = Number(tx.amount) >= 0;
-                       const isChecked = state.walletTxSelected && state.walletTxSelected.has(tx.id);
+                       const isChecked = walletSelected.has(txId);
                        return `
                          <div class="wallet-tx-row" style="align-items:center;gap:10px;">
-                           <input type="checkbox" class="wallet-tx-chk" data-wallet-tx-id="${esc(tx.id)}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;" />
+                           <input type="checkbox" class="wallet-tx-chk" data-wallet-tx-id="${esc(txId)}" aria-label="${esc(t("selectWalletTx"))}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;flex-shrink:0;" />
                            <div style="min-width:0;flex:1;">
                              <div style="font-weight:700;font-size:13.5px;">${esc(tx.title)}</div>
                              <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · ${esc(t("walletBalShort"))} ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                            </div>
-                           <div style="display:flex;align-items:center;gap:8px;">
+                           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
                              <div class="${isPlus ? "wallet-amt-plus" : "wallet-amt-minus"}">${isPlus ? "+" : ""}${esc(Number(tx.amount).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
-                             <button type="button" class="btn btn-sm btn-danger" data-wallet-tx-single-delete="${esc(tx.id)}" title="${esc(t("deleteBtn"))}" style="padding:4px 8px;font-size:11px;">✕</button>
+                             <button type="button" class="btn btn-sm btn-danger" data-wallet-tx-single-delete="${esc(txId)}" title="${esc(t("deleteBtn"))}" style="padding:4px 8px;font-size:11px;">✕</button>
                            </div>
                          </div>
                        `;
@@ -16043,6 +16065,8 @@
                      .join("")}
                  </div>`
           }
+            `;
+          })()}
         `;
       }
 
@@ -16631,22 +16655,24 @@
         if (state.auditRows.length === 0) {
           return `<div class="state-box"><span class="emoji">📜</span>${esc(t("auditEmpty"))}</div>`;
         }
-        const auditSelected = state.adminAuditSelected || new Set();
-        const allIds = state.auditRows.map((r) => r.id);
-        const isAllSelected = allIds.length > 0 && allIds.every((id) => auditSelected.has(id));
+        const auditSelected = state.adminAuditSelected instanceof Set ? state.adminAuditSelected : (state.adminAuditSelected = new Set());
+        const allIds = state.auditRows.map((r) => Number(r.id));
+        const selectedCount = allIds.filter((id) => auditSelected.has(id)).length;
+        const isAllSelected = allIds.length > 0 && selectedCount === allIds.length;
         return `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:var(--card-bg,#123322);padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:var(--surface);padding:10px 12px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;">
-              <input type="checkbox" id="auditSelectAllChk" ${isAllSelected ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;" />
-              ${esc(t("selectAllTx"))} (${auditSelected.size} selected)
+              <input type="checkbox" id="auditSelectAllChk" ${isAllSelected ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;" />
+              <span>${esc(t("selectAllTx"))} (${selectedCount} selected)</span>
             </label>
-            <button type="button" id="auditDeleteSelectedBtn" class="btn btn-sm btn-danger" ${auditSelected.size === 0 ? "disabled" : ""}>
+            <button type="button" id="auditDeleteSelectedBtn" class="btn btn-sm btn-danger" ${selectedCount === 0 ? "disabled" : ""}>
               ${esc(t("deleteSelectedTx"))}
             </button>
           </div>
           <div class="list-stack">
             ${state.auditRows
               .map((r) => {
+                const rowId = Number(r.id);
                 const adminName = r.admin_username ? "@" + r.admin_username : "#" + r.admin_id;
                 let targetText = "";
                 if (r.target_type === "user") {
@@ -16660,12 +16686,12 @@
                 } else if (r.target_id) {
                   targetText = r.target_id;
                 }
-                const isChecked = auditSelected.has(r.id);
+                const isChecked = auditSelected.has(rowId);
                 return `
                   <div class="row-card">
                     <div class="audit-row-head" style="align-items:center;">
                       <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1;">
-                        <input type="checkbox" class="audit-item-chk" data-audit-id="${esc(r.id)}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;margin-top:3px;accent-color:#10b981;" />
+                        <input type="checkbox" class="audit-item-chk" data-audit-id="${esc(rowId)}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;margin-top:3px;accent-color:#10b981;cursor:pointer;flex-shrink:0;" />
                         <div style="min-width:0;flex:1;">
                           <div class="row-title">${esc(auditActionLabel(r.action))}</div>
                           <div class="row-sub">
@@ -16673,7 +16699,7 @@
                           </div>
                         </div>
                       </div>
-                      <button type="button" class="btn btn-sm btn-danger" data-audit-delete="${esc(r.id)}">${esc(t("deleteBtn"))}</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-audit-delete="${esc(rowId)}">${esc(t("deleteBtn"))}</button>
                     </div>
                     ${targetText ? `<div class="row-sub" style="margin-left:26px;">${esc(targetText)}</div>` : ""}
                     ${r.details ? `<div class="detail-desc" style="margin:6px 0 0 26px;padding:8px 10px;font-size:12px;">${esc(r.details)}</div>` : ""}
@@ -23942,6 +23968,10 @@
             topups: Array.isArray(data.topups) ? data.topups : [],
             transactions: Array.isArray(data.transactions) ? data.transactions : []
           };
+          const liveTxIds = new Set(state.wallet.transactions.map((tx) => Number(tx.id)));
+          state.walletTxSelected = new Set(
+            Array.from(state.walletTxSelected || []).filter((id) => liveTxIds.has(Number(id)))
+          );
           if (state.me) {
             state.me.wallet_balance_etb = state.wallet.balance_etb;
           }
@@ -24119,6 +24149,10 @@
           const rows = Array.isArray(data.rows) ? data.rows : [];
           state.auditRows = append ? state.auditRows.concat(rows) : rows;
           state.auditNext = data.next !== undefined ? data.next : null;
+          const liveAuditIds = new Set(state.auditRows.map((r) => Number(r.id)));
+          state.adminAuditSelected = new Set(
+            Array.from(state.adminAuditSelected || []).filter((id) => liveAuditIds.has(Number(id)))
+          );
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -25884,6 +25918,57 @@
           });
         });
 
+        const auditSelectAllChk = document.getElementById("auditSelectAllChk");
+        if (auditSelectAllChk) {
+          auditSelectAllChk.addEventListener("change", () => {
+            if (!(state.adminAuditSelected instanceof Set)) state.adminAuditSelected = new Set();
+            if (auditSelectAllChk.checked) {
+              for (const r of state.auditRows) state.adminAuditSelected.add(Number(r.id));
+            } else {
+              state.adminAuditSelected.clear();
+            }
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll(".audit-item-chk").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            if (!(state.adminAuditSelected instanceof Set)) state.adminAuditSelected = new Set();
+            const id = Number(chk.getAttribute("data-audit-id"));
+            if (!id) return;
+            if (chk.checked) {
+              state.adminAuditSelected.add(id);
+            } else {
+              state.adminAuditSelected.delete(id);
+            }
+            renderApp();
+          });
+        });
+
+        const auditDeleteSelectedBtn = document.getElementById("auditDeleteSelectedBtn");
+        if (auditDeleteSelectedBtn) {
+          auditDeleteSelectedBtn.addEventListener("click", () => {
+            if (!(state.adminAuditSelected instanceof Set)) state.adminAuditSelected = new Set();
+            const selectedIds = state.auditRows
+              .map((r) => Number(r.id))
+              .filter((id) => id > 0 && state.adminAuditSelected.has(id));
+            if (selectedIds.length === 0) return;
+            openConfirmDialog(t("confirmDeleteAuditBatch"), async () => {
+              try {
+                await api("/api/admin/audit/bulk", {
+                  method: "DELETE",
+                  body: JSON.stringify({ ids: selectedIds })
+                });
+                state.adminAuditSelected.clear();
+                showToast(t("auditBatchDeletedOk"));
+                await loadAdminAudit(false);
+              } catch (e) {
+                showToast((e && e.message) || "Failed to delete selected audit records.");
+              }
+            });
+          });
+        }
+
         document.querySelectorAll("[data-audit-delete]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const auditId = Number(btn.getAttribute("data-audit-delete"));
@@ -25891,6 +25976,7 @@
             openConfirmDialog(t("confirmDeleteAudit"), async () => {
               try {
                 await api(`/api/admin/audit/${auditId}`, { method: "DELETE" });
+                if (state.adminAuditSelected instanceof Set) state.adminAuditSelected.delete(auditId);
                 showToast(t("auditDeletedOk"));
                 await loadAdminAudit(false);
               } catch (e) {
@@ -27553,6 +27639,79 @@
         if (submitTopUpBtn) {
           submitTopUpBtn.addEventListener("click", submitTopUpRequestForm);
         }
+
+        const walletTxSelectAllChk = document.getElementById("walletTxSelectAllChk");
+        if (walletTxSelectAllChk) {
+          walletTxSelectAllChk.addEventListener("change", () => {
+            if (!(state.walletTxSelected instanceof Set)) state.walletTxSelected = new Set();
+            const txs = Array.isArray(state.wallet?.transactions) ? state.wallet.transactions : [];
+            if (walletTxSelectAllChk.checked) {
+              for (const tx of txs) state.walletTxSelected.add(Number(tx.id));
+            } else {
+              state.walletTxSelected.clear();
+            }
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll(".wallet-tx-chk").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            if (!(state.walletTxSelected instanceof Set)) state.walletTxSelected = new Set();
+            const id = Number(chk.getAttribute("data-wallet-tx-id"));
+            if (!id) return;
+            if (chk.checked) {
+              state.walletTxSelected.add(id);
+            } else {
+              state.walletTxSelected.delete(id);
+            }
+            renderApp();
+          });
+        });
+
+        const walletTxDeleteSelectedBtn = document.getElementById("walletTxDeleteSelectedBtn");
+        if (walletTxDeleteSelectedBtn) {
+          walletTxDeleteSelectedBtn.addEventListener("click", () => {
+            if (!(state.walletTxSelected instanceof Set)) state.walletTxSelected = new Set();
+            const txs = Array.isArray(state.wallet?.transactions) ? state.wallet.transactions : [];
+            const selectedIds = txs
+              .map((tx) => Number(tx.id))
+              .filter((id) => id > 0 && state.walletTxSelected.has(id));
+            if (selectedIds.length === 0) return;
+            openConfirmDialog(t("confirmDeleteWalletTx"), async () => {
+              try {
+                await api("/api/wallet/transactions", {
+                  method: "DELETE",
+                  body: JSON.stringify({ ids: selectedIds })
+                });
+                state.walletTxSelected.clear();
+                showToast(t("walletTxDeletedOk"));
+                await loadWallet();
+              } catch (e) {
+                showToast((e && e.message) || "Failed to delete selected transactions.");
+              }
+            });
+          });
+        }
+
+        document.querySelectorAll("[data-wallet-tx-single-delete]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tid = Number(btn.getAttribute("data-wallet-tx-single-delete"));
+            if (!tid) return;
+            openConfirmDialog(t("confirmDeleteWalletTx"), async () => {
+              try {
+                await api("/api/wallet/transactions", {
+                  method: "DELETE",
+                  body: JSON.stringify({ ids: [tid] })
+                });
+                if (state.walletTxSelected instanceof Set) state.walletTxSelected.delete(tid);
+                showToast(t("walletTxDeletedOk"));
+                await loadWallet();
+              } catch (e) {
+                showToast((e && e.message) || "Failed to delete transaction.");
+              }
+            });
+          });
+        });
 
         // Admin Wallet Top-Ups Handlers
         document.querySelectorAll("[data-admin-topup-tab]").forEach((btn) => {
