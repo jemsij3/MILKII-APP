@@ -1479,6 +1479,37 @@
       width: 44%;
     }
 
+    .detail-specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .detail-spec-cell {
+      min-width: 0;
+    }
+
+    .detail-spec-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.3;
+      margin-bottom: 3px;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .detail-spec-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+      min-width: 0;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
     .translate-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -6086,6 +6117,7 @@
     html[data-app-theme="clean_daylight_market"] .detail-title,
     html[data-app-theme="clean_daylight_market"] .detail-desc,
     html[data-app-theme="clean_daylight_market"] .details-table td,
+    html[data-app-theme="clean_daylight_market"] .detail-spec-value,
     html[data-app-theme="clean_daylight_market"] .shop-nav-title,
     html[data-app-theme="clean_daylight_market"] .shop-header-title,
     html[data-app-theme="clean_daylight_market"] .mall-pro-shop-name,
@@ -21975,23 +22007,27 @@
           : `<div class="gallery-slide"><span style="font-size:64px;">${esc(cat ? cat.emoji : "📦")}</span></div>`;
 
         const attrs = item.attrs || {};
-        const attrRows = cat
-          ? cat.fields
-              .map((f) => {
-                const v = formatFieldValue(item.cat, f, attrs[f.key]);
-                if (!v) return "";
-                return `<tr><th>${esc(lval(f.label))}</th><td>${esc(v)}</td></tr>`;
-              })
-              .join("")
-          : "";
-
         const subcatLbl = getSubcategoryLabel(item.cat, item.subcat);
-        const locationRows = `
-          ${subcatLbl ? `<tr><th>${esc(t("subcatLabel"))}</th><td>${esc(subcatLbl)}</td></tr>` : ""}
-          ${item.region ? `<tr><th>${esc(t("regionLabel"))}</th><td>${esc(getRegionLabel(item.region))}</td></tr>` : ""}
-          ${item.city ? `<tr><th>${esc(t("cityLabel"))}</th><td>${esc(item.city)}</td></tr>` : ""}
-          ${item.place ? `<tr><th>${esc(t("placeLabel"))}</th><td>${esc(item.place)}</td></tr>` : ""}
-        `;
+        const detailCells = [];
+        const pushDetailCell = (label, value) => {
+          const lbl = String(label || "").trim();
+          const val = String(value ?? "").trim();
+          if (!lbl || !val) return;
+          detailCells.push(
+            `<div class="detail-spec-cell"><div class="detail-spec-label">${esc(lbl)}</div><div class="detail-spec-value">${esc(val)}</div></div>`
+          );
+        };
+        if (subcatLbl) pushDetailCell(t("subcatLabel"), subcatLbl);
+        if (item.region) pushDetailCell(t("regionLabel"), getRegionLabel(item.region));
+        if (item.city) pushDetailCell(t("cityLabel"), item.city);
+        if (item.place) pushDetailCell(t("placeLabel"), item.place);
+        if (cat && Array.isArray(cat.fields)) {
+          cat.fields.forEach((f) => {
+            const v = formatFieldValue(item.cat, f, attrs[f.key]);
+            if (v) pushDetailCell(lval(f.label), v);
+          });
+        }
+        const detailGridHtml = detailCells.join("");
 
         const cleanTg = String(item.tg || "").replace(/[^a-zA-Z0-9_]/g, "");
         const locSummary = formatItemLocation(item);
@@ -22073,25 +22109,11 @@
 
           <div class="detail-desc">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).body)}</div>
           ${
-            locationRows || attrRows
-              ? `<h4 style="margin:0 0 6px;">${esc(t("detailsHeading"))}</h4>
-                 <table class="details-table">${locationRows}${attrRows}</table>`
+            detailGridHtml
+              ? `<h4 style="margin:0 0 10px;">${esc(t("detailsHeading"))}</h4>
+                 <div class="detail-specs-grid">${detailGridHtml}</div>`
               : ""
           }
-          ${(() => {
-            const itemLang = getEntitySourceLang(item, { bodyField: "desc", langField: "text_lang" });
-            return `
-              <div class="translate-box">
-                <div style="font-weight:700;font-size:13px;">🌐 ${esc(t("translateHeading"))}</div>
-                <div class="translate-btns">
-                  <button type="button" class="btn btn-sm" data-tr-lang="en"${itemLang === "en" ? " disabled" : ""}>English</button>
-                  <button type="button" class="btn btn-sm" data-tr-lang="om"${itemLang === "om" ? " disabled" : ""}>Afaan Oromoo</button>
-                  <button type="button" class="btn btn-sm" data-tr-lang="am"${itemLang === "am" ? " disabled" : ""}>አማርኛ</button>
-                </div>
-                <div id="translateOut" class="translate-result" style="display:none;"></div>
-              </div>
-            `;
-          })()}
           ${
             !isAdminPreview
               ? `<div id="itemReviewsSection" class="section-card" style="margin-bottom:12px;">
@@ -22275,57 +22297,6 @@
             }
           });
         }
-
-        const itemLang = getEntitySourceLang(item, { bodyField: "desc", langField: "text_lang" });
-        const trBtns = Array.from(sheet.querySelectorAll("[data-tr-lang]"));
-        trBtns.forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const to = btn.getAttribute("data-tr-lang");
-            if (!to || to === itemLang) return;
-            const srcTitle = String(item.title || "");
-            const srcDesc = String(item.desc ?? item.descr ?? "");
-            if (!srcTitle.trim() && !srcDesc.trim()) return;
-            const out = document.getElementById("translateOut");
-            if (!out) return;
-            out.style.display = "block";
-            out.style.color = "";
-            out.textContent = t("translating");
-            trBtns.forEach((b) => { b.disabled = true; });
-            try {
-              const res = await translateTextsWithCache([srcTitle, srcDesc], itemLang, to, { entityType: "item", entityId: item.id });
-              const trList = Array.isArray(res?.texts) ? res.texts : [];
-              const trTitle = typeof trList[0] === "string" ? trList[0] : "";
-              const trDesc = typeof trList[1] === "string" ? trList[1] : "";
-              out.innerHTML = "";
-              if (trTitle) {
-                const titleEl = document.createElement("div");
-                titleEl.style.fontWeight = "800";
-                titleEl.style.marginBottom = "4px";
-                titleEl.textContent = trTitle;
-                out.appendChild(titleEl);
-              }
-              if (trDesc) {
-                const descEl = document.createElement("div");
-                descEl.textContent = trDesc;
-                out.appendChild(descEl);
-              }
-              const noteEl = document.createElement("div");
-              noteEl.style.marginTop = "8px";
-              noteEl.style.fontSize = "11px";
-              noteEl.style.color = "var(--text-muted)";
-              noteEl.textContent = t("machineTranslationNote");
-              out.appendChild(noteEl);
-            } catch (e) {
-              out.style.color = "var(--danger, #ef5350)";
-              out.textContent = (e && e.message) || "Translation failed. Please try again.";
-            } finally {
-              trBtns.forEach((b) => {
-                const langCode = b.getAttribute("data-tr-lang");
-                b.disabled = langCode === itemLang;
-              });
-            }
-          });
-        });
       }
 
       function syncUpdatedSellerRating(sellerId, avgRating, reviewCount) {
