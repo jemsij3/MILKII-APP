@@ -10694,7 +10694,8 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
     .first();
 
   const { results: userItems } = await env.DB.prepare(
-    "SELECT id, tg, media FROM items WHERE owner_id = ?"
+    `SELECT id, owner_id, tg, title, cat, plan, fee, pay_method, pay_ref, verified, status, created_at, approved_at, media
+     FROM items WHERE owner_id = ?`
   )
     .bind(uid)
     .all();
@@ -10710,8 +10711,49 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
     for (const m of parsed) allMedia.push(m);
   }
 
+  const deletedIncomeAuditRows = await env.DB.prepare(
+    "SELECT details FROM audit_log WHERE action = 'income_delete'"
+  ).all().then((r) => (Array.isArray(r?.results) ? r.results : [])).catch(() => []);
+  const deletedIncomeItemIds = new Set();
+  for (const aRow of deletedIncomeAuditRows) {
+    try {
+      const parsed = typeof aRow.details === "string" ? JSON.parse(aRow.details) : aRow.details;
+      if (parsed && parsed.item_id !== undefined && parsed.item_id !== null) {
+        deletedIncomeItemIds.add(Number(parsed.item_id));
+      }
+    } catch {}
+  }
+
   const nowSec = Math.floor(Date.now() / 1000);
+  const preserveStmts = [];
+  for (const ui of userItems || []) {
+    const feeNum = Number(ui.fee || 0);
+    const isPaidCompleted = feeNum > 0 && (Number(ui.verified || 0) === 1 || ui.status === "approved" || ui.status === "sold");
+    if (!isPaidCompleted || deletedIncomeItemIds.has(Number(ui.id))) continue;
+    preserveStmts.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO income_records (
+           item_id, seller_id, seller_username, item_title, item_cat, plan,
+           amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'preserved_before_delete', ?, ?)`
+      ).bind(
+        ui.id,
+        String(ui.owner_id || uid),
+        ui.tg || targetUsername || null,
+        ui.title || `Listing #${ui.id}`,
+        ui.cat || null,
+        ui.plan || "standard",
+        feeNum,
+        ui.pay_method || null,
+        ui.pay_ref || null,
+        Number(ui.approved_at || ui.created_at || nowSec),
+        Number(ui.created_at || nowSec)
+      )
+    );
+  }
+
   await env.DB.batch([
+    ...preserveStmts,
     env.DB.prepare(
       `INSERT OR REPLACE INTO banned (user_id, username, reason, banned_at, banned_by)
        VALUES (?, ?, ?, ?, ?)`
@@ -13266,7 +13308,8 @@ export async function onRequest(context) {
       }
 
       const item = await env.DB.prepare(
-        "SELECT id, owner_id, title, status, media, COALESCE(views_count, 0) AS views_count FROM items WHERE id = ?"
+        `SELECT id, owner_id, tg, title, cat, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, media, COALESCE(views_count, 0) AS views_count
+         FROM items WHERE id = ?`
       )
         .bind(itemId)
         .first();
@@ -13382,7 +13425,48 @@ export async function onRequest(context) {
           return err("Forbidden.", 403);
         }
         const media = safeJsonParse(item.media, []);
-        const stmts = [
+        const nowSec = Math.floor(Date.now() / 1000);
+        const stmts = [];
+        const feeNum = Number(item.fee || 0);
+        const isPaidCompleted = feeNum > 0 && (Number(item.verified || 0) === 1 || item.status === "approved" || item.status === "sold");
+        if (isPaidCompleted) {
+          let wasIncomeDeleted = false;
+          try {
+            const delLogs = await env.DB.prepare(
+              "SELECT details FROM audit_log WHERE action = 'income_delete'"
+            ).all();
+            for (const aRow of delLogs?.results || []) {
+              const parsed = typeof aRow.details === "string" ? JSON.parse(aRow.details) : aRow.details;
+              if (parsed && Number(parsed.item_id) === Number(itemId)) {
+                wasIncomeDeleted = true;
+                break;
+              }
+            }
+          } catch {}
+          if (!wasIncomeDeleted) {
+            stmts.push(
+              env.DB.prepare(
+                `INSERT OR IGNORE INTO income_records (
+                   item_id, seller_id, seller_username, item_title, item_cat, plan,
+                   amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', 'preserved_before_delete', ?, ?)`
+              ).bind(
+                item.id,
+                String(item.owner_id),
+                item.tg || null,
+                item.title || `Listing #${item.id}`,
+                item.cat || null,
+                item.plan || "standard",
+                feeNum,
+                item.pay_method || null,
+                item.pay_ref || null,
+                Number(item.approved_at || item.created_at || nowSec),
+                Number(item.created_at || nowSec)
+              )
+            );
+          }
+        }
+        stmts.push(
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId),
@@ -13391,7 +13475,7 @@ export async function onRequest(context) {
             "UPDATE items SET status = 'rejected', reject_reason = 'Original supplier listing was removed.' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
           ).bind(String(itemId)),
           env.DB.prepare("DELETE FROM payment_references WHERE item_id = ? AND status = 'reserved'").bind(itemId)
-        ];
+        );
         if (user.isAdmin) {
           stmts.push(
             prepareAuditStmt(env.DB, user, "item_delete", "item", itemId, item.title || null)
@@ -14828,7 +14912,7 @@ export async function onRequest(context) {
         }
 
         const item = await env.DB.prepare(
-          `SELECT id, owner_id, tg, title, cat, subcat, price, city, descr, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
+          `SELECT id, owner_id, tg, title, cat, subcat, price, city, descr, status, plan, fee, pay_method, pay_ref, verified, approved_at, created_at
            FROM items
            WHERE id = ?`
         )
@@ -15536,9 +15620,9 @@ export async function onRequest(context) {
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
+              `SELECT date(COALESCE(created_at, approved_at), 'unixepoch') AS day, COUNT(*) AS cnt
                FROM items
-               WHERE created_at >= ?
+               WHERE COALESCE(created_at, approved_at, 0) >= ?
                GROUP BY day`
             ).bind(startSec)
           ),
@@ -15592,7 +15676,8 @@ export async function onRequest(context) {
               `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
                       COUNT(*) AS count
                FROM items
-               WHERE COALESCE(created_at, approved_at, 0) >= ?
+               WHERE status IN ('approved', 'sold')
+                 AND COALESCE(approved_at, created_at, 0) >= ?
                GROUP BY COALESCE(NULLIF(plan, ''), 'free')
                ORDER BY count DESC`
             ).bind(startSec)
@@ -15615,9 +15700,10 @@ export async function onRequest(context) {
                FROM income_records ir
                LEFT JOIN items i ON i.id = ir.item_id
                WHERE ir.status = 'completed'
+                 AND COALESCE(ir.paid_at, ir.created_at, 0) >= ?
                ORDER BY COALESCE(ir.paid_at, ir.created_at, 0) DESC, ir.id DESC
-               LIMIT 100`
-            )
+               LIMIT 200`
+            ).bind(startSec)
           ),
           safeAll(
             env.DB.prepare(
@@ -15738,7 +15824,7 @@ export async function onRequest(context) {
           const inc = planIncomeMap.get(r.plan) || { paidCount: 0, income: 0 };
           mergedPlansMap.set(r.plan, {
             plan: r.plan,
-            count: Number(r.count || 0),
+            count: Math.max(Number(r.count || 0), inc.paidCount),
             income: inc.income
           });
         }
@@ -15758,9 +15844,10 @@ export async function onRequest(context) {
         const soldCombined = Number(itemTotalsRow?.sold || 0);
         const rejectedCombined = Number(itemTotalsRow?.rejected || 0);
         const reportedCombined = Number(itemTotalsRow?.reported || 0);
+        const decidedApproved = approvedCombined + soldCombined;
         const approvalRate =
-          approvedCombined + rejectedCombined > 0
-            ? Number((approvedCombined / (approvedCombined + rejectedCombined)).toFixed(4))
+          decidedApproved + rejectedCombined > 0
+            ? Number((decidedApproved / (decidedApproved + rejectedCombined)).toFixed(4))
             : 0;
 
         return json({
@@ -15785,7 +15872,7 @@ export async function onRequest(context) {
           topCities: Array.from(cityMap.values())
             .sort((a, b) => b.count - a.count)
             .slice(0, 10),
-          plans: Array.from(mergedPlansMap.values()).sort((a, b) => b.count - a.count),
+          plans: Array.from(mergedPlansMap.values()).sort((a, b) => b.count - a.count || b.income - a.income),
           incomeRecords: incomeRecordRows.map((r) => ({
             id: r.id,
             item_id: r.item_id,

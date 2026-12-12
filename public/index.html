@@ -16248,7 +16248,8 @@
           `;
         }
         const vals = rows.map((r) => Number(r[valueKey] || 0));
-        const maxVal = Math.max(1, ...vals);
+        const actualMaxVal = vals.length > 0 ? Math.max(0, ...vals) : 0;
+        const scaleMax = Math.max(1, actualMaxVal);
         const w = 320;
         const h = 110;
         const padBottom = 18;
@@ -16258,7 +16259,7 @@
         const bars = rows
           .map((r, i) => {
             const v = Number(r[valueKey] || 0);
-            const barH = v > 0 ? Math.max(2, Math.round((v / maxVal) * plotH)) : 0;
+            const barH = v > 0 ? Math.max(2, Math.round((v / scaleMax) * plotH)) : 0;
             const x = Number((i * step + (step - barW) / 2).toFixed(2));
             const y = h - padBottom - barH;
             return `<rect x="${x}" y="${y}" width="${barW.toFixed(2)}" height="${barH}" rx="1.5" fill="var(--primary)"><title>${esc(r.day)}: ${esc(v)}</title></rect>`;
@@ -16270,7 +16271,7 @@
           <div class="chart-card">
             <div class="chart-head">
               <strong>${esc(titleText)}</strong>
-              <span class="chart-meta">${esc(totalText)} · Max ${esc(maxVal.toLocaleString("en-US"))}</span>
+              <span class="chart-meta">${esc(totalText)} · Max ${esc(actualMaxVal.toLocaleString("en-US"))}</span>
             </div>
             <svg viewBox="0 0 ${w} ${h}" width="100%" height="120" role="img" aria-label="${esc(titleText)}">
               <line x1="0" y1="${h - padBottom}" x2="${w}" y2="${h - padBottom}" stroke="var(--border)" stroke-width="1" />
@@ -16544,8 +16545,11 @@
               .join("")}
           </div>
         `;
-        if (state.analyticsLoading || !d) {
+        if (state.analyticsLoading) {
           return `${selector}<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+        }
+        if (!d) {
+          return `${selector}<div class="state-box"><span class="emoji">📊</span>${esc(t("chartNoData"))}</div>`;
         }
         const tot = d.totals || {};
         const sumNewItems = (d.daily || []).reduce((acc, r) => acc + Number(r.newItems || 0), 0);
@@ -24095,11 +24099,14 @@
       }
 
       async function loadAdminAnalytics() {
+        const reqDays = Number(state.analyticsDays) || 30;
         state.analyticsLoading = true;
         renderApp();
         try {
-          const data = await api(`/api/admin/analytics?days=${encodeURIComponent(state.analyticsDays)}`);
-          state.analytics = data;
+          const data = await api(`/api/admin/analytics?days=${encodeURIComponent(reqDays)}`);
+          if ((Number(state.analyticsDays) || 30) === reqDays) {
+            state.analytics = data;
+          }
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -25564,6 +25571,7 @@
             const id = Number(btn.getAttribute("data-admin-approve"));
             try {
               await api(`/api/admin/items/${id}/approve`, { method: "POST" });
+              state.analytics = null;
               loadAdminItems();
             } catch (e) {
               showToast(e.message);
@@ -25583,6 +25591,7 @@
                     requires_changes: Boolean(requiresChanges)
                   })
                 });
+                state.analytics = null;
                 loadAdminItems();
               } catch (e) {
                 showToast(e.message);
@@ -25600,6 +25609,7 @@
                   method: "POST",
                   body: JSON.stringify({ reason })
                 });
+                state.analytics = null;
                 showToast(t("bannedOk"));
                 loadAdminItems();
               } catch (e) {
@@ -25615,6 +25625,7 @@
             openConfirmDialog(t("confirmDelete"), async () => {
               try {
                 await api(`/api/items/${id}/delete`, { method: "POST" });
+                state.analytics = null;
                 purgeItemFromClientCaches(id, "deleted");
                 loadAdminItems();
               } catch (e) {
@@ -27706,6 +27717,7 @@
             btn.disabled = true;
             try {
               await api(`/api/admin/wallet-topups/${tid}/approve`, { method: "POST" });
+              state.analytics = null;
               showToast(t("topupApprovedOk"));
               loadAdminWalletTopups();
             } catch (e) {
@@ -27725,6 +27737,7 @@
                   method: "POST",
                   body: JSON.stringify({ reason })
                 });
+                state.analytics = null;
                 showToast(t("topupRejectedOk"));
                 loadAdminWalletTopups();
               } catch (e) {
@@ -27741,6 +27754,7 @@
             openConfirmDialog(t("confirmDeleteTopup"), async () => {
               try {
                 await api(`/api/admin/wallet-topups/${tid}`, { method: "DELETE" });
+                state.analytics = null;
                 loadAdminWalletTopups();
               } catch (e) {
                 showToast(e.message);
