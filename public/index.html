@@ -14829,6 +14829,16 @@
         return "en";
       }
 
+      function format(str, vars) {
+        let s = String(str || "");
+        if (vars && typeof vars === "object") {
+          for (const k of Object.keys(vars)) {
+            s = s.replace(new RegExp("\\{" + k + "\\}", "g"), String(vars[k]));
+          }
+        }
+        return s;
+      }
+
       function t(key, vars) {
         const dict = I18N[normalizeAppLang(state.lang)] || I18N.en;
         let str = dict[key] || I18N.en[key] || key;
