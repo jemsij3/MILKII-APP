@@ -2602,6 +2602,101 @@
       border-top: 1px solid var(--border);
     }
 
+    .agent-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 134px - var(--safe-bottom));
+      height: calc(100dvh - 134px - var(--safe-bottom));
+      min-height: 400px;
+      overflow: hidden;
+    }
+
+    .agent-readonly-bar {
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .agent-snap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .agent-snap-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 6px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .agent-snap-val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .agent-snap-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .agent-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .agent-sec-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .agent-sec-card-manager {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .agent-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .agent-sec-body {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .pm-method-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -6867,6 +6962,29 @@
         settingsAiTestNoAnswer: "No reply",
         settingsErrAiModels: "AI models list must have 1 to 6 valid models.",
         settingsErrAiModelFormat: "Model must be at most 80 chars and start with @cf/ or @hf/.",
+        adminAgentCardTitle: "MILKII AGENT (ADMIN ONLY)",
+        adminAgentCardSub: "AI Manager • Marketing & Growth + Read-Only Finance",
+        adminAgentCardBadge: "ADMIN",
+        adminAgentBackBtn: "Back to Settings",
+        adminAgentTitle: "MILKII AGENT",
+        adminAgentSubtitle: "Single-call AI Manager: Marketing & Growth + Read-Only Analytics",
+        adminAgentReadOnlyNote: "Read-only D1 analytics snapshot · 1 AI call per prompt · Zero DB mutations",
+        adminAgentWelcome: "Ask AI Manager for growth ideas, Telegram/channel promo copy (English, Afaan Oromoo, or Amharic), or a review of your current marketplace & revenue metrics.",
+        adminAgentSecMarketing: "1. Marketing & Growth",
+        adminAgentSecFinance: "2. Finance & Analytics (Read-Only)",
+        adminAgentSecManager: "3. AI Manager Final Plan",
+        adminAgentSnapUsers: "Users",
+        adminAgentSnapListings: "Live Listings",
+        adminAgentSnapIncome30d: "30d Income",
+        adminAgentSnapTopups: "Pending Top-Ups",
+        adminAgentPlaceholder: "Ask AI Manager (e.g. Review 30d revenue & write an Oromo/Amharic promo)...",
+        adminAgentQuick1: "Review 30-day revenue, top categories & growth plan",
+        adminAgentQuick2: "Write trilingual (EN/OM/AM) Telegram channel promo for Milkii",
+        adminAgentQuick3: "How can we convert more Free sellers to Premium & VIP?",
+        adminAgentClearBtn: "Clear",
+        adminAgentCopyBtn: "Copy",
+        adminAgentCopied: "Copied to clipboard!",
+        adminAgentThinking: "Coordinating Marketing, Finance & AI Manager plan...",
         verifiedUserBadge: "Verified User",
         verifiedTgHint: "Telegram authentication verified. Confirms Telegram login only, not seller trustworthiness.",
         profFullName: "Name",
@@ -8007,6 +8125,29 @@
         settingsAiTestNoAnswer: "Deebiin hin jiru",
         settingsErrAiModels: "Tarreen moodeelota AI 1 hanga 6 qabaachuu qaba.",
         settingsErrAiModelFormat: "Moodeelli max arfii 80 ta'ee @cf/ ykn @hf/ tiin jalqabuu qaba.",
+        adminAgentCardTitle: "MILKII AGENT (ADMIN QOFA)",
+        adminAgentCardSub: "Hoogganaa AI • Beeksisa fi Guddina + Faayinaansii Dubbisuu Qofa",
+        adminAgentCardBadge: "ADMIN",
+        adminAgentBackBtn: "Gara Qindaa'inaatti deebi'i",
+        adminAgentTitle: "MILKII AGENT",
+        adminAgentSubtitle: "Hoogganaa AI waamicha tokkoo: Beeksisa + Xiinxala Dubbisuu Qofa",
+        adminAgentReadOnlyNote: "Daataan D1 dubbisuu qofa · Gaaffii tokkoof waamicha AI 1 · Jijjiirama DB hin qabu",
+        adminAgentWelcome: "Yaada guddinaa, barreeffama beeksisa Telegram/Chaanaalii (English, Afaan Oromoo, ykn Amaariffa), ykn xiinxala gabaa fi galii amma jiruu Hoogganaa AI gaafadhu.",
+        adminAgentSecMarketing: "1. Beeksisa fi Guddina",
+        adminAgentSecFinance: "2. Faayinaansii fi Xiinxala (Dubbisuu Qofa)",
+        adminAgentSecManager: "3. Karoora Xumuraa Hoogganaa AI",
+        adminAgentSnapUsers: "Fayyadamtoota",
+        adminAgentSnapListings: "Meeshaalee Live",
+        adminAgentSnapIncome30d: "Galii Guyyaa 30",
+        adminAgentSnapTopups: "Top-Up Eegamu",
+        adminAgentPlaceholder: "Hoogganaa AI gaafadhu (fkn. Galii guyyaa 30 xiinxaliitii beeksisa qopheessi)...",
+        adminAgentQuick1: "Galii guyyaa 30, gosawwan dursoo fi karoora guddinaa xiinxali",
+        adminAgentQuick2: "Beeksisa Chaanaalii Telegram (EN/OM/AM) MILKII APP qopheessi",
+        adminAgentQuick3: "Gurgurtoota Free gara Premium fi VIP akkamitti ol-guddisna?",
+        adminAgentClearBtn: "Haqi",
+        adminAgentCopyBtn: "Garagalchi",
+        adminAgentCopied: "Gara clipboard garagalfameera!",
+        adminAgentThinking: "Beeksisa, Faayinaansii fi Karoora Hoogganaa AI qindeessaa jira...",
         verifiedUserBadge: "Fayyadamaa Mirkanaa'e",
         verifiedTgHint: "Mirkaneessa seenaa Telegram qofa. Amanamummaa gurguraa hin mirkaneessu.",
         profFullName: "Maqaa",
@@ -9147,6 +9288,29 @@
         settingsAiTestNoAnswer: "መልስ የለም",
         settingsErrAiModels: "የ AI ሞዴሎች ዝርዝር ከ1 እስከ 6 ትክክለኛ ሞዴሎች ሊኖሩት ይገባል።",
         settingsErrAiModelFormat: "ሞዴሉ ከ80 ፊደል ያልበለጠ እና በ @cf/ ወይም @hf/ መጀመር አለበት።",
+        adminAgentCardTitle: "MILKII AGENT (ለአስተዳዳሪ ብቻ)",
+        adminAgentCardSub: "AI ሥራ አስኪያጅ • ማርኬቲንግ እና ዕድገት + ንባብ-ብቻ ፋይናንስ",
+        adminAgentCardBadge: "አስተዳዳሪ",
+        adminAgentBackBtn: "ወደ ቅንብሮች ተመለስ",
+        adminAgentTitle: "MILKII AGENT",
+        adminAgentSubtitle: "ባለ አንድ ጥሪ AI ሥራ አስኪያጅ፡ ማርኬቲንግ + ንባብ-ብቻ የፋይናንስ ትንታኔ",
+        adminAgentReadOnlyNote: "ንባብ-ብቻ የD1 ትንታኔ · በአንድ ጥያቄ 1 AI ጥሪ · በዳታቤዝ ላይ ለውጥ አያደርግም",
+        adminAgentWelcome: "ለዕድገት ሀሳቦች፣ የTelegram/ቻናል ማስታወቂያ ጽሑፎች (English፣ Afaan Oromoo ወይም አማርኛ) ወይም የገበያና የገቢ ትንታኔ AI ሥራ አስኪያጅን ይጠይቁ።",
+        adminAgentSecMarketing: "1. ማርኬቲንግ እና ዕድገት",
+        adminAgentSecFinance: "2. ፋይናንስ እና ትንታኔ (ንባብ-ብቻ)",
+        adminAgentSecManager: "3. የAI ሥራ አስኪያጅ የመጨረሻ ዕቅድ",
+        adminAgentSnapUsers: "ተጠቃሚዎች",
+        adminAgentSnapListings: "ንቁ ማስታወቂያዎች",
+        adminAgentSnapIncome30d: "የ30 ቀን ገቢ",
+        adminAgentSnapTopups: "በመጠባበቅ ላይ ያሉ Top-Up",
+        adminAgentPlaceholder: "AI ሥራ አስኪያጅን ይጠይቁ (ለምሳሌ፡ የ30 ቀን ገቢ ገምግምና ማስታወቂያ ጻፍ)...",
+        adminAgentQuick1: "የ30 ቀን ገቢን፣ ቀዳሚ ምድቦችን እና የዕድገት ዕቅድን ገምግም",
+        adminAgentQuick2: "ለMilkii በ3 ቋንቋ (EN/OM/AM) የTelegram ቻናል ማስታወቂያ ጻፍ",
+        adminAgentQuick3: "ነጻ ሻጮችን ወደ Premium እና VIP እንዴት እናሳድጋለን?",
+        adminAgentClearBtn: "አጽዳ",
+        adminAgentCopyBtn: "ቅዳ",
+        adminAgentCopied: "ወደ ክሊፕቦርድ ተቀድቷል!",
+        adminAgentThinking: "ማርኬቲንግ፣ ፋይናንስ እና የAI ሥራ አስኪያጅ ዕቅድ በማቀናጀት ላይ...",
         verifiedUserBadge: "የተረጋገጠ ተጠቃሚ",
         verifiedTgHint: "የ Telegram መግቢያ ተረጋግጧል። ይህ የመለያ ማረጋገጫ እንጂ የታማኝነት ዋስትና አይደለም።",
         profFullName: "ስም",
@@ -10283,6 +10447,11 @@
         aiTesting: false,
         aiTestResults: null,
         aiTestError: "",
+        adminAgentMessages: [],
+        adminAgentBusy: false,
+        adminAgentError: "",
+        adminAgentSnapshot: null,
+        adminAgentLastReqAt: 0,
         postAiBusy: false,
         postAiResult: null,
         postAiError: "",
@@ -14252,6 +14421,7 @@
           typeof path === "string" &&
           (path.startsWith("/api/ai") ||
             path.startsWith("/api/admin/ai-test") ||
+            path.startsWith("/api/admin/agent") ||
             path.includes("/translate"));
         const maxAttempts = !isAiEndpoint && method === "GET" ? 2 : 1;
         const explicitTimeout = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 0;
@@ -17813,6 +17983,25 @@
           ${renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"))}
           ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
           ${renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"))}
+          ${
+            state.me && state.me.isAdmin
+              ? `<div class="settings-folder" data-settings-folder="milkii-agent">
+                   <button type="button" id="openAdminAgentBtn" class="settings-folder-head">
+                     <span class="settings-folder-head-left">
+                       <span style="font-size:18px;flex-shrink:0;">🧠</span>
+                       <span style="min-width:0;">
+                         <span class="settings-folder-title" style="display:block;">${esc(t("adminAgentCardTitle"))}</span>
+                         <span class="settings-folder-sub" style="display:block;">${esc(t("adminAgentCardSub"))}</span>
+                       </span>
+                     </span>
+                     <span class="settings-folder-right">
+                       <span class="settings-folder-badge">${esc(t("adminAgentCardBadge"))}</span>
+                       <span style="font-size:15px;color:var(--text-muted);font-weight:800;">→</span>
+                     </span>
+                   </button>
+                 </div>`
+              : ""
+          }
         `;
       }
 
@@ -18572,6 +18761,122 @@
               <form id="aiForm" class="chat-form">
                 <input id="aiInput" class="input" type="text" maxlength="500" style="flex:1;" placeholder="${esc(t("aiPlaceholder"))}" ${state.aiBusy ? "disabled" : ""} />
                 <button type="submit" class="btn btn-primary" ${state.aiBusy ? "disabled" : ""}>${esc(t("send"))}</button>
+              </form>
+            </div>
+          </main>
+        `;
+      }
+
+      function renderAdminAgentView() {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        if (!isAdmin) return "";
+        const msgs = Array.isArray(state.adminAgentMessages) ? state.adminAgentMessages.slice(-12) : [];
+        const snap = state.adminAgentSnapshot && typeof state.adminAgentSnapshot === "object"
+          ? state.adminAgentSnapshot
+          : null;
+        const quickPrompts = [
+          t("adminAgentQuick1"),
+          t("adminAgentQuick2"),
+          t("adminAgentQuick3")
+        ];
+        return `
+          <main class="content">
+            <div class="profile-subbar">
+              <button type="button" id="adminAgentBackBtn" class="btn btn-sm">← ${esc(t("adminAgentBackBtn"))}</button>
+              <h2 class="profile-subbar-title">🧠 ${esc(t("adminAgentTitle"))}</h2>
+              <button type="button" id="adminAgentClearBtn" class="btn btn-sm" ${state.adminAgentBusy ? "disabled" : ""}>${esc(t("adminAgentClearBtn"))}</button>
+            </div>
+            <div class="agent-wrap">
+              <div class="agent-readonly-bar">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong style="color:var(--text);font-size:12px;">${esc(t("adminAgentSubtitle"))}</strong>
+                  <span>🔒 ${esc(t("adminAgentReadOnlyNote"))}</span>
+                </div>
+                ${
+                  snap
+                    ? `<div class="agent-snap-grid">
+                         <div class="agent-snap-chip">
+                           <div class="agent-snap-val">${esc(snap.users?.total ?? 0)}</div>
+                           <div class="agent-snap-lbl">${esc(t("adminAgentSnapUsers"))}</div>
+                         </div>
+                         <div class="agent-snap-chip">
+                           <div class="agent-snap-val">${esc(snap.listings?.approved_live ?? 0)}</div>
+                           <div class="agent-snap-lbl">${esc(t("adminAgentSnapListings"))}</div>
+                         </div>
+                         <div class="agent-snap-chip">
+                           <div class="agent-snap-val">${esc(formatPrice(snap.income_etb?.last_30d ?? 0))}</div>
+                           <div class="agent-snap-lbl">${esc(t("adminAgentSnapIncome30d"))}</div>
+                         </div>
+                         <div class="agent-snap-chip">
+                           <div class="agent-snap-val">${esc(snap.wallet_topups?.pending_count ?? 0)}</div>
+                           <div class="agent-snap-lbl">${esc(t("adminAgentSnapTopups"))}</div>
+                         </div>
+                       </div>`
+                    : ""
+                }
+              </div>
+              <div id="agentChatLog" class="chat-log">
+                ${
+                  msgs.length === 0
+                    ? `<div class="bubble-group ai"><div class="bubble bubble-ai">${esc(t("adminAgentWelcome"))}</div></div>`
+                    : msgs
+                        .map((m, mIdx) => {
+                          if (m.role === "user") {
+                            return `<div class="bubble bubble-user">${esc(m.content)}</div>`;
+                          }
+                          const sec = m.sections && typeof m.sections === "object" ? m.sections : null;
+                          if (!sec) {
+                            return `<div class="bubble-group ai"><div class="bubble bubble-ai">${esc(m.content || "-")}</div></div>`;
+                          }
+                          return `
+                            <div class="bubble-group ai" style="width:100%;">
+                              <div class="agent-sections">
+                                <div class="agent-sec-card">
+                                  <div class="agent-sec-head">
+                                    <span>📈 ${esc(t("adminAgentSecMarketing"))}</span>
+                                    <button type="button" class="btn btn-sm" style="min-height:28px;padding:4px 8px;font-size:11px;" data-agent-copy-idx="${esc(mIdx)}" data-agent-copy-sec="marketing_growth">${esc(t("adminAgentCopyBtn"))}</button>
+                                  </div>
+                                  <div class="agent-sec-body">${esc(sec.marketing_growth || "-")}</div>
+                                </div>
+                                <div class="agent-sec-card">
+                                  <div class="agent-sec-head">
+                                    <span>📊 ${esc(t("adminAgentSecFinance"))}</span>
+                                    <button type="button" class="btn btn-sm" style="min-height:28px;padding:4px 8px;font-size:11px;" data-agent-copy-idx="${esc(mIdx)}" data-agent-copy-sec="finance_analytics">${esc(t("adminAgentCopyBtn"))}</button>
+                                  </div>
+                                  <div class="agent-sec-body">${esc(sec.finance_analytics || "-")}</div>
+                                </div>
+                                <div class="agent-sec-card agent-sec-card-manager">
+                                  <div class="agent-sec-head">
+                                    <span>🧠 ${esc(t("adminAgentSecManager"))}</span>
+                                    <button type="button" class="btn btn-sm" style="min-height:28px;padding:4px 8px;font-size:11px;" data-agent-copy-idx="${esc(mIdx)}" data-agent-copy-sec="manager_final_plan">${esc(t("adminAgentCopyBtn"))}</button>
+                                  </div>
+                                  <div class="agent-sec-body">${esc(sec.manager_final_plan || "-")}</div>
+                                </div>
+                              </div>
+                              ${m.model ? `<div class="bubble-meta">${esc(t("aiModelLabel"))}: ${esc(m.model)}</div>` : ""}
+                            </div>
+                          `;
+                        })
+                        .join("")
+                }
+                ${
+                  state.adminAgentBusy
+                    ? `<div class="bubble-group ai"><div class="bubble bubble-ai">${esc(t("adminAgentThinking"))}</div></div>`
+                    : ""
+                }
+              </div>
+              ${state.adminAgentError ? `<div class="field-error" style="padding:6px 12px 0;">${esc(state.adminAgentError)}</div>` : ""}
+              <div class="chat-quick">
+                ${quickPrompts
+                  .map(
+                    (q) =>
+                      `<button type="button" class="chat-quick-btn" data-agent-quick="${esc(q)}" ${state.adminAgentBusy ? "disabled" : ""}>${esc(q)}</button>`
+                  )
+                  .join("")}
+              </div>
+              <form id="adminAgentForm" class="chat-form">
+                <input id="adminAgentInput" class="input" type="text" maxlength="1500" style="flex:1;" placeholder="${esc(t("adminAgentPlaceholder"))}" ${state.adminAgentBusy ? "disabled" : ""} />
+                <button type="submit" class="btn btn-primary" ${state.adminAgentBusy ? "disabled" : ""}>${esc(t("send"))}</button>
               </form>
             </div>
           </main>
@@ -21519,19 +21824,24 @@
           if (!isAdmin && state.view === "profile" && state.profileSection === "admin") {
             state.profileSection = "menu";
           }
+          if (!isAdmin && state.view === "admin_agent") {
+            state.view = "browse";
+          }
           let mainHtml = "";
           if (state.view === "browse") mainHtml = renderBrowseView();
           else if (state.view === "channel") mainHtml = renderChannelView();
           else if (state.view === "post") mainHtml = renderPostView();
           else if (state.view === "mall") mainHtml = renderMallView();
           else if (state.view === "ai") mainHtml = renderAiView();
+          else if (state.view === "admin_agent" && isAdmin) mainHtml = renderAdminAgentView();
           else if (state.view === "profile") mainHtml = renderProfileView();
           else {
             state.view = "browse";
             mainHtml = renderBrowseView();
           }
 
-          root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${renderBottomNav()}`;
+          const hideBottomNav = state.view === "admin_agent";
+          root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${hideBottomNav ? "" : renderBottomNav()}`;
           const shellEl = root.querySelector(".app-shell");
           const topbarEl = root.querySelector(".topbar");
           if (shellEl && topbarEl && topbarEl.offsetHeight > 0) {
@@ -21557,6 +21867,9 @@
           if (state.view === "ai") {
             const log = document.getElementById("chatLog");
             if (log) log.scrollTop = log.scrollHeight;
+          } else if (state.view === "admin_agent") {
+            const agentLog = document.getElementById("agentChatLog");
+            if (agentLog) agentLog.scrollTop = agentLog.scrollHeight;
           }
         } catch (renderErr) {
           console.error("renderApp error:", renderErr);
@@ -28080,6 +28393,142 @@
         if (state.view === "ai") {
           const log = document.getElementById("chatLog");
           if (log) log.scrollTop = log.scrollHeight;
+        }
+
+        const openAdminAgentBtn = document.getElementById("openAdminAgentBtn");
+        if (openAdminAgentBtn) {
+          openAdminAgentBtn.addEventListener("click", () => {
+            if (!state.me || !state.me.isAdmin) return;
+            state.view = "admin_agent";
+            state.adminAgentError = "";
+            renderApp();
+          });
+        }
+
+        const adminAgentBackBtn = document.getElementById("adminAgentBackBtn");
+        if (adminAgentBackBtn) {
+          adminAgentBackBtn.addEventListener("click", () => {
+            state.view = "profile";
+            state.profileSection = "admin";
+            state.adminSection = "settings";
+            renderApp();
+          });
+        }
+
+        const adminAgentClearBtn = document.getElementById("adminAgentClearBtn");
+        if (adminAgentClearBtn) {
+          adminAgentClearBtn.addEventListener("click", () => {
+            if (state.adminAgentBusy) return;
+            state.adminAgentMessages = [];
+            state.adminAgentError = "";
+            renderApp();
+          });
+        }
+
+        async function sendAdminAgentMessage(rawPrompt) {
+          if (!state.me || !state.me.isAdmin || state.adminAgentBusy) return;
+          const text = String(rawPrompt || "").trim();
+          if (text.length < 2) return;
+          const nowMs = Date.now();
+          if (nowMs - Number(state.adminAgentLastReqAt || 0) < 2000) {
+            showToast(t("aiCooldownWait"));
+            return;
+          }
+          state.adminAgentLastReqAt = nowMs;
+          state.adminAgentError = "";
+          state.adminAgentMessages.push({ role: "user", content: text.slice(0, 1500) });
+          if (state.adminAgentMessages.length > 12) {
+            state.adminAgentMessages = state.adminAgentMessages.slice(-12);
+          }
+          state.adminAgentBusy = true;
+          renderApp();
+          try {
+            const history = state.adminAgentMessages
+              .slice(0, -1)
+              .slice(-6)
+              .map((m) => ({
+                role: m.role === "assistant" ? "assistant" : "user",
+                content: m.role === "assistant" && m.sections
+                  ? [
+                      m.sections.marketing_growth || "",
+                      m.sections.finance_analytics || "",
+                      m.sections.manager_final_plan || ""
+                    ].filter(Boolean).join("\n\n").slice(0, 1200)
+                  : String(m.content || "").slice(0, 1200)
+              }))
+              .filter((m) => m.content);
+            const res = await api("/api/admin/agent", {
+              method: "POST",
+              body: JSON.stringify({
+                prompt: text.slice(0, 1500),
+                history,
+                lang: state.lang
+              })
+            });
+            if (res && res.snapshot && typeof res.snapshot === "object") {
+              state.adminAgentSnapshot = res.snapshot;
+            }
+            state.adminAgentMessages.push({
+              role: "assistant",
+              content: res?.raw_text || "",
+              model: res?.model || "",
+              sections: res?.sections || {
+                marketing_growth: res?.raw_text || "-",
+                finance_analytics: "-",
+                manager_final_plan: "-"
+              }
+            });
+          } catch (agentErr) {
+            state.adminAgentError = (agentErr && agentErr.message) || "Request failed";
+            showToast(state.adminAgentError);
+          } finally {
+            if (state.adminAgentMessages.length > 12) {
+              state.adminAgentMessages = state.adminAgentMessages.slice(-12);
+            }
+            state.adminAgentBusy = false;
+            renderApp();
+            const agentLog = document.getElementById("agentChatLog");
+            if (agentLog) agentLog.scrollTop = agentLog.scrollHeight;
+          }
+        }
+
+        document.querySelectorAll("[data-agent-quick]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sendAdminAgentMessage(btn.getAttribute("data-agent-quick"));
+          });
+        });
+
+        const adminAgentForm = document.getElementById("adminAgentForm");
+        if (adminAgentForm) {
+          adminAgentForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const input = document.getElementById("adminAgentInput");
+            sendAdminAgentMessage(input ? input.value : "");
+          });
+        }
+
+        document.querySelectorAll("[data-agent-copy-idx][data-agent-copy-sec]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const idx = Number(btn.getAttribute("data-agent-copy-idx"));
+            const secKey = btn.getAttribute("data-agent-copy-sec");
+            const visibleMsgs = Array.isArray(state.adminAgentMessages) ? state.adminAgentMessages.slice(-12) : [];
+            const msg = visibleMsgs[idx];
+            const txt = msg && msg.sections && secKey ? String(msg.sections[secKey] || "") : "";
+            if (!txt) return;
+            try {
+              if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                await navigator.clipboard.writeText(txt);
+                showToast(t("adminAgentCopied"));
+                return;
+              }
+            } catch {}
+            showToast(t("adminAgentCopied"));
+          });
+        });
+
+        if (state.view === "admin_agent") {
+          const agentLog = document.getElementById("agentChatLog");
+          if (agentLog) agentLog.scrollTop = agentLog.scrollHeight;
         }
 
         const postAiPhotoBtn = document.getElementById("postAiPhotoBtn");

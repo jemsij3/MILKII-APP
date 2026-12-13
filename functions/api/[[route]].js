@@ -10959,6 +10959,345 @@ async function handleAi(request, env, user) {
   return err("Unsupported AI task.");
 }
 
+function formatAgentSectionValue(val) {
+  if (typeof val === "string") return val.trim();
+  if (Array.isArray(val)) {
+    return val
+      .map((item) => {
+        if (typeof item === "string") return `- ${item.trim()}`;
+        if (item && typeof item === "object") {
+          const title = item.title || item.name || item.step || "";
+          const desc = item.description || item.detail || item.text || "";
+          return `- ${[title, desc].filter(Boolean).join(": ")}`;
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (val && typeof val === "object") {
+    return Object.entries(val)
+      .map(([k, v]) => `${k}: ${formatAgentSectionValue(v)}`)
+      .filter(Boolean)
+      .join("\n");
+  }
+  return "";
+}
+
+function parseAgentThreePartResponse(rawText) {
+  const raw = typeof rawText === "string" ? rawText.trim() : "";
+  const parsed = safeParseAiJson(raw);
+  if (parsed && typeof parsed === "object") {
+    const mg = formatAgentSectionValue(
+      parsed.marketing_growth ?? parsed.marketingGrowth ?? parsed.marketing ?? ""
+    );
+    const fa = formatAgentSectionValue(
+      parsed.finance_analytics ?? parsed.financeAnalytics ?? parsed.finance ?? ""
+    );
+    const mp = formatAgentSectionValue(
+      parsed.manager_final_plan ?? parsed.managerFinalPlan ?? parsed.final_plan ?? parsed.finalPlan ?? ""
+    );
+    if (mg || fa || mp) {
+      return {
+        marketing_growth: mg || "-",
+        finance_analytics: fa || "-",
+        manager_final_plan: mp || "-"
+      };
+    }
+  }
+
+  // Fallback heading splitter if a model responds with prose instead of strict JSON
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+  const mgMatch = cleaned.match(
+    /(?:^|\n)\s*(?:#{1,3}\s*|\*{1,2}|1[\.\)]\s*)?Marketing\s*(?:&|and)\s*Growth[^\n]*\n([\s\S]*?)(?=\n\s*(?:#{1,3}\s*|\*{1,2}|2[\.\)]\s*)?Finance\s*(?:&|and)\s*Analytics|$)/i
+  );
+  const faMatch = cleaned.match(
+    /(?:^|\n)\s*(?:#{1,3}\s*|\*{1,2}|2[\.\)]\s*)?Finance\s*(?:&|and)\s*Analytics[^\n]*\n([\s\S]*?)(?=\n\s*(?:#{1,3}\s*|\*{1,2}|3[\.\)]\s*)?(?:AI\s*)?Manager\s*(?:Final\s*)?Plan|$)/i
+  );
+  const mpMatch = cleaned.match(
+    /(?:^|\n)\s*(?:#{1,3}\s*|\*{1,2}|3[\.\)]\s*)?(?:AI\s*)?Manager\s*(?:Final\s*)?Plan[^\n]*\n([\s\S]*)$/i
+  );
+
+  if (mgMatch || faMatch || mpMatch) {
+    return {
+      marketing_growth: (mgMatch && mgMatch[1] ? mgMatch[1].trim() : "") || "-",
+      finance_analytics: (faMatch && faMatch[1] ? faMatch[1].trim() : "") || "-",
+      manager_final_plan: (mpMatch && mpMatch[1] ? mpMatch[1].trim() : "") || "-"
+    };
+  }
+
+  return {
+    marketing_growth: cleaned || "-",
+    finance_analytics: "See the full summary above (grounded in the read-only snapshot).",
+    manager_final_plan: cleaned || "-"
+  };
+}
+
+async function getAdminAgentReadOnlySnapshot(db, settings) {
+  const safeFirst = async (stmt, fallback) => {
+    try {
+      const row = await stmt.first();
+      return row || fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const safeAll = async (stmt) => {
+    try {
+      const res = await stmt.all();
+      return Array.isArray(res?.results) ? res.results : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const thirtyDaysAgoSec = nowSec - 30 * 86400;
+  const sevenDaysAgoSec = nowSec - 7 * 86400;
+
+  const [
+    usersRow,
+    itemsRow,
+    analyticsRow,
+    incomeRow,
+    planIncomeRows,
+    topupsRow,
+    topCatRows,
+    topCityRows
+  ] = await Promise.all([
+    safeFirst(
+      db.prepare(
+        `SELECT COUNT(*) AS total_users,
+                COALESCE(SUM(CASE WHEN COALESCE(first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS new_30d,
+                COALESCE(SUM(CASE WHEN COALESCE(last_seen, first_seen, 0) >= ? THEN 1 ELSE 0 END), 0) AS active_30d,
+                COALESCE(SUM(CASE WHEN COALESCE(vip_until, 0) > ? THEN 1 ELSE 0 END), 0) AS active_vip
+         FROM users`
+      ).bind(thirtyDaysAgoSec, thirtyDaysAgoSec, nowSec),
+      { total_users: 0, new_30d: 0, active_30d: 0, active_vip: 0 }
+    ),
+    safeFirst(
+      db.prepare(
+        `SELECT COALESCE(SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END), 0) AS approved_live,
+                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_live,
+                COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold_live
+         FROM items`
+      ),
+      { approved_live: 0, pending_live: 0, sold_live: 0 }
+    ),
+    safeFirst(
+      db.prepare(
+        `SELECT COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS created_30d,
+                COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS created_7d,
+                COALESCE(SUM(CASE WHEN was_sold = 1 AND COALESCE(sold_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS sold_30d,
+                COALESCE(SUM(CASE WHEN was_reported = 1 AND COALESCE(reported_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS reported_30d
+         FROM analytics_items`
+      ).bind(thirtyDaysAgoSec, sevenDaysAgoSec, thirtyDaysAgoSec, thirtyDaysAgoSec),
+      { created_30d: 0, created_7d: 0, sold_30d: 0, reported_30d: 0 }
+    ),
+    safeFirst(
+      db.prepare(
+        `SELECT COALESCE(SUM(amount), 0) AS all_time_income,
+                COUNT(*) AS all_time_paid_count,
+                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS income_30d,
+                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS paid_count_30d,
+                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS income_7d
+         FROM income_records
+         WHERE status = 'completed'`
+      ).bind(thirtyDaysAgoSec, thirtyDaysAgoSec, sevenDaysAgoSec),
+      { all_time_income: 0, all_time_paid_count: 0, income_30d: 0, paid_count_30d: 0, income_7d: 0 }
+    ),
+    safeAll(
+      db.prepare(
+        `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
+                COUNT(*) AS count,
+                COALESCE(SUM(amount), 0) AS income
+         FROM income_records
+         WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+         GROUP BY COALESCE(NULLIF(plan, ''), 'standard')
+         ORDER BY income DESC`
+      ).bind(thirtyDaysAgoSec)
+    ),
+    safeFirst(
+      db.prepare(
+        `SELECT COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count,
+                COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0) AS pending_amount,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND COALESCE(reviewed_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS approved_30d_count,
+                COALESCE(SUM(CASE WHEN status = 'approved' AND COALESCE(reviewed_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS approved_30d_amount
+         FROM wallet_topups`
+      ).bind(thirtyDaysAgoSec, thirtyDaysAgoSec),
+      { pending_count: 0, pending_amount: 0, approved_30d_count: 0, approved_30d_amount: 0 }
+    ),
+    safeAll(
+      db.prepare(
+        `SELECT COALESCE(NULLIF(TRIM(cat), ''), 'other') AS cat, COUNT(*) AS count
+         FROM analytics_items
+         WHERE created_at >= ?
+         GROUP BY COALESCE(NULLIF(TRIM(cat), ''), 'other')
+         ORDER BY count DESC
+         LIMIT 6`
+      ).bind(thirtyDaysAgoSec)
+    ),
+    safeAll(
+      db.prepare(
+        `SELECT TRIM(city) AS city, COUNT(*) AS count
+         FROM analytics_items
+         WHERE city IS NOT NULL AND TRIM(city) != '' AND created_at >= ?
+         GROUP BY LOWER(TRIM(city))
+         ORDER BY count DESC
+         LIMIT 6`
+      ).bind(thirtyDaysAgoSec)
+    )
+  ]);
+
+  const pkgs = settings?.plans?.packages || {};
+  return {
+    generated_at: nowSec,
+    read_only: true,
+    users: {
+      total: Number(usersRow?.total_users || 0),
+      new_30d: Number(usersRow?.new_30d || 0),
+      active_30d: Number(usersRow?.active_30d || 0),
+      active_vip: Number(usersRow?.active_vip || 0)
+    },
+    listings: {
+      approved_live: Number(itemsRow?.approved_live || 0),
+      pending_live: Number(itemsRow?.pending_live || 0),
+      sold_live: Number(itemsRow?.sold_live || 0),
+      created_30d: Number(analyticsRow?.created_30d || 0),
+      created_7d: Number(analyticsRow?.created_7d || 0),
+      sold_30d: Number(analyticsRow?.sold_30d || 0),
+      reported_30d: Number(analyticsRow?.reported_30d || 0)
+    },
+    income_etb: {
+      all_time: Number(incomeRow?.all_time_income || 0),
+      all_time_paid_count: Number(incomeRow?.all_time_paid_count || 0),
+      last_30d: Number(incomeRow?.income_30d || 0),
+      last_30d_paid_count: Number(incomeRow?.paid_count_30d || 0),
+      last_7d: Number(incomeRow?.income_7d || 0),
+      by_plan_30d: planIncomeRows.map((r) => ({
+        plan: String(r.plan || "standard"),
+        count: Number(r.count || 0),
+        income_etb: Number(r.income || 0)
+      }))
+    },
+    wallet_topups: {
+      pending_count: Number(topupsRow?.pending_count || 0),
+      pending_amount_etb: Number(topupsRow?.pending_amount || 0),
+      approved_30d_count: Number(topupsRow?.approved_30d_count || 0),
+      approved_30d_amount_etb: Number(topupsRow?.approved_30d_amount || 0)
+    },
+    top_categories_30d: topCatRows.map((r) => ({ cat: String(r.cat || "other"), count: Number(r.count || 0) })),
+    top_cities_30d: topCityRows.map((r) => ({ city: String(r.city || ""), count: Number(r.count || 0) })),
+    pricing_config: {
+      free_campaign_enabled: Boolean(settings?.plans?.campaign?.enabled),
+      starter_price_etb: Number(pkgs?.starter?.price ?? 0),
+      premium_price_etb: Number(pkgs?.premium?.price ?? 0),
+      vip_elite_price_etb: Number(pkgs?.vip_elite?.price ?? 0)
+    }
+  };
+}
+
+async function handleAdminAgent(request, env, user) {
+  if (!user || !user.id || !user.isAdmin) {
+    return err("Admin access required.", 403);
+  }
+  if (await isUserBanned(env.DB, user.id)) {
+    return err("Your account has been banned.", 403);
+  }
+
+  const body = await readJsonBody(request);
+  if (!body || typeof body !== "object") {
+    return err("Invalid request body.", 400);
+  }
+
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+  if (prompt.length < 2 || prompt.length > 1500) {
+    return err("Prompt must be between 2 and 1500 characters.", 400);
+  }
+
+  const rawLang = typeof body.lang === "string"
+    ? body.lang.trim().toLowerCase()
+    : (parseHeaderLang(request) || "en");
+  const uiLang = rawLang === "om" || rawLang === "am" ? rawLang : "en";
+  const detectedLang = detectMessageLang(prompt, uiLang);
+  const replyLangLabel =
+    detectedLang === "am" ? "Amharic" : detectedLang === "om" ? "Afaan Oromoo" : "English";
+
+  const cleanedHistory = [];
+  if (Array.isArray(body.history)) {
+    for (const m of body.history.slice(-6)) {
+      if (!m || typeof m !== "object") continue;
+      const role = m.role === "assistant" ? "assistant" : "user";
+      const content = typeof m.content === "string" ? m.content.trim().slice(0, 1200) : "";
+      if (content) cleanedHistory.push({ role, content });
+    }
+  }
+  if (
+    !cleanedHistory.length ||
+    cleanedHistory[cleanedHistory.length - 1].role !== "user" ||
+    cleanedHistory[cleanedHistory.length - 1].content !== prompt
+  ) {
+    cleanedHistory.push({ role: "user", content: prompt });
+  }
+
+  const settings = await getSettings(env.DB);
+  const dailyAgentLimit = Math.max(Number(settings?.limits?.vip_ai_daily || 25), 30);
+  const allowedAgent = await checkAndIncrementUsage(
+    env.DB,
+    "ai_usage",
+    `admin_agent:${user.id}`,
+    dailyAgentLimit
+  );
+  if (!allowedAgent) {
+    return err(`Daily MILKII AGENT limit reached (${dailyAgentLimit} requests per day).`, 429);
+  }
+
+  const snapshot = await getAdminAgentReadOnlySnapshot(env.DB, settings);
+
+  const systemPrompt = [
+    "You are MILKII AGENT, the internal AI Manager for the admin of MILKII APP (an Ethiopian Telegram Mini App marketplace).",
+    "You coordinate three perspectives in ONE single structured response:",
+    "1) Marketing & Growth: actionable growth strategies, merchant/buyer retention ideas, and ready-to-publish Telegram/Channel promotional drafts (supporting English, Afaan Oromoo, and Amharic as requested by the admin).",
+    "2) Finance & Analytics (STRICTLY READ-ONLY): factual analysis grounded ONLY in the live Milkii D1 analytics/income snapshot below. Distinguish spent listing/membership income (income_etb) from prepaid wallet top-ups (wallet_topups). NEVER invent numbers or claim you modified, approved, or deleted any database records.",
+    "3) AI Manager Final Plan: concise, prioritized next steps combining Marketing & Growth with Finance & Analytics for the admin.",
+    `Default response language if the admin did not request specific language(s): ${replyLangLabel}. If the admin asks for promo copy in English, Afaan Oromoo, or Amharic (or all three), include those requested languages in marketing_growth.`,
+    "LIVE READ-ONLY MILKII SNAPSHOT (ETB):",
+    JSON.stringify(snapshot),
+    "",
+    'Respond ONLY with a valid JSON object containing these exact 3 string keys: {"marketing_growth":"...","finance_analytics":"...","manager_final_plan":"..."}. Use "- " bullet lines and "\\n" line breaks inside strings for readability.'
+  ].join("\n");
+
+  const aiRes = await runChat(
+    env,
+    systemPrompt,
+    cleanedHistory,
+    settings?.ai?.models,
+    true,
+    {
+      maxTokens: 2048,
+      maxChars: 9000,
+      allowContinuation: false,
+      lang: detectedLang
+    }
+  );
+
+  if (!aiRes.ok || !aiRes.text) {
+    return err(aiRes.error || "MILKII AGENT could not generate a response right now. Please try again.", 503);
+  }
+
+  const sections = parseAgentThreePartResponse(aiRes.text);
+  return json({
+    ok: true,
+    model: aiRes.model || "",
+    snapshot,
+    sections,
+    raw_text: aiRes.text
+  });
+}
+
 async function banUserCore(context, env, admin, targetUserId, rawReason) {
   const uid = String(targetUserId || "").trim();
   if (!uid) {
@@ -17282,6 +17621,11 @@ export async function onRequest(context) {
         });
 
         return json({ results: testResults });
+      }
+
+      // POST /api/admin/agent (Admin-only MILKII AGENT backed by single-call Workers AI + read-only analytics)
+      if (method === "POST" && route.length === 2 && route[1] === "agent") {
+        return handleAdminAgent(request, env, user);
       }
 
       // GET /api/admin/security?status=all|flagged|blocked|cleared
