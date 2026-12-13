@@ -7324,6 +7324,15 @@
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
+        compCustomModeLabel: "Custom Campaign Type / Name",
+        compDurationDays: "Campaign Duration (Days)",
+        compPrizesHeading: "Dynamic Campaign Prizes",
+        compAddPrizeRank: "+ Add Prize Rank",
+        compPrizeTypeMoney: "Money",
+        compPrizeTypeAirtime: "Airtime Top-Up",
+        compPrizeTypeBoost: "Boost",
+        compPrizeTypeCustom: "Custom",
+        compPrizeValuePlaceholder: "e.g. 500 ETB, VIP · 30 Days",
         compStartDate: "Promotion Start Date",
         compEndDate: "Promotion End Date",
         compLivePtsLabel: "Points per Live Item",
@@ -8593,6 +8602,15 @@
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
+        compCustomModeLabel: "Maqaa Gosa Duulaa Addaa",
+        compDurationDays: "Turti Duulaa (Guyyaa)",
+        compPrizesHeading: "Badhaasota Duulaa Dachaa",
+        compAddPrizeRank: "+ Sadarkaa Badhaasaa Dabali",
+        compPrizeTypeMoney: "Maallaqa",
+        compPrizeTypeAirtime: "Kaardii Bilbilaa",
+        compPrizeTypeBoost: "Boost",
+        compPrizeTypeCustom: "Kan Addaa",
+        compPrizeValuePlaceholder: "fkn. 500 ETB, VIP · Guyyaa 30",
         compStartDate: "Guyyaa Jalqaba Dorgommii",
         compEndDate: "Guyyaa Xumura Dorgommii",
         compLivePtsLabel: "Qabxii Meeshaa Live Tokkoof",
@@ -9862,6 +9880,15 @@
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
+        compCustomModeLabel: "የብጁ ዘመቻ ዓይነት / ስም",
+        compDurationDays: "የዘመቻ ቆይታ (በቀን)",
+        compPrizesHeading: "ተለዋዋጭ የዘመቻ ሽልማቶች",
+        compAddPrizeRank: "+ የሽልማት ደረጃ ጨምር",
+        compPrizeTypeMoney: "ገንዘብ",
+        compPrizeTypeAirtime: "የስልክ ካርድ",
+        compPrizeTypeBoost: "Boost",
+        compPrizeTypeCustom: "ብጁ",
+        compPrizeValuePlaceholder: "ምሳሌ፡ 500 ብር፣ VIP · 30 ቀን",
         compStartDate: "የውድድር መጀመሪያ ቀን",
         compEndDate: "የውድድር መጨረሻ ቀን",
         compLivePtsLabel: "ለ1 ንቁ እቃ ነጥብ",
@@ -19674,11 +19701,9 @@
             }
 
             ${
-              rewards.rank_1 || rewards.rank_2 || rewards.rank_3
+              Array.isArray(cfg.prizes) && cfg.prizes.length > 0
                 ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:8px;">
-                     ${rewards.rank_1 ? `<span>🥇 1st: <strong>${esc(rewards.rank_1.level)} (${rewards.rank_1.days}d)</strong></span>` : ""}
-                     ${rewards.rank_2 ? `<span>🥈 2nd: <strong>${esc(rewards.rank_2.level)} (${rewards.rank_2.days}d)</strong></span>` : ""}
-                     ${rewards.rank_3 ? `<span>🥉 3rd: <strong>${esc(rewards.rank_3.level)} (${rewards.rank_3.days}d)</strong></span>` : ""}
+                     ${cfg.prizes.map(pz => `<span>#${pz.rank}: <strong>${esc(pz.value || pz.type)}</strong></span>`).join("")}
                    </div>`
                 : ""
             }
@@ -19854,11 +19879,16 @@
               <div class="field-group" style="margin-bottom:10px;">
                 <label class="label" for="compModeSelect">${esc(t("compCampaignModeLabel"))}</label>
                 <select id="compModeSelect" class="select">
-                  <option value="activity"${mode === "activity" ? " selected" : ""}>${esc(t("compModeActivity"))}</option>
-                  <option value="invites"${mode === "invites" ? " selected" : ""}>${esc(t("compModeInvites"))}</option>
-                  <option value="vip_buying"${mode === "vip_buying" ? " selected" : ""}>${esc(t("compModeVipBuying"))}</option>
-                  <option value="combined"${mode === "combined" ? " selected" : ""}>${esc(t("compModeCombined"))}</option>
+                  <option value="activity"${["activity"].includes(mode) ? " selected" : ""}>${esc(t("compModeActivity"))}</option>
+                  <option value="invites"${["invites"].includes(mode) ? " selected" : ""}>${esc(t("compModeInvites"))}</option>
+                  <option value="vip_buying"${["vip_buying"].includes(mode) ? " selected" : ""}>${esc(t("compModeVipBuying"))}</option>
+                  <option value="combined"${["combined"].includes(mode) ? " selected" : ""}>${esc(t("compModeCombined"))}</option>
+                  <option value="custom"${!["activity","invites","vip_buying","combined"].includes(mode) ? " selected" : ""}>Custom Mode</option>
                 </select>
+              </div>
+              <div id="compCustomModeWrap" class="field-group" style="margin-bottom:10px;${!["activity","invites","vip_buying","combined"].includes(mode) ? "" : "display:none;"}">
+                <label class="label" for="compCustomModeInput">${esc(t("compCustomModeLabel"))}</label>
+                <input id="compCustomModeInput" class="input" type="text" maxlength="80" value="${esc(!["activity","invites","vip_buying","combined"].includes(mode) ? mode : (cfg.custom_mode_label || ""))}" placeholder="e.g. Referral Race" />
               </div>
 
               <div class="field-group" style="margin-bottom:10px;">
@@ -19866,36 +19896,38 @@
                 <input id="compGoalInput" class="input" type="text" maxlength="240" value="${esc(cfg.campaign_goal || "")}" placeholder="${esc(t("compCampaignGoalPlaceholder"))}" />
               </div>
 
-              <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.04em;">${esc(t("compRewardsHeading"))}</div>
-              <div class="comp-rules-grid-3" style="margin-top:0;margin-bottom:10px;">
-                <div>
-                  <label class="label" for="compRew1Lvl">${esc(t("compReward1st"))}</label>
-                  <select id="compRew1Lvl" class="select" style="margin-bottom:4px;">
-                    <option value="starter"${cfg.rewards?.rank_1?.level === "starter" ? " selected" : ""}>Starter</option>
-                    <option value="premium"${cfg.rewards?.rank_1?.level === "premium" ? " selected" : ""}>Premium</option>
-                    <option value="vip_elite"${cfg.rewards?.rank_1?.level === "vip_elite" || !cfg.rewards?.rank_1?.level ? " selected" : ""}>VIP</option>
-                  </select>
-                  <input id="compRew1Days" class="input" type="number" min="1" max="365" value="${esc(Number(cfg.rewards?.rank_1?.days || 30))}" placeholder="Days" />
-                </div>
-                <div>
-                  <label class="label" for="compRew2Lvl">${esc(t("compReward2nd"))}</label>
-                  <select id="compRew2Lvl" class="select" style="margin-bottom:4px;">
-                    <option value="starter"${cfg.rewards?.rank_2?.level === "starter" ? " selected" : ""}>Starter</option>
-                    <option value="premium"${cfg.rewards?.rank_2?.level === "premium" || !cfg.rewards?.rank_2?.level ? " selected" : ""}>Premium</option>
-                    <option value="vip_elite"${cfg.rewards?.rank_2?.level === "vip_elite" ? " selected" : ""}>VIP</option>
-                  </select>
-                  <input id="compRew2Days" class="input" type="number" min="1" max="365" value="${esc(Number(cfg.rewards?.rank_2?.days || 14))}" placeholder="Days" />
-                </div>
-                <div>
-                  <label class="label" for="compRew3Lvl">${esc(t("compReward3rd"))}</label>
-                  <select id="compRew3Lvl" class="select" style="margin-bottom:4px;">
-                    <option value="starter"${cfg.rewards?.rank_3?.level === "starter" || !cfg.rewards?.rank_3?.level ? " selected" : ""}>Starter</option>
-                    <option value="premium"${cfg.rewards?.rank_3?.level === "premium" ? " selected" : ""}>Premium</option>
-                    <option value="vip_elite"${cfg.rewards?.rank_3?.level === "vip_elite" ? " selected" : ""}>VIP</option>
-                  </select>
-                  <input id="compRew3Days" class="input" type="number" min="1" max="365" value="${esc(Number(cfg.rewards?.rank_3?.days || 7))}" placeholder="Days" />
-                </div>
+              <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.04em;">${esc(t("compPrizesHeading"))}</div>
+              <div id="adminCompPrizesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+                ${
+                  Array.isArray(cfg.prizes) && cfg.prizes.length > 0
+                    ? cfg.prizes.map((pz, idx) => `
+                        <div class="comp-prize-row" data-prize-idx="${idx}" style="display:flex;gap:6px;align-items:center;background:var(--surface-2);padding:8px;border-radius:8px;border:1px solid var(--border);">
+                          <div style="width:75px;flex-shrink:0;">
+                            <label class="label" style="font-size:10px;">Rank</label>
+                            <select class="select comp-pz-rank" style="font-size:12px;padding:4px;">
+                              ${[1,2,3,4,5,6,7,8,9,10,15,20].map(r => `<option value="${r}"${Number(pz.rank) === r ? " selected" : ""}>#${r}</option>`).join("")}
+                            </select>
+                          </div>
+                          <div style="width:115px;flex-shrink:0;">
+                            <label class="label" style="font-size:10px;">Type</label>
+                            <select class="select comp-pz-type" style="font-size:12px;padding:4px;">
+                              <option value="boost"${pz.type === "boost" ? " selected" : ""}>${esc(t("compPrizeTypeBoost"))}</option>
+                              <option value="money"${pz.type === "money" ? " selected" : ""}>${esc(t("compPrizeTypeMoney"))}</option>
+                              <option value="airtime"${pz.type === "airtime" ? " selected" : ""}>${esc(t("compPrizeTypeAirtime"))}</option>
+                              <option value="custom"${pz.type === "custom" ? " selected" : ""}>${esc(t("compPrizeTypeCustom"))}</option>
+                            </select>
+                          </div>
+                          <div style="flex:1;min-width:0;">
+                            <label class="label" style="font-size:10px;">Value / Details</label>
+                            <input class="input comp-pz-val" type="text" maxlength="120" value="${esc(pz.value || "")}" placeholder="${esc(t("compPrizeValuePlaceholder"))}" style="font-size:12px;padding:4px 8px;" />
+                          </div>
+                          <button type="button" class="btn btn-sm btn-danger comp-pz-del" style="margin-top:16px;padding:4px 8px;font-size:12px;" title="Remove">✕</button>
+                        </div>
+                      `).join("")
+                    : `<div class="row-sub">No prize ranks added yet.</div>`
+                }
               </div>
+              <button type="button" id="compAddPrizeBtn" class="btn btn-sm" style="margin-bottom:12px;">${esc(t("compAddPrizeRank"))}</button>
 
               <div class="comp-rules-grid">
                 <div>
@@ -26739,6 +26771,7 @@
         if (!state.me || !state.me.isAdmin || state.adminCompSaving) return;
         const base = state.adminCompDraft || state.adminCompData?.config || {};
         const modeSelect = document.getElementById("compModeSelect");
+        const customModeInput = document.getElementById("compCustomModeInput");
         const goalInput = document.getElementById("compGoalInput");
         const startDateInput = document.getElementById("compStartDateInput");
         const endDateInput = document.getElementById("compEndDateInput");
@@ -26748,7 +26781,12 @@
         const inviteInput = document.getElementById("compInvitePtsInput");
         const vipBuyInput = document.getElementById("compVipBuyPtsInput");
 
-        const campaignMode = modeSelect ? modeSelect.value : (base.campaign_mode || "activity");
+        let campaignMode = modeSelect ? modeSelect.value : (base.campaign_mode || "activity");
+        let customModeLabel = "";
+        if (campaignMode === "custom") {
+          customModeLabel = customModeInput ? customModeInput.value.trim() : (base.custom_mode_label || "");
+          campaignMode = customModeLabel ? customModeLabel.toLowerCase().replace(/\s+/g, "_") : "custom_race";
+        }
         const campaignGoal = goalInput ? goalInput.value : (base.campaign_goal || "");
         const startDate = startDateInput ? startDateInput.value : (base.start_date || "");
         const endDate = endDateInput ? endDateInput.value : (base.end_date || "");
@@ -26758,20 +26796,18 @@
         const invitePts = inviteInput ? Number(inviteInput.value) : (base.invite_pts ?? 15);
         const vipBuyPts = vipBuyInput ? Number(vipBuyInput.value) : (base.vip_buy_pts ?? 50);
 
-        const parseRew = (lvlId, daysId, defLvl, defDays) => {
-          const lEl = document.getElementById(lvlId);
-          const dEl = document.getElementById(daysId);
-          const lvl = lEl ? lEl.value : defLvl;
-          const dNum = dEl ? Number(dEl.value) : defDays;
-          const days = Number.isInteger(dNum) && dNum >= 1 && dNum <= 365 ? dNum : defDays;
-          return { level: lvl, days };
-        };
-
-        const rewards = {
-          rank_1: parseRew("compRew1Lvl", "compRew1Days", base.rewards?.rank_1?.level || "vip_elite", base.rewards?.rank_1?.days || 30),
-          rank_2: parseRew("compRew2Lvl", "compRew2Days", base.rewards?.rank_2?.level || "premium", base.rewards?.rank_2?.days || 14),
-          rank_3: parseRew("compRew3Lvl", "compRew3Days", base.rewards?.rank_3?.level || "starter", base.rewards?.rank_3?.days || 7)
-        };
+        const prizeRows = document.querySelectorAll(".comp-prize-row");
+        const prizes = [];
+        const seenRanks = new Set();
+        prizeRows.forEach(row => {
+          const rank = Number(row.querySelector(".comp-pz-rank")?.value || 1);
+          if (seenRanks.has(rank)) return;
+          seenRanks.add(rank);
+          const type = row.querySelector(".comp-pz-type")?.value || "custom";
+          const value = row.querySelector(".comp-pz-val")?.value || "";
+          prizes.push({ rank, type, value });
+        });
+        prizes.sort((a,b) => a.rank - b.rank);
 
         const publicEnabled =
           typeof overrides.public_enabled === "boolean"
@@ -26786,6 +26822,7 @@
             body: JSON.stringify({
               public_enabled: publicEnabled,
               campaign_mode: campaignMode,
+              custom_mode_label: customModeLabel,
               campaign_goal: campaignGoal,
               start_date: startDate,
               end_date: endDate,
@@ -26794,7 +26831,7 @@
               view_pts: viewPts,
               invite_pts: invitePts,
               vip_buy_pts: vipBuyPts,
-              rewards
+              prizes
             })
           });
           if (res && res.config) {

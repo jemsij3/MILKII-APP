@@ -4485,6 +4485,7 @@ function getDefaultCompetitionConfig() {
   return {
     public_enabled: false,
     campaign_mode: "activity",
+    custom_mode_label: "",
     campaign_goal: "",
     start_date: start,
     end_date: end,
@@ -4493,11 +4494,11 @@ function getDefaultCompetitionConfig() {
     view_pts: 5,
     invite_pts: 15,
     vip_buy_pts: 50,
-    rewards: {
-      rank_1: { level: "vip_elite", days: 30 },
-      rank_2: { level: "premium", days: 14 },
-      rank_3: { level: "starter", days: 7 }
-    },
+    prizes: [
+      { rank: 1, type: "boost", level: "vip_elite", days: 30, value: "VIP Merchant Membership (30 Days)" },
+      { rank: 2, type: "boost", level: "premium", days: 14, value: "Premium Boost (14 Days)" },
+      { rank: 3, type: "boost", level: "starter", days: 7, value: "Basic Boost (7 Days)" }
+    ],
     round_id: 1,
     round_started_at: 0
   };
@@ -4513,25 +4514,41 @@ function normalizeCompetitionConfig(raw) {
     const n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : fallback;
   };
-  const mode = ["activity", "invites", "vip_buying", "combined"].includes(src.campaign_mode) ? src.campaign_mode : "activity";
+  const mode = typeof src.campaign_mode === "string" && src.campaign_mode.trim() ? src.campaign_mode.trim() : "activity";
+  const customModeLabel = typeof src.custom_mode_label === "string" ? src.custom_mode_label.trim().slice(0, 80) : "";
   const goal = typeof src.campaign_goal === "string" ? src.campaign_goal.trim().slice(0, 240) : "";
-  const parseReward = (r, defLvl, defDays) => {
-    const s = r && typeof r === "object" ? r : {};
-    const lvl = ["starter", "premium", "vip_elite"].includes(s.level) ? s.level : defLvl;
-    const days = Number.isInteger(Number(s.days)) && Number(s.days) > 0 ? Math.min(365, Number(s.days)) : defDays;
-    return { level: lvl, days };
-  };
-  const srcRew = src.rewards && typeof src.rewards === "object" ? src.rewards : {};
-  const rewards = {
-    rank_1: parseReward(srcRew.rank_1, "vip_elite", 30),
-    rank_2: parseReward(srcRew.rank_2, "premium", 14),
-    rank_3: parseReward(srcRew.rank_3, "starter", 7)
-  };
+
+  let prizes = [];
+  const rawPrizes = Array.isArray(src.prizes) ? src.prizes : [];
+  const seenRanks = new Set();
+  for (const p of rawPrizes) {
+    if (!p || typeof p !== "object") continue;
+    const rankNum = Number(p.rank);
+    if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 100 || seenRanks.has(rankNum)) continue;
+    seenRanks.add(rankNum);
+    const pType = ["money", "airtime", "boost", "custom"].includes(p.type) ? p.type : "custom";
+    const lvl = ["starter", "premium", "vip_elite"].includes(p.level) ? p.level : "starter";
+    const daysNum = Number.isInteger(Number(p.days)) && Number(p.days) > 0 ? Math.min(365, Number(p.days)) : 7;
+    const valStr = typeof p.value === "string" ? p.value.trim().slice(0, 120) : "";
+    prizes.push({
+      rank: rankNum,
+      type: pType,
+      level: lvl,
+      days: daysNum,
+      value: valStr || (pType === "boost" ? `${lvl.toUpperCase()} · ${daysNum} Days` : "Prize")
+    });
+  }
+  prizes.sort((a, b) => a.rank - b.rank);
+  if (prizes.length === 0 && Array.isArray(def.prizes)) {
+    prizes = [...def.prizes];
+  }
+
   const roundIdRaw = Number(src.round_id);
   const roundStartedRaw = Number(src.round_started_at);
   return {
     public_enabled: Boolean(src.public_enabled),
     campaign_mode: mode,
+    custom_mode_label: customModeLabel,
     campaign_goal: goal,
     start_date: startDate,
     end_date: endDate,
@@ -4540,7 +4557,7 @@ function normalizeCompetitionConfig(raw) {
     view_pts: parseWeight(src.view_pts, def.view_pts),
     invite_pts: parseWeight(src.invite_pts, def.invite_pts),
     vip_buy_pts: parseWeight(src.vip_buy_pts, def.vip_buy_pts),
-    rewards,
+    prizes,
     round_id: Number.isInteger(roundIdRaw) && roundIdRaw >= 1 ? roundIdRaw : 1,
     round_started_at: Number.isFinite(roundStartedRaw) && roundStartedRaw > 0 ? Math.floor(roundStartedRaw) : 0
   };
@@ -4834,7 +4851,17 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
     } catch {}
   }
 
-  rows.sort((a, b) => {
+  const userMap = new Map();
+  for (const r of rows) {
+    if (r && r.user_id) {
+      if (!userMap.has(String(r.user_id))) {
+        userMap.set(String(r.user_id), r);
+      }
+    }
+  }
+  const uniqueRows = Array.from(userMap.values());
+
+  uniqueRows.sort((a, b) => {
     if (a.is_banned !== b.is_banned) return a.is_banned ? 1 : -1;
     if (b.promo_points !== a.promo_points) return b.promo_points - a.promo_points;
     if (b.promo_new_views !== a.promo_new_views) return b.promo_new_views - a.promo_new_views;
@@ -4843,7 +4870,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
   });
 
   let rankCounter = 0;
-  for (const row of rows) {
+  for (const row of uniqueRows) {
     if (!row.is_banned) {
       rankCounter += 1;
       row.rank = rankCounter;
@@ -4852,7 +4879,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
     }
   }
 
-  return { config: cfg, window: win, rows, total_participants: rankCounter };
+  return { config: cfg, window: win, rows: uniqueRows, total_participants: rankCounter };
 }
 
 async function getUserFreeListingStatus(db, userId, plansCfg, vipActive = false) {
