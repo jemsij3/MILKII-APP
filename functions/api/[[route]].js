@@ -19,8 +19,23 @@ const DEFAULT_CAMPAIGN = {
   end_date: "2027-01-31",
   max_free_listings: 8,
   free_duration_days: 15,
-  notice_message: "Launch Promo: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
+  notice_message: ""
 };
+
+function isLegacyDefaultCampaignNotice(rawNotice) {
+  const s = String(rawNotice || "").trim();
+  if (!s) return true;
+  if (/^(?:launch\s+promo|free\s+listing):\s*post\s+up\s+to\s+\d+\s+items?\s+free!?(\s*want\s+to\s+sell\s*3x\s*faster\??\s*boost\s+any\s+post\s+or\s+unlock\s+vip\s+unlimited.*)?$/i.test(s)) {
+    return true;
+  }
+  if (/^(?:beeksisa\s+jalqabaa|maxxansa\s+bilisaa):\s*meeshaalee\s+hanga\s+\d+\s+bilisaan\s+maxxansaa!?/i.test(s)) {
+    return true;
+  }
+  if (/^(?:የመጀመሪያ\s+ማስተዋወቂያ|ነጻ\s+ማስታወቂያ)[፡:]\s*እስከ\s+\d+\s+እቃዎችን/i.test(s)) {
+    return true;
+  }
+  return false;
+}
 
 const DEFAULT_PACKAGES = {
   starter: {
@@ -506,7 +521,7 @@ const CATEGORIES = {
         key: "brand",
         type: "text",
         required: true,
-        maxLength: 40,
+        maxLength: 80,
         label: { en: "Brand / Make", om: "Biraandii", am: "ብራንድ / ሞዴል" },
         placeholder: { en: "e.g. Toyota, Hyundai, Suzuki", om: "fkn. Toyota, Hyundai, Suzuki", am: "ምሳሌ፡ Toyota, Hyundai" }
       },
@@ -514,7 +529,7 @@ const CATEGORIES = {
         key: "model",
         type: "text",
         required: true,
-        maxLength: 40,
+        maxLength: 80,
         label: { en: "Model", om: "Moodeelii", am: "ሞዴል" },
         placeholder: { en: "e.g. Corolla, Tucson, Vitz", om: "fkn. Corolla, Tucson, Vitz", am: "ምሳሌ፡ Corolla, Vitz" }
       },
@@ -690,7 +705,7 @@ const CATEGORIES = {
         key: "brand",
         type: "text",
         required: true,
-        maxLength: 40,
+        maxLength: 80,
         label: { en: "Brand", om: "Biraandii", am: "ብራንድ" },
         placeholder: { en: "e.g. Samsung, Apple, HP, Sony", om: "fkn. Samsung, Apple, HP, Sony", am: "ምሳሌ፡ Samsung, Apple, HP" }
       },
@@ -698,7 +713,7 @@ const CATEGORIES = {
         key: "model",
         type: "text",
         required: false,
-        maxLength: 40,
+        maxLength: 100,
         label: { en: "Model", om: "Moodeelii", am: "ሞዴል" },
         placeholder: { en: "e.g. A54, iPhone 13, Pavilion 15", om: "fkn. A54, iPhone 13, Pavilion 15", am: "ምሳሌ፡ A54, iPhone 13" }
       },
@@ -734,7 +749,7 @@ const CATEGORIES = {
         key: "color",
         type: "text",
         required: false,
-        maxLength: 20,
+        maxLength: 120,
         label: { en: "Color", om: "Halluu", am: "ቀለም" },
         placeholder: { en: "e.g. Black, Blue", om: "fkn. Gurraacha, Cuquliisa", am: "ምሳሌ፡ ጥቁር፣ ሰማያዊ" }
       },
@@ -851,7 +866,7 @@ const CATEGORIES = {
         key: "size",
         type: "text",
         required: true,
-        maxLength: 20,
+        maxLength: 80,
         label: { en: "Size", om: "Safara (Size)", am: "መጠን (Size)" },
         placeholder: { en: "S, M, L, 42, One size", om: "S, M, L, 42, One size", am: "S, M, L, 42" }
       },
@@ -871,7 +886,7 @@ const CATEGORIES = {
         key: "brand",
         type: "text",
         required: false,
-        maxLength: 30,
+        maxLength: 80,
         label: { en: "Brand", om: "Biraandii", am: "ብራንድ" },
         placeholder: { en: "e.g. Nike, Zara, Local", om: "fkn. Nike, Zara, Kan biyyaa", am: "ምሳሌ፡ Nike, Zara" }
       },
@@ -879,7 +894,7 @@ const CATEGORIES = {
         key: "color",
         type: "text",
         required: false,
-        maxLength: 20,
+        maxLength: 120,
         label: { en: "Color", om: "Halluu", am: "ቀለም" },
         placeholder: { en: "e.g. White, Navy", om: "fkn. Adii, Cuquliisa", am: "ምሳሌ፡ ነጭ፣ ሰማያዊ" }
       }
@@ -995,7 +1010,7 @@ const CATEGORIES = {
         key: "size",
         type: "text",
         required: false,
-        maxLength: 40,
+        maxLength: 100,
         label: { en: "Size / Dimensions", om: "Bal'ina / Safara", am: "መጠን / ልኬት" },
         placeholder: { en: "120 x 60 cm", om: "120 x 60 cm", am: "120 x 60 ሴ.ሜ" }
       },
@@ -1003,7 +1018,7 @@ const CATEGORIES = {
         key: "material",
         type: "text",
         required: false,
-        maxLength: 30,
+        maxLength: 100,
         label: { en: "Material", om: "Waan irraa hojjetame", am: "የተሰራበት ቁስ" },
         placeholder: { en: "e.g. Wood, Metal, Glass", om: "fkn. Muka, Sibiila, Daawitii", am: "ምሳሌ፡ እንጨት፣ ብረት፣ መስታወት" }
       },
@@ -1125,7 +1140,7 @@ const CATEGORIES = {
         key: "size",
         type: "text",
         required: false,
-        maxLength: 25,
+        maxLength: 80,
         label: { en: "Size (optional)", om: "Safara", am: "መጠን" },
         placeholder: { en: "e.g. 6-12 months", om: "fkn. Ji'a 6-12", am: "ምሳሌ፡ 6-12 ወር" }
       },
@@ -1225,7 +1240,7 @@ const CATEGORIES = {
         key: "brand",
         type: "text",
         required: false,
-        maxLength: 40,
+        maxLength: 80,
         label: { en: "Brand", om: "Biraandii", am: "ብራንድ" },
         placeholder: { en: "e.g. Nivea, Dior, Omron", om: "fkn. Nivea, Dior, Omron", am: "ምሳሌ፡ Nivea, Dior" }
       },
@@ -1233,7 +1248,7 @@ const CATEGORIES = {
         key: "quantity",
         type: "text",
         required: false,
-        maxLength: 30,
+        maxLength: 80,
         label: { en: "Volume / Pack size", om: "Hanga / Safara", am: "መጠን" },
         placeholder: { en: "e.g. 100ml, 1 pack", om: "fkn. 100ml, paakkii 1", am: "ምሳሌ፡ 100ml" }
       },
@@ -1458,7 +1473,7 @@ const CATEGORIES = {
         key: "brand",
         type: "text",
         required: false,
-        maxLength: 30,
+        maxLength: 80,
         label: { en: "Brand (optional)", om: "Biraandii", am: "ብራንድ" },
         placeholder: { en: "e.g. Adidas, Giant, Decathlon", om: "fkn. Adidas, Giant", am: "ምሳሌ፡ Adidas, Giant" }
       },
@@ -1466,7 +1481,7 @@ const CATEGORIES = {
         key: "size",
         type: "text",
         required: false,
-        maxLength: 25,
+        maxLength: 80,
         label: { en: "Size / Weight (optional)", om: "Safara / Ulfaatina", am: "መጠን / ክብደት" },
         placeholder: { en: "e.g. 10kg, Size 43", om: "fkn. 10kg, Lakk. 43", am: "ምሳሌ፡ 10 ኪሎ፣ ቁጥር 43" }
       },
@@ -1574,7 +1589,7 @@ const CATEGORIES = {
         key: "subject",
         type: "text",
         required: false,
-        maxLength: 40,
+        maxLength: 100,
         label: { en: "Subject / Field", om: "Gosa barnootaa", am: "የትምህርት አይነት" },
         placeholder: { en: "e.g. Biology, Accounting, English", om: "fkn. Baayoloojii, Herrega", am: "ምሳሌ፡ ባዮሎጂ፣ አካውንቲንግ" }
       },
@@ -1582,7 +1597,7 @@ const CATEGORIES = {
         key: "author",
         type: "text",
         required: false,
-        maxLength: 40,
+        maxLength: 100,
         label: { en: "Author / Provider", om: "Barreessaa / Kennituu", am: "ደራሲ / አሰልጣኝ" },
         placeholder: { en: "e.g. Campbell", om: "fkn. Campbell", am: "ምሳሌ፡ Campbell" }
       },
@@ -1590,7 +1605,7 @@ const CATEGORIES = {
         key: "edition_year",
         type: "text",
         required: false,
-        maxLength: 15,
+        maxLength: 80,
         label: { en: "Edition / Schedule", om: "Maxxansa / Sagantaa", am: "እትም / መርሃ ግብር" },
         placeholder: { en: "e.g. 2016 EC", om: "fkn. 2016", am: "ምሳሌ፡ 2016" }
       }
@@ -1664,7 +1679,7 @@ const CATEGORIES = {
         key: "contact_note",
         type: "text",
         required: false,
-        maxLength: 60,
+        maxLength: 160,
         label: { en: "Organizer / Note (optional)", om: "Qopheessaa / Yaadannoo", am: "አዘጋጅ / ማስታወሻ" },
         placeholder: { en: "e.g. Free entry, call or DM on Telegram", om: "fkn. Seensi bilisaa, Telegram irratti dubbisaa", am: "ምሳሌ፡ መግቢያ ነጻ፣ በቴሌግራም ያናግሩ" }
       }
@@ -1802,7 +1817,7 @@ const CATEGORIES = {
         key: "company_name",
         type: "text",
         required: false,
-        maxLength: 50,
+        maxLength: 100,
         label: { en: "Company / Employer (optional)", om: "Dhaabbata / Hojjechiisaa", am: "ድርጅት / ቀጣሪ" },
         placeholder: { en: "e.g. Abay Trading PLC", om: "fkn. Abay Trading PLC", am: "ምሳሌ፡ አባይ ትሬዲንግ" }
       },
@@ -1810,7 +1825,7 @@ const CATEGORIES = {
         key: "education_req",
         type: "text",
         required: false,
-        maxLength: 50,
+        maxLength: 120,
         label: { en: "Qualification (optional)", om: "Sadarkaa barnootaa", am: "የትምህርት ዝግጅት" },
         placeholder: { en: "e.g. BA Degree, Grade 10+", om: "fkn. Digirii, Kutaa 10+", am: "ምሳሌ፡ ዲግሪ፣ 10ኛ ክፍል+" }
       }
@@ -1936,7 +1951,7 @@ const CATEGORIES = {
         key: "area_served",
         type: "text",
         required: true,
-        maxLength: 60,
+        maxLength: 160,
         label: { en: "Areas served", om: "Naannoo tajaajila kennitan", am: "አገልግሎት የሚሰጥባቸው አካባቢዎች" },
         placeholder: { en: "All city, or list neighborhoods", om: "Magaalaa hunda, ykn ganda/naannoo barreessi", am: "መላው ከተማ ወይም ሰፈሮችን ይዘርዝሩ" }
       },
@@ -1944,7 +1959,7 @@ const CATEGORIES = {
         key: "availability",
         type: "text",
         required: true,
-        maxLength: 60,
+        maxLength: 120,
         label: { en: "Availability", om: "Yeroo argamtan", am: "የስራ ሰዓት" },
         placeholder: { en: "Mon-Sat 8am-6pm", om: "Wixata-Sanbata 2:00-12:00", am: "ሰኞ-ቅዳሜ 2:00-12:00" }
       },
@@ -4305,9 +4320,10 @@ function normalizePlansConfig(rawPlans) {
   const freeDur = Number.isInteger(Number(rawCamp.free_duration_days)) && Number(rawCamp.free_duration_days) >= 1 && Number(rawCamp.free_duration_days) <= 365
     ? Number(rawCamp.free_duration_days)
     : DEFAULT_CAMPAIGN.free_duration_days;
-  const noticeMsg = typeof rawCamp.notice_message === "string" && rawCamp.notice_message.trim()
-    ? rawCamp.notice_message.trim().slice(0, 280)
-    : DEFAULT_CAMPAIGN.notice_message;
+  const rawNoticeStr = typeof rawCamp.notice_message === "string"
+    ? rawCamp.notice_message.trim().slice(0, 320)
+    : "";
+  const noticeMsg = isLegacyDefaultCampaignNotice(rawNoticeStr) ? "" : rawNoticeStr;
 
   const normPkg = (key) => {
     const def = DEFAULT_PACKAGES[key];
@@ -4448,7 +4464,7 @@ async function getUserFreeListingStatus(db, userId, plansCfg, vipActive = false)
     start_date: campaign.start_date,
     end_date: campaign.end_date,
     free_duration_days: freeDurationDays,
-    notice_message: campaign.notice_message || DEFAULT_CAMPAIGN.notice_message,
+    notice_message: isLegacyDefaultCampaignNotice(campaign.notice_message) ? "" : String(campaign.notice_message || "").trim(),
     allowed,
     used,
     remaining,
@@ -5170,7 +5186,7 @@ function validatePlansSection(p, existingPlans = null) {
     ? Number(camp.free_duration_days)
     : Number(prevCamp.free_duration_days ?? DEFAULT_CAMPAIGN.free_duration_days);
   const rawNotice = typeof camp.notice_message === "string" ? camp.notice_message.trim() : "";
-  const noticeMsg = rawNotice || (campEnabled ? "" : (prevCamp.notice_message || DEFAULT_CAMPAIGN.notice_message));
+  const noticeMsg = isLegacyDefaultCampaignNotice(rawNotice) ? "" : rawNotice;
 
   if (!isValidIsoDateStr(startDate) || !isValidIsoDateStr(endDate)) {
     return { error: "Campaign start and end dates must be valid YYYY-MM-DD dates." };
@@ -5184,11 +5200,8 @@ function validatePlansSection(p, existingPlans = null) {
   if (!Number.isInteger(freeDur) || freeDur < 1 || freeDur > 365) {
     return { error: "Free listing duration must be an integer between 1 and 365 days." };
   }
-  if (campEnabled && (noticeMsg.length < 3 || noticeMsg.length > 280)) {
-    return { error: "Campaign notice message must be between 3 and 280 characters." };
-  }
-  if (noticeMsg.length > 280) {
-    return { error: "Campaign notice message must be at most 280 characters." };
+  if (noticeMsg.length > 320) {
+    return { error: "Campaign notice message must be at most 320 characters." };
   }
 
   const cleanPackages = {};
@@ -6815,8 +6828,8 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const title = typeof body.title === "string" ? body.title.trim() : "";
-  if (title.length < 3 || title.length > 60) {
-    return err("Title must be between 3 and 60 characters.");
+  if (title.length < 3 || title.length > 100) {
+    return err("Title must be between 3 and 100 characters.");
   }
 
   const priceNum = Number(body.price);
@@ -6844,18 +6857,18 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const city = typeof body.city === "string" ? body.city.trim() : "";
-  if (city.length < 2 || city.length > 40) {
-    return err("City or town must be between 2 and 40 characters.");
+  if (city.length < 2 || city.length > 60) {
+    return err("City or town must be between 2 and 60 characters.");
   }
 
   const place = typeof body.place === "string" ? body.place.trim() : "";
-  if (place.length > 40) {
-    return err("Neighborhood / area must be at most 40 characters.");
+  if (place.length > 60) {
+    return err("Neighborhood / area must be at most 60 characters.");
   }
 
   const descr = typeof body.desc === "string" ? body.desc.trim() : "";
-  if (descr.length < 10 || descr.length > 300) {
-    return err("Description must be between 10 and 300 characters.");
+  if (descr.length < 10 || descr.length > 800) {
+    return err("Description must be between 10 and 800 characters.");
   }
 
   const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : "";
@@ -7343,8 +7356,8 @@ async function handleEditItem(request, env, user, itemId) {
 
   const cat = existing.cat;
   const title = typeof body.title === "string" ? body.title.trim() : existing.title;
-  if (title.length < 3 || title.length > 60) {
-    return err("Title must be between 3 and 60 characters.");
+  if (title.length < 3 || title.length > 100) {
+    return err("Title must be between 3 and 100 characters.");
   }
 
   const priceNum = Number(body.price);
@@ -7358,16 +7371,16 @@ async function handleEditItem(request, env, user, itemId) {
     return err("Please select a valid region in Ethiopia.");
   }
   const city = typeof body.city === "string" ? body.city.trim() : existing.city;
-  if (city.length < 2 || city.length > 40) {
-    return err("City or town must be between 2 and 40 characters.");
+  if (city.length < 2 || city.length > 60) {
+    return err("City or town must be between 2 and 60 characters.");
   }
   const place = typeof body.place === "string" ? body.place.trim() : (existing.place || "");
-  if (place.length > 40) {
-    return err("Neighborhood / area must be at most 40 characters.");
+  if (place.length > 60) {
+    return err("Neighborhood / area must be at most 60 characters.");
   }
   const descr = typeof body.desc === "string" ? body.desc.trim() : existing.descr;
-  if (descr.length < 10 || descr.length > 300) {
-    return err("Description must be between 10 and 300 characters.");
+  if (descr.length < 10 || descr.length > 800) {
+    return err("Description must be between 10 and 800 characters.");
   }
   const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 25) : (existing.phone || "");
   const textLang = typeof body.text_lang === "string" ? body.text_lang.trim().toLowerCase() : (existing.text_lang || "en");

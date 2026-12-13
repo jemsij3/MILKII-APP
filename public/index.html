@@ -6798,11 +6798,12 @@
         send: "Send",
         reqErr: "This field is required.",
         regionErr: "Please select a region.",
-        cityErr: "City or town must be 2 to 40 characters.",
-        placeErr: "Neighborhood / area must be at most 40 characters.",
-        titleErr: "Title must be 3 to 60 characters.",
+        cityErr: "City or town must be 2 to 60 characters.",
+        placeErr: "Neighborhood / area must be at most 60 characters.",
+        titleErr: "Title must be 3 to 100 characters.",
         priceErr: "Enter a whole number from 0 to 100,000,000.",
-        descErr: "Description must be 10 to 300 characters.",
+        descErr: "Description must be 10 to 800 characters.",
+        maxAttrErr: "Maximum {max} characters allowed.",
         payMethodErr: "Please select an active payment method.",
         payRefErr: "Enter transaction reference (min 3 chars).",
         receiptErr: "Please attach a receipt screenshot.",
@@ -6858,7 +6859,7 @@
         actReceiptView: "Viewed receipt",
         actVipActivate: "Activated VIP membership",
         settingsPlansTitle: "Marketplace Pricing & Campaign Control",
-        campaignBannerDefault: "Free Listing: Post up to {count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.",
+        campaignBannerDefault: "",
         settingsPaymentTitle: "Payment Details",
         settingsLimitsTitle: "Limits",
         settingsFreeNote: "Free (always 0 ETB)",
@@ -6891,7 +6892,7 @@
         settingsSavedAiOk: "AI Settings saved.",
         settingsSavedBadge: "Saved",
         settingsOwnerOnlyNote: "Only the owner can change settings.",
-        settingsErrFee: "Enter valid campaign dates (end >= start), integers for limits/days (1-365), non-empty notice/titles/perks, and valid ETB prices (0-100000).",
+        settingsErrFee: "Enter valid campaign dates (end >= start), integers for limits/days (1-365), non-empty package titles/perks, and valid ETB prices (0-100000).",
         settingsErrLimit: "Limits must be integers from 1 to 1000.",
         limitsGroupPending: "Max Pending Items in Queue",
         limitsGroupPosts: "Max New Listings Per Day",
@@ -7560,6 +7561,8 @@
         settingsMaxFreeListings: "MAX FREE LISTINGS / USER",
         settingsFreeDurationDays: "FREE LISTING DURATION (DAYS)",
         settingsCampNoticeMsg: "CAMPAIGN NOTICE MESSAGE",
+        settingsCampNoticePlaceholder: "Enter optional campaign notice (leave blank to hide banner)...",
+        settingsCampNoticeEmptyHint: "No campaign notice entered. Leave blank to hide the promo banner, or type a message to auto-translate across languages.",
         settingsCampInactiveBanner: "⏸ Campaign Inactive — Paid-Only Mode",
         settingsSecBPackagesTitle: "Section B: Listing Boost & Membership Packages",
         settingsPkgDurationMeta: "Duration: {days} days",
@@ -7961,11 +7964,12 @@
         send: "Ergi",
         reqErr: "Bakki kun guutamuu qaba.",
         regionErr: "Maaloo naannoo filadhaa.",
-        cityErr: "Maqaan magaalaa arfii 2 hanga 40 ta'uu qaba.",
-        placeErr: "Gandi / naannoon max arfii 40 ta'uu qaba.",
-        titleErr: "Mata dureen arfii 3 hanga 60 ta'uu qaba.",
+        cityErr: "Maqaan magaalaa arfii 2 hanga 60 ta'uu qaba.",
+        placeErr: "Gandi / naannoon max arfii 60 ta'uu qaba.",
+        titleErr: "Mata dureen arfii 3 hanga 100 ta'uu qaba.",
         priceErr: "Gatii sirrii 0 hanga 100,000,000 galchaa.",
-        descErr: "Ibsi arfii 10 hanga 300 ta'uu qaba.",
+        descErr: "Ibsi arfii 10 hanga 800 ta'uu qaba.",
+        maxAttrErr: "Baay'inaan qubee {max} qofa galchaa.",
         payMethodErr: "Maaloo karaa kaffaltii hojiirra jiru filadhaa.",
         payRefErr: "Lakkoofsa nagahee sirrii galchaa.",
         receiptErr: "Suuraa nagahee fe'aa.",
@@ -8021,7 +8025,7 @@
         actReceiptView: "Nagahee ilaale",
         actVipActivate: "Miseensummaa VIP bane",
         settingsPlansTitle: "Gatii Gabaa fi To'annoo Duulaa",
-        campaignBannerDefault: "Maxxansa Bilisaa: Meeshaalee hanga {count} BILISAAN maxxansaa! Si'a 3 dafanii gurguruu barbaadduu? Maxxansa keessan ol kaasaa ykn VIP Daangaa Hin Qabne 👑 banaa.",
+        campaignBannerDefault: "",
         settingsPaymentTitle: "Odeeffannoo Kaffaltii",
         settingsLimitsTitle: "Daangaawwan",
         settingsFreeNote: "Bilisaa (yeroo hunda Birrii 0)",
@@ -8723,6 +8727,8 @@
         settingsMaxFreeListings: "MAXXANSA BILISAA OLAANAA / FAYYADAMAATTI",
         settingsFreeDurationDays: "TURTII MAXXANSA BILISAA (GUYYOOTA)",
         settingsCampNoticeMsg: "ERGAA BEEKSISA DUULAA",
+        settingsCampNoticePlaceholder: "Ergaa beeksisa duulaa barreessi (dhoksuuf duwwaa dhiisi)...",
+        settingsCampNoticeEmptyHint: "Ergaan duulaa hin galchamne. Baanarii dhoksuuf duwwaa dhiisi ykn afaanota hundaaf akka hiikamu ergaa barreessi.",
         settingsCampInactiveBanner: "⏸ Duulli CufaadhA — Haala Kaffaltii Qofaa",
         settingsSecBPackagesTitle: "Kutaa B: Paakeejiiwwan Ol-guddisa fi Miseensummaa",
         settingsPkgDurationMeta: "Turtii: Guyyoota {days}",
@@ -9124,11 +9130,12 @@
         send: "ላክ",
         reqErr: "ይህ ቦታ መሞላት አለበት።",
         regionErr: "እባክዎ ክልል ይምረጡ።",
-        cityErr: "የከተማ ስም ከ2 እስከ 40 ፊደላት መሆን አለበት።",
-        placeErr: "ሰፈር / አካባቢ ከ40 ፊደላት መብለጥ የለበትም።",
-        titleErr: "ርዕሱ ከ3 እስከ 60 ፊደላት መሆን አለበት።",
+        cityErr: "የከተማ ስም ከ2 እስከ 60 ፊደላት መሆን አለበት።",
+        placeErr: "ሰፈር / አካባቢ ከ60 ፊደላት መብለጥ የለበትም።",
+        titleErr: "ርዕሱ ከ3 እስከ 100 ፊደላት መሆን አለበት።",
         priceErr: "ከ0 እስከ 100,000,000 ሙሉ ቁጥር ያስገቡ።",
-        descErr: "መግለጫው ከ10 እስከ 300 ፊደላት መሆን አለበት።",
+        descErr: "መግለጫው ከ10 እስከ 800 ፊደላት መሆን አለበት።",
+        maxAttrErr: "ከፍተኛው {max} ፊደላት ብቻ ይፈቀዳል።",
         payMethodErr: "እባክዎ ንቁ የክፍያ ዘዴ ይምረጡ።",
         payRefErr: "የግብይት መለያ ያስገቡ።",
         receiptErr: "የክፍያ ደረሰኝ ፎቶ ይጫኑ።",
@@ -9184,7 +9191,7 @@
         actReceiptView: "ደረሰኝ አየ",
         actVipActivate: "የ VIP አባልነትን አነቃ",
         settingsPlansTitle: "የገበያ ዋጋ እና የዘመቻ ቁጥጥር",
-        campaignBannerDefault: "ነጻ ማስታወቂያ፡ እስከ {count} እቃዎችን በነጻ ይለጥፉ! 3 እጥፍ በፍጥነት መሸጥ ይፈልጋሉ? ማስታወቂያዎን ያሳድጉ ወይም VIP ያልተገደበ 👑 ይክፈቱ።",
+        campaignBannerDefault: "",
         settingsPaymentTitle: "የክፍያ ዝርዝሮች",
         settingsLimitsTitle: "ገደቦች",
         settingsFreeNote: "ነጻ (ሁልጊዜ 0 ብር)",
@@ -9886,6 +9893,8 @@
         settingsMaxFreeListings: "ከፍተኛ ነጻ ማስታወቂያዎች / ተጠቃሚ",
         settingsFreeDurationDays: "የነጻ ማስታወቂያ ቆይታ (ቀናት)",
         settingsCampNoticeMsg: "የዘመቻ ማስታወቂያ መልዕክት",
+        settingsCampNoticePlaceholder: "አማራጭ የዘመቻ መልዕክት ያስገቡ (ባዶ ከተዉት ባነሩ ይደበቃል)...",
+        settingsCampNoticeEmptyHint: "ምንም የዘመቻ መልዕክት አልገባም። ባነሩን ለመደበቅ ባዶ ይተዉት ወይም በሁሉም ቋንቋዎች በራስ-ሰር እንዲተረጎም መልዕክት ይጻፉ።",
         settingsCampInactiveBanner: "⏸ ዘመቻው ቆሟል — በክፍያ ብቻ ሁነታ",
         settingsSecBPackagesTitle: "ክፍል B፡ የማስታወቂያ ማበረታቻ እና የአባልነት ጥቅሎች",
         settingsPkgDurationMeta: "ቆይታ፡ {days} ቀናት",
@@ -10718,7 +10727,7 @@
         end_date: "2027-01-31",
         max_free_listings: 8,
         free_duration_days: 15,
-        notice_message: "Free Listing: Post up to 8 items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑."
+        notice_message: ""
       };
 
       const CLIENT_DEFAULT_PACKAGES = {
@@ -10784,10 +10793,8 @@
         };
 
         const normMaxFree = normInt(rawCamp.max_free_listings, CLIENT_DEFAULT_CAMPAIGN.max_free_listings, 1, 1000);
-        const rawCampNotice = normStr(rawCamp.notice_message, CLIENT_DEFAULT_CAMPAIGN.notice_message, 320);
-        const normNotice = isDefaultCampaignNoticeTemplate(rawCampNotice)
-          ? formatDefaultCampaignNotice(normMaxFree)
-          : rawCampNotice.replace(/^launch\s+promo(\s*:)?/i, "Free Listing$1");
+        const rawCampNotice = normStr(rawCamp.notice_message, "", 320);
+        const normNotice = isDefaultCampaignNoticeTemplate(rawCampNotice) ? "" : rawCampNotice;
 
         return {
           campaign: {
@@ -10880,29 +10887,27 @@
         return Math.max(1, Math.min(365, Math.round((endMs - startMs) / (1000 * 60 * 60 * 24))));
       }
 
-      function formatDefaultCampaignNotice(maxFreeListings) {
-        const count = Math.max(1, Math.min(1000, Math.round(Number(maxFreeListings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
-        return `Free Listing: Post up to ${count} items FREE! Want to sell 3x faster? Boost any post or unlock VIP Unlimited 👑.`;
+      function formatDefaultCampaignNotice() {
+        return "";
       }
 
       function syncCampaignNoticeCount(rawNotice, maxFreeListings) {
-        const n = Number(maxFreeListings);
-        if (!Number.isInteger(n) || n < 1 || n > 1000) return String(rawNotice || "");
         const cur = String(rawNotice || "").trim();
         if (!cur || isDefaultCampaignNoticeTemplate(cur)) {
-          return formatDefaultCampaignNotice(n);
+          return "";
         }
-        const cleaned = cur.replace(/^launch\s+promo(\s*:)?/i, "Free Listing$1");
-        if (/post\s+up\s+to\s+\d+/i.test(cleaned)) {
-          return cleaned.replace(/(post\s+up\s+to\s+)\d+/i, `$1${n}`);
+        const n = Number(maxFreeListings);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) return cur;
+        if (/post\s+up\s+to\s+\d+/i.test(cur)) {
+          return cur.replace(/(post\s+up\s+to\s+)\d+/i, `$1${n}`);
         }
-        if (/hanga\s+\d+/i.test(cleaned)) {
-          return cleaned.replace(/(hanga\s+)\d+/i, `$1${n}`);
+        if (/hanga\s+\d+/i.test(cur)) {
+          return cur.replace(/(hanga\s+)\d+/i, `$1${n}`);
         }
-        if (/እስከ\s+\d+/i.test(cleaned)) {
-          return cleaned.replace(/(እስከ\s+)\d+/i, `$1${n}`);
+        if (/እስከ\s+\d+/i.test(cur)) {
+          return cur.replace(/(እስከ\s+)\d+/i, `$1${n}`);
         }
-        return cleaned;
+        return cur;
       }
 
       function isDefaultCampaignNoticeTemplate(rawNotice) {
@@ -11021,8 +11026,8 @@
         const camp = campCfg || CLIENT_DEFAULT_CAMPAIGN;
         const count = Math.max(1, Math.min(1000, Math.round(Number(camp.max_free_listings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
         const rawNotice = String(camp.notice_message || "").trim();
-        if (isDefaultCampaignNoticeTemplate(rawNotice)) {
-          return t("campaignBannerDefault", { count });
+        if (!rawNotice || isDefaultCampaignNoticeTemplate(rawNotice)) {
+          return "";
         }
         return getLocalizedTextCached(syncCampaignNoticeCount(rawNotice, count), "campaign_notice", 1);
       }
@@ -17732,15 +17737,19 @@
                   </div>
                   <div class="field-group" style="margin-bottom:0;">
                     <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsCampNoticeMsg"))}</span></label>
-                    <textarea id="setCampNotice" class="textarea" rows="3" maxlength="320" style="min-height:74px;" ${dis}>${esc(camp.notice_message)}</textarea>
-                    ${
-                      state.lang !== "en"
-                        ? `<div id="setCampNoticePreview" class="campaign-banner" style="margin-top:8px;margin-bottom:0;" role="region" aria-label="${esc(t("planFree"))}">
-                             <span class="campaign-banner-icon">🎉</span>
-                             <div id="setCampNoticePreviewText">${esc(getLocalizedCampaignBannerText(camp))}</div>
-                           </div>`
-                        : ""
-                    }
+                    ${(() => {
+                      const cleanNotice = isDefaultCampaignNoticeTemplate(camp.notice_message) ? "" : String(camp.notice_message || "");
+                      const previewText = cleanNotice.trim() ? getLocalizedCampaignBannerText({ ...camp, notice_message: cleanNotice }) : "";
+                      const showPreview = Boolean(cleanNotice.trim()) && state.lang !== "en";
+                      return `
+                        <textarea id="setCampNotice" class="textarea" rows="3" maxlength="320" style="min-height:74px;" placeholder="${esc(t("settingsCampNoticePlaceholder"))}" ${dis}>${esc(cleanNotice)}</textarea>
+                        <div id="setCampNoticeEmptyHint" class="field-hint" style="margin-top:6px;${cleanNotice.trim() ? "display:none;" : ""}">${esc(t("settingsCampNoticeEmptyHint"))}</div>
+                        <div id="setCampNoticePreview" class="campaign-banner" style="margin-top:8px;margin-bottom:0;${showPreview ? "" : "display:none;"}" role="region" aria-label="${esc(t("planFree"))}">
+                          <span class="campaign-banner-icon">🎉</span>
+                          <div id="setCampNoticePreviewText">${esc(previewText)}</div>
+                        </div>
+                      `;
+                    })()}
                   </div>
                 `
                 : `<div class="campaign-inactive-badge">${esc(t("settingsCampInactiveBanner"))}</div>`
@@ -19091,7 +19100,7 @@
                     value="${esc(val || "")}" />
                 `;
               } else {
-                const maxLen = f.maxLength || 60;
+                const maxLen = getAttrFieldMaxLength(f);
                 const curLen = typeof val === "string" ? val.length : 0;
                 inputHtml = `
                   <input class="input" type="text" data-attr-input="${esc(f.key)}"
@@ -19145,9 +19154,9 @@
             <div class="field-group">
               <label class="field-label">
                 <span>${esc(t("cityLabel"))}<span class="req">*</span></span>
-                <span class="char-count" id="cityCount">${p.city.length}/40</span>
+                <span class="char-count" id="cityCount">${p.city.length}/60</span>
               </label>
-              <input id="fCity" class="input" type="text" maxlength="40" value="${esc(p.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
+              <input id="fCity" class="input" type="text" maxlength="60" value="${esc(p.city)}" placeholder="${esc(t("cityPlaceholder"))}" />
               ${
                 citySuggestions.length
                   ? (() => {
@@ -19177,9 +19186,9 @@
             <div class="field-group">
               <label class="field-label">
                 <span>${esc(t("titleLabel"))}<span class="req">*</span></span>
-                <span class="char-count" id="titleCount">${p.title.length}/60</span>
+                <span class="char-count" id="titleCount">${p.title.length}/100</span>
               </label>
-              <input id="fTitle" class="input" type="text" maxlength="60" value="${esc(p.title)}" placeholder="${esc(lval(cat.titlePlaceholder))}" />
+              <input id="fTitle" class="input" type="text" maxlength="100" value="${esc(p.title)}" placeholder="${esc(lval(cat.titlePlaceholder))}" />
               ${p.errors.title ? `<div class="field-error">${esc(p.errors.title)}</div>` : ""}
             </div>
             <div class="field-group">
@@ -19203,9 +19212,9 @@
             <div class="field-group">
               <label class="field-label">
                 <span>${esc(t("descLabel"))}<span class="req">*</span></span>
-                <span class="char-count" id="descCount">${p.desc.length}/300</span>
+                <span class="char-count" id="descCount">${p.desc.length}/800</span>
               </label>
-              <textarea id="fDesc" class="textarea" maxlength="300">${esc(p.desc)}</textarea>
+              <textarea id="fDesc" class="textarea" maxlength="800">${esc(p.desc)}</textarea>
               ${p.errors.desc ? `<div class="field-error">${esc(p.errors.desc)}</div>` : ""}
             </div>
             <div class="field-group">
@@ -20829,8 +20838,11 @@
             texts.push(ctrl.maintenance_message);
           }
 
-          if (state.view === "browse" || state.view === "post") {
-            const camp = getCampaignConfigClient();
+          const isAdminSettings = state.view === "profile" && state.profileSection === "admin" && state.adminSection === "settings";
+          if (state.view === "browse" || state.view === "post" || isAdminSettings) {
+            const camp = isAdminSettings && state.settingsDraft?.plans?.campaign
+              ? state.settingsDraft.plans.campaign
+              : getCampaignConfigClient();
             if (camp && camp.notice_message && !isDefaultCampaignNoticeTemplate(camp.notice_message)) {
               const cnt = Math.max(1, Math.min(1000, Math.round(Number(camp.max_free_listings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
               texts.push(syncCampaignNoticeCount(camp.notice_message, cnt));
@@ -25013,6 +25025,29 @@
         await Promise.all(workers);
       }
 
+      function getAttrFieldMaxLength(f) {
+        if (!f || typeof f !== "object") return 80;
+        const floorByKey = {
+          color: 120,
+          size: 80,
+          brand: 80,
+          model: 100,
+          material: 100,
+          quantity: 80,
+          subject: 100,
+          author: 100,
+          edition_year: 80,
+          contact_note: 160,
+          company_name: 100,
+          education_req: 120,
+          area_served: 160,
+          availability: 120
+        };
+        const raw = Number(f.maxLength);
+        const floor = floorByKey[f.key] || 80;
+        return Number.isFinite(raw) && raw > 0 ? Math.max(raw, floor) : floor;
+      }
+
       function validateStep3() {
         const p = state.post;
         const cat = state.config.categories[p.cat];
@@ -25028,9 +25063,10 @@
             }
           } else if (f.type === "text") {
             const s = typeof v === "string" ? v.trim() : "";
+            const maxLen = getAttrFieldMaxLength(f);
             if (f.required && !s) errors["attr_" + f.key] = t("reqErr");
-            else if (s && f.maxLength && s.length > f.maxLength) {
-              errors["attr_" + f.key] = `Max ${f.maxLength}`;
+            else if (s && maxLen && s.length > maxLen) {
+              errors["attr_" + f.key] = t("maxAttrErr", { max: maxLen });
             }
           } else if (f.type === "number") {
             if (v === undefined || v === null || v === "") {
@@ -25051,12 +25087,12 @@
         }
 
         const city = p.city.trim();
-        if (city.length < 2 || city.length > 40) {
+        if (city.length < 2 || city.length > 60) {
           errors.city = t("cityErr");
         }
 
         const place = p.place.trim();
-        if (place.length > 40) {
+        if (place.length > 60) {
           errors.place = t("placeErr");
         }
 
@@ -25065,7 +25101,7 @@
         }
 
         const title = p.title.trim();
-        if (title.length < 3 || title.length > 60) errors.title = t("titleErr");
+        if (title.length < 3 || title.length > 100) errors.title = t("titleErr");
 
         const priceStr = String(p.price).trim();
         const priceNum = Number(priceStr);
@@ -25079,7 +25115,7 @@
         }
 
         const desc = p.desc.trim();
-        if (desc.length < 10 || desc.length > 300) errors.desc = t("descErr");
+        if (desc.length < 10 || desc.length > 800) errors.desc = t("descErr");
 
         p.errors = errors;
         return Object.keys(errors).length === 0;
@@ -25685,7 +25721,8 @@
           const endDate = String(document.getElementById("setCampEndDate")?.value ?? camp.end_date ?? "").trim();
           const maxFree = Number(document.getElementById("setCampMaxFree")?.value ?? camp.max_free_listings);
           const freeDays = Number(document.getElementById("setCampFreeDays")?.value ?? camp.free_duration_days);
-          const noticeMsg = String(document.getElementById("setCampNotice")?.value ?? camp.notice_message ?? "").trim();
+          const rawNoticeInput = String(document.getElementById("setCampNotice")?.value ?? camp.notice_message ?? "").trim();
+          const noticeMsg = isDefaultCampaignNoticeTemplate(rawNoticeInput) ? "" : rawNoticeInput;
 
           const isIsoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
           if (campEnabled) {
@@ -25695,11 +25732,14 @@
               endDate < startDate ||
               !Number.isInteger(maxFree) || maxFree < 1 || maxFree > 1000 ||
               !Number.isInteger(freeDays) || freeDays < 1 || freeDays > 365 ||
-              !noticeMsg || noticeMsg.length > 320
+              noticeMsg.length > 320
             ) {
               state.settingsErrors.plans = t("settingsErrFee");
               return null;
             }
+          } else if (noticeMsg.length > 320) {
+            state.settingsErrors.plans = t("settingsErrFee");
+            return null;
           }
 
           const cleanPackages = {};
@@ -25736,7 +25776,7 @@
               end_date: isIsoDate(endDate) && endDate >= startDate ? endDate : camp.end_date,
               max_free_listings: Number.isInteger(maxFree) && maxFree >= 1 && maxFree <= 1000 ? maxFree : camp.max_free_listings,
               free_duration_days: Number.isInteger(freeDays) && freeDays >= 1 && freeDays <= 365 ? freeDays : camp.free_duration_days,
-              notice_message: noticeMsg ? noticeMsg.slice(0, 320) : camp.notice_message
+              notice_message: noticeMsg.slice(0, 320)
             },
             packages: cleanPackages
           };
@@ -27807,9 +27847,20 @@
           bindCampDate("setCampStartDate", "start_date");
           bindCampDate("setCampEndDate", "end_date");
           const refreshCampNoticePreview = () => {
+            const campDraft = state.settingsDraft?.plans?.campaign;
+            const prevWrapEl = document.getElementById("setCampNoticePreview");
             const prevTextEl = document.getElementById("setCampNoticePreviewText");
-            if (prevTextEl && state.settingsDraft?.plans?.campaign) {
-              prevTextEl.textContent = getLocalizedCampaignBannerText(state.settingsDraft.plans.campaign);
+            const hintEl = document.getElementById("setCampNoticeEmptyHint");
+            const cleanNotice = campDraft && !isDefaultCampaignNoticeTemplate(campDraft.notice_message)
+              ? String(campDraft.notice_message || "").trim()
+              : "";
+            if (hintEl) {
+              hintEl.style.display = cleanNotice ? "none" : "";
+            }
+            if (prevWrapEl && prevTextEl && campDraft) {
+              const localized = cleanNotice ? getLocalizedCampaignBannerText({ ...campDraft, notice_message: cleanNotice }) : "";
+              prevTextEl.textContent = localized;
+              prevWrapEl.style.display = cleanNotice && state.lang !== "en" ? "" : "none";
             }
           };
           const setCampMaxFree = document.getElementById("setCampMaxFree");
@@ -27827,6 +27878,7 @@
                 if (noticeEl) noticeEl.value = syncedNotice;
               }
               refreshCampNoticePreview();
+              queueDynamicUiTranslations();
             };
             setCampMaxFree.addEventListener("input", handleMaxFreeUpdate);
             setCampMaxFree.addEventListener("change", handleMaxFreeUpdate);
@@ -27835,6 +27887,7 @@
           bindSetInput("setCampNotice", "plans", (v) => {
             state.settingsDraft.plans.campaign.notice_message = v;
             refreshCampNoticePreview();
+            queueDynamicUiTranslations();
           });
 
           document.querySelectorAll("[data-edit-pkg]").forEach((btn) => {
@@ -28606,8 +28659,8 @@
         if (postAiApplyBtn && state.postAiResult?.recognition) {
           postAiApplyBtn.addEventListener("click", () => {
             const rec = state.postAiResult.recognition;
-            if (rec.suggested_title) state.post.title = rec.suggested_title.slice(0, 60);
-            if (rec.suggested_desc) state.post.desc = rec.suggested_desc.slice(0, 300);
+            if (rec.suggested_title) state.post.title = rec.suggested_title.slice(0, 100);
+            if (rec.suggested_desc) state.post.desc = rec.suggested_desc.slice(0, 800);
             if (rec.category && !state.post.cat) state.post.cat = rec.category;
             if (rec.subcategory && state.post.cat === rec.category && !state.post.subcat) state.post.subcat = rec.subcategory;
             showToast(t("aiDraftApplied"));
@@ -28891,7 +28944,7 @@
           fCity.addEventListener("input", () => {
             state.post.city = fCity.value;
             const c = document.getElementById("cityCount");
-            if (c) c.textContent = `${fCity.value.length}/40`;
+            if (c) c.textContent = `${fCity.value.length}/60`;
           });
         }
 
@@ -28916,7 +28969,7 @@
           fTitle.addEventListener("input", () => {
             state.post.title = fTitle.value;
             const c = document.getElementById("titleCount");
-            if (c) c.textContent = `${fTitle.value.length}/60`;
+            if (c) c.textContent = `${fTitle.value.length}/100`;
           });
         }
 
@@ -28946,7 +28999,7 @@
           fDesc.addEventListener("input", () => {
             state.post.desc = fDesc.value;
             const c = document.getElementById("descCount");
-            if (c) c.textContent = `${fDesc.value.length}/300`;
+            if (c) c.textContent = `${fDesc.value.length}/800`;
           });
         }
 
