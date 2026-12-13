@@ -7528,7 +7528,12 @@
         bannerThemeDarkTech: "Modern Dark Tech",
         bannerThemeHabeshaRoyal: "Habesha Royal Gold",
         bannerThemeBoutiqueLight: "Clean Boutique Light",
-        bannerThemeObsidianVip: "Obsidian VIP Black"
+        bannerThemeObsidianVip: "Obsidian VIP Black",
+        bannerThemeRoyalSapphire: "Royal Sapphire Pro",
+        bannerThemeCrimsonRuby: "Crimson Ruby Commerce",
+        bannerThemeOromiaDawn: "Oromia Dawn Heritage",
+        bannerThemeSunsetTerracotta: "Sunset Terracotta Warm",
+        bannerThemeNordicSlate: "Nordic Slate Minimal"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -8663,7 +8668,12 @@
         bannerThemeDarkTech: "Teeknoolojii Dukkanaa'aa Ammayyaa",
         bannerThemeHabeshaRoyal: "Warqee Aadaa Habashaa",
         bannerThemeBoutiqueLight: "Butiikii Ifaa Qulqulluu",
-        bannerThemeObsidianVip: "Obsidian VIP Gurraacha"
+        bannerThemeObsidianVip: "Obsidian VIP Gurraacha",
+        bannerThemeRoyalSapphire: "Royal Sapphire Pro",
+        bannerThemeCrimsonRuby: "Crimson Ruby Commerce",
+        bannerThemeOromiaDawn: "Barii Oromiyaa Aadaa",
+        bannerThemeSunsetTerracotta: "Biiftuu Lixaa Terracotta",
+        bannerThemeNordicSlate: "Nordic Slate Salphaa"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -9798,14 +9808,35 @@
         bannerThemeDarkTech: "ዘመናዊ ጥቁር ቴክ",
         bannerThemeHabeshaRoyal: "የሐበሻ ንጉሣዊ ወርቅ",
         bannerThemeBoutiqueLight: "ንጹህ ብሩህ ቡቲክ",
-        bannerThemeObsidianVip: "ኦብሲዲያን VIP ጥቁር"
+        bannerThemeObsidianVip: "ኦብሲዲያን VIP ጥቁር",
+        bannerThemeRoyalSapphire: "ሮያል ሰፋየር ፕሮ",
+        bannerThemeCrimsonRuby: "ክሪምሰን ሩቢ ንግድ",
+        bannerThemeOromiaDawn: "የኦሮሚያ ጎህ ቅርስ",
+        bannerThemeSunsetTerracotta: "ሞቅ ያለ ቴራኮታ",
+        bannerThemeNordicSlate: "ኖርዲክ ስሌት ቀላል"
       }
     };
+
+    function readPrebootLang() {
+      try {
+        const s = String(localStorage.getItem("milkii_lang") || "").trim().toLowerCase();
+        if (s === "am" || s === "amharic" || s === "አማርኛ") return "am";
+        if (s === "om" || s === "oromo" || s === "afaan oromoo" || s === "afaan oromo") return "om";
+      } catch {}
+      return "en";
+    }
+
+    function prebootT(key, fallback) {
+      const lang = readPrebootLang();
+      return (I18N[lang] && I18N[lang][key]) || (I18N.en && I18N.en[key]) || fallback || key;
+    }
 
     const APP_GLOBAL_THEME_STORAGE_KEY = "milkii_global_theme_v1";
     const APP_GLOBAL_THEMES = [
       {
         id: "basic",
+        nameKey: "themeBasicName",
+        descKey: "themeBasicDesc",
         name: "Basic Theme",
         desc: "Default MILKII APP dark emerald theme",
         isLight: false,
@@ -9817,6 +9848,8 @@
       },
       {
         id: "midnight_obsidian_gold",
+        nameKey: "themeObsidianName",
+        descKey: "themeObsidianDesc",
         name: "Midnight Obsidian & Gold",
         desc: "Obsidian dark with royal gold accents",
         isLight: false,
@@ -9828,6 +9861,8 @@
       },
       {
         id: "royal_sapphire_tech",
+        nameKey: "themeSapphireName",
+        descKey: "themeSapphireDesc",
         name: "Royal Sapphire Tech",
         desc: "Deep navy with electric blue accents",
         isLight: false,
@@ -9839,6 +9874,8 @@
       },
       {
         id: "habesha_heritage_dark",
+        nameKey: "themeHeritageName",
+        descKey: "themeHeritageDesc",
         name: "Habesha Heritage Dark",
         desc: "Warm espresso with amber-gold accents",
         isLight: false,
@@ -9850,6 +9887,8 @@
       },
       {
         id: "clean_daylight_market",
+        nameKey: "themeDaylightName",
+        descKey: "themeDaylightDesc",
         name: "Clean Daylight Market",
         desc: "Light daylight gray with pure white cards & forest emerald",
         isLight: true,
@@ -9861,6 +9900,8 @@
       },
       {
         id: "emerald_velvet_pro",
+        nameKey: "themeEmeraldName",
+        descKey: "themeEmeraldDesc",
         name: "Emerald Velvet Pro",
         desc: "Deep velvet teal with mint-teal accents",
         isLight: false,
@@ -9871,6 +9912,23 @@
         headerBg: "#061614"
       }
     ];
+
+    function getLocalizedGlobalTheme(th) {
+      if (!th) {
+        return {
+          id: "basic",
+          name: prebootT("themeBasicName", "Basic Theme"),
+          desc: prebootT("themeBasicDesc", "")
+        };
+      }
+      const activeLang = typeof state !== "undefined" && state && state.lang ? state.lang : readPrebootLang();
+      const dict = I18N[activeLang] || I18N.en;
+      return {
+        id: th.id,
+        name: (th.nameKey && (dict[th.nameKey] || I18N.en[th.nameKey])) || th.name,
+        desc: (th.descKey && (dict[th.descKey] || I18N.en[th.descKey])) || th.desc
+      };
+    }
 
     function normalizeGlobalThemeId(rawId) {
       const clean = String(rawId || "").trim();
@@ -9991,7 +10049,15 @@
       try {
         const rootEl = document.getElementById("root");
         if (!rootEl) return;
-        const safeMsg = String(message || "Unexpected error while loading MILKII APP.")
+        const safeMsg = String(message || prebootT("fatalDefaultMsg", "Unexpected error while loading MILKII APP."))
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        const safeTitle = String(prebootT("fatalTitle", "MILKII APP hit a snag"))
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        const safeBtn = String(prebootT("fatalReloadBtn", "Reload App"))
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;");
@@ -9999,9 +10065,9 @@
           '<div class="gate-message" style="background:#0f1a14;color:#eef3ef;">' +
             '<div style="max-width:380px;width:100%;background:#1b221e;border:1px solid #2e3933;border-radius:16px;padding:24px;">' +
               '<div style="font-size:28px;margin-bottom:10px;">⚠️</div>' +
-              '<div style="font-size:17px;font-weight:800;margin-bottom:8px;">MILKII APP hit a snag</div>' +
+              '<div style="font-size:17px;font-weight:800;margin-bottom:8px;">' + safeTitle + '</div>' +
               '<div style="font-size:13.5px;font-weight:500;color:#9eb0a3;margin-bottom:16px;">' + safeMsg + '</div>' +
-              '<button type="button" id="fatalReloadBtn" class="btn btn-primary" style="width:100%;">Reload App</button>' +
+              '<button type="button" id="fatalReloadBtn" class="btn btn-primary" style="width:100%;">' + safeBtn + '</button>' +
             '</div>' +
           '</div>';
         const btn = document.getElementById("fatalReloadBtn");
@@ -10011,7 +10077,7 @@
 
     window.addEventListener("error", (ev) => {
       if (!appBooted) {
-        renderFatalFallback(ev && ev.message ? ev.message : "Startup error");
+        renderFatalFallback(ev && ev.message ? ev.message : prebootT("fatalStartupErr", "Startup error"));
       }
     });
 
@@ -10340,6 +10406,8 @@
         translationCache: new Map(),
         entityFailedKeys: {},
         runtimeCloudName: "",
+        openSheetItem: null,
+        openSheetIsAdminPreview: false,
         channelViewedIds: new Set(),
         channel: createEmptyChannelState(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
@@ -10683,6 +10751,103 @@
         return false;
       }
 
+      function getLocalizedTextCached(rawText, entityType, entityId) {
+        const clean = String(rawText || "").trim();
+        if (!clean) return "";
+        const targetLang = normalizeAppLang(state.lang);
+        const detected = typeof detectAppTextLang === "function" ? detectAppTextLang(clean, "en") : "en";
+        if (detected === targetLang) return clean;
+        if (state.translationCache) {
+          const cached = state.translationCache.get(`${targetLang}::${JSON.stringify([clean])}`);
+          if (Array.isArray(cached) && typeof cached[0] === "string" && cached[0].trim()) {
+            return cached[0].trim();
+          }
+        }
+        return clean;
+      }
+
+      function getLocalizedItemStatus(status, isExpired = false) {
+        const st = String(status || "").toLowerCase();
+        if (st === "approved" && isExpired) return t("statusExpired");
+        if (st === "approved") return t("statusApproved");
+        if (st === "rejected") return t("statusRejected");
+        if (st === "sold") return t("statusSold");
+        if (st === "pending") return t("statusPending");
+        return String(status || "");
+      }
+
+      function getLocalizedItemBadge(badge) {
+        const b = String(badge || "").trim();
+        if (!b) return "";
+        if (b === "FREE") return t("pkgBadgeFree");
+        if (b.includes("STARTER")) return t("pkgBadgeStarter");
+        if (b.includes("FEATURED")) return t("pkgBadgeFeatured");
+        if (b.includes("VIP")) return t("pkgBadgeVip");
+        if (b === "STANDARD") return t("pkgBadgeStandard");
+        return b;
+      }
+
+      function getLocalizedPkgScope(scope) {
+        const s = String(scope || "").trim();
+        if (!s) return "";
+        if (/unlimited/i.test(s)) return t("pkgScopeUnlimitedPosts");
+        if (/^1\s*post$/i.test(s)) return t("pkgScopeOnePost");
+        return getLocalizedTextCached(s, "pkg_scope", 1);
+      }
+
+      function getLocalizedPkgTier(key) {
+        if (key === "vip_elite") return t("pkgTierVipElite");
+        if (key === "premium") return t("pkgTierPremium");
+        return t("pkgTierStarter");
+      }
+
+      function getLocalizedPackageDisplay(pkgKey, pkg) {
+        const p = pkg || getPackageConfig(pkgKey);
+        const def = CLIENT_DEFAULT_PACKAGES[pkgKey] || CLIENT_DEFAULT_PACKAGES.starter;
+        const rawTitle = String(p.title || def.title || "").trim();
+        const rawPerks = String(p.perks || def.perks || "").trim();
+        const pkgEntityId = pkgKey === "vip_elite" ? 3 : pkgKey === "premium" ? 2 : 1;
+
+        let localizedTitle = rawTitle;
+        if (
+          pkgKey === "starter" &&
+          /^(?:basic boost\s*\(single listing\)|starter boost)$/i.test(rawTitle)
+        ) {
+          localizedTitle = t("pkgStarterTitleDef");
+        } else if (
+          pkgKey === "premium" &&
+          /^(?:premium boost\s*\(single listing\)|featured boost)$/i.test(rawTitle)
+        ) {
+          localizedTitle = t("pkgPremiumTitleDef");
+        } else if (
+          pkgKey === "vip_elite" &&
+          /^(?:vip merchant membership\s*\(account plan\)|vip elite)$/i.test(rawTitle)
+        ) {
+          localizedTitle = t("pkgVipEliteTitleDef");
+        } else {
+          localizedTitle = getLocalizedTextCached(rawTitle, "package_title", pkgEntityId);
+        }
+
+        let localizedPerks = rawPerks;
+        if (rawPerks === CLIENT_DEFAULT_PACKAGES[pkgKey]?.perks) {
+          localizedPerks =
+            pkgKey === "vip_elite"
+              ? t("pkgVipElitePerksDef")
+              : pkgKey === "premium"
+              ? t("pkgPremiumPerksDef")
+              : t("pkgStarterPerksDef");
+        } else {
+          localizedPerks = getLocalizedTextCached(rawPerks, "package_perks", pkgEntityId);
+        }
+
+        return {
+          title: localizedTitle,
+          perks: localizedPerks,
+          tier: getLocalizedPkgTier(pkgKey),
+          scope: getLocalizedPkgScope(p.scope || def.scope)
+        };
+      }
+
       function getLocalizedCampaignBannerText(campCfg = getCampaignConfigClient()) {
         const camp = campCfg || CLIENT_DEFAULT_CAMPAIGN;
         const count = Math.max(1, Math.min(1000, Math.round(Number(camp.max_free_listings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
@@ -10690,7 +10855,7 @@
         if (isDefaultCampaignNoticeTemplate(rawNotice)) {
           return t("campaignBannerDefault", { count });
         }
-        return syncCampaignNoticeCount(rawNotice, count);
+        return getLocalizedTextCached(syncCampaignNoticeCount(rawNotice, count), "campaign_notice", 1);
       }
 
       function getCampaignConfigClient() {
@@ -10711,7 +10876,7 @@
 
       function renderVipEliteBenefitsHtml(pkg, showHeading = true) {
         const p = pkg || getPackageConfig("vip_elite");
-        const basePerks = String(p.perks || CLIENT_DEFAULT_PACKAGES.vip_elite.perks || "").trim();
+        const basePerks = getLocalizedPackageDisplay("vip_elite", p).perks;
         return `
           <div class="vip-benefits-box">
             ${showHeading ? `<div style="font-weight:800;font-size:12.5px;color:var(--warn-ink, #fcd34d);margin-bottom:4px;">👑 ${esc(t("vipEliteBenefitsHeading"))}</div>` : ""}
@@ -11670,6 +11835,7 @@
       const AI_SHOP_BANNER_THEMES = [
         {
           id: "emerald_gold",
+          labelKey: "bannerThemeEmeraldGold",
           label: "Emerald & Gold Luxury",
           swatch: "linear-gradient(135deg, #064e3b 0%, #fbbf24 100%)",
           bgStops: ["#031f15", "#0a462f", "#041c13"],
@@ -11682,6 +11848,7 @@
         },
         {
           id: "dark_tech",
+          labelKey: "bannerThemeDarkTech",
           label: "Modern Dark Tech",
           swatch: "linear-gradient(135deg, #0f172a 0%, #22d3ee 100%)",
           bgStops: ["#080d17", "#111827", "#070b14"],
@@ -11694,6 +11861,7 @@
         },
         {
           id: "habesha_royal",
+          labelKey: "bannerThemeHabeshaRoyal",
           label: "Habesha Royal Gold",
           swatch: "linear-gradient(135deg, #24190a 0%, #f59e0b 100%)",
           bgStops: ["#150f07", "#271b0b", "#100b04"],
@@ -11706,6 +11874,7 @@
         },
         {
           id: "boutique_light",
+          labelKey: "bannerThemeBoutiqueLight",
           label: "Clean Boutique Light",
           swatch: "linear-gradient(135deg, #faf8f2 0%, #14532d 100%)",
           bgStops: ["#fcfbf7", "#f2eee2", "#f7f4eb"],
@@ -11718,6 +11887,7 @@
         },
         {
           id: "obsidian_vip",
+          labelKey: "bannerThemeObsidianVip",
           label: "Obsidian VIP Black",
           swatch: "linear-gradient(135deg, #09090B 0%, #D4AF37 100%)",
           bgStops: ["#09090B", "#18181B", "#09090B"],
@@ -11730,6 +11900,7 @@
         },
         {
           id: "royal_sapphire",
+          labelKey: "bannerThemeRoyalSapphire",
           label: "Royal Sapphire Pro",
           swatch: "linear-gradient(135deg, #0A122A 0%, #1D4ED8 100%)",
           bgStops: ["#0A122A", "#132968", "#1D4ED8"],
@@ -11742,6 +11913,7 @@
         },
         {
           id: "crimson_ruby",
+          labelKey: "bannerThemeCrimsonRuby",
           label: "Crimson Ruby Commerce",
           swatch: "linear-gradient(135deg, #26070F 0%, #6B1226 100%)",
           bgStops: ["#26070F", "#4B0C1B", "#6B1226"],
@@ -11754,6 +11926,7 @@
         },
         {
           id: "oromia_dawn",
+          labelKey: "bannerThemeOromiaDawn",
           label: "Oromia Dawn Heritage",
           swatch: "linear-gradient(135deg, #111111 0%, #991B1B 68%, #F8FAFC 100%)",
           bgStops: ["#0F0F12", "#4C0D12", "#141418"],
@@ -11766,6 +11939,7 @@
         },
         {
           id: "sunset_terracotta",
+          labelKey: "bannerThemeSunsetTerracotta",
           label: "Sunset Terracotta Warm",
           swatch: "linear-gradient(135deg, #1F1008 0%, #6B2D14 100%)",
           bgStops: ["#1F1008", "#441D0D", "#6B2D14"],
@@ -11778,6 +11952,7 @@
         },
         {
           id: "nordic_slate",
+          labelKey: "bannerThemeNordicSlate",
           label: "Nordic Slate Minimal",
           swatch: "linear-gradient(135deg, #E2E8F0 0%, #10B981 100%)",
           bgStops: ["#E2E8F0", "#F1F5F9", "#F8FAFC"],
@@ -12410,7 +12585,7 @@
                   (th) => `
                     <button type="button" class="ai-banner-theme-btn${th.id === designer.themeId ? " active" : ""}" data-ai-banner-theme="${esc(th.id)}">
                       <span class="ai-banner-theme-swatch" style="background:${esc(th.swatch)};"></span>
-                      <span style="min-width:0;line-height:1.25;">${esc(th.label)}</span>
+                      <span style="min-width:0;line-height:1.25;">${esc((th.labelKey && t(th.labelKey)) || th.label)}</span>
                     </button>`
                 ).join("")}
               </div>
@@ -13438,7 +13613,7 @@
                 <label class="cmp-switch-wrap" style="flex-shrink:0;">
                   <input id="shopWhEnabledInput" type="checkbox"${wh.enabled ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                   <span class="cmp-switch${wh.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                  <span class="cmp-switch-text">${wh.enabled ? "ON" : "OFF"}</span>
+                  <span class="cmp-switch-text">${esc(wh.enabled ? t("toggleOn") : t("toggleOff"))}</span>
                 </label>
               </div>
               ${
@@ -13488,7 +13663,7 @@
                       <label class="cmp-switch-wrap" style="flex-shrink:0;">
                         <input id="shopWhTempClosedInput" type="checkbox"${wh.tempClosed ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                         <span class="cmp-switch${wh.tempClosed ? " on" : ""}" style="${wh.tempClosed ? "background:var(--danger);border-color:var(--danger);" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                        <span class="cmp-switch-text">${wh.tempClosed ? "ON" : "OFF"}</span>
+                        <span class="cmp-switch-text">${esc(wh.tempClosed ? t("toggleOn") : t("toggleOff"))}</span>
                       </label>
                     </div>
                   `
@@ -14617,7 +14792,7 @@
         return `
           <div id="milkiiSplash" onclick="dismissSplash()" style="position:fixed;inset:0;z-index:99999;background:#0c261b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;cursor:pointer;">
             <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="MILKII" style="width:200px;max-width:75vw;height:auto;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,0.5);margin-bottom:20px;" />
-            <div style="font-size:14px;color:#86efac;font-weight:600;letter-spacing:0.5px;">Loading Marketplace...</div>
+            <div style="font-size:14px;color:#86efac;font-weight:600;letter-spacing:0.5px;">${esc(t("loadingMarketplace"))}</div>
           </div>
         `;
       }
@@ -14641,7 +14816,7 @@
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                   ${notifUnread > 0 ? `<span class="topbar-bell-badge" data-top-notif-badge>${esc(notifUnread > 99 ? "99+" : notifUnread)}</span>` : ""}
                 </button>
-                <select id="langSelect" class="lang-select" aria-label="Language">
+                <select id="langSelect" class="lang-select" aria-label="${esc(t("ariaLanguage"))}">
                   <option value="en"${state.lang === "en" ? " selected" : ""}>English</option>
                   <option value="om"${state.lang === "om" ? " selected" : ""}>Afaan Oromoo</option>
                   <option value="am"${state.lang === "am" ? " selected" : ""}>አማርኛ</option>
@@ -14706,7 +14881,7 @@
         ];
 
         return `
-          <nav class="bottom-nav" aria-label="Main navigation">
+          <nav class="bottom-nav" aria-label="${esc(t("ariaMainNav"))}">
             <div class="bottom-nav-inner">
               ${items
                 .map(
@@ -14754,11 +14929,12 @@
         const cardFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
         const cardFollowed = sellerId ? isShopFollowed(sellerId) : false;
         const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+        const badgeLabel = getLocalizedItemBadge(badgeText);
         return `
           <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
             <div class="card-media">
               ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itemDisp.title, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
-              ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeText)}</span>` : ""}
+              ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeLabel)}</span>` : ""}
               <button type="button" class="card-heart-btn${saved ? " saved" : ""}" data-toggle-save="${esc(item.id)}" aria-label="${esc(saved ? t("unsaveItemAria") : t("saveItemAria"))}" aria-pressed="${saved ? "true" : "false"}">${saved ? "❤️" : "♡"}</button>
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
               ${photoCount > 1 ? `<span class="badge-photo-count">1/${photoCount}</span>` : ""}
@@ -14885,7 +15061,7 @@
             </div>
           `);
         }
-        return `<div class="grid" aria-busy="true" aria-label="Loading items">${cards.join("")}</div>`;
+        return `<div class="grid" aria-busy="true" aria-label="${esc(t("ariaLoadingItems"))}">${cards.join("")}</div>`;
       }
 
       function renderOfflineBanner(hasSavedItems) {
@@ -14925,13 +15101,13 @@
                   ? `<div style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--primary);border-radius:8px;padding:3px 8px;margin-right:2px;flex-shrink:0;">
                        <img src="${esc(state.imageSearchPhoto)}" alt="" style="width:26px;height:26px;border-radius:6px;object-fit:cover;" />
                        <span style="font-size:11px;font-weight:700;color:var(--primary);">${esc(t("imgSearchActive"))}</span>
-                       <button type="button" id="clearImageSearchBtn" class="clear-search" style="min-width:24px;min-height:24px;font-size:14px;padding:0;" aria-label="Clear image">✕</button>
+                       <button type="button" id="clearImageSearchBtn" class="clear-search" style="min-width:24px;min-height:24px;font-size:14px;padding:0;" aria-label="${esc(t("ariaClearImage"))}">✕</button>
                      </div>`
                   : ""
               }
               <button type="button" id="openImageSearchModalBtn" class="btn btn-sm" style="background:transparent;border:0;color:var(--text);font-size:18px;padding:4px 6px;cursor:pointer;flex-shrink:0;" title="${esc(t("imgSearchTitle"))}">📷</button>
               <input id="searchInput" class="search-input" type="search" style="flex:1;" value="${esc(state.search)}" placeholder="${esc(t("searchPlaceholder"))}" />
-              ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+              ${state.search ? `<button type="button" id="clearSearchBtn" class="clear-search" style="position:static;" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
             </div>
           </div>
           <div class="loc-filter-row">
@@ -14946,7 +15122,7 @@
             </select>
             <input id="cityFilter" class="loc-input" type="search" value="${esc(state.cityFilter)}" placeholder="${esc(t("cityFilterPlaceholder"))}" />
           </div>
-          <div class="chips-wrap" role="tablist" aria-label="Categories">
+          <div class="chips-wrap" role="tablist" aria-label="${esc(t("ariaCategories"))}">
             <button type="button" class="chip${state.catFilter === "all" ? " active" : ""}" data-cat="all">${esc(t("allCats"))}</button>
             ${visibleCatKeys.length === 0 && !state.config && state.itemsLoading
               ? '<div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div><div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div><div class="skeleton-chip skeleton-shimmer" aria-hidden="true"></div>'
@@ -14962,7 +15138,7 @@
           </div>
           ${
             selectedCat && subcats.length > 0
-              ? `<div class="chips-wrap subchips-wrap" role="tablist" aria-label="Subcategories">
+              ? `<div class="chips-wrap subchips-wrap" role="tablist" aria-label="${esc(t("ariaSubcategories"))}">
                    <button type="button" class="chip${state.subcatFilter === "all" ? " active" : ""}" data-subcat="all">${esc(t("allCats"))}</button>
                    ${subcats
                      .map(
@@ -14982,7 +15158,7 @@
                 <span class="browse-sort-arrows" aria-hidden="true">⇅</span>
                 <span class="browse-sort-label">${esc(activeSortLabel)}</span>
               </button>
-              <div class="browse-view-toggle" role="group" aria-label="View mode">
+              <div class="browse-view-toggle" role="group" aria-label="${esc(t("ariaViewMode"))}">
                 <button type="button" class="browse-view-btn${!isList ? " active" : ""}" data-browse-view="grid" aria-label="${esc(t("viewGridAria"))}" aria-pressed="${!isList ? "true" : "false"}">${gridViewIcon}</button>
                 <button type="button" class="browse-view-btn${isList ? " active" : ""}" data-browse-view="list" aria-label="${esc(t("viewListAria"))}" aria-pressed="${isList ? "true" : "false"}">${listViewIcon}</button>
               </div>
@@ -14995,7 +15171,7 @@
                 const camp = getCampaignConfigClient();
                 const bannerText = getLocalizedCampaignBannerText(camp);
                 return isCampaignActiveClient() && bannerText
-                  ? `<div class="campaign-banner" role="region" aria-label="Campaign Promo">
+                  ? `<div class="campaign-banner" role="region" aria-label="${esc(t("ariaCampaignPromo"))}">
                        <span class="campaign-banner-icon">🎉</span>
                        <div>${esc(bannerText)}</div>
                      </div>`
@@ -15134,14 +15310,15 @@
                       const wholesaleNum = Number(it.wholesale_price || 0);
                       const profitNum = Math.max(0, Number(it.price || 0) - wholesaleNum);
                       const supplierTgClean = String(it.supplier_username || "").replace(/[^a-zA-Z0-9_]/g, "");
+                      const itDisp = appTranslator.getDisplay("items", it, { bodyField: "desc", langField: "text_lang" });
                       return `
-                        <div class="row-card">
+                        <div class="row-card" data-tr-item-card="${esc(it.id)}">
                           <div class="row-main">
                             <div class="row-thumb">
-                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
+                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itDisp.title || "", emoji: cat ? cat.emoji : "📦" })}
                             </div>
                             <div class="row-info">
-                              <div class="row-title">${esc(it.title)}</div>
+                              <div class="row-title" data-tr-title>${esc(itDisp.title)}</div>
                               <div class="row-sub">${esc(formatPrice(it.price))}${loc ? " · " + esc(loc) : ""}</div>
                               <div class="row-sub">👁 ${esc(views)} ${esc(t("statViews"))} · ${esc(t("statListedFor"))}: ${esc(listedTxt)} · ${esc(ratingTxt)}</div>
                               <span class="status-badge ${stClass}">${esc(stText)}</span>
@@ -15564,7 +15741,7 @@
             <div id="mallLocDropdown" class="mall-loc-dropdown" role="dialog" aria-label="${esc(t("mallSelectRegionHeading"))}">
               <div class="mall-loc-head">
                 <span style="font-size:12.5px;font-weight:800;color:var(--text);">🌍 ${esc(t("mallSelectRegionHeading"))}</span>
-                <button type="button" id="mallLocCloseBtn" class="mall-loc-back" style="color:var(--text-muted);" aria-label="Close">✕</button>
+                <button type="button" id="mallLocCloseBtn" class="mall-loc-back" style="color:var(--text-muted);" aria-label="${esc(t("close"))}">✕</button>
               </div>
               <div class="mall-loc-list" role="listbox">
                 <button type="button" id="mallLocAllEthiopiaBtn" class="mall-loc-option is-reset${activeRegion === "all" && activeCity === "all" ? " active" : ""}" data-mall-pick-region="all">
@@ -15744,7 +15921,7 @@
             <div class="mall-filters-card">
               <div class="search-box" style="display:flex;align-items:center;gap:6px;">
                 <input id="mallSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(mall.search || "")}" placeholder="${esc(t("mallSearchPlaceholder"))}" />
-                ${mall.search ? `<button type="button" id="clearMallSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+                ${mall.search ? `<button type="button" id="clearMallSearchBtn" class="clear-search" style="position:static;" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
               </div>
               <div id="mallLocRow" class="loc-filter-row" style="padding:8px 0 0;position:relative;">
                 <button type="button" id="mallLocTriggerBtn" class="loc-select mall-loc-trigger${hasLocFilter ? " has-filter" : ""}" aria-haspopup="dialog" aria-expanded="${mall.locOpen ? "true" : "false"}" aria-label="${esc(t("mallAllEthiopia"))}">
@@ -15824,7 +16001,7 @@
                                </div>
                              </div>
 
-                             ${sh.shopTagline ? `<div class="mall-tagline-strip">${esc(sh.shopTagline)}</div>` : ""}
+                             ${sh.shopTagline ? `<div class="mall-tagline-strip">${esc(getLocalizedTextCached(sh.shopTagline, "shop_tagline", Number(sh.id)))}</div>` : ""}
 
                              <div class="mall-pro-banner" role="button" tabindex="0" data-mall-visit-shop="${esc(sh.id)}">
                                ${
@@ -15841,13 +16018,14 @@
                                         .map((it) => {
                                           const cover = getCoverImage(it.media);
                                           const catObj = cats[it.cat];
+                                          const mallItDisp = appTranslator.getDisplay("mall_items", it, { bodyField: "desc", langField: "text_lang" });
                                           return `
                                             <button type="button" class="mall-prod-tile" data-mall-open-item="${esc(it.id)}" data-mall-seller-id="${esc(sh.id)}">
                                               <div class="mall-prod-thumb">
-                                                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: catObj ? catObj.emoji : "📦", eager: true })}
+                                                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: mallItDisp.title || "", emoji: catObj ? catObj.emoji : "📦", eager: true })}
                                               </div>
                                               <div class="mall-prod-info">
-                                                <div class="mall-prod-title">${esc(it.title)}</div>
+                                                <div class="mall-prod-title" data-mall-tr-title="${esc(it.id)}">${esc(mallItDisp.title)}</div>
                                                 <div class="mall-prod-price">${esc(formatPrice(it.price))}</div>
                                               </div>
                                             </button>
@@ -15951,7 +16129,7 @@
             <div class="shop-header-row">
               <div class="shop-header-main">
                 <h3 class="shop-header-title">${esc(shopTitle)}</h3>
-                ${me.shopTagline ? `<div class="shop-tagline-text">${esc(me.shopTagline)}</div>` : ""}
+                ${me.shopTagline ? `<div class="shop-tagline-text">${esc(getLocalizedTextCached(me.shopTagline, "shop_tagline", Number(me.id)))}</div>` : ""}
                 ${formatExplicitShopLocation(me) ? `<div class="row-sub" style="margin-top:4px;">📍 ${esc(formatExplicitShopLocation(me))}</div>` : ""}
                 <div style="margin-top:6px;">${renderPresenceBadgeHtml(myPresence)}</div>
               </div>
@@ -16082,12 +16260,14 @@
                     ${inboxList
                       .map((n) => {
                         const icon = getNotifKindMeta(n.kind).icon;
+                        const nTitle = getLocalizedTextCached(n.title, "notification_title", Number(n.id));
+                        const nBody = getLocalizedTextCached(n.body, "notification_body", Number(n.id));
                         return `
                           <div class="notif-item-card${n.is_read ? "" : " notif-unread"}" data-open-notif="${esc(n.id)}" data-notif-scope-val="${esc(n.scope || activeScope)}" style="cursor:pointer;">
                             <div class="notif-head">
                               <div style="min-width:0;flex:1;">
-                                <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(n.title)}</div>
-                                <div style="font-size:13px;margin-top:3px;word-break:break-word;">${esc(n.body)}</div>
+                                <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(nTitle)}</div>
+                                <div style="font-size:13px;margin-top:3px;word-break:break-word;">${esc(nBody)}</div>
                                 <div class="row-sub" style="margin-top:4px;">${esc(formatDateTime(n.created_at))}</div>
                               </div>
                               <button type="button" class="btn btn-sm btn-danger" data-del-notif="${esc(n.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
@@ -16115,7 +16295,7 @@
                       <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
                         <input type="checkbox" data-notif-pref="${esc(pr.key)}"${pr.on ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                         <span class="cmp-switch${pr.on ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                        <span class="cmp-switch-text" style="color:${pr.on ? "#4ade80" : "var(--text-muted)"};">${pr.on ? "ON" : "OFF"}</span>
+                        <span class="cmp-switch-text" style="color:${pr.on ? "#4ade80" : "var(--text-muted)"};">${esc(pr.on ? t("toggleOn") : t("toggleOff"))}</span>
                       </label>
                     </div>
                   `
@@ -16160,11 +16340,13 @@
                     ${visibleListingUpdates
                       .slice(0, 15)
                       .map(
-                        (it) => `
-                          <div class="row-card" style="box-shadow:none;background:var(--surface-2);">
+                        (it) => {
+                          const updDisp = appTranslator.getDisplay("items", it, { bodyField: "desc", langField: "text_lang" });
+                          return `
+                          <div class="row-card" data-tr-item-card="${esc(it.id)}" style="box-shadow:none;background:var(--surface-2);">
                             <div class="row-main" style="align-items:flex-start;justify-content:space-between;gap:10px;">
                               <div class="row-info">
-                                <div class="row-title">${esc(it.title)}</div>
+                                <div class="row-title" data-tr-title>${esc(updDisp.title)}</div>
                                 <div class="row-sub">${esc(formatPrice(it.price))}</div>
                                 <span class="status-badge ${
                                   it.status === "approved"
@@ -16184,7 +16366,8 @@
                               <button type="button" class="btn btn-sm btn-danger" data-del-listing-update="${esc(it.id)}" aria-label="${esc(t("deleteBtn"))}">🗑 ${esc(t("deleteBtn"))}</button>
                             </div>
                           </div>
-                        `
+                        `;
+                        }
                       )
                       .join("")}
                   </div>`
@@ -16254,10 +16437,12 @@
         const info = state.supportInfo || {};
         const policy = info.privacy_policy || { title: t("privacyPolicyHeading"), content: "" };
         const contacts = Array.isArray(info.contacts) ? info.contacts : [];
+        const locPolicyTitle = policy.title ? getLocalizedTextCached(policy.title, "policy_title", 1) : t("privacyPolicyHeading");
+        const locPolicyContent = policy.content ? getLocalizedTextCached(policy.content, "policy_content", 1) : "";
         return `
           <div class="section-card">
-            <h3 class="section-title">🔒 ${esc(policy.title || t("privacyPolicyHeading"))}</h3>
-            <div class="policy-box">${esc(policy.content || "")}</div>
+            <h3 class="section-title">🔒 ${esc(locPolicyTitle || t("privacyPolicyHeading"))}</h3>
+            <div class="policy-box">${esc(locPolicyContent)}</div>
           </div>
 
           <div class="section-card">
@@ -16270,10 +16455,11 @@
                        .map((c) => {
                          const href = isSafeExternalHref(c.href) ? c.href : "";
                          const isTg = c.type === "telegram" && /^https:\/\/t\.me\//i.test(href);
+                         const cLabel = getLocalizedTextCached(c.label, "contact_label", Number(c.id));
                          return `
                            <div class="contact-item">
                              <div class="contact-item-main">
-                               <div class="contact-item-title">${contactTypeIcon(c.type)} ${esc(c.label)} <span style="font-size:11px;color:var(--text-muted);font-weight:600;">(${esc(contactTypeLabel(c.type))})</span></div>
+                               <div class="contact-item-title">${contactTypeIcon(c.type)} ${esc(cLabel)} <span style="font-size:11px;color:var(--text-muted);font-weight:600;">(${esc(contactTypeLabel(c.type))})</span></div>
                                <div class="contact-item-val">${esc(c.value)}</div>
                              </div>
                              ${
@@ -16306,7 +16492,7 @@
           <div class="section-card" style="text-align:center;padding:22px 14px;">
             <img src="/assets/aistudio/file_00000000d3708208847c7f20972c4da3_b10fbbbe.png" alt="MILKII" style="width:160px;max-width:60vw;height:auto;border-radius:14px;margin:0 auto 12px;box-shadow:0 4px 16px rgba(0,0,0,0.3);" />
             <h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">MILKII APP</h3>
-            <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:8px;">— Moving Toward Success —</div>
+            <div style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:8px;">${esc(t("brandSuccessSubtitle"))}</div>
             <p style="margin:0;font-size:13px;color:var(--text-muted);">${esc(t("brandTagline"))}</p>
           </div>
 
@@ -16326,16 +16512,21 @@
                 : `<div class="list-stack">
                      ${services
                        .map(
-                         (s) => `
+                         (s) => {
+                           const svcTitle = getLocalizedTextCached(s.title, "service_title", Number(s.id));
+                           const svcSummary = getLocalizedTextCached(s.summary, "service_summary", Number(s.id));
+                           const svcInstr = s.instructions ? getLocalizedTextCached(s.instructions, "service_instructions", Number(s.id)) : "";
+                           return `
                            <div class="svc-card">
                              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                               <strong style="font-size:14px;">${esc(s.title)}</strong>
+                               <strong style="font-size:14px;">${esc(svcTitle)}</strong>
                                <span class="fb-type-badge">${esc(catLabel(s.category))}</span>
                              </div>
-                             <div class="row-sub" style="color:var(--text);font-size:13px;">${esc(s.summary)}</div>
-                             ${s.instructions ? `<div class="svc-steps">${esc(s.instructions)}</div>` : ""}
+                             <div class="row-sub" style="color:var(--text);font-size:13px;">${esc(svcSummary)}</div>
+                             ${svcInstr ? `<div class="svc-steps">${esc(svcInstr)}</div>` : ""}
                            </div>
-                         `
+                         `;
+                         }
                        )
                        .join("")}
                    </div>`
@@ -16539,7 +16730,7 @@
                            <div class="wallet-tx-row">
                              <div style="min-width:0;flex:1;">
                                <div style="font-weight:800;font-size:13.5px;">+${esc(Number(tp.amount).toLocaleString("en-US"))} ${esc(t("birr"))} · ${esc(tp.pay_method)}</div>
-                               <div style="font-size:11.5px;color:var(--text-muted);">Ref: ${esc(tp.pay_ref)} · ${esc(formatDateTime(tp.created_at))}</div>
+                               <div style="font-size:11.5px;color:var(--text-muted);">${esc(t("refLabel"))}: ${esc(tp.pay_ref)} · ${esc(formatDateTime(tp.created_at))}</div>
                                ${tp.reject_reason ? `<div style="font-size:11.5px;color:var(--danger);margin-top:2px;">${esc(tp.reject_reason)}</div>` : ""}
                              </div>
                              <span class="status-pill ${stCls}">${esc(stTxt)}</span>
@@ -16587,7 +16778,7 @@
                          <div class="wallet-tx-row" style="align-items:center;gap:10px;">
                            <input type="checkbox" class="wallet-tx-chk" data-wallet-tx-id="${esc(txId)}" aria-label="${esc(t("selectWalletTx"))}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;flex-shrink:0;" />
                            <div style="min-width:0;flex:1;">
-                             <div style="font-weight:700;font-size:13.5px;">${esc(tx.title)}</div>
+                             <div style="font-weight:700;font-size:13.5px;">${esc(getLocalizedTextCached(tx.title, "wallet_tx", Number(tx.id)))}</div>
                              <div style="font-size:11.5px;color:var(--text-muted);">${esc(formatDateTime(tx.created_at))} · ${esc(t("walletBalShort"))} ${esc(Number(tx.balance_after).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                            </div>
                            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
@@ -16779,7 +16970,7 @@
           <div class="chart-card">
             <div class="chart-head">
               <strong>${esc(titleText)}</strong>
-              <span class="chart-meta">${esc(totalText)} · Max ${esc(actualMaxVal.toLocaleString("en-US"))}</span>
+              <span class="chart-meta">${esc(totalText)} · ${esc(t("chartMaxLabel", { n: actualMaxVal.toLocaleString("en-US") }))}</span>
             </div>
             <svg viewBox="0 0 ${w} ${h}" width="100%" height="120" role="img" aria-label="${esc(titleText)}">
               <line x1="0" y1="${h - padBottom}" x2="${w}" y2="${h - padBottom}" stroke="var(--border)" stroke-width="1" />
@@ -16859,10 +17050,7 @@
                           : it.status === "sold"
                           ? "st-sold"
                           : "st-pending";
-                      const stText =
-                        it.status === "approved" && isExpired
-                          ? "expired"
-                          : it.status;
+                      const stText = getLocalizedItemStatus(it.status, isExpired);
                       return `
                         <div class="row-card">
                           <div class="row-main">
@@ -16880,7 +17068,7 @@
                                 ${pay.method ? ` · ${esc(pay.method)}: ${esc(pay.ref || "-")}` : ""}
                               </div>
                               <div class="row-sub">
-                                Reports: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(stText)}</span>
+                                ${esc(t("reportsLabel"))}: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(stText)}</span>
                                 ${it.parent_product_id ? ` · <span class="status-badge st-approved">🔄 ${esc(t("resellerPostBadge"))}</span>` : ""}
                                 ${it.cat_needs_review ? ` · <span class="status-badge st-pending">${esc(t("catNeedsReviewBadge"))}</span>` : ""}
                                 ${
@@ -16897,7 +17085,7 @@
                               ${
                                 it.parent_product_id
                                   ? `<div class="row-sub" style="margin-top:4px;color:var(--primary);font-weight:700;">
-                                       ${esc(t("adminResellerLabel"))}: @${esc(it.tg || it.owner_id || "-")} · ${esc(t("adminSupplierLabel"))}: ${it.supplier_username ? "@" + esc(it.supplier_username) : "#" + esc(it.supplier_user_id || "-")} (Parent #${esc(it.parent_product_id)} · ${esc(t("wholesalePriceLabel"))}: ${esc(formatPrice(it.wholesale_price || 0))})
+                                       ${esc(t("adminResellerLabel"))}: @${esc(it.tg || it.owner_id || "-")} · ${esc(t("adminSupplierLabel"))}: ${it.supplier_username ? "@" + esc(it.supplier_username) : "#" + esc(it.supplier_user_id || "-")} (${esc(t("parentLabel", { id: it.parent_product_id }))} · ${esc(t("wholesalePriceLabel"))}: ${esc(formatPrice(it.wholesale_price || 0))})
                                      </div>`
                                   : it.allow_resell && Number(it.wholesale_price || 0) > 0
                                   ? `<div class="row-sub" style="margin-top:4px;color:var(--primary);">
@@ -16956,7 +17144,7 @@
           </div>
           <div class="search-box" style="margin-bottom:8px;">
             <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
-            ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="Clear">✕</button>` : ""}
+            ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
           </div>
           <div class="chips-wrap" style="padding:4px 0 12px;">
             ${filters
@@ -17070,7 +17258,7 @@
         const ratePct = Math.round(Number(d.approvalRate || 0) * 100);
         const chartWindowTag =
           d.chartDays && (d.isAllTime || (Number(d.days) > 0 && Number(d.days) > Number(d.chartDays)))
-            ? ` (${d.chartDays}d)`
+            ? ` (${d.chartDays}${t("chartDaysSuffix")})`
             : "";
 
         return `
@@ -17216,7 +17404,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;background:var(--surface);padding:10px 12px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:700;">
               <input type="checkbox" id="auditSelectAllChk" ${isAllSelected ? "checked" : ""} style="width:16px;height:16px;accent-color:#10b981;cursor:pointer;" />
-              <span>${esc(t("selectAllTx"))} (${selectedCount} selected)</span>
+              <span>${esc(t("selectAllTx"))} ${esc(t("selectedCountParens", { count: selectedCount }))}</span>
             </label>
             <button type="button" id="auditDeleteSelectedBtn" class="btn btn-sm btn-danger" ${selectedCount === 0 ? "disabled" : ""}>
               ${esc(t("deleteSelectedTx"))}
@@ -17292,7 +17480,7 @@
         const camp = s.plans.campaign;
         const pkgs = s.plans.packages;
         const editingPkgs = state.editingPackages || { starter: false, premium: false, vip_elite: false };
-        const plansBadgeText = camp.enabled ? "ON · 3 pkgs" : "Paid-Only · 3 pkgs";
+        const plansBadgeText = camp.enabled ? t("settingsPlansBadgeOn") : t("settingsPlansBadgePaidOnly");
         const enabledPayCount = PAYMENT_METHOD_CATALOG.filter((m) => s.payment[m.key]?.enabled).length;
         const modelsCount = Array.isArray(s.ai?.models) ? s.ai.models.length : 0;
 
@@ -17332,21 +17520,21 @@
         };
 
         const pkgOrder = [
-          { key: "starter", tier: "STARTER", priceSuffix: "ETB" },
-          { key: "premium", tier: "PREMIUM", priceSuffix: "ETB" },
-          { key: "vip_elite", tier: "VIP ELITE", priceSuffix: "ETB / Mo" }
+          { key: "starter", tier: getLocalizedPkgTier("starter"), priceSuffix: t("birr") },
+          { key: "premium", tier: getLocalizedPkgTier("premium"), priceSuffix: t("birr") },
+          { key: "vip_elite", tier: getLocalizedPkgTier("vip_elite"), priceSuffix: `${t("birr")} ${t("perMonthShort")}` }
         ];
 
         const plansBodyHtml = `
           <!-- Section A: Free Listing Availability & Campaign -->
           <div class="cmp-card">
             <div class="cmp-card-head">
-              <div class="cmp-card-title">Section A: Free Listing Availability & Campaign</div>
+              <div class="cmp-card-title">${esc(t("settingsSecACampaignTitle"))}</div>
               <label class="cmp-switch-wrap">
                 <input id="setCampaignEnabled" type="checkbox"${camp.enabled ? " checked" : ""} ${dis} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                <span style="font-size:11px;font-weight:800;letter-spacing:0.3px;color:var(--text-muted);">FREE LISTING STATUS</span>
+                <span style="font-size:11px;font-weight:800;letter-spacing:0.3px;color:var(--text-muted);">${esc(t("settingsFreeListingStatus"))}</span>
                 <span class="cmp-switch${camp.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                <span class="cmp-switch-text">${camp.enabled ? "ON" : "OFF"}</span>
+                <span class="cmp-switch-text">${esc(camp.enabled ? t("toggleOn") : t("toggleOff"))}</span>
               </label>
             </div>
             ${
@@ -17354,30 +17542,30 @@
                 ? `
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div class="field-group" style="margin-bottom:8px;">
-                      <label class="field-label" style="font-size:12px;"><span>CAMPAIGN START DATE</span></label>
+                      <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsCampStartDate"))}</span></label>
                       <input id="setCampStartDate" class="input" type="date" value="${esc(camp.start_date)}" ${dis} />
                     </div>
                     <div class="field-group" style="margin-bottom:8px;">
-                      <label class="field-label" style="font-size:12px;"><span>CAMPAIGN END DATE</span></label>
+                      <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsCampEndDate"))}</span></label>
                       <input id="setCampEndDate" class="input" type="date" value="${esc(camp.end_date)}" ${dis} />
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <div class="field-group" style="margin-bottom:8px;">
-                      <label class="field-label" style="font-size:12px;"><span>MAX FREE LISTINGS / USER</span></label>
+                      <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsMaxFreeListings"))}</span></label>
                       <input id="setCampMaxFree" class="input" type="number" min="1" max="1000" step="1" value="${esc(camp.max_free_listings)}" ${dis} />
                     </div>
                     <div class="field-group" style="margin-bottom:8px;">
-                      <label class="field-label" style="font-size:12px;"><span>FREE LISTING DURATION (DAYS)</span></label>
+                      <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsFreeDurationDays"))}</span></label>
                       <input id="setCampFreeDays" class="input" type="number" min="1" max="365" step="1" value="${esc(camp.free_duration_days)}" ${dis} />
                     </div>
                   </div>
                   <div class="field-group" style="margin-bottom:0;">
-                    <label class="field-label" style="font-size:12px;"><span>CAMPAIGN NOTICE MESSAGE</span></label>
+                    <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsCampNoticeMsg"))}</span></label>
                     <textarea id="setCampNotice" class="textarea" rows="3" maxlength="320" style="min-height:74px;" ${dis}>${esc(camp.notice_message)}</textarea>
                     ${
                       state.lang !== "en"
-                        ? `<div id="setCampNoticePreview" class="campaign-banner" style="margin-top:8px;margin-bottom:0;" role="region" aria-label="Free Listing">
+                        ? `<div id="setCampNoticePreview" class="campaign-banner" style="margin-top:8px;margin-bottom:0;" role="region" aria-label="${esc(t("planFree"))}">
                              <span class="campaign-banner-icon">🎉</span>
                              <div id="setCampNoticePreviewText">${esc(getLocalizedCampaignBannerText(camp))}</div>
                            </div>`
@@ -17385,38 +17573,39 @@
                     }
                   </div>
                 `
-                : `<div class="campaign-inactive-badge">⏸ Campaign Inactive — Paid-Only Mode</div>`
+                : `<div class="campaign-inactive-badge">${esc(t("settingsCampInactiveBanner"))}</div>`
             }
           </div>
 
           <!-- Section B: Listing Boost & Membership Packages -->
           <div class="cmp-card" style="margin-bottom:0;">
             <div class="cmp-card-head" style="margin-bottom:10px;">
-              <div class="cmp-card-title">Section B: Listing Boost & Membership Packages</div>
+              <div class="cmp-card-title">${esc(t("settingsSecBPackagesTitle"))}</div>
             </div>
             ${pkgOrder
               .map(({ key, tier, priceSuffix }) => {
                 const pkg = pkgs[key];
+                const pkgDisp = getLocalizedPackageDisplay(key, pkg);
                 const isEditing = Boolean(editingPkgs[key]) && isOwner;
                 return `
                   <div class="pkg-card">
                     <div class="pkg-card-head">
                       <div style="min-width:0;flex:1;">
                         <span class="pkg-tier-badge${key === "vip_elite" ? " tier-vip" : ""}">${esc(tier)}</span>
-                        <div style="font-weight:800;font-size:14.5px;color:var(--text);">${esc(pkg.title)}</div>
+                        <div style="font-weight:800;font-size:14.5px;color:var(--text);">${esc(pkgDisp.title)}</div>
                         <div class="pkg-meta-row">
                           <span style="color:var(--primary);font-weight:800;">${esc(pkg.price)} ${esc(priceSuffix)}</span>
                           <span>·</span>
-                          <span>Duration: ${esc(pkg.duration_days)} days</span>
+                          <span>${esc(t("settingsPkgDurationMeta", { days: pkg.duration_days }))}</span>
                           <span>·</span>
-                          <span>Scope: ${esc(pkg.scope)}</span>
+                          <span>${esc(t("settingsPkgScopeMeta", { scope: pkgDisp.scope }))}</span>
                         </div>
-                        <div style="font-size:12.5px;color:var(--text);margin-top:4px;">${esc(pkg.perks)}</div>
+                        <div style="font-size:12.5px;color:var(--text);margin-top:4px;">${esc(pkgDisp.perks)}</div>
                         ${key === "vip_elite" ? `<div style="font-size:12px;color:var(--warn-ink, #fcd34d);margin-top:4px;">• 🔗 ${esc(t("vipEliteSocialBenefitLine"))}</div>` : ""}
                       </div>
                       ${
                         isOwner
-                          ? `<button type="button" class="btn btn-sm${isEditing ? " btn-primary" : ""}" data-edit-pkg="${esc(key)}">${isEditing ? "Done" : "Edit Package"}</button>`
+                          ? `<button type="button" class="btn btn-sm${isEditing ? " btn-primary" : ""}" data-edit-pkg="${esc(key)}">${esc(isEditing ? t("settingsDoneBtn") : t("settingsEditPkgBtn"))}</button>`
                           : ""
                       }
                     </div>
@@ -17424,21 +17613,21 @@
                       isEditing
                         ? `<div class="pkg-edit-box">
                              <div class="field-group" style="margin-bottom:8px;">
-                               <label class="field-label" style="font-size:12px;"><span>Title</span></label>
+                               <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsPkgTitleLabel"))}</span></label>
                                <input class="input" type="text" maxlength="80" data-pkg-key="${esc(key)}" data-pkg-field="title" value="${esc(pkg.title)}" />
                              </div>
                              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                                <div class="field-group" style="margin-bottom:8px;">
-                                 <label class="field-label" style="font-size:12px;"><span>Price (ETB)</span></label>
+                                 <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsPkgPriceLabel"))}</span></label>
                                  <input class="input" type="number" min="0" max="100000" step="1" data-pkg-key="${esc(key)}" data-pkg-field="price" value="${esc(pkg.price)}" />
                                </div>
                                <div class="field-group" style="margin-bottom:8px;">
-                                 <label class="field-label" style="font-size:12px;"><span>Duration (days)</span></label>
+                                 <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsPkgDurationLabel"))}</span></label>
                                  <input class="input" type="number" min="1" max="365" step="1" data-pkg-key="${esc(key)}" data-pkg-field="duration_days" value="${esc(pkg.duration_days)}" />
                                </div>
                              </div>
                              <div class="field-group" style="margin-bottom:0;">
-                               <label class="field-label" style="font-size:12px;"><span>Perks</span></label>
+                               <label class="field-label" style="font-size:12px;"><span>${esc(t("settingsPkgPerksLabel"))}</span></label>
                                <textarea class="textarea" rows="2" maxlength="200" style="min-height:60px;" data-pkg-key="${esc(key)}" data-pkg-field="perks">${esc(pkg.perks)}</textarea>
                              </div>
                            </div>`
@@ -18108,10 +18297,10 @@
                         <div class="row-main">
                           <div class="row-thumb">💳</div>
                           <div class="row-info">
-                            <span class="status-pill ${stCls}">${esc(tp.status)}</span>
+                            <span class="status-pill ${stCls}">${esc(getLocalizedItemStatus(tp.status, false))}</span>
                             <div class="row-title" style="margin-top:4px;">+${esc(Number(tp.amount).toLocaleString("en-US"))} ${esc(t("birr"))} · ${esc(tp.pay_method)}</div>
-                            <div class="row-sub">User: ${tp.username ? "@" + esc(tp.username) : esc(tp.user_id)} · Ref: ${esc(tp.pay_ref)}</div>
-                            <div class="row-sub">${esc(formatDateTime(tp.created_at))} · Cur Bal: ${esc(Number(tp.wallet_balance_etb || 0).toLocaleString("en-US"))} ETB</div>
+                            <div class="row-sub">${esc(t("userLabel"))}: ${tp.username ? "@" + esc(tp.username) : esc(tp.user_id)} · ${esc(t("refLabel"))}: ${esc(tp.pay_ref)}</div>
+                            <div class="row-sub">${esc(formatDateTime(tp.created_at))} · ${esc(t("curBalLabel"))}: ${esc(Number(tp.wallet_balance_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                           </div>
                         </div>
                         <div class="row-actions" style="margin-top:8px;">
@@ -18152,13 +18341,14 @@
           <div class="cmp-card">
             <div class="cmp-card-head" style="margin-bottom:8px;">
               <div style="min-width:0;flex:1;">
-                <div class="cmp-card-title">🎨 App Global Theme Settings</div>
-                <div class="row-sub" style="margin-top:3px;">Choose one active theme applied globally across the entire app for all users. Turning an active theme OFF switches back to Basic Theme.</div>
+                <div class="cmp-card-title">${esc(t("appCtrlThemesTitle"))}</div>
+                <div class="row-sub" style="margin-top:3px;">${esc(t("appCtrlThemesDesc"))}</div>
               </div>
             </div>
             <div class="theme-list-stack">
               ${APP_GLOBAL_THEMES.map((th, idx) => {
                 const isOn = activeThemeId === th.id;
+                const thDisp = getLocalizedGlobalTheme(th);
                 return `
                   <div class="theme-row${isOn ? " is-active" : ""}">
                     <div class="theme-row-left">
@@ -18171,16 +18361,16 @@
                       </div>
                       <div class="theme-row-info">
                         <div class="theme-row-title">
-                          <span>${idx + 1}. ${esc(th.name)}</span>
-                          ${isOn ? `<span class="theme-active-pill">Active</span>` : ""}
+                          <span>${idx + 1}. ${esc(thDisp.name)}</span>
+                          ${isOn ? `<span class="theme-active-pill">${esc(t("appCtrlActivePill"))}</span>` : ""}
                         </div>
-                        <div class="theme-row-sub">${esc(th.desc)}</div>
+                        <div class="theme-row-sub">${esc(thDisp.desc)}</div>
                       </div>
                     </div>
                     <label class="cmp-switch-wrap" style="flex-shrink:0;">
                       <input type="checkbox" data-global-theme-toggle="${esc(th.id)}"${isOn ? " checked" : ""} ${themeSaving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                       <span class="cmp-switch${isOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                      <span class="cmp-switch-text" style="color:${isOn ? "var(--primary-ink, var(--primary))" : "var(--text-muted)"};">${isOn ? "ON" : "OFF"}</span>
+                      <span class="cmp-switch-text" style="color:${isOn ? "var(--primary-ink, var(--primary))" : "var(--text-muted)"};">${esc(isOn ? t("toggleOn") : t("toggleOff"))}</span>
                     </label>
                   </div>
                 `;
@@ -18191,31 +18381,31 @@
           <div class="cmp-card">
             <div class="cmp-card-head">
               <div style="min-width:0;flex:1;">
-                <div class="cmp-card-title">Maintenance Mode</div>
-                <div class="row-sub" style="margin-top:3px;">Temporarily block regular users from accessing the app while Admins keep full access.</div>
+                <div class="cmp-card-title">${esc(t("appCtrlMaintTitle"))}</div>
+                <div class="row-sub" style="margin-top:3px;">${esc(t("appCtrlMaintDesc"))}</div>
               </div>
               <label class="cmp-switch-wrap" style="flex-shrink:0;">
                 <input id="toggleMaintenanceInput" type="checkbox"${isMaintOn ? " checked" : ""} ${saving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
                 <span class="cmp-switch${isMaintOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                <span class="cmp-switch-text" style="color:${isMaintOn ? "var(--warn-ink, #f59e0b)" : "var(--text-muted)"};">${isMaintOn ? "ON" : "OFF"}</span>
+                <span class="cmp-switch-text" style="color:${isMaintOn ? "var(--warn-ink, #f59e0b)" : "var(--text-muted)"};">${esc(isMaintOn ? t("toggleOn") : t("toggleOff"))}</span>
               </label>
             </div>
             <div style="font-size:12px;color:${isMaintOn ? "var(--warn-ink, #fcd34d)" : "var(--text-muted)"};font-weight:700;">
-              ${isMaintOn ? "⚠️ Active: Non-admin users currently see the Maintenance screen." : "✅ Inactive: All users have normal access."}
+              ${esc(isMaintOn ? t("appCtrlMaintActiveStatus") : t("appCtrlMaintInactiveStatus"))}
             </div>
           </div>
 
           <div class="cmp-card" style="margin-bottom:0;">
             <div class="cmp-card-head" style="margin-bottom:10px;">
               <div>
-                <div class="cmp-card-title">Custom Maintenance Message</div>
-                <div class="row-sub" style="margin-top:2px;">Displayed to non-admin users when Maintenance Mode is ON. Leave blank to use the default message.</div>
+                <div class="cmp-card-title">${esc(t("appCtrlCustomMsgTitle"))}</div>
+                <div class="row-sub" style="margin-top:2px;">${esc(t("appCtrlCustomMsgDesc"))}</div>
               </div>
             </div>
             <div class="field-group" style="margin-bottom:10px;">
               <textarea id="maintenanceMsgInput" class="textarea" rows="3" maxlength="500" placeholder="${esc(t("maintenanceDefaultMsg"))}" ${saving ? "disabled" : ""}>${esc(msgDraft)}</textarea>
             </div>
-            <button type="button" id="saveMaintenanceMsgBtn" class="btn btn-primary" style="width:100%;" ${saving ? "disabled" : ""}>${esc(saving ? t("settingsSaving") : "Save Message")}</button>
+            <button type="button" id="saveMaintenanceMsgBtn" class="btn btn-primary" style="width:100%;" ${saving ? "disabled" : ""}>${esc(saving ? t("settingsSaving") : t("appCtrlSaveMsgBtn"))}</button>
           </div>
         `;
       }
@@ -18307,12 +18497,13 @@
                                          .map((it) => {
                                            const cov = getCoverImage(it.media);
                                            const cat = cats[it.cat];
-                                           return `<button type="button" class="ai-mini-card" data-ai-msg-idx="${esc(mIdx)}" data-ai-open-item="${esc(it.id)}">
+                                           const aiItDisp = appTranslator.getDisplay("items", it, { bodyField: "desc", langField: "text_lang" });
+                                           return `<button type="button" class="ai-mini-card" data-ai-msg-idx="${esc(mIdx)}" data-ai-open-item="${esc(it.id)}" data-tr-item-card="${esc(it.id)}">
                                                      <div class="ai-mini-card-img">
-                                                       ${cov ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cov.id))}" alt="" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
+                                                       ${cov ? `<img class="select-none" draggable="false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" oncontextmenu="event.preventDefault();event.stopPropagation();return false;" src="${esc(cloudThumbUrl(cov.id))}" alt="${esc(aiItDisp.title || "")}" loading="lazy" />` : esc(cat ? cat.emoji : "📦")}
                                                      </div>
                                                      <div class="ai-mini-card-body">
-                                                       <div class="ai-mini-card-title">${esc(it.title)}</div>
+                                                       <div class="ai-mini-card-title" data-tr-title>${esc(aiItDisp.title)}</div>
                                                        <div class="ai-mini-card-price">${esc(formatPrice(it.price))}</div>
                                                        <div class="ai-mini-card-loc">📍 ${esc(formatItemLocation(it) || "-")}</div>
                                                      </div>
@@ -18396,7 +18587,7 @@
         const postBannerText = getLocalizedCampaignBannerText(campCfg);
         const postCampaignBannerHtml =
           isCampaignActiveClient() && postBannerText
-            ? `<div class="campaign-banner" role="region" aria-label="Free Listing">
+            ? `<div class="campaign-banner" role="region" aria-label="${esc(t("planFree"))}">
                  <span class="campaign-banner-icon">🎉</span>
                  <div>${esc(postBannerText)}</div>
                </div>`
@@ -18512,7 +18703,7 @@
                           ? `<img src="${esc(m.posterUrl)}" alt="" /><span class="video-thumb-badge">▶</span>`
                           : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;">🎥</div>`
                       }
-                      <button type="button" class="media-remove" data-remove-media="${esc(m.uid)}" aria-label="Remove">✕</button>
+                      <button type="button" class="media-remove" data-remove-media="${esc(m.uid)}" aria-label="${esc(t("ariaRemoveMedia"))}">✕</button>
                       ${isCover ? `<span class="media-cover-tag">${esc(t("coverTag"))}</span>` : ""}
                       ${
                         isActive
@@ -18747,14 +18938,18 @@
 
           const planCards = [];
 
+          const starterDisp = getLocalizedPackageDisplay("starter", starterPkg);
+          const premiumDisp = getLocalizedPackageDisplay("premium", premiumPkg);
+          const vipDisp = getLocalizedPackageDisplay("vip_elite", vipPkg);
+
           if (vipActive) {
             planCards.push({
               id: "vip_unlimited",
               title: t("planVipUnlimited"),
-              badge: "VIP 👑",
+              badge: getLocalizedItemBadge("VIP 👑"),
               desc: t("planVipUnlimitedDesc"),
               allowanceNote: "",
-              durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: "Unlimited Posts" }),
+              durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: getLocalizedPkgScope("Unlimited Posts") }),
               fee: 0,
               available: true,
               unavailableReason: ""
@@ -18766,7 +18961,7 @@
             planCards.push({
               id: "free",
               title: t("planFree"),
-              badge: "FREE",
+              badge: getLocalizedItemBadge("FREE"),
               desc: t("planFreeDesc"),
               allowanceNote,
               durationNote: t("freeAllowanceDuration", { days: freeDays }),
@@ -18778,11 +18973,11 @@
 
           planCards.push({
             id: "starter",
-            title: starterPkg.title,
-            badge: "STARTER ⚡",
-            desc: starterPkg.perks,
+            title: starterDisp.title,
+            badge: getLocalizedItemBadge("STARTER ⚡"),
+            desc: starterDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterPkg.scope }),
+            durationNote: t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterDisp.scope }),
             fee: starterPkg.price,
             available: true,
             unavailableReason: ""
@@ -18790,11 +18985,11 @@
 
           planCards.push({
             id: "premium",
-            title: premiumPkg.title,
-            badge: "FEATURED ✨",
-            desc: premiumPkg.perks,
+            title: premiumDisp.title,
+            badge: getLocalizedItemBadge("FEATURED ✨"),
+            desc: premiumDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumPkg.scope }),
+            durationNote: t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumDisp.scope }),
             fee: premiumPkg.price,
             available: true,
             unavailableReason: ""
@@ -18802,11 +18997,11 @@
 
           planCards.push({
             id: "vip_elite",
-            title: vipPkg.title,
-            badge: "VIP 👑",
-            desc: vipPkg.perks,
+            title: vipDisp.title,
+            badge: getLocalizedItemBadge("VIP 👑"),
+            desc: vipDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipPkg.scope }),
+            durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipDisp.scope }),
             fee: vipPkg.price,
             available: true,
             unavailableReason: ""
@@ -18842,7 +19037,7 @@
                       <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
                     </div>
                     <div class="plan-price" style="${isDisabled ? "background:var(--border);color:var(--text-muted);" : ""}">
-                      ${esc(pl.fee)} ${esc(t("birr"))}${pl.id === "vip_elite" ? " / Mo" : ""}
+                      ${esc(pl.fee)} ${esc(t("birr"))}${pl.id === "vip_elite" ? " " + esc(t("perMonthShort")) : ""}
                     </div>
                   </div>
                 `;
@@ -19008,15 +19203,15 @@
                       ? t("planVipUnlimited")
                       : p.plan === "free"
                       ? t("planFree")
-                      : getPlanConfig(p.plan).title || p.plan;
-                    return `<tr><th>Package</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))})</td></tr>`;
+                      : getLocalizedPackageDisplay(p.plan, getPlanConfig(p.plan)).title || p.plan;
+                    return `<tr><th>${esc(t("step6PackageLabel"))}</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))})</td></tr>`;
                   })()
                 }
                 ${
                   fee > 0
                     ? p.paySource === "wallet"
-                      ? `<tr><th>Payment</th><td>${esc(t("dualPayWalletTitle"))}</td></tr>`
-                      : `<tr><th>Payment</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>`
+                      ? `<tr><th>${esc(t("step6PaymentLabel"))}</th><td>${esc(t("dualPayWalletTitle"))}</td></tr>`
+                      : `<tr><th>${esc(t("step6PaymentLabel"))}</th><td>${esc(state.config?.payment?.[p.payMethod]?.label || p.payMethod)} · ${esc(p.payRef)}</td></tr>`
                     : ""
                 }
               </table>
@@ -19484,6 +19679,28 @@
           state.entityFailedKeys = {};
           api("/api/me").catch(() => {});
           renderApp();
+          if (document.getElementById("sheetBackdrop")?.classList.contains("open")) {
+            if (document.getElementById("sellerBackBtn") && state.sellerProfile) {
+              renderSellerProfileSheet();
+            } else if (state.openSheetItem) {
+              openItemSheet(state.openSheetItem, state.openSheetIsAdminPreview);
+            } else if (document.getElementById("chPostSubmitBtn")) {
+              renderChannelPostSheet();
+            } else if (document.getElementById("chAddFolderForm")) {
+              renderChannelFoldersSheet();
+            } else if (document.getElementById("shopNameInput")) {
+              openManageShopSheet();
+            }
+          }
+          if (document.getElementById("followsModalBackdrop")?.classList.contains("open") && state.followsModal?.open) {
+            renderFollowsModal();
+          }
+          if (document.getElementById("imageSearchBackdrop")?.classList.contains("open")) {
+            openImageSearchModal();
+          }
+          if (typeof queueDynamicUiTranslations === "function") {
+            queueDynamicUiTranslations();
+          }
           if (state.view === "channel") {
             loadChannelFeed({ background: state.channel.posts.length > 0 });
           }
@@ -19709,7 +19926,7 @@
                 <span>📌 ${esc(t("channelPinnedHeader"))}</span>
                 ${total > 1 ? `<span class="channel-pinned-count">#${esc(safeIdx + 1)}/${esc(total)}</span>` : ""}
               </div>
-              <div class="channel-pinned-snippet">${esc(snippet)}</div>
+              <div class="channel-pinned-snippet" data-no-translate="channel-post">${esc(snippet)}</div>
             </button>
             ${
               total > 1
@@ -19875,7 +20092,7 @@
                             : ""
                         }
                       </div>
-                      ${disp.title ? `<h3 class="channel-post-title">${esc(disp.title)}</h3>` : ""}
+                      ${disp.title ? `<h3 class="channel-post-title" data-no-translate="channel-post">${esc(disp.title)}</h3>` : ""}
                       ${mediaHtml}
                       ${
                         disp.body
@@ -19883,7 +20100,7 @@
                               const isExpanded = Boolean(ch.expandedByPost && ch.expandedByPost[p.id]);
                               const bp = getChannelPostBodyPreview(disp.body, isExpanded);
                               return `
-                                <div class="channel-post-body">${esc(bp.text)}</div>
+                                <div class="channel-post-body" data-no-translate="channel-post">${esc(bp.text)}</div>
                                 ${bp.isLong ? `<div style="margin-top:6px;"><button type="button" class="channel-read-more-btn" data-ch-toggle-expand="${esc(p.id)}">${esc(isExpanded ? t("channelShowLess") : t("channelReadMore"))}</button></div>` : ""}
                               `;
                             })()
@@ -19940,10 +20157,10 @@
               <div class="search-box" style="display:flex;align-items:center;gap:6px;">
                 <span style="padding-left:6px;color:var(--text-muted);">🔍</span>
                 <input id="channelSearchInput" class="search-input" type="search" style="flex:1;" value="${esc(ch.search || "")}" placeholder="${esc(t("channelSearchPlaceholder"))}" />
-                ${ch.search ? `<button type="button" id="channelClearSearchBtn" class="clear-search" style="position:static;" aria-label="Clear">✕</button>` : ""}
+                ${ch.search ? `<button type="button" id="channelClearSearchBtn" class="clear-search" style="position:static;" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
               </div>
             </div>
-            <div id="channelFolderBar" class="chips-wrap" role="tablist" aria-label="Channel folders">
+            <div id="channelFolderBar" class="chips-wrap" role="tablist" aria-label="${esc(t("ariaChannelFolders"))}">
               <button type="button" class="chip${activeFolder === "all" ? " active" : ""}" data-ch-folder="all">${esc(t("channelAllFolder"))}</button>
               ${folders
                 .map(
@@ -20103,10 +20320,12 @@
         const titleEl = card.querySelector(".channel-post-title");
         if (disp.title) {
           if (titleEl) {
+            titleEl.setAttribute("data-no-translate", "channel-post");
             titleEl.textContent = disp.title;
           } else {
             const newTitle = document.createElement("h3");
             newTitle.className = "channel-post-title";
+            newTitle.setAttribute("data-no-translate", "channel-post");
             newTitle.textContent = disp.title;
             const topEl = card.querySelector(".channel-card-top");
             if (topEl && topEl.nextSibling) card.insertBefore(newTitle, topEl.nextSibling);
@@ -20121,10 +20340,12 @@
           const isExpanded = Boolean(state.channel.expandedByPost && state.channel.expandedByPost[pid]);
           const bp = getChannelPostBodyPreview(disp.body, isExpanded);
           if (bodyEl) {
+            bodyEl.setAttribute("data-no-translate", "channel-post");
             bodyEl.textContent = bp.text;
           } else {
             const newBody = document.createElement("div");
             newBody.className = "channel-post-body";
+            newBody.setAttribute("data-no-translate", "channel-post");
             newBody.textContent = bp.text;
             const anchor = card.querySelector(".channel-meta-row");
             if (anchor) card.insertBefore(newBody, anchor);
@@ -20140,17 +20361,72 @@
         return true;
       }
 
+      function findKnownItemById(itemId) {
+        const nid = Number(itemId);
+        if (!nid) return null;
+        if (state.openSheetItem && Number(state.openSheetItem.id) === nid) return state.openSheetItem;
+        const fromBrowse = (state.items || []).find((x) => x && Number(x.id) === nid);
+        if (fromBrowse) return fromBrowse;
+        const fromSaved = (state.saved || []).find((x) => x && Number(x.id) === nid);
+        if (fromSaved) return fromSaved;
+        const fromMine = (state.mine || []).find((x) => x && Number(x.id) === nid);
+        if (fromMine) return fromMine;
+        for (const m of state.aiMessages || []) {
+          if (m && Array.isArray(m.listings)) {
+            const hit = m.listings.find((x) => x && Number(x.id) === nid);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      }
+
       function syncItemCardInDom(itemId) {
-        const cards = document.querySelectorAll(`[data-tr-item-card="${Number(itemId)}"]`);
-        if (!cards.length) return;
-        const item =
-          (state.items || []).find((x) => x && Number(x.id) === Number(itemId)) ||
-          (state.saved || []).find((x) => x && Number(x.id) === Number(itemId));
+        const nid = Number(itemId);
+        const item = findKnownItemById(nid);
         if (!item) return;
         const disp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+        const cards = document.querySelectorAll(`[data-tr-item-card="${nid}"]`);
         cards.forEach((card) => {
           const titleEl = card.querySelector("[data-tr-title]");
           if (titleEl && disp.title) titleEl.textContent = disp.title;
+        });
+        if (
+          state.openSheetItem &&
+          Number(state.openSheetItem.id) === nid &&
+          document.getElementById("sheetBackdrop")?.classList.contains("open")
+        ) {
+          const sheetTitle = document.querySelector("#sheetContent .detail-title");
+          if (sheetTitle && disp.title) sheetTitle.textContent = disp.title;
+          const sheetDesc = document.querySelector("#sheetContent .detail-desc");
+          if (sheetDesc && disp.body) sheetDesc.textContent = disp.body;
+        }
+      }
+
+      function syncMallItemInDom(itemId) {
+        const nid = Number(itemId);
+        const map = state.mall?.shopItemsMap || {};
+        let item = null;
+        for (const arr of Object.values(map)) {
+          if (Array.isArray(arr)) {
+            item = arr.find((x) => x && Number(x.id) === nid);
+            if (item) break;
+          }
+        }
+        if (!item) return;
+        const disp = appTranslator.getDisplay("mall_items", item, { bodyField: "desc", langField: "text_lang" });
+        document.querySelectorAll(`[data-mall-tr-title="${nid}"]`).forEach((el) => {
+          if (disp.title) el.textContent = disp.title;
+        });
+      }
+
+      function syncSellerItemInDom(itemId) {
+        const nid = Number(itemId);
+        const listings = Array.isArray(state.sellerProfile?.listings) ? state.sellerProfile.listings : [];
+        const item = listings.find((x) => x && Number(x.id) === nid);
+        if (!item) return;
+        const disp = appTranslator.getDisplay("seller_items", item, { bodyField: "desc", langField: "text_lang" });
+        document.querySelectorAll(`[data-seller-tr-title="${nid}"]`).forEach((el) => {
+          if (disp.title) el.textContent = disp.title;
         });
       }
 
@@ -20166,6 +20442,182 @@
         if (msgEl && disp.body) msgEl.textContent = disp.body;
       }
 
+      const uiTextTrInFlight = new Set();
+      const uiTextTrFailed = new Set();
+
+      async function warmUiTexts(texts = []) {
+        const targetLang = normalizeAppLang(state.lang);
+        const uniquePending = [];
+        const seen = new Set();
+        for (const raw of texts) {
+          const clean = String(raw || "").trim();
+          if (!clean || seen.has(clean)) continue;
+          seen.add(clean);
+          const detected = typeof detectAppTextLang === "function" ? detectAppTextLang(clean, "en") : "en";
+          if (detected === targetLang) continue;
+          const singleKey = `${targetLang}::${JSON.stringify([clean])}`;
+          if (state.translationCache && state.translationCache.has(singleKey)) continue;
+          const trackKey = `${targetLang}:${clean}`;
+          if (uiTextTrInFlight.has(trackKey) || uiTextTrFailed.has(trackKey)) continue;
+          uniquePending.push(clean);
+        }
+        if (uniquePending.length === 0) return;
+
+        const batch = uniquePending.slice(0, 15);
+        batch.forEach((s) => uiTextTrInFlight.add(`${targetLang}:${s}`));
+        let anyAdded = false;
+        try {
+          const res = await translateTextsWithCache(batch, "auto", targetLang);
+          const trList = Array.isArray(res?.texts) ? res.texts : [];
+          for (let i = 0; i < batch.length; i++) {
+            const src = batch[i];
+            const tr = typeof trList[i] === "string" ? trList[i].trim() : "";
+            const isShortAcronym = src.split(/\s+/).length === 1 && /^[A-Z0-9._+-]{1,6}$/.test(src);
+            const validAm = targetLang !== "am" || isShortAcronym || !/[A-Za-z]/.test(src) || /[\u1200-\u137f]/.test(tr);
+            if (tr && validAm) {
+              if (state.translationCache) {
+                state.translationCache.set(`${targetLang}::${JSON.stringify([src])}`, [tr]);
+              }
+              anyAdded = true;
+            } else {
+              uiTextTrFailed.add(`${targetLang}:${src}`);
+            }
+          }
+        } catch {
+          batch.forEach((s) => uiTextTrFailed.add(`${targetLang}:${s}`));
+        } finally {
+          batch.forEach((s) => uiTextTrInFlight.delete(`${targetLang}:${s}`));
+        }
+
+        if (anyAdded && normalizeAppLang(state.lang) === targetLang) {
+          const sheetOpen = Boolean(document.getElementById("sheetBackdrop")?.classList.contains("open"));
+          if (sheetOpen) {
+            if (document.getElementById("sellerBackBtn") && state.sellerProfile) {
+              renderSellerProfileSheet();
+            } else if (document.getElementById("itemReviewsSection") && state.openSheetItem) {
+              renderItemReviewsSection(state.openSheetItem);
+            }
+          }
+          const activeEl = document.activeElement;
+          const isEditingField = Boolean(
+            activeEl &&
+            /^(INPUT|TEXTAREA|SELECT)$/.test(activeEl.tagName) &&
+            activeEl.id !== "langSelect" &&
+            activeEl.id !== "acctLangSelect"
+          );
+          if (!isEditingField) {
+            renderApp();
+          }
+          if (uniquePending.length > batch.length) {
+            queueDynamicUiTranslations();
+          }
+        }
+      }
+
+      let dynamicUiTrTimer = null;
+      function queueDynamicUiTranslations() {
+        clearTimeout(dynamicUiTrTimer);
+        dynamicUiTrTimer = setTimeout(() => {
+          const texts = [];
+          const ctrl = typeof getAppControlState === "function" ? getAppControlState() : {};
+          if (ctrl.maintenance_mode && state.me && !state.me.isAdmin && ctrl.maintenance_message) {
+            texts.push(ctrl.maintenance_message);
+          }
+
+          if (state.view === "browse" || state.view === "post") {
+            const camp = getCampaignConfigClient();
+            if (camp && camp.notice_message && !isDefaultCampaignNoticeTemplate(camp.notice_message)) {
+              const cnt = Math.max(1, Math.min(1000, Math.round(Number(camp.max_free_listings) || CLIENT_DEFAULT_CAMPAIGN.max_free_listings)));
+              texts.push(syncCampaignNoticeCount(camp.notice_message, cnt));
+            }
+          }
+
+          const showPkgs =
+            (state.view === "post" && (state.post?.step === 4 || state.post?.step === 6)) ||
+            (state.view === "profile" && state.profileSection === "admin" && state.adminSection === "settings");
+          if (showPkgs) {
+            ["starter", "premium", "vip_elite"].forEach((k) => {
+              const p = getPackageConfig(k);
+              if (p.title) texts.push(p.title);
+              if (p.perks) texts.push(p.perks);
+              if (p.scope) texts.push(p.scope);
+            });
+          }
+
+          if (state.view === "mall") {
+            (state.mall?.shops || []).forEach((sh) => {
+              if (sh && sh.shopTagline) texts.push(sh.shopTagline);
+            });
+          } else if (state.view === "profile") {
+            if (state.profileSection === "overview" && state.me?.shopTagline) {
+              texts.push(state.me.shopTagline);
+            } else if (state.profileSection === "notifications") {
+              const activeScope = state.me?.isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+              const list = filterVisibleNotifications(
+                activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
+              );
+              list.slice(0, 20).forEach((n) => {
+                if (n?.title) texts.push(n.title);
+                if (n?.body) texts.push(n.body);
+              });
+            } else if (state.profileSection === "privacy" && state.supportInfo) {
+              const pol = state.supportInfo.privacy_policy;
+              if (pol?.title) texts.push(pol.title);
+              if (pol?.content) texts.push(pol.content);
+              (state.supportInfo.contacts || []).forEach((c) => {
+                if (c?.label) texts.push(c.label);
+              });
+            } else if (state.profileSection === "help" && state.supportInfo) {
+              (state.supportInfo.services || []).forEach((s) => {
+                if (s?.title) texts.push(s.title);
+                if (s?.summary) texts.push(s.summary);
+                if (s?.instructions) texts.push(s.instructions);
+              });
+            } else if (state.profileSection === "wallet") {
+              (state.wallet?.transactions || []).slice(0, 30).forEach((tx) => {
+                if (tx?.title) texts.push(tx.title);
+              });
+            }
+          }
+
+          if (document.getElementById("sheetBackdrop")?.classList.contains("open")) {
+            if (state.sellerProfile?.shopTagline) texts.push(state.sellerProfile.shopTagline);
+            if (state.itemSheetReviewData && Array.isArray(state.itemSheetReviewData.reviews)) {
+              state.itemSheetReviewData.reviews.slice(0, 20).forEach((r) => {
+                if (r?.comment) texts.push(r.comment);
+              });
+            }
+          }
+
+          if (texts.length > 0) {
+            warmUiTexts(texts);
+          }
+        }, 60);
+      }
+
+      function startUiTranslationObserver() {
+        if (typeof MutationObserver !== "function" || window.__milkiiTrObserver) return;
+        let obsTimer = null;
+        const obs = new MutationObserver((mutations) => {
+          const relevant = mutations.some((m) => {
+            const tgt = m.target && m.target.nodeType === 1 ? m.target : m.target?.parentElement;
+            if (!tgt) return false;
+            if (tgt.closest && tgt.closest('[data-no-translate="channel-post"]')) return false;
+            return true;
+          });
+          if (!relevant) return;
+          clearTimeout(obsTimer);
+          obsTimer = setTimeout(() => {
+            queueDynamicUiTranslations();
+          }, 90);
+        });
+        ["root", "sheetContent", "dialogContent", "followsModalCard", "imageSearchModal"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) obs.observe(el, { childList: true, subtree: true });
+        });
+        window.__milkiiTrObserver = obs;
+      }
+
       appTranslator.registerScope({
         scope: "items",
         entityType: "item",
@@ -20174,12 +20626,83 @@
         maxItems: 24,
         isActive: () =>
           state.view === "browse" ||
-          (state.view === "profile" && state.profileSection === "saved"),
-        getEntities: () =>
-          state.view === "profile" && state.profileSection === "saved"
-            ? state.saved || []
-            : (state.items || []).filter(itemMatchesFilters),
+          state.view === "ai" ||
+          (state.view === "profile" &&
+            (state.profileSection === "saved" ||
+              state.profileSection === "mine" ||
+              state.profileSection === "notifications")) ||
+          Boolean(state.openSheetItem),
+        getEntities: () => {
+          const out = [];
+          const seenIds = new Set();
+          const pushItem = (it) => {
+            if (!it || !it.id) return;
+            const nid = Number(it.id);
+            if (seenIds.has(nid)) return;
+            seenIds.add(nid);
+            out.push(it);
+          };
+          if (state.openSheetItem) pushItem(state.openSheetItem);
+          if (state.view === "profile" && state.profileSection === "saved") {
+            (state.saved || []).forEach(pushItem);
+          } else if (
+            state.view === "profile" &&
+            (state.profileSection === "mine" || state.profileSection === "notifications")
+          ) {
+            (state.mine || []).forEach(pushItem);
+          } else if (state.view === "ai") {
+            (state.aiMessages || []).slice(-10).forEach((m) => {
+              if (m && Array.isArray(m.listings)) m.listings.forEach(pushItem);
+            });
+          } else if (state.view === "browse") {
+            (state.items || []).filter(itemMatchesFilters).forEach(pushItem);
+          }
+          return out;
+        },
         onEntityUpdated: (id) => syncItemCardInDom(id)
+      });
+
+      appTranslator.registerScope({
+        scope: "mall_items",
+        entityType: "item",
+        bodyField: "desc",
+        langField: "text_lang",
+        titleOnly: true,
+        maxItems: 40,
+        isActive: () => state.view === "mall",
+        getEntities: () => {
+          const out = [];
+          const seenIds = new Set();
+          for (const arr of Object.values(state.mall?.shopItemsMap || {})) {
+            if (!Array.isArray(arr)) continue;
+            for (const it of arr) {
+              if (!it || !it.id) continue;
+              const nid = Number(it.id);
+              if (seenIds.has(nid)) continue;
+              seenIds.add(nid);
+              out.push(it);
+            }
+          }
+          return out;
+        },
+        onEntityUpdated: (id) => syncMallItemInDom(id)
+      });
+
+      appTranslator.registerScope({
+        scope: "seller_items",
+        entityType: "item",
+        bodyField: "desc",
+        langField: "text_lang",
+        titleOnly: true,
+        maxItems: 40,
+        isActive: () =>
+          Boolean(
+            state.sellerProfile &&
+            document.getElementById("sheetBackdrop")?.classList.contains("open") &&
+            document.getElementById("sellerBackBtn")
+          ),
+        getEntities: () => (Array.isArray(state.sellerProfile?.listings) ? state.sellerProfile.listings : []),
+        onEntityUpdated: (id) => syncSellerItemInDom(id)
       });
 
       appTranslator.registerScope({
@@ -20510,24 +21033,24 @@
             media: readyMedia
           };
           if (!payload.folder_id) {
-            f.error = "Please select a category folder.";
+            f.error = t("channelErrSelectFolder");
             renderChannelPostSheet();
             return;
           }
           if (payload.is_meme) {
             if (!payload.title && !payload.body && readyMedia.length === 0) {
-              f.error = "Add a photo, title, or caption.";
+              f.error = t("channelErrAddMediaOrText");
               renderChannelPostSheet();
               return;
             }
           } else {
             if (payload.title.length < 3) {
-              f.error = "Title must be at least 3 characters.";
+              f.error = t("channelErrTitleMin");
               renderChannelPostSheet();
               return;
             }
             if (payload.body.length < 5) {
-              f.error = "Post content must be at least 5 characters.";
+              f.error = t("channelErrBodyMin");
               renderChannelPostSheet();
               return;
             }
@@ -20551,7 +21074,7 @@
             closeSheet();
             await loadChannelFeed({ background: true });
           } catch (err) {
-            f.error = (err && err.message) || "Failed to save post.";
+            f.error = (err && err.message) || t("channelErrSavePost");
             f.submitting = false;
             renderChannelPostSheet();
           }
@@ -20718,7 +21241,7 @@
             showToast(t("channelFolderCreatedOk"));
             await loadChannelFeed({ background: true });
           } catch (err) {
-            ch.folderError = err.message || "Failed to add folder.";
+            ch.folderError = err.message || t("channelErrAddFolder");
           } finally {
             ch.folderSaving = false;
             renderChannelFoldersSheet();
@@ -20778,7 +21301,7 @@
               showToast(t("channelFolderSavedOk"));
               await loadChannelFeed({ background: true });
             } catch (err) {
-              ch.folderError = err.message || "Failed to rename folder.";
+              ch.folderError = err.message || t("channelErrRenameFolder");
             } finally {
               ch.folderSaving = false;
               renderChannelFoldersSheet();
@@ -20803,7 +21326,7 @@
             persistChannelOfflineSnapshot();
             await loadChannelFeed({ background: true });
           } catch (err) {
-            ch.folderError = err.message || "Reorder failed.";
+            ch.folderError = err.message || t("channelErrReorderFolder");
           } finally {
             ch.folderSaving = false;
             renderChannelFoldersSheet();
@@ -20862,7 +21385,7 @@
               ch.folderDeleteTargetId = firstOther ? String(firstOther.id) : "";
               ch.folderError = "";
             } else {
-              ch.folderError = msg || "Cannot delete folder.";
+              ch.folderError = msg || t("channelErrDeleteFolder");
             }
           } finally {
             ch.folderSaving = false;
@@ -20913,7 +21436,9 @@
 
       function renderMaintenanceScreen() {
         const ctrl = getAppControlState();
-        const customMsg = ctrl.maintenance_message || t("maintenanceDefaultMsg");
+        const customMsg = ctrl.maintenance_message
+          ? getLocalizedTextCached(ctrl.maintenance_message, "maintenance_msg", 1)
+          : t("maintenanceDefaultMsg");
         const refreshing = Boolean(state.maintenanceRefreshing);
         return `
           ${renderHeader()}
@@ -21025,6 +21550,9 @@
             channelViewObserver = null;
           }
           appTranslator.syncActiveScopes();
+          if (typeof queueDynamicUiTranslations === "function") {
+            queueDynamicUiTranslations();
+          }
 
           if (state.view === "ai") {
             const log = document.getElementById("chatLog");
@@ -21255,13 +21783,14 @@
         const renderProductCardHtml = (it) => {
           const cover = getCoverImage(it.media);
           const cat = cats[it.cat];
+          const sItDisp = appTranslator.getDisplay("seller_items", it, { bodyField: "desc", langField: "text_lang" });
           return `
             <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
               <div class="shop-product-thumb">
-                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
+                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: sItDisp.title || "", emoji: cat ? cat.emoji : "📦" })}
               </div>
               <div class="shop-product-body">
-                <div class="shop-product-title">${esc(it.title)}</div>
+                <div class="shop-product-title" data-seller-tr-title="${esc(it.id)}">${esc(sItDisp.title)}</div>
                 <div class="shop-product-price">${esc(formatPrice(it.price))}</div>
                 <div class="shop-product-meta">👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
               </div>
@@ -21281,7 +21810,7 @@
 
           <!-- Top 3 Storefront Tabs (Home | Products | About) -->
           <div class="shop-fs-tabs-bar">
-            <div class="shop-subtabs" role="tablist" aria-label="Storefront sections">
+            <div class="shop-subtabs" role="tablist" aria-label="${esc(t("ariaStorefrontSections"))}">
               <button type="button" class="shop-subtab-btn${activeTab === "home" ? " active" : ""}" data-seller-tab="home" role="tab" aria-selected="${activeTab === "home" ? "true" : "false"}">
                 🏠 ${esc(t("shopTabHome"))}
               </button>
@@ -21441,7 +21970,7 @@
                              hasSubmittedSocials
                                ? `<div class="admin-mod-kv">
                                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                                      <strong>🔗 Social Media Links</strong>
+                                      <strong>${esc(t("socialMediaLinksTitle"))}</strong>
                                       <span class="status-badge ${socialStatus === "approved" ? "st-approved" : socialStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
                                         ${esc(socialStatus === "approved" ? t("vipShopSocialApprovedBadge") : socialStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
                                       </span>
@@ -21550,7 +22079,7 @@
                          </div>
                          <div class="shop-about-content">
                            <div class="shop-about-label">${esc(t("aboutShopDescLabel"))}</div>
-                           <div class="shop-about-value">${esc(vipDisplayEnabled && s.shopTagline ? s.shopTagline : t("shopNoTaglineHint"))}</div>
+                           <div class="shop-about-value">${esc(vipDisplayEnabled && s.shopTagline ? getLocalizedTextCached(s.shopTagline, "shop_tagline", Number(s.id)) : t("shopNoTaglineHint"))}</div>
                          </div>
                        </div>
                        <div class="shop-about-row">
@@ -22480,6 +23009,8 @@
       }
 
       function openItemSheet(item, isAdminPreview = false) {
+        state.openSheetItem = item;
+        state.openSheetIsAdminPreview = Boolean(isAdminPreview);
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
         const cats = state.config ? state.config.categories : {};
@@ -22572,7 +23103,7 @@
           <div class="detail-price-row">
             <span class="detail-price">${esc(formatPrice(item.price))}</span>
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
-            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") || item.badge.includes("VIP") ? "badge-star" : item.badge.includes("STARTER") ? "badge-starter" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(item.badge)}</span>` : ""}
+            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") || item.badge.includes("VIP") ? "badge-star" : item.badge.includes("STARTER") ? "badge-starter" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(getLocalizedItemBadge(item.badge))}</span>` : ""}
           </div>
           <h2 class="detail-title">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
@@ -22643,7 +23174,7 @@
               ? `<div class="info-box" style="margin-bottom:12px;">
                    <div style="font-weight:800;margin-bottom:3px;">🔄 ${esc(t("resellerPostBadge"))}</div>
                    <div>${esc(t("adminResellerLabel"))}: @${esc(item.tg || item.owner_id || "-")}</div>
-                   <div>${esc(t("adminSupplierLabel"))}: ${item.supplier_username ? "@" + esc(item.supplier_username) : "#" + esc(item.supplier_user_id || "-")} (Parent #${esc(item.parent_product_id)} · ${esc(t("wholesalePriceLabel"))}: ${esc(formatPrice(item.wholesale_price || 0))})</div>
+                   <div>${esc(t("adminSupplierLabel"))}: ${item.supplier_username ? "@" + esc(item.supplier_username) : "#" + esc(item.supplier_user_id || "-")} (${esc(t("parentLabel", { id: item.parent_product_id }))} · ${esc(t("wholesalePriceLabel"))}: ${esc(formatPrice(item.wholesale_price || 0))})</div>
                  </div>`
               : ""
           }
@@ -22749,12 +23280,12 @@
               const bd = document.getElementById("dialogBackdrop");
               const dc = document.getElementById("dialogContent");
               dc.innerHTML = `
-                <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;">📞 Contact Seller</h3>
+                <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;">${esc(t("contactSellerHeading"))}</h3>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
-                  <a href="tel:${esc(String(item.phone || "").replace(/[^+\d]/g, ""))}" class="btn btn-primary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">📞 Call (${esc(item.phone)})</a>
+                  <a href="tel:${esc(String(item.phone || "").replace(/[^+\d]/g, ""))}" class="btn btn-primary" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;">${esc(t("callActionLabel", { phone: item.phone }))}</a>
                   ${
                     cleanTg
-                      ? `<button type="button" id="dialogChatTgBtn" class="btn btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">💬 Chat (@${esc(cleanTg)})</button>`
+                      ? `<button type="button" id="dialogChatTgBtn" class="btn btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">${esc(t("chatActionLabel", { username: cleanTg }))}</button>`
                       : ""
                   }
                 </div>
@@ -22813,6 +23344,10 @@
               reportBtn.disabled = false;
             }
           });
+        }
+        appTranslator.syncActiveScopes();
+        if (typeof queueDynamicUiTranslations === "function") {
+          queueDynamicUiTranslations();
         }
       }
 
@@ -22925,7 +23460,7 @@
                              <strong style="font-size:13px;">${esc(r.reviewer_name)}${r.is_mine ? `<span class="rev-mine-badge">${esc(t("yourReviewBadge"))}</span>` : ""}</strong>
                              <span style="font-size:12px;font-weight:800;color:var(--primary);">★ ${esc(r.rating)}/5</span>
                            </div>
-                           <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${esc(r.comment)}</div>
+                           <div style="font-size:13px;white-space:pre-wrap;word-break:break-word;">${esc(getLocalizedTextCached(r.comment, "item_review", Number(r.id)))}</div>
                            <div class="row-sub" style="margin-top:4px;">${esc(formatDateOnly(r.created_at))}</div>
                          </div>
                        `
@@ -23018,10 +23553,15 @@
             }
           });
         }
+        if (typeof queueDynamicUiTranslations === "function") {
+          queueDynamicUiTranslations();
+        }
       }
 
       function closeSheet() {
         closePhotoLightbox();
+        state.openSheetItem = null;
+        state.openSheetIsAdminPreview = false;
         state.sellerCatDrawerOpen = false;
         state.sellerOwnProfileMenu = false;
         setSheetFullscreen(false);
@@ -23064,7 +23604,7 @@
         const dc = document.getElementById("dialogContent");
         dc.innerHTML = `
           <h3 style="margin:0 0 8px;">🔄 ${esc(t("resellModalTitle"))}</h3>
-          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${esc(item.title || "")}</div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).title || "")}</div>
           <div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
             ${esc(t("resellSupplierWholesaleLabel"))}: <strong style="color:var(--text);">${esc(formatPrice(wholesaleNum))}</strong>
           </div>
@@ -23383,7 +23923,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                 <strong>🤖 ${esc(t("aiReceiptHeading"))}</strong>
               </div>
-              <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">AI receipt inspection is unavailable right now. Inspect receipt manually.</div>
+              <div style="margin-top:6px;font-size:12px;color:var(--text-muted);">${esc(t("receiptAiUnavailable"))}</div>
               ${errMsg ? `<div style="margin-top:6px;padding:8px;border-radius:8px;background:rgba(220,38,38,0.08);color:#b91c1c;font-size:12px;">• ${esc(errMsg)}</div>` : ""}
               <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">${esc(t("aiReceiptManualNote"))}</div>
               <button type="button" id="receiptReinspectBtn" class="btn btn-sm" style="margin-top:8px;">🔄 ${esc(t("aiReceiptReinspect"))}</button>
@@ -23394,9 +23934,9 @@
           const ext = insp.extracted || {};
           const risk = insp.risk_level || "low";
           const flags = Array.isArray(insp.flags) ? insp.flags : [];
-          const expectedLabel = isTopup ? "Expected Amount" : "Expected Fee";
+          const expectedLabel = isTopup ? t("receiptExpectedAmount") : t("receiptExpectedFee");
           const expectedDetail = isTopup
-            ? `${esc(formatPrice(insp.expected_fee))} (Wallet Top-Up)`
+            ? `${esc(formatPrice(insp.expected_fee))} ${esc(t("receiptWalletTopupTag"))}`
             : `${esc(formatPrice(insp.expected_fee))} (${esc(insp.plan || "")})`;
           box.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -23404,17 +23944,17 @@
               <span class="risk-pill risk-${esc(risk)}">${esc(risk)}</span>
             </div>
             <div class="ai-receipt-kv">
-              <div class="ai-receipt-k">${expectedLabel}</div>
+              <div class="ai-receipt-k">${esc(expectedLabel)}</div>
               <div class="ai-receipt-v">${expectedDetail}</div>
-              <div class="ai-receipt-k">Extracted Amount</div>
-              <div class="ai-receipt-v">${ext.amount_birr !== null && ext.amount_birr !== undefined ? esc(formatPrice(ext.amount_birr)) : "-"} · ${esc(insp.amount_match || "unknown")}</div>
-              <div class="ai-receipt-k">Submitted Ref</div>
+              <div class="ai-receipt-k">${esc(t("receiptExtractedAmount"))}</div>
+              <div class="ai-receipt-v">${ext.amount_birr !== null && ext.amount_birr !== undefined ? esc(formatPrice(ext.amount_birr)) : "-"} · ${esc(insp.amount_match || t("receiptUnknownStatus"))}</div>
+              <div class="ai-receipt-k">${esc(t("receiptSubmittedRef"))}</div>
               <div class="ai-receipt-v">${esc(insp.submitted_ref || "-")} (${esc(insp.submitted_method || "")})</div>
-              <div class="ai-receipt-k">Extracted Ref</div>
-              <div class="ai-receipt-v">${esc(ext.transaction_id || "-")} · ${esc(insp.ref_match || "unknown")}</div>
-              <div class="ai-receipt-k">Provider / Date</div>
+              <div class="ai-receipt-k">${esc(t("receiptExtractedRef"))}</div>
+              <div class="ai-receipt-v">${esc(ext.transaction_id || "-")} · ${esc(insp.ref_match || t("receiptUnknownStatus"))}</div>
+              <div class="ai-receipt-k">${esc(t("receiptProviderDate"))}</div>
               <div class="ai-receipt-v">${esc(ext.provider || "-")}${ext.date_time ? " · " + esc(ext.date_time) : ""}</div>
-              <div class="ai-receipt-k">Sender / Receiver</div>
+              <div class="ai-receipt-k">${esc(t("receiptSenderReceiver"))}</div>
               <div class="ai-receipt-v">${esc(ext.sender || "-")} → ${esc(ext.receiver || "-")}</div>
             </div>
             ${
@@ -23422,7 +23962,7 @@
                 ? `<div style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(220,38,38,0.08);color:#b91c1c;font-size:12px;">
                      ${flags.map((f) => `<div>• ${esc(f)}</div>`).join("")}
                    </div>`
-                : `<div style="margin-top:8px;font-size:12px;color:#15803d;">✅ No automatic anomalies detected in screenshot.</div>`
+                : `<div style="margin-top:8px;font-size:12px;color:#15803d;">${esc(t("receiptNoAnomalies"))}</div>`
             }
             <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">${esc(t("aiReceiptManualNote"))}</div>
             <button type="button" id="receiptReinspectBtn" class="btn btn-sm" style="margin-top:8px;">🔄 ${esc(t("aiReceiptReinspect"))}</button>
@@ -23478,13 +24018,13 @@
           const imgRes = await fetch(apiPath, {
             headers: { "X-Init-Data": initData, "X-Lang": state.lang }
           });
-          if (!imgRes.ok) throw new Error("Could not load receipt");
+          if (!imgRes.ok) throw new Error(t("receiptLoadErr"));
           const blob = await imgRes.blob();
           objUrl = URL.createObjectURL(blob);
           const body = document.getElementById("genericReceiptBody");
           if (body) {
             body.className = "";
-            body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;" alt="Receipt" />`;
+            body.innerHTML = `<img src="${esc(objUrl)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;" alt="${esc(t("receiptTitle"))}" />`;
           }
         } catch (e) {
           const body = document.getElementById("genericReceiptBody");
@@ -25989,11 +26529,11 @@
               const appliedId = normalizeGlobalThemeId(state.config?.app_control?.global_theme || nextThemeId);
               applyAppGlobalTheme(appliedId);
               const thObj = APP_GLOBAL_THEMES.find((x) => x.id === appliedId);
-              showToast(`Global theme set to ${thObj ? thObj.name : appliedId}.`);
+              showToast(t("appCtrlThemeSetToast", { name: thObj ? getLocalizedGlobalTheme(thObj).name : appliedId }));
             } catch (e) {
               state.config.app_control.global_theme = prevThemeId;
               applyAppGlobalTheme(prevThemeId);
-              showToast(e.message || "Failed to update global theme.");
+              showToast(e.message || t("appCtrlThemeErrToast"));
             } finally {
               state.adminThemeSaving = false;
               renderApp();
@@ -26018,9 +26558,9 @@
               });
               state.config = await api("/api/config");
               writeOfflineCache(OFFLINE_CACHE_KEYS.config, state.config);
-              showToast(`Maintenance Mode turned ${nextVal ? "ON" : "OFF"}.`);
+              showToast(t("appCtrlMaintToggleToast", { state: nextVal ? t("toggleOn") : t("toggleOff") }));
             } catch (e) {
-              showToast(e.message || "Failed to update Maintenance Mode.");
+              showToast(e.message || t("appCtrlMaintToggleErrToast"));
             } finally {
               state.adminMaintenanceSaving = false;
               renderApp();
@@ -26040,7 +26580,7 @@
             if (state.adminMaintenanceSaving) return;
             const msgVal = String(document.getElementById("maintenanceMsgInput")?.value ?? "").trim();
             if (msgVal.length > 500) {
-              showToast("Maintenance message must be at most 500 characters.");
+              showToast(t("appCtrlMsgTooLongErr"));
               return;
             }
             state.adminMaintenanceSaving = true;
@@ -26056,9 +26596,9 @@
               state.config = await api("/api/config");
               writeOfflineCache(OFFLINE_CACHE_KEYS.config, state.config);
               state.adminMaintenanceMsgDraft = null;
-              showToast("Maintenance message saved successfully.");
+              showToast(t("appCtrlMsgSavedOk"));
             } catch (e) {
-              showToast(e.message || "Failed to save maintenance message.");
+              showToast(e.message || t("appCtrlMsgSaveErr"));
             } finally {
               state.adminMaintenanceSaving = false;
               renderApp();
@@ -27211,15 +27751,15 @@
           if (!bd || !modal) return;
 
           const samples = [
-            { cat: "properties", subcat: "houses", q: "villa house", label: "Villa / House", emoji: "🏠" },
-            { cat: "electronics", subcat: "laptops", q: "laptop computer", label: "Laptop / PC", emoji: "💻" },
-            { cat: "fashion", subcat: "mens_clothing", q: "men suit fashion", label: "Men's Suit", emoji: "👔" },
-            { cat: "vehicle", subcat: "cars", q: "car vehicle", label: "Car / Vehicle", emoji: "🚗" },
-            { cat: "home", subcat: "sofas", q: "sofa furniture", label: "Sofa / Furniture", emoji: "🛋️" },
-            { cat: "electronics", subcat: "smartphones", q: "smartphone phone", label: "Smartphone", emoji: "📱" },
-            { cat: "fashion", subcat: "shoes", q: "shoes fashion", label: "Shoes", emoji: "👟" },
-            { cat: "fashion", subcat: "bags", q: "bag accessory", label: "Bag & Accessory", emoji: "👜" },
-            { cat: "services", subcat: "repair_services", q: "repair service", label: "Services", emoji: "🛠️" }
+            { cat: "properties", subcat: "houses", q: "villa house", label: t("imgSampleHouse"), emoji: "🏠" },
+            { cat: "electronics", subcat: "laptops", q: "laptop computer", label: t("imgSampleLaptop"), emoji: "💻" },
+            { cat: "fashion", subcat: "mens_clothing", q: "men suit fashion", label: t("imgSampleSuit"), emoji: "👔" },
+            { cat: "vehicle", subcat: "cars", q: "car vehicle", label: t("imgSampleCar"), emoji: "🚗" },
+            { cat: "home", subcat: "sofas", q: "sofa furniture", label: t("imgSampleSofa"), emoji: "🛋️" },
+            { cat: "electronics", subcat: "smartphones", q: "smartphone phone", label: t("imgSamplePhone"), emoji: "📱" },
+            { cat: "fashion", subcat: "shoes", q: "shoes fashion", label: t("imgSampleShoes"), emoji: "👟" },
+            { cat: "fashion", subcat: "bags", q: "bag accessory", label: t("imgSampleBag"), emoji: "👜" },
+            { cat: "services", subcat: "repair_services", q: "repair service", label: t("imgSampleServices"), emoji: "🛠️" }
           ];
 
           modal.innerHTML = `
@@ -29390,7 +29930,7 @@
           }
 
           if (isManualRetry && coreSuccess) {
-            showToast("Connected!");
+            showToast(t("connectedToast"));
           }
         })().finally(() => {
           state.offlineRetrying = false;
@@ -29446,6 +29986,8 @@
 
         // Render main app shell immediately inside active Telegram Mini App session
         renderApp();
+        if (typeof startUiTranslationObserver === "function") startUiTranslationObserver();
+        if (typeof queueDynamicUiTranslations === "function") queueDynamicUiTranslations();
         registerConnectivityListeners();
 
         // Non-blocking background sync with cached offline fallback
@@ -29469,13 +30011,13 @@
           if (/^[a-zA-Z0-9_]{3,64}$/.test(rawBot)) botUser = rawBot;
         } catch {}
         const launchBtnHtml = botUser
-          ? `<a href="https://t.me/${encodeURIComponent(botUser)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:100%;">✈️ Open in Telegram</a>`
+          ? `<a href="https://t.me/${encodeURIComponent(botUser)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:100%;">✈️ ${esc(prebootT("gateOpenInTelegram", "Open in Telegram"))}</a>`
           : "";
         rootEl.innerHTML =
           '<div class="gate-message" style="background:#0f1a14;color:#eef3ef;">' +
             '<div style="max-width:360px;width:100%;background:#1b221e;border:1px solid #2e3933;border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,0.4);">' +
               '<div style="font-size:32px;margin-bottom:10px;">✈️</div>' +
-              '<div style="font-size:17px;font-weight:800;line-height:1.35;margin-bottom:' + (launchBtnHtml ? '16px' : '4px') + ';">Please open Milkii App inside Telegram</div>' +
+              '<div style="font-size:17px;font-weight:800;line-height:1.35;margin-bottom:' + (launchBtnHtml ? '16px' : '4px') + ';">' + esc(prebootT("gateOpenInsideTelegram", "Please open Milkii App inside Telegram")) + '</div>' +
               launchBtnHtml +
             '</div>' +
           '</div>';
@@ -29488,7 +30030,7 @@
       } else {
         const rootEl = document.getElementById("root");
         if (rootEl) {
-          rootEl.innerHTML = '<div class="gate-message" style="background:#0f1a14;color:#9eb0a3;font-size:14px;">Loading...</div>';
+          rootEl.innerHTML = '<div class="gate-message" style="background:#0f1a14;color:#9eb0a3;font-size:14px;">' + esc(prebootT("gateLoading", "Loading...")) + '</div>';
         }
         setTimeout(() => {
           if (!appBooted) {
