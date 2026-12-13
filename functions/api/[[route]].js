@@ -85,6 +85,14 @@ const DEFAULT_APP_CONTROL = {
   global_theme: "basic"
 };
 
+const COMPETITION_SPECIAL_BADGES = new Set([
+  "round_champion",
+  "top_seller",
+  "rising_star",
+  "trusted_merchant",
+  "flash_winner"
+]);
+
 const PAYMENT_METHOD_CATALOG = [
   { key: "CBE", kind: "bank", defaultEnabled: true, label: "Commercial Bank of Ethiopia" },
   { key: "Telebirr", kind: "wallet", defaultEnabled: true, label: "Telebirr" },
@@ -2104,7 +2112,9 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_sold ON analytics_items(was_sold, sold_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_reported ON analytics_items(was_reported, reported_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_approved ON analytics_items(was_approved, approved_at)`,
-  `CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)`
+  `CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)`,
+  `CREATE TABLE IF NOT EXISTS competition_user_state (user_id TEXT PRIMARY KEY, round_id INTEGER NOT NULL DEFAULT 1, baseline_views INTEGER NOT NULL DEFAULT 0, frozen_views INTEGER DEFAULT NULL, round_bonus_pts INTEGER NOT NULL DEFAULT 0, special_badges TEXT NOT NULL DEFAULT '[]', promo_boost_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)`
 ];
 
 let schemaReady = false;
@@ -2692,6 +2702,42 @@ async function ensureAnalyticsItemsSchema(db) {
   return analyticsItemsSchemaPromise;
 }
 
+let competitionSchemaReady = false;
+let competitionSchemaPromise = null;
+
+async function ensureCompetitionSchema(db) {
+  if (competitionSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!competitionSchemaPromise) {
+    competitionSchemaPromise = (async () => {
+      try {
+        await db.batch([
+          db.prepare(
+            `CREATE TABLE IF NOT EXISTS competition_user_state (
+               user_id TEXT PRIMARY KEY,
+               round_id INTEGER NOT NULL DEFAULT 1,
+               baseline_views INTEGER NOT NULL DEFAULT 0,
+               frozen_views INTEGER DEFAULT NULL,
+               round_bonus_pts INTEGER NOT NULL DEFAULT 0,
+               special_badges TEXT NOT NULL DEFAULT '[]',
+               promo_boost_until INTEGER NOT NULL DEFAULT 0,
+               updated_at INTEGER NOT NULL DEFAULT 0
+             )`
+          ),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)")
+        ]);
+        competitionSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        competitionSchemaPromise = null;
+      }
+    })();
+  }
+  return competitionSchemaPromise;
+}
+
 async function ensureUserPublicId(db) {
   const { results } = await db.prepare("SELECT user_id FROM users WHERE public_id IS NULL OR public_id = ''").all();
   if (!results || results.length === 0) return;
@@ -2854,7 +2900,8 @@ async function ensureSchema(env) {
     await Promise.all([
       ensureResellerSchema(env?.DB),
       ensureWalletTopupAiSchema(env?.DB),
-      ensureAnalyticsItemsSchema(env?.DB)
+      ensureAnalyticsItemsSchema(env?.DB),
+      ensureCompetitionSchema(env?.DB)
     ]);
     return true;
   }
@@ -2869,7 +2916,8 @@ async function ensureSchema(env) {
           await Promise.all([
             ensureResellerSchema(env.DB),
             ensureWalletTopupAiSchema(env.DB),
-            ensureAnalyticsItemsSchema(env.DB)
+            ensureAnalyticsItemsSchema(env.DB),
+            ensureCompetitionSchema(env.DB)
           ]);
           schemaReady = true;
           return true;
@@ -4422,6 +4470,334 @@ async function getSettings(db) {
   const app_control = normalizeAppControlConfig(map.get("app_control"));
 
   return { plans, payment, limits, ai, app_control };
+}
+
+function addDaysToIsoDate(dateStr, days) {
+  const base = isValidIsoDateStr(dateStr) ? dateStr : todayEthiopiaDate();
+  const [y, m, d] = base.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + (Number(days) || 0)));
+  return dt.toISOString().slice(0, 10);
+}
+
+function getDefaultCompetitionConfig() {
+  const start = todayEthiopiaDate();
+  const end = addDaysToIsoDate(start, 30);
+  return {
+    public_enabled: false,
+    start_date: start,
+    end_date: end,
+    live_pts: 10,
+    sold_pts: 25,
+    view_pts: 5,
+    round_id: 1,
+    round_started_at: 0
+  };
+}
+
+function normalizeCompetitionConfig(raw) {
+  const def = getDefaultCompetitionConfig();
+  const src = raw && typeof raw === "object" ? raw : {};
+  const startDate = isValidIsoDateStr(src.start_date) ? src.start_date : def.start_date;
+  let endDate = isValidIsoDateStr(src.end_date) ? src.end_date : addDaysToIsoDate(startDate, 30);
+  if (endDate < startDate) endDate = startDate;
+  const parseWeight = (v, fallback) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : fallback;
+  };
+  const roundIdRaw = Number(src.round_id);
+  const roundStartedRaw = Number(src.round_started_at);
+  return {
+    public_enabled: Boolean(src.public_enabled),
+    start_date: startDate,
+    end_date: endDate,
+    live_pts: parseWeight(src.live_pts, 10),
+    sold_pts: parseWeight(src.sold_pts, 25),
+    view_pts: parseWeight(src.view_pts, 5),
+    round_id: Number.isInteger(roundIdRaw) && roundIdRaw >= 1 ? roundIdRaw : 1,
+    round_started_at: Number.isFinite(roundStartedRaw) && roundStartedRaw > 0 ? Math.floor(roundStartedRaw) : 0
+  };
+}
+
+async function getCompetitionConfig(db) {
+  try {
+    const row = await db.prepare("SELECT value FROM settings WHERE key = 'competition'").first();
+    const parsed = row ? safeJsonParse(row.value, null) : null;
+    return normalizeCompetitionConfig(parsed);
+  } catch {
+    return getDefaultCompetitionConfig();
+  }
+}
+
+function getCompetitionWindowState(cfg, nowSec = Math.floor(Date.now() / 1000)) {
+  const startSec = dateStrToEatStartSec(cfg?.start_date);
+  const endSec = dateStrToEatEndSec(cfg?.end_date);
+  let status = "active";
+  let secondsRemaining = 0;
+  if (startSec > 0 && nowSec < startSec) {
+    status = "upcoming";
+    secondsRemaining = Math.max(0, startSec - nowSec);
+  } else if (endSec > 0 && nowSec > endSec) {
+    status = "ended";
+    secondsRemaining = 0;
+  } else {
+    status = "active";
+    secondsRemaining = endSec > 0 ? Math.max(0, endSec - nowSec) : 0;
+  }
+  return {
+    status,
+    is_frozen: status === "ended",
+    start_sec: startSec,
+    end_sec: endSec,
+    seconds_remaining: secondsRemaining
+  };
+}
+
+async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  try {
+    await ensureCompetitionSchema(db);
+    const { results } = await db
+      .prepare("SELECT user_id, promo_boost_until FROM competition_user_state WHERE promo_boost_until > ?")
+      .bind(nowSec)
+      .all();
+    if (!results || results.length === 0) return items;
+    const boostMap = new Map();
+    for (const r of results) {
+      if (r && r.user_id) {
+        boostMap.set(String(r.user_id), Number(r.promo_boost_until || 0));
+      }
+    }
+    for (const it of items) {
+      if (!it || it.is_expired) continue;
+      const until = boostMap.get(String(it.owner_id || ""));
+      if (until && until > nowSec) {
+        it.boost_rank = Math.max(Number(it.boost_rank || 0), 3);
+        it.featured = true;
+        it.promo_boost_until = until;
+        if (!it.badge) it.badge = "BOOSTED ⚡";
+      }
+    }
+  } catch {}
+  return items;
+}
+
+async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.now() / 1000)) {
+  await ensureCompetitionSchema(db);
+  await ensureAnalyticsItemsSchema(db).catch(() => {});
+
+  const cfg = await getCompetitionConfig(db);
+  const win = getCompetitionWindowState(cfg, nowSec);
+  const startSec = win.start_sec || 0;
+  const endSec = win.end_sec || nowSec;
+  const effectivePromoStart = Math.max(startSec, Number(cfg.round_started_at || 0));
+  const windowEnd = win.status === "ended" ? endSec : Math.min(nowSec, endSec || nowSec);
+
+  const [usersRes, compStateRes] = await Promise.all([
+    runWithShopSchemaRetry(
+      db,
+      () =>
+        db
+          .prepare(
+            `SELECT u.user_id, u.username, u.first_name, u.last_name,
+                    u.shop_name, u.vip_status, u.vip_expires_at, u.vip_shop_access,
+                    COALESCE(u.vip_display, 1) AS vip_display,
+                    COALESCE(u.tg_verified, 0) AS tg_verified,
+                    CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
+                    COALESCE(st.all_time_total, 0) AS all_time_total,
+                    COALESCE(st.all_time_live, 0) AS all_time_live,
+                    COALESCE(st.all_time_sold, 0) AS all_time_sold,
+                    COALESCE(st.all_time_views, 0) AS all_time_views,
+                    COALESCE(st.promo_live, 0) AS promo_live,
+                    COALESCE(st.promo_sold, 0) AS promo_sold
+             FROM users u
+             LEFT JOIN banned b ON b.user_id = u.user_id
+             LEFT JOIN (
+               SELECT i.owner_id,
+                      COUNT(*) AS all_time_total,
+                      COALESCE(SUM(CASE WHEN i.status = 'approved' THEN 1 ELSE 0 END), 0) AS all_time_live,
+                      COALESCE(SUM(CASE WHEN i.status = 'sold' THEN 1 ELSE 0 END), 0) AS all_time_sold,
+                      COALESCE(SUM(COALESCE(i.views_count, 0)), 0) AS all_time_views,
+                      COALESCE(SUM(CASE WHEN i.status = 'approved' AND COALESCE(i.created_at, 0) >= ? AND COALESCE(i.created_at, 0) <= ? THEN 1 ELSE 0 END), 0) AS promo_live,
+                      COALESCE(SUM(CASE WHEN i.status = 'sold' AND COALESCE(ai.sold_at, i.approved_at, i.created_at, 0) >= ? AND COALESCE(ai.sold_at, i.approved_at, i.created_at, 0) <= ? THEN 1 ELSE 0 END), 0) AS promo_sold
+               FROM items i
+               LEFT JOIN analytics_items ai ON ai.item_id = i.id
+               GROUP BY i.owner_id
+             ) st ON st.owner_id = u.user_id`
+          )
+          .bind(effectivePromoStart, windowEnd, effectivePromoStart, windowEnd)
+          .all(),
+      () =>
+        db
+          .prepare(
+            `SELECT u.user_id, u.username, u.first_name, u.last_name,
+                    NULL AS shop_name, u.vip_status, u.vip_expires_at, 0 AS vip_shop_access,
+                    1 AS vip_display,
+                    COALESCE(u.tg_verified, 0) AS tg_verified,
+                    CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
+                    COALESCE(st.all_time_total, 0) AS all_time_total,
+                    COALESCE(st.all_time_live, 0) AS all_time_live,
+                    COALESCE(st.all_time_sold, 0) AS all_time_sold,
+                    COALESCE(st.all_time_views, 0) AS all_time_views,
+                    COALESCE(st.promo_live, 0) AS promo_live,
+                    COALESCE(st.promo_sold, 0) AS promo_sold
+             FROM users u
+             LEFT JOIN banned b ON b.user_id = u.user_id
+             LEFT JOIN (
+               SELECT i.owner_id,
+                      COUNT(*) AS all_time_total,
+                      COALESCE(SUM(CASE WHEN i.status = 'approved' THEN 1 ELSE 0 END), 0) AS all_time_live,
+                      COALESCE(SUM(CASE WHEN i.status = 'sold' THEN 1 ELSE 0 END), 0) AS all_time_sold,
+                      COALESCE(SUM(COALESCE(i.views_count, 0)), 0) AS all_time_views,
+                      COALESCE(SUM(CASE WHEN i.status = 'approved' AND COALESCE(i.created_at, 0) >= ? AND COALESCE(i.created_at, 0) <= ? THEN 1 ELSE 0 END), 0) AS promo_live,
+                      COALESCE(SUM(CASE WHEN i.status = 'sold' AND COALESCE(i.approved_at, i.created_at, 0) >= ? AND COALESCE(i.approved_at, i.created_at, 0) <= ? THEN 1 ELSE 0 END), 0) AS promo_sold
+               FROM items i
+               GROUP BY i.owner_id
+             ) st ON st.owner_id = u.user_id`
+          )
+          .bind(effectivePromoStart, windowEnd, effectivePromoStart, windowEnd)
+          .all()
+    ),
+    db
+      .prepare(
+        `SELECT user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until
+         FROM competition_user_state`
+      )
+      .all()
+  ]);
+
+  const stateMap = new Map();
+  for (const r of compStateRes?.results || []) {
+    if (r && r.user_id) stateMap.set(String(r.user_id), r);
+  }
+
+  const freezeWrites = [];
+  const { adminSet, ownerSet } = getRoleSets(env);
+  const rows = (usersRes?.results || []).map((u) => {
+    const uid = String(u.user_id || "");
+    const st = stateMap.get(uid);
+    const sameRound = st && Number(st.round_id || 1) === Number(cfg.round_id || 1);
+    const baselineViews = sameRound ? Math.max(0, Number(st.baseline_views) || 0) : 0;
+    const roundBonusPts = sameRound ? Math.max(0, Number(st.round_bonus_pts) || 0) : 0;
+    const allTimeTotal = Math.max(0, Number(u.all_time_total) || 0);
+    const allTimeLive = Math.max(0, Number(u.all_time_live) || 0);
+    const allTimeSold = Math.max(0, Number(u.all_time_sold) || 0);
+    const allTimeViews = Math.max(0, Number(u.all_time_views) || 0);
+
+    let effectiveViews = allTimeViews;
+    if (win.status === "ended") {
+      if (sameRound && st.frozen_views !== null && st.frozen_views !== undefined) {
+        effectiveViews = Math.max(0, Number(st.frozen_views) || 0);
+      } else {
+        effectiveViews = allTimeViews;
+        freezeWrites.push(
+          db
+            .prepare(
+              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 round_id = excluded.round_id,
+                 baseline_views = CASE WHEN competition_user_state.round_id = excluded.round_id THEN competition_user_state.baseline_views ELSE excluded.baseline_views END,
+                 frozen_views = excluded.frozen_views,
+                 updated_at = excluded.updated_at`
+            )
+            .bind(
+              uid,
+              cfg.round_id,
+              baselineViews,
+              allTimeViews,
+              roundBonusPts,
+              st?.special_badges || "[]",
+              Number(st?.promo_boost_until || 0),
+              nowSec
+            )
+        );
+      }
+    }
+
+    const promoLive = win.status === "upcoming" ? 0 : Math.max(0, Number(u.promo_live) || 0);
+    const promoSold = win.status === "upcoming" ? 0 : Math.max(0, Number(u.promo_sold) || 0);
+    const promoNewViews = win.status === "upcoming" ? 0 : Math.max(0, effectiveViews - baselineViews);
+    const viewUnits = Math.floor(promoNewViews / 10);
+    const promoPoints =
+      promoLive * (Number(cfg.live_pts) || 0) +
+      promoSold * (Number(cfg.sold_pts) || 0) +
+      viewUnits * (Number(cfg.view_pts) || 0) +
+      roundBonusPts;
+
+    const autoBadges = [];
+    if (promoLive + promoSold >= 1) autoBadges.push("first_listing");
+    if (promoLive >= 3) autoBadges.push("active_seller");
+    if (promoSold >= 1) autoBadges.push("deal_closer");
+    if (promoNewViews >= 50) autoBadges.push("crowd_favorite");
+
+    const parsedSpecial = safeJsonParse(st?.special_badges, []);
+    const specialBadges = Array.isArray(parsedSpecial)
+      ? Array.from(new Set(parsedSpecial.map((b) => String(b || "").trim()).filter(Boolean))).slice(0, 6)
+      : [];
+
+    const boostUntil = Number(st?.promo_boost_until || 0);
+    const vipActive = isUserVipActive(u, nowSec);
+    const vipDisplayOn = isVipDisplayEnabled(u);
+    const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+    const cleanShopName = String(u.shop_name || "").trim();
+    const cleanUsername = String(u.username || "").trim();
+    const publicDisplayName = cleanShopName || fullName || (cleanUsername ? `@${cleanUsername}` : "Seller");
+
+    return {
+      user_id: uid,
+      username: cleanUsername,
+      first_name: String(u.first_name || "").trim(),
+      last_name: String(u.last_name || "").trim(),
+      shop_name: cleanShopName,
+      display_name: publicDisplayName,
+      tg_verified: Boolean(u.tg_verified),
+      vip_active: Boolean(vipActive && vipDisplayOn),
+      vip_shop_access: Boolean(u.vip_shop_access),
+      is_banned: Boolean(u.is_banned),
+      is_staff: adminSet.has(uid) || ownerSet.has(uid),
+      promo_live: promoLive,
+      promo_sold: promoSold,
+      promo_new_views: promoNewViews,
+      round_bonus_pts: roundBonusPts,
+      promo_points: promoPoints,
+      baseline_views: baselineViews,
+      all_time_total: allTimeTotal,
+      all_time_live: allTimeLive,
+      all_time_sold: allTimeSold,
+      all_time_views: allTimeViews,
+      auto_badges: autoBadges,
+      special_badges: specialBadges,
+      promo_boost_until: boostUntil > nowSec ? boostUntil : 0
+    };
+  });
+
+  if (freezeWrites.length > 0) {
+    try {
+      for (let i = 0; i < freezeWrites.length; i += 50) {
+        await db.batch(freezeWrites.slice(i, i + 50));
+      }
+    } catch {}
+  }
+
+  rows.sort((a, b) => {
+    if (a.is_banned !== b.is_banned) return a.is_banned ? 1 : -1;
+    if (b.promo_points !== a.promo_points) return b.promo_points - a.promo_points;
+    if (b.promo_new_views !== a.promo_new_views) return b.promo_new_views - a.promo_new_views;
+    if (b.all_time_live !== a.all_time_live) return b.all_time_live - a.all_time_live;
+    return String(b.user_id).localeCompare(String(a.user_id));
+  });
+
+  let rankCounter = 0;
+  for (const row of rows) {
+    if (!row.is_banned) {
+      rankCounter += 1;
+      row.rank = rankCounter;
+    } else {
+      row.rank = null;
+    }
+  }
+
+  return { config: cfg, window: win, rows, total_participants: rankCounter };
 }
 
 async function getUserFreeListingStatus(db, userId, plansCfg, vipActive = false) {
@@ -8614,10 +8990,14 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                LIMIT ?`;
   const res = await runWithShopSchemaRetry(db, () => db.prepare(sql).bind(...extraBindings, poolLimit).all());
-  return (res.results || [])
+  const nowSec = Math.floor(Date.now() / 1000);
+  const items = (res.results || [])
     .map((row) => serializePublicItem(row, settings?.plans, cloudName))
-    .filter((item) => !item.is_expired)
-    .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
+    .filter((item) => !item.is_expired);
+  await applyCompetitionBoostsToItems(db, items, nowSec);
+  return items.sort(
+    (a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0)
+  );
 }
 
 function scoreListingMatch(item, parsed) {
@@ -11816,7 +12196,12 @@ export async function onRequest(context) {
 
     // GET /api/config
     if (method === "GET" && route.length === 1 && route[0] === "config") {
-      const [settings, botUsername] = await Promise.all([getSettings(env.DB), getBotUsername(env)]);
+      const [settings, botUsername, compCfg] = await Promise.all([
+        getSettings(env.DB),
+        getBotUsername(env),
+        getCompetitionConfig(env.DB)
+      ]);
+      const compWin = getCompetitionWindowState(compCfg, Math.floor(Date.now() / 1000));
       const cloudCfg = getCloudinaryConfig(env);
       const publicPayment = {};
       for (const m of PAYMENT_METHOD_CATALOG) {
@@ -11839,6 +12224,13 @@ export async function onRequest(context) {
         categories: CATEGORIES,
         plans: settings.plans,
         app_control: settings.app_control || DEFAULT_APP_CONTROL,
+        competition: {
+          public_enabled: Boolean(compCfg.public_enabled),
+          start_date: compCfg.start_date,
+          end_date: compCfg.end_date,
+          round_id: compCfg.round_id,
+          status: compWin.status
+        },
         payment: publicPayment,
         limits: {
           maxImages: LIMITS.maxImages,
@@ -13006,10 +13398,12 @@ export async function onRequest(context) {
           return bindings.length ? stmt.bind(...bindings).all() : stmt.all();
         })
       ]);
+      const nowSec = Math.floor(Date.now() / 1000);
       const items = (results || [])
         .map((row) => serializePublicItem(row, settings?.plans, cloudCfg.cloudName))
-        .filter((item) => !item.is_expired)
-        .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
+        .filter((item) => !item.is_expired);
+      await applyCompetitionBoostsToItems(env.DB, items, nowSec);
+      items.sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
       const { countsMap, viewerFollowingSet } = await getFollowSummaryMaps(
         env.DB,
         items.map((it) => it.owner_id),
@@ -13076,6 +13470,7 @@ export async function onRequest(context) {
       if (item.is_expired) {
         return err("This listing has expired.", 404);
       }
+      await applyCompetitionBoostsToItems(env.DB, [item], Math.floor(Date.now() / 1000));
       if (item.seller && item.owner_id) {
         const fc = await getUserFollowCounts(env.DB, item.owner_id, user.id);
         item.seller.followers_count = fc.followers_count;
@@ -15589,6 +15984,88 @@ export async function onRequest(context) {
       }
     }
 
+    // GET /api/competition/me (User Profile Competition & Rank card; hidden when public_enabled is false)
+    if (method === "GET" && route.length === 2 && route[0] === "competition" && route[1] === "me") {
+      const cfg = await getCompetitionConfig(env.DB);
+      if (!cfg.public_enabled) {
+        return json({ public_enabled: false });
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      const lb = await computeCompetitionLeaderboard(env.DB, env, nowSec);
+      const activeRows = lb.rows.filter((r) => !r.is_banned);
+      const myIdx = activeRows.findIndex((r) => String(r.user_id) === String(user.id));
+      const myRow = myIdx >= 0 ? activeRows[myIdx] : null;
+      const myRank = myRow ? Number(myRow.rank || myIdx + 1) : null;
+      const prevRow = myIdx > 0 ? activeRows[myIdx - 1] : null;
+      let pointsToNextRank = 0;
+      if (prevRow && myRow) {
+        const diff = Number(prevRow.promo_points || 0) - Number(myRow.promo_points || 0);
+        pointsToNextRank = diff > 0 ? diff : 1;
+      }
+
+      const topSellers = activeRows.slice(0, 5).map((r) => ({
+        rank: Number(r.rank || 0),
+        display_name: r.display_name,
+        username: r.username || "",
+        shop_name: r.shop_name || "",
+        tg_verified: Boolean(r.tg_verified),
+        vip_active: Boolean(r.vip_active),
+        promo_points: Number(r.promo_points || 0),
+        auto_badges: Array.isArray(r.auto_badges) ? r.auto_badges : [],
+        special_badges: Array.isArray(r.special_badges) ? r.special_badges : [],
+        is_me: String(r.user_id) === String(user.id)
+      }));
+
+      return json({
+        public_enabled: true,
+        config: {
+          start_date: lb.config.start_date,
+          end_date: lb.config.end_date,
+          live_pts: Number(lb.config.live_pts || 0),
+          sold_pts: Number(lb.config.sold_pts || 0),
+          view_pts: Number(lb.config.view_pts || 0),
+          round_id: Number(lb.config.round_id || 1)
+        },
+        window: lb.window,
+        me: myRow
+          ? {
+              rank: myRank,
+              total_participants: Number(lb.total_participants || 0),
+              promo_points: Number(myRow.promo_points || 0),
+              promo_live: Number(myRow.promo_live || 0),
+              promo_sold: Number(myRow.promo_sold || 0),
+              promo_new_views: Number(myRow.promo_new_views || 0),
+              round_bonus_pts: Number(myRow.round_bonus_pts || 0),
+              auto_badges: Array.isArray(myRow.auto_badges) ? myRow.auto_badges : [],
+              special_badges: Array.isArray(myRow.special_badges) ? myRow.special_badges : [],
+              promo_boost_until: Number(myRow.promo_boost_until || 0),
+              points_to_next_rank: pointsToNextRank,
+              all_time_total: Number(myRow.all_time_total || 0),
+              all_time_live: Number(myRow.all_time_live || 0),
+              all_time_sold: Number(myRow.all_time_sold || 0),
+              all_time_views: Number(myRow.all_time_views || 0)
+            }
+          : {
+              rank: null,
+              total_participants: Number(lb.total_participants || 0),
+              promo_points: 0,
+              promo_live: 0,
+              promo_sold: 0,
+              promo_new_views: 0,
+              round_bonus_pts: 0,
+              auto_badges: [],
+              special_badges: [],
+              promo_boost_until: 0,
+              points_to_next_rank: 0,
+              all_time_total: 0,
+              all_time_live: 0,
+              all_time_sold: 0,
+              all_time_views: 0
+            },
+        top_sellers: topSellers
+      });
+    }
+
     // Admin routes
     if (route[0] === "admin") {
       if (!user.isAdmin) {
@@ -16142,9 +16619,20 @@ export async function onRequest(context) {
           };
         });
 
+        const compCfg = await getCompetitionConfig(env.DB);
+        const compWin = getCompetitionWindowState(compCfg, nowSec);
+
         return json({
           users,
-          total: Number(countRow?.total || 0)
+          total: Number(countRow?.total || 0),
+          competition_summary: {
+            public_enabled: Boolean(compCfg.public_enabled),
+            start_date: compCfg.start_date,
+            end_date: compCfg.end_date,
+            round_id: compCfg.round_id,
+            status: compWin.status,
+            seconds_remaining: compWin.seconds_remaining
+          }
         });
       }
 
@@ -18387,6 +18875,318 @@ export async function onRequest(context) {
           }
           await markKnowledgeSynced(env.DB, user.id);
           return json({ ok: true, post_id: postId });
+        }
+      }
+
+      // ========================================================
+      // ADMIN: USER ENGAGEMENT & COMPETITION
+      // ========================================================
+      if (route[1] === "competition") {
+        // GET /api/admin/competition
+        if (method === "GET" && route.length === 2) {
+          const url = new URL(request.url);
+          const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+          const filter = (url.searchParams.get("filter") || "all").trim().toLowerCase();
+          const nowSec = Math.floor(Date.now() / 1000);
+          const lb = await computeCompetitionLeaderboard(env.DB, env, nowSec);
+
+          let list = lb.rows;
+          if (q) {
+            list = list.filter((r) => {
+              const hay = `${r.username} ${r.first_name} ${r.last_name} ${r.shop_name} ${r.user_id}`.toLowerCase();
+              return hay.includes(q);
+            });
+          }
+          if (filter === "active") {
+            list = list.filter((r) => Number(r.promo_points || 0) > 0);
+          } else if (filter === "top10") {
+            list = list.filter((r) => r.rank !== null && r.rank <= 10);
+          } else if (filter === "badged") {
+            list = list.filter((r) => (r.auto_badges?.length || 0) + (r.special_badges?.length || 0) > 0);
+          } else if (filter === "boosted") {
+            list = list.filter((r) => Number(r.promo_boost_until || 0) > nowSec);
+          }
+
+          return json({
+            config: lb.config,
+            window: lb.window,
+            stats: {
+              total_users: lb.rows.length,
+              active_participants: lb.rows.filter((r) => Number(r.promo_points || 0) > 0).length,
+              boosted_users: lb.rows.filter((r) => Number(r.promo_boost_until || 0) > nowSec).length,
+              total_promo_points: lb.rows.reduce((sum, r) => sum + (Number(r.promo_points) || 0), 0)
+            },
+            leaderboard: list.slice(0, 200)
+          });
+        }
+
+        // PUT /api/admin/competition/config
+        if (method === "PUT" && route.length === 3 && route[2] === "config") {
+          const body = await readJsonBody(request);
+          if (!body || typeof body !== "object") {
+            return err("Invalid request body.");
+          }
+          const prevCfg = await getCompetitionConfig(env.DB);
+          const startDate = typeof body.start_date === "string" ? body.start_date.trim() : prevCfg.start_date;
+          const endDate = typeof body.end_date === "string" ? body.end_date.trim() : prevCfg.end_date;
+          if (!isValidIsoDateStr(startDate) || !isValidIsoDateStr(endDate) || endDate < startDate) {
+            return err("Please enter valid Start and End dates (End Date must be on or after Start Date).");
+          }
+          const parseWeight = (val, label) => {
+            const n = Number(val);
+            if (!Number.isInteger(n) || n < 0 || n > 1000) {
+              return { error: `${label} must be a whole number between 0 and 1000.` };
+            }
+            return { value: n };
+          };
+          const liveCheck = parseWeight(body.live_pts ?? prevCfg.live_pts, "Points per Live Item");
+          if (liveCheck.error) return err(liveCheck.error);
+          const soldCheck = parseWeight(body.sold_pts ?? prevCfg.sold_pts, "Points per Sold Item");
+          if (soldCheck.error) return err(soldCheck.error);
+          const viewCheck = parseWeight(body.view_pts ?? prevCfg.view_pts, "Points per 10 New Views");
+          if (viewCheck.error) return err(viewCheck.error);
+
+          const nextCfg = {
+            public_enabled: typeof body.public_enabled === "boolean" ? body.public_enabled : prevCfg.public_enabled,
+            start_date: startDate,
+            end_date: endDate,
+            live_pts: liveCheck.value,
+            sold_pts: soldCheck.value,
+            view_pts: viewCheck.value,
+            round_id: prevCfg.round_id || 1,
+            round_started_at: prevCfg.round_started_at || 0
+          };
+          const nowSec = Math.floor(Date.now() / 1000);
+          const nextWin = getCompetitionWindowState(nextCfg, nowSec);
+
+          await ensureCompetitionSchema(env.DB);
+          const stmts = [
+            env.DB.prepare(
+              `INSERT INTO settings (key, value, updated_by, updated_at)
+               VALUES ('competition', ?, ?, ?)
+               ON CONFLICT(key) DO UPDATE SET
+                 value = excluded.value,
+                 updated_by = excluded.updated_by,
+                 updated_at = excluded.updated_at`
+            ).bind(JSON.stringify(nextCfg), user.id, nowSec),
+            prepareAuditStmt(
+              env.DB,
+              user,
+              "competition_config_update",
+              "settings",
+              "competition",
+              `public=${nextCfg.public_enabled}; ${startDate}..${endDate}; pts=${nextCfg.live_pts}/${nextCfg.sold_pts}/${nextCfg.view_pts}`
+            )
+          ];
+          if (nextWin.status !== "ended") {
+            stmts.push(
+              env.DB.prepare("UPDATE competition_user_state SET frozen_views = NULL WHERE round_id = ?").bind(nextCfg.round_id)
+            );
+          }
+          await env.DB.batch(stmts);
+          return json({ ok: true, config: nextCfg, window: nextWin });
+        }
+
+        // POST /api/admin/competition/round/reset
+        if (method === "POST" && route.length === 4 && route[2] === "round" && route[3] === "reset") {
+          const body = await readJsonBody(request);
+          const prevCfg = await getCompetitionConfig(env.DB);
+          const nowSec = Math.floor(Date.now() / 1000);
+          const startDate =
+            body && typeof body.start_date === "string" && isValidIsoDateStr(body.start_date.trim())
+              ? body.start_date.trim()
+              : prevCfg.start_date;
+          let endDate =
+            body && typeof body.end_date === "string" && isValidIsoDateStr(body.end_date.trim())
+              ? body.end_date.trim()
+              : prevCfg.end_date;
+          if (endDate < startDate) endDate = startDate;
+
+          const nextRoundId = Math.max(1, Number(prevCfg.round_id || 1)) + 1;
+          const nextCfg = {
+            ...prevCfg,
+            start_date: startDate,
+            end_date: endDate,
+            round_id: nextRoundId,
+            round_started_at: nowSec
+          };
+
+          await ensureCompetitionSchema(env.DB);
+          const { results: viewTotals } = await env.DB.prepare(
+            `SELECT u.user_id, COALESCE(v.total_views, 0) AS total_views
+             FROM users u
+             LEFT JOIN (
+               SELECT owner_id, COALESCE(SUM(COALESCE(views_count, 0)), 0) AS total_views
+               FROM items
+               GROUP BY owner_id
+             ) v ON v.owner_id = u.user_id`
+          ).all();
+
+          const upsertStmts = (viewTotals || []).map((r) =>
+            env.DB.prepare(
+              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, updated_at)
+               VALUES (?, ?, ?, NULL, 0, '[]', 0, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 round_id = excluded.round_id,
+                 baseline_views = excluded.baseline_views,
+                 frozen_views = NULL,
+                 round_bonus_pts = 0,
+                 updated_at = excluded.updated_at`
+            ).bind(String(r.user_id), nextRoundId, Math.max(0, Number(r.total_views) || 0), nowSec)
+          );
+
+          for (let i = 0; i < upsertStmts.length; i += 50) {
+            await env.DB.batch(upsertStmts.slice(i, i + 50));
+          }
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO settings (key, value, updated_by, updated_at)
+               VALUES ('competition', ?, ?, ?)
+               ON CONFLICT(key) DO UPDATE SET
+                 value = excluded.value,
+                 updated_by = excluded.updated_by,
+                 updated_at = excluded.updated_at`
+            ).bind(JSON.stringify(nextCfg), user.id, nowSec),
+            prepareAuditStmt(
+              env.DB,
+              user,
+              "competition_round_reset",
+              "competition",
+              String(nextRoundId),
+              `round=${nextRoundId}; window=${startDate}..${endDate}; snapshotted_users=${(viewTotals || []).length}`
+            )
+          ]);
+
+          return json({
+            ok: true,
+            config: nextCfg,
+            window: getCompetitionWindowState(nextCfg, nowSec),
+            snapshotted_users: (viewTotals || []).length
+          });
+        }
+
+        // POST /api/admin/competition/users/:id/boost
+        if (method === "POST" && route.length === 5 && route[2] === "users" && route[4] === "boost") {
+          const targetId = String(route[3] || "").trim();
+          if (!targetId) return err("Invalid user ID.");
+          const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+          if (!targetUser) return err("User not found.", 404);
+
+          await ensureCompetitionSchema(env.DB);
+          const cfg = await getCompetitionConfig(env.DB);
+          const nowSec = Math.floor(Date.now() / 1000);
+          const boostUntil = nowSec + 3 * 86400;
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, updated_at)
+               VALUES (?, ?, 0, NULL, 0, '[]', ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 promo_boost_until = excluded.promo_boost_until,
+                 updated_at = excluded.updated_at`
+            ).bind(targetId, cfg.round_id || 1, boostUntil, nowSec),
+            prepareAuditStmt(
+              env.DB,
+              user,
+              "competition_user_boost_3d",
+              "user",
+              targetId,
+              `${targetUser.username || targetId}: 3-day free boost until ${boostUntil}`
+            )
+          ]);
+
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: targetId,
+              scope: "user",
+              kind: "plan_activated",
+              title: "⚡ 3-Day Free Boost Awarded!",
+              body: "Congratulations! Admin awarded your listings a free 3-day competition prize boost.",
+              refType: "user",
+              refId: targetId
+            })
+          );
+
+          return json({ ok: true, user_id: targetId, promo_boost_until: boostUntil });
+        }
+
+        // POST /api/admin/competition/users/:id/badge
+        if (method === "POST" && route.length === 5 && route[2] === "users" && route[4] === "badge") {
+          const targetId = String(route[3] || "").trim();
+          if (!targetId) return err("Invalid user ID.");
+          const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
+          if (!targetUser) return err("User not found.", 404);
+
+          const body = await readJsonBody(request);
+          const badgeKey = typeof body?.badge === "string" ? body.badge.trim() : "";
+          const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "toggle";
+          if (!COMPETITION_SPECIAL_BADGES.has(badgeKey)) {
+            return err("Invalid special badge selection.");
+          }
+
+          await ensureCompetitionSchema(env.DB);
+          const cfg = await getCompetitionConfig(env.DB);
+          const nowSec = Math.floor(Date.now() / 1000);
+          const existing = await env.DB.prepare(
+            "SELECT special_badges FROM competition_user_state WHERE user_id = ?"
+          )
+            .bind(targetId)
+            .first();
+
+          const currentList = safeJsonParse(existing?.special_badges, []);
+          const set = new Set(Array.isArray(currentList) ? currentList.map((b) => String(b || "").trim()).filter(Boolean) : []);
+          const hadBadge = set.has(badgeKey);
+          let awarded = false;
+          if (action === "remove") {
+            set.delete(badgeKey);
+          } else if (action === "award") {
+            set.add(badgeKey);
+            awarded = !hadBadge;
+          } else {
+            if (hadBadge) set.delete(badgeKey);
+            else {
+              set.add(badgeKey);
+              awarded = true;
+            }
+          }
+          const nextBadges = Array.from(set).slice(0, 6);
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, updated_at)
+               VALUES (?, ?, 0, NULL, 0, ?, 0, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 special_badges = excluded.special_badges,
+                 updated_at = excluded.updated_at`
+            ).bind(targetId, cfg.round_id || 1, JSON.stringify(nextBadges), nowSec),
+            prepareAuditStmt(
+              env.DB,
+              user,
+              awarded ? "competition_badge_award" : "competition_badge_update",
+              "user",
+              targetId,
+              `${targetUser.username || targetId}: ${badgeKey} -> ${JSON.stringify(nextBadges)}`
+            )
+          ]);
+
+          if (awarded) {
+            safeWaitUntil(
+              context,
+              createNotification(env.DB, {
+                userId: targetId,
+                scope: "user",
+                kind: "system_alert",
+                title: "🏆 Special Competition Badge Awarded!",
+                body: `You were awarded the special badge (${badgeKey.replace(/_/g, " ")}) by Admin!`,
+                refType: "user",
+                refId: targetId
+              })
+            );
+          }
+
+          return json({ ok: true, user_id: targetId, special_badges: nextBadges, awarded });
         }
       }
     }

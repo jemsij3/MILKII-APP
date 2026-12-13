@@ -4200,6 +4200,319 @@
       margin-bottom: 10px;
     }
 
+    .admin-users-topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 340px) {
+      .admin-users-topbar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .admin-users-topbar .admin-presence-bar {
+      margin-bottom: 0;
+      height: 100%;
+      padding: 10px 11px;
+      align-content: center;
+    }
+
+    .admin-comp-trigger-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, var(--surface) 100%);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .admin-comp-trigger-card:hover {
+      border-color: var(--primary);
+    }
+
+    .admin-comp-trigger-card:active {
+      transform: scale(0.99);
+    }
+
+    .comp-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comp-status-pill.on {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .comp-status-pill.off {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .comp-status-pill.frozen {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .comp-workspace-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .comp-rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .comp-rules-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    @media (max-width: 520px) {
+      .comp-rules-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 380px) {
+      .comp-rules-grid,
+      .comp-rules-grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .comp-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .comp-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .comp-stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comp-stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .comp-stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .comp-lb-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comp-rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 900;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .comp-rank-pill.r1 {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+
+    .comp-rank-pill.r2 {
+      background: rgba(203, 213, 225, 0.16);
+      border-color: rgba(203, 213, 225, 0.45);
+      color: #e2e8f0;
+    }
+
+    .comp-rank-pill.r3 {
+      background: rgba(217, 119, 6, 0.18);
+      border-color: rgba(217, 119, 6, 0.5);
+      color: #fdba74;
+    }
+
+    .comp-split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .comp-split-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .comp-subpanel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .comp-subpanel-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .comp-metrics-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .comp-badge-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .comp-badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--text);
+    }
+
+    .comp-badge-chip.special {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+
+    .profile-comp-card {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.11) 0%, var(--surface) 60%);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .profile-comp-hero {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .profile-comp-stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+    }
+
+    .profile-comp-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .profile-comp-mini {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .comp-top-sellers {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .comp-top-seller-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+
+    .comp-top-seller-row.me {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 700;
+    }
+
     .admin-mod-card {
       border-color: rgba(245, 158, 11, 0.35);
       background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, var(--surface) 100%);
@@ -6986,6 +7299,85 @@
         adminAgentCopyBtn: "Copy",
         adminAgentCopied: "Copied to clipboard!",
         adminAgentThinking: "Coordinating Marketing, Finance & AI Manager plan...",
+        compCardTitle: "User Engagement & Comp",
+        compCardSubActive: "Round #{r} · {start} – {end}",
+        compCardOpenHint: "Manage leaderboard & prizes",
+        compBackToUsers: "Back to Users",
+        compWorkspaceTitle: "User Engagement & Competition",
+        compStatusOn: "ON",
+        compStatusOff: "OFF",
+        compPublicToggleLabel: "Public Leaderboard & Badges",
+        compPublicToggleHintOn: "Visible on every user's My Profile page",
+        compPublicToggleHintOff: "Hidden from regular users (Admin workspace active)",
+        compRulesHeading: "Promotion Round & Rules Control",
+        compStartDate: "Promotion Start Date",
+        compEndDate: "Promotion End Date",
+        compLivePtsLabel: "Points per Live Item",
+        compSoldPtsLabel: "Points per Sold Item",
+        compViewPtsLabel: "Points per 10 New Views",
+        compSaveRulesBtn: "Save Rules",
+        compSavingRules: "Saving...",
+        compSavedRulesOk: "Competition rules saved!",
+        compResetRoundBtn: "Start / Reset Promotion Round",
+        compResetRoundConfirmTitle: "Start / Reset Promotion Round?",
+        compResetRoundConfirmDesc: "This saves every user's current views as the new baseline and resets round bonus points to 0. All-Time Analytics data will NOT be modified.",
+        compResetRoundConfirmBtn: "Yes, Start New Round",
+        compResetRoundOk: "New promotion round started! View baselines updated.",
+        compStatusActive: "Active",
+        compStatusUpcoming: "Upcoming",
+        compStatusEnded: "Ended (Frozen)",
+        compCountdownLeft: "{time} left",
+        compCountdownStartsIn: "Starts in {time}",
+        compRoundLabel: "Round #{n}",
+        compStatsUsers: "Total Users",
+        compStatsActive: "Competitors",
+        compStatsBoosted: "Boosted Prizes",
+        compStatsPoints: "Round Points",
+        compSearchPlaceholder: "Search @username, shop name, or user ID...",
+        compFilterAll: "All",
+        compFilterActive: "Active (1+ pts)",
+        compFilterTop10: "Top 10",
+        compFilterBadged: "Has Badges",
+        compFilterBoosted: "Boosted",
+        compLeaderboardHeading: "Automatic Leaderboard & Activity",
+        compPromoScoreLabel: "Promo Round Score",
+        compAllTimeLabel: "All-Time History (Read-Only)",
+        compPtsSuffix: "pts",
+        compPromoLive: "Promo Live",
+        compPromoSold: "Promo Sold",
+        compPromoViews: "New Views",
+        compAllTotal: "Total",
+        compAllLive: "Live",
+        compAllSold: "Sold",
+        compAllViews: "Views",
+        compGiveBoostBtn: "Give 3-Day Free Boost",
+        compBoostActiveUntil: "3-Day Boost Active",
+        compBoostAwardedOk: "3-Day Free Boost activated for this user!",
+        compAwardBadgeBtn: "Award Special Badge",
+        compBadgeDialogTitle: "Award Special Badge",
+        compBadgeDialogSub: "Tap a badge below to award or remove it for this user.",
+        compBadgeUpdatedOk: "Special badge updated!",
+        compNoMatches: "No matching users in this leaderboard.",
+        compMyCardTitle: "Competition & Rank",
+        compMyRankLabel: "Current Rank",
+        compMyPointsLabel: "Promo Points",
+        compMyParticipantsOf: "of {total}",
+        compNextRankNeed: "{pts} pts to reach #{next}",
+        compTopRankReached: "You are #1 in this round!",
+        compPointsBreakdown: "Point Breakdown",
+        compBadgesLabel: "Unlocked Badges",
+        compNoBadgesYet: "Post items, close deals, or gain views to unlock badges!",
+        compTopSellersTitle: "Top Sellers",
+        compNoTopSellersYet: "Rankings update automatically as sellers post and gain views.",
+        compBadge_first_listing: "First Listing",
+        compBadge_active_seller: "Active Seller",
+        compBadge_deal_closer: "Deal Closer",
+        compBadge_crowd_favorite: "Crowd Favorite",
+        compBadge_round_champion: "Round Champion",
+        compBadge_top_seller: "Top Seller",
+        compBadge_rising_star: "Rising Star",
+        compBadge_trusted_merchant: "Trusted Merchant",
+        compBadge_flash_winner: "Flash Winner",
         verifiedUserBadge: "Verified User",
         verifiedTgHint: "Telegram authentication verified. Confirms Telegram login only, not seller trustworthiness.",
         profFullName: "Name",
@@ -8152,6 +8544,85 @@
         adminAgentCopyBtn: "Garagalchi",
         adminAgentCopied: "Gara clipboard garagalfameera!",
         adminAgentThinking: "Beeksisa, Faayinaansii fi Karoora Hoogganaa AI qindeessaa jira...",
+        compCardTitle: "Hirmaannaa & Dorgommii",
+        compCardSubActive: "Marsaa #{r} · {start} – {end}",
+        compCardOpenHint: "Gabatee fi badhaasota to'adhu",
+        compBackToUsers: "Gara Fayyadamtootaatti Deebi'i",
+        compWorkspaceTitle: "Hirmaannaa Fayyadamtootaa fi Dorgommii",
+        compStatusOn: "Banaa",
+        compStatusOff: "Cufaa",
+        compPublicToggleLabel: "Gabatee Dorgommii fi Baajii Uummataa",
+        compPublicToggleHintOn: "Fuula My Profile fayyadamtoota hundaa irratti mul'ata",
+        compPublicToggleHintOff: "Fayyadamtoota idilee jalaa dhokfame (hojiin Admin banaa dha)",
+        compRulesHeading: "To'annoo Marsaa fi Seera Dorgommii",
+        compStartDate: "Guyyaa Jalqaba Dorgommii",
+        compEndDate: "Guyyaa Xumura Dorgommii",
+        compLivePtsLabel: "Qabxii Meeshaa Live Tokkoof",
+        compSoldPtsLabel: "Qabxii Meeshaa Gurgurameef",
+        compViewPtsLabel: "Qabxii Ilaalcha Haaraa 10f",
+        compSaveRulesBtn: "Seera Olkaa'i",
+        compSavingRules: "Olkaa'amaa jira...",
+        compSavedRulesOk: "Seeronni dorgommii olkaa'amaniiru!",
+        compResetRoundBtn: "Marsaa Haaraa Jalqabi / Haaromsi",
+        compResetRoundConfirmTitle: "Marsaa Dorgommii Haaraa Jalqabuu?",
+        compResetRoundConfirmDesc: "Kuni ilaalcha amma jiru akka bu'uura haaraatti galmeessuun qabxii dabalataa marsaa gara 0 deebisa. Daataan Xiinxala Yeroo Hundaa hin tuqamu.",
+        compResetRoundConfirmBtn: "Eeyyee, Marsaa Haaraa Jalqabi",
+        compResetRoundOk: "Marsaan dorgommii haaraan jalqabameera! Bu'uurri ilaalchaa haaromfameera.",
+        compStatusActive: "Banaa",
+        compStatusUpcoming: "Dhufaa Jira",
+        compStatusEnded: "Xumurame (Dhaabateera)",
+        compCountdownLeft: "{time} hafe",
+        compCountdownStartsIn: "{time} keessatti jalqaba",
+        compRoundLabel: "Marsaa #{n}",
+        compStatsUsers: "Fayyadamtoota",
+        compStatsActive: "Hirmaattota",
+        compStatsBoosted: "Badhaasa Boost",
+        compStatsPoints: "Qabxii Marsaa",
+        compSearchPlaceholder: "@username, maqaa suuqii, ykn ID barbaadi...",
+        compFilterAll: "Hunda",
+        compFilterActive: "Nuti (Qabxii 1+)",
+        compFilterTop10: "10n Dursoo",
+        compFilterBadged: "Baajii Qaban",
+        compFilterBoosted: "Boost Qaban",
+        compLeaderboardHeading: "Gabatee Dorgommii fi Sochii",
+        compPromoScoreLabel: "Qabxii Marsaa Dorgommii",
+        compAllTimeLabel: "Seenaa Yeroo Hundaa (Dubbisuu Qofa)",
+        compPtsSuffix: "qabxii",
+        compPromoLive: "Live Marsaa",
+        compPromoSold: "Gurgurame",
+        compPromoViews: "Ilaalcha Haaraa",
+        compAllTotal: "Waliigala",
+        compAllLive: "Live",
+        compAllSold: "Gurgurame",
+        compAllViews: "Ilaalcha",
+        compGiveBoostBtn: "Boost Bilisaa Guyyaa 3 Kenni",
+        compBoostActiveUntil: "Boost Guyyaa 3 Banaa",
+        compBoostAwardedOk: "Boost bilisaa guyyaa 3 fayyadamaa kanaaf banameera!",
+        compAwardBadgeBtn: "Baajii Addaa Badhaasi",
+        compBadgeDialogTitle: "Baajii Addaa Badhaasi",
+        compBadgeDialogSub: "Fayyadamaa kanaaf badhaasuuf ykn haquuf baajii armaan gadii tuqi.",
+        compBadgeUpdatedOk: "Baajiin addaa haaromfameera!",
+        compNoMatches: "Fayyadamtoonni walsiman hin argamne.",
+        compMyCardTitle: "Dorgommii fi Sadarkaa",
+        compMyRankLabel: "Sadarkaa Ammaa",
+        compMyPointsLabel: "Qabxii Dorgommii",
+        compMyParticipantsOf: "keessaa ({total})",
+        compNextRankNeed: "#{next} ga'uuf qabxii {pts} hafe",
+        compTopRankReached: "Marsaa kana irratti #1 taataniirtu!",
+        compPointsBreakdown: "Qoodinsa Qabxii",
+        compBadgesLabel: "Baajiiwwan Argaman",
+        compNoBadgesYet: "Baajii argachuuf meeshaa maxxansaa, gurguraa ykn ilaalcha argadhaa!",
+        compTopSellersTitle: "Gurgurtoota Dursoo",
+        compNoTopSellersYet: "Sadarkaan yeroo gurgurtoonni meeshaa maxxansan ofumaan haaromfama.",
+        compBadge_first_listing: "Beeksisa Jalqabaa",
+        compBadge_active_seller: "Gurguraa Cimaa",
+        compBadge_deal_closer: "Waliigaltee Xumure",
+        compBadge_crowd_favorite: "Jaallatamaa Hawaasaa",
+        compBadge_round_champion: "Shaampiyoona Marsaa",
+        compBadge_top_seller: "Gurguraa Dursoo",
+        compBadge_rising_star: "Urjii Ol-guddatu",
+        compBadge_trusted_merchant: "Daldalaa Amanamaa",
+        compBadge_flash_winner: "Mo'ataa Ariifataa",
         verifiedUserBadge: "Fayyadamaa Mirkanaa'e",
         verifiedTgHint: "Mirkaneessa seenaa Telegram qofa. Amanamummaa gurguraa hin mirkaneessu.",
         profFullName: "Maqaa",
@@ -9318,6 +9789,85 @@
         adminAgentCopyBtn: "ቅዳ",
         adminAgentCopied: "ወደ ክሊፕቦርድ ተቀድቷል!",
         adminAgentThinking: "ማርኬቲንግ፣ ፋይናንስ እና የAI ሥራ አስኪያጅ ዕቅድ በማቀናጀት ላይ...",
+        compCardTitle: "የተሳትፎ እና ውድድር",
+        compCardSubActive: "ዙር #{r} · {start} – {end}",
+        compCardOpenHint: "ደረጃ እና ሽልማቶችን ያስተዳድሩ",
+        compBackToUsers: "ወደ ተጠቃሚዎች ተመለስ",
+        compWorkspaceTitle: "የተጠቃሚ ተሳትፎ እና ውድድር",
+        compStatusOn: "በርቷል",
+        compStatusOff: "ጠፍቷል",
+        compPublicToggleLabel: "የህዝብ ደረጃ ሰንጠረዥ እና ባጆች",
+        compPublicToggleHintOn: "በሁሉም ተጠቃሚዎች My Profile ገጽ ላይ ይታያል",
+        compPublicToggleHintOff: "ከመደበኛ ተጠቃሚዎች ተደብቋል (የአስተዳዳሪ ገጽ ክፍት ነው)",
+        compRulesHeading: "የማስተዋወቂያ ዙር እና ደንቦች ቁጥጥር",
+        compStartDate: "የውድድር መጀመሪያ ቀን",
+        compEndDate: "የውድድር መጨረሻ ቀን",
+        compLivePtsLabel: "ለ1 ንቁ እቃ ነጥብ",
+        compSoldPtsLabel: "ለ1 የተሸጠ እቃ ነጥብ",
+        compViewPtsLabel: "ለ10 አዲስ እይታ ነጥብ",
+        compSaveRulesBtn: "ደንቦችን አስቀምጥ",
+        compSavingRules: "በማስቀመጥ ላይ...",
+        compSavedRulesOk: "የውድድር ደንቦች ተቀምጠዋል!",
+        compResetRoundBtn: "አዲስ ዙር ጀምር / አድስ",
+        compResetRoundConfirmTitle: "አዲስ የውድድር ዙር ይጀመር?",
+        compResetRoundConfirmDesc: "ይህ የእያንዳንዱን ተጠቃሚ የአሁን እይታ እንደ መነሻ ይመዘግባል እንዲሁም የዙር ተጨማሪ ነጥብን ወደ 0 ይመልሳል። የሁልጊዜ ትንታኔ መረጃ አይነካም።",
+        compResetRoundConfirmBtn: "አዎ፣ አዲስ ዙር ጀምር",
+        compResetRoundOk: "አዲስ የውድድር ዙር ተጀምሯል! የእይታ መነሻዎች ታድሰዋል።",
+        compStatusActive: "ንቁ",
+        compStatusUpcoming: "በቅርቡ ይጀምራል",
+        compStatusEnded: "ተጠናቅቋል (ቆሟል)",
+        compCountdownLeft: "{time} ቀርቷል",
+        compCountdownStartsIn: "በ{time} ይጀምራል",
+        compRoundLabel: "ዙር #{n}",
+        compStatsUsers: "ጠቅላላ ተጠቃሚዎች",
+        compStatsActive: "ተወዳዳሪዎች",
+        compStatsBoosted: "የተሸለሙ Boost",
+        compStatsPoints: "የዙር ነጥቦች",
+        compSearchPlaceholder: "@username፣ የሱቅ ስም ወይም መለያ ይፈልጉ...",
+        compFilterAll: "ሁሉም",
+        compFilterActive: "ንቁ (1+ ነጥብ)",
+        compFilterTop10: "ቀዳሚ 10",
+        compFilterBadged: "ባጅ ያላቸው",
+        compFilterBoosted: "Boost ያላቸው",
+        compLeaderboardHeading: "ራስ-ሰር የደረጃ ሰንጠረዥ እና እንቅስቃሴ",
+        compPromoScoreLabel: "የውድድር ዙር ነጥብ",
+        compAllTimeLabel: "የሁልጊዜ ታሪክ (ንባብ-ብቻ)",
+        compPtsSuffix: "ነጥብ",
+        compPromoLive: "የዙር ንቁ",
+        compPromoSold: "የዙር የተሸጠ",
+        compPromoViews: "አዲስ እይታ",
+        compAllTotal: "ጠቅላላ",
+        compAllLive: "ንቁ",
+        compAllSold: "የተሸጠ",
+        compAllViews: "እይታ",
+        compGiveBoostBtn: "የ3-ቀን ነጻ Boost ስጥ",
+        compBoostActiveUntil: "የ3-ቀን Boost ንቁ ነው",
+        compBoostAwardedOk: "ለዚህ ሻጭ የ3-ቀን ነጻ Boost ተሰጥቷል!",
+        compAwardBadgeBtn: "ልዩ ባጅ ሸልም",
+        compBadgeDialogTitle: "ልዩ ባጅ ሸልም",
+        compBadgeDialogSub: "ለዚህ ተጠቃሚ ለመሸለም ወይም ለማንሳት ከታች ያለውን ባጅ ይንኩ።",
+        compBadgeUpdatedOk: "ልዩ ባጅ ታድሷል!",
+        compNoMatches: "ተዛማጅ ተጠቃሚዎች አልተገኙም።",
+        compMyCardTitle: "ውድድር እና ደረጃ",
+        compMyRankLabel: "የአሁኑ ደረጃ",
+        compMyPointsLabel: "የውድድር ነጥብ",
+        compMyParticipantsOf: "ከ{total}",
+        compNextRankNeed: "#{next} ለመድረስ {pts} ነጥብ ቀርቷል",
+        compTopRankReached: "በዚህ ዙር #1 ነዎት!",
+        compPointsBreakdown: "የነጥብ ዝርዝር",
+        compBadgesLabel: "የተገኙ ባጆች",
+        compNoBadgesYet: "ባጆችን ለመክፈት እቃ ይለጥፉ፣ ሽያጭ ያጠናቅቁ ወይም እይታ ያግኙ!",
+        compTopSellersTitle: "ቀዳሚ ሻጮች",
+        compNoTopSellersYet: "ሻጮች እቃ ሲለጥፉና እይታ ሲያገኙ ደረጃዎች በራስ-ሰር ይታደሳሉ።",
+        compBadge_first_listing: "የመጀመሪያ ማስታወቂያ",
+        compBadge_active_seller: "ንቁ ሻጭ",
+        compBadge_deal_closer: "ውል አጠናቃቂ",
+        compBadge_crowd_favorite: "ተወዳጅ ሻጭ",
+        compBadge_round_champion: "የዙሩ አሸናፊ",
+        compBadge_top_seller: "ምርጥ ሻጭ",
+        compBadge_rising_star: "ታዳጊ ኮከብ",
+        compBadge_trusted_merchant: "ታማኝ ነጋዴ",
+        compBadge_flash_winner: "ፈጣን አሸናፊ",
         verifiedUserBadge: "የተረጋገጠ ተጠቃሚ",
         verifiedTgHint: "የ Telegram መግቢያ ተረጋግጧል። ይህ የመለያ ማረጋገጫ እንጂ የታማኝነት ዋስትና አይደለም።",
         profFullName: "ስም",
@@ -10389,6 +10939,16 @@
         usersQuery: "",
         usersFilter: "all",
         usersLoading: false,
+        adminCompSummary: null,
+        adminCompData: null,
+        adminCompLoading: false,
+        adminCompSaving: false,
+        adminCompResetting: false,
+        adminCompQuery: "",
+        adminCompFilter: "all",
+        adminCompDraft: null,
+        myCompData: null,
+        myCompLoading: false,
         analytics: null,
         analyticsDays: 30,
         analyticsDaysDraft: "30",
@@ -17037,6 +17597,7 @@
                   <div style="margin-top:5px;">${renderPresenceBadgeHtml(menuPresence)}</div>
                 </div>
               </div>
+              ${renderProfileCompetitionCard()}
               <div class="profile-menu">
                 ${menuItems
                   .map(
@@ -17305,17 +17866,35 @@
           { id: "banned", label: t("usersFilterBanned") }
         ];
         const adminOffline = getAdminPresenceMode() === "offline";
+        const compSum = state.adminCompSummary || state.adminCompData?.config || state.config?.competition || null;
+        const compPublicOn = Boolean(compSum && compSum.public_enabled);
+        const compRoundNum = Math.max(1, Number(compSum?.round_id || 1));
+        const compWindowTxt = compSum?.start_date && compSum?.end_date
+          ? format(t("compCardSubActive"), { r: compRoundNum, start: compSum.start_date, end: compSum.end_date })
+          : t("compCardOpenHint");
         return `
-          <div class="admin-presence-bar">
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:12.5px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
-              <div class="row-sub" style="margin-top:2px;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+          <div class="admin-users-topbar">
+            <div class="admin-presence-bar">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:12px;font-weight:800;line-height:1.25;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
+                <div class="row-sub" style="margin-top:2px;font-size:11px;line-height:1.25;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+              </div>
+              <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                <input id="toggleAdminPresenceUsersInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                <span class="cmp-switch-text" style="font-size:11.5px;color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("compStatusOn") : t("compStatusOff"))}</span>
+              </label>
             </div>
-            <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
-              <input id="toggleAdminPresenceUsersInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-              <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-              <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
-            </label>
+            <button type="button" id="openAdminCompBtn" class="admin-comp-trigger-card">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:12.5px;font-weight:800;line-height:1.25;">🏆 ${esc(t("compCardTitle"))}</span>
+                  <span class="comp-status-pill ${compPublicOn ? "on" : "off"}">${esc(compPublicOn ? t("compStatusOn") : t("compStatusOff"))}</span>
+                </div>
+                <div class="row-sub" style="margin-top:3px;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compWindowTxt)}</div>
+              </div>
+              <span style="font-size:16px;color:var(--text-muted);flex-shrink:0;">›</span>
+            </button>
           </div>
           <div class="search-box" style="margin-bottom:8px;">
             <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
@@ -18888,6 +19467,407 @@
                 <button type="submit" class="btn btn-primary" ${state.adminAgentBusy ? "disabled" : ""}>${esc(t("send"))}</button>
               </form>
             </div>
+          </main>
+        `;
+      }
+
+      const COMP_BADGE_ICONS = {
+        first_listing: "🌱",
+        active_seller: "🔥",
+        deal_closer: "🤝",
+        crowd_favorite: "👀",
+        round_champion: "🏆",
+        top_seller: "⭐",
+        rising_star: "🚀",
+        trusted_merchant: "🛡️",
+        flash_winner: "⚡"
+      };
+      const COMP_SPECIAL_BADGE_KEYS = ["round_champion", "top_seller", "rising_star", "trusted_merchant", "flash_winner"];
+
+      function getCompBadgeLabel(badgeKey) {
+        const key = String(badgeKey || "").trim();
+        if (!key) return "";
+        const i18nKey = `compBadge_${key}`;
+        const translated = t(i18nKey);
+        return translated && translated !== i18nKey ? translated : key.replace(/_/g, " ");
+      }
+
+      function renderCompBadgeChips(autoBadges = [], specialBadges = []) {
+        const autoArr = Array.isArray(autoBadges) ? autoBadges : [];
+        const specArr = Array.isArray(specialBadges) ? specialBadges : [];
+        if (autoArr.length === 0 && specArr.length === 0) return "";
+        return `
+          <div class="comp-badge-strip">
+            ${specArr
+              .map((b) => `<span class="comp-badge-chip special">${COMP_BADGE_ICONS[b] || "🏅"} ${esc(getCompBadgeLabel(b))}</span>`)
+              .join("")}
+            ${autoArr
+              .map((b) => `<span class="comp-badge-chip">${COMP_BADGE_ICONS[b] || "✨"} ${esc(getCompBadgeLabel(b))}</span>`)
+              .join("")}
+          </div>
+        `;
+      }
+
+      function formatCompCountdown(secRaw) {
+        const total = Math.max(0, Number(secRaw) || 0);
+        const days = Math.floor(total / 86400);
+        const hours = Math.floor((total % 86400) / 3600);
+        const mins = Math.floor((total % 3600) / 60);
+        if (days > 0) return `${days}d ${hours}h`;
+        if (hours > 0) return `${hours}h ${mins}m`;
+        return `${Math.max(1, mins)}m`;
+      }
+
+      function renderCompWindowStatusPill(win) {
+        const w = win || {};
+        if (w.status === "ended") {
+          return `<span class="comp-status-pill frozen">🧊 ${esc(t("compStatusEnded"))}</span>`;
+        }
+        if (w.status === "upcoming") {
+          return `<span class="comp-status-pill off">⏳ ${esc(format(t("compCountdownStartsIn"), { time: formatCompCountdown(w.seconds_remaining) }))}</span>`;
+        }
+        return `<span class="comp-status-pill on">🟢 ${esc(t("compStatusActive"))} · ${esc(format(t("compCountdownLeft"), { time: formatCompCountdown(w.seconds_remaining) }))}</span>`;
+      }
+
+      function isCompetitionPublicEnabled() {
+        if (state.myCompData && typeof state.myCompData.public_enabled === "boolean") {
+          return state.myCompData.public_enabled;
+        }
+        if (state.adminCompData?.config && typeof state.adminCompData.config.public_enabled === "boolean") {
+          return state.adminCompData.config.public_enabled;
+        }
+        return Boolean(state.config && state.config.competition && state.config.competition.public_enabled);
+      }
+
+      function renderProfileCompetitionCard() {
+        if (!isCompetitionPublicEnabled()) return "";
+        const data = state.myCompData;
+        if (state.myCompLoading && !data) {
+          return `
+            <div class="profile-comp-card">
+              <div style="font-size:13.5px;font-weight:800;">🏆 ${esc(t("compMyCardTitle"))}</div>
+              <div class="row-sub" style="margin-top:6px;">⏳ ${esc(t("loading"))}</div>
+            </div>
+          `;
+        }
+        if (!data || !data.public_enabled) return "";
+
+        const cfg = data.config || {};
+        const win = data.window || {};
+        const meStats = data.me || {};
+        const myRank = meStats.rank !== null && meStats.rank !== undefined ? Number(meStats.rank) || 0 : 0;
+        const totalParticipants = Math.max(0, Number(meStats.total_participants) || 0);
+        const promoPts = Math.max(0, Number(meStats.promo_points) || 0);
+        const promoLive = Math.max(0, Number(meStats.promo_live) || 0);
+        const promoSold = Math.max(0, Number(meStats.promo_sold) || 0);
+        const promoViews = Math.max(0, Number(meStats.promo_new_views) || 0);
+        const nextNeed = Math.max(0, Number(meStats.points_to_next_rank) || 0);
+        const boostUntil = Number(meStats.promo_boost_until) || 0;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const isBoostActive = boostUntil > nowSec;
+        const badgesHtml = renderCompBadgeChips(meStats.auto_badges, meStats.special_badges);
+        const topSellers = Array.isArray(data.top_sellers) ? data.top_sellers : [];
+
+        return `
+          <div class="profile-comp-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:14.5px;font-weight:900;">🏆 ${esc(t("compMyCardTitle"))}</div>
+                <div class="row-sub" style="margin-top:2px;">${esc(format(t("compRoundLabel"), { n: Number(cfg.round_id || 1) }))} · ${esc(cfg.start_date || "-")} – ${esc(cfg.end_date || "-")}</div>
+              </div>
+              ${renderCompWindowStatusPill(win)}
+            </div>
+
+            <div class="profile-comp-hero">
+              <div class="profile-comp-stat">
+                <div class="row-sub" style="font-size:11px;">${esc(t("compMyRankLabel"))}</div>
+                <div style="font-size:20px;font-weight:900;margin-top:2px;">
+                  ${myRank > 0 ? `#${esc(myRank)}` : "-"}
+                  ${totalParticipants > 0 ? `<span style="font-size:12px;font-weight:600;color:var(--text-muted);">${esc(format(t("compMyParticipantsOf"), { total: totalParticipants }))}</span>` : ""}
+                </div>
+                <div class="row-sub" style="margin-top:3px;font-size:11px;color:${myRank === 1 ? "#34d399" : "var(--text-muted)"};">
+                  ${
+                    myRank === 1
+                      ? esc(t("compTopRankReached"))
+                      : myRank > 1
+                      ? esc(format(t("compNextRankNeed"), { pts: nextNeed, next: myRank - 1 }))
+                      : ""
+                  }
+                </div>
+              </div>
+              <div class="profile-comp-stat">
+                <div class="row-sub" style="font-size:11px;">${esc(t("compMyPointsLabel"))}</div>
+                <div style="font-size:20px;font-weight:900;margin-top:2px;color:#34d399;">${esc(promoPts.toLocaleString("en-US"))} <span style="font-size:12px;font-weight:700;">${esc(t("compPtsSuffix"))}</span></div>
+                <div class="row-sub" style="margin-top:3px;font-size:11px;">
+                  +${esc(Number(cfg.live_pts ?? 10))} / +${esc(Number(cfg.sold_pts ?? 25))} / +${esc(Number(cfg.view_pts ?? 5))}
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:9px;font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">${esc(t("compPointsBreakdown"))}</div>
+            <div class="profile-comp-breakdown">
+              <div class="profile-comp-mini">
+                <div style="font-size:14px;font-weight:800;">${esc(promoLive)}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPromoLive"))}</div>
+              </div>
+              <div class="profile-comp-mini">
+                <div style="font-size:14px;font-weight:800;">${esc(promoSold)}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPromoSold"))}</div>
+              </div>
+              <div class="profile-comp-mini">
+                <div style="font-size:14px;font-weight:800;">${esc(promoViews.toLocaleString("en-US"))}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPromoViews"))}</div>
+              </div>
+            </div>
+
+            ${
+              isBoostActive
+                ? `<div style="margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);color:#fde68a;font-size:12px;font-weight:700;">
+                     ⚡ ${esc(t("compBoostActiveUntil"))} · ${esc(formatCompCountdown(boostUntil - nowSec))}
+                   </div>`
+                : ""
+            }
+
+            <div style="margin-top:9px;">
+              <div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;">${esc(t("compBadgesLabel"))}</div>
+              ${badgesHtml || `<div class="row-sub" style="margin-top:4px;">${esc(t("compNoBadgesYet"))}</div>`}
+            </div>
+
+            <div class="comp-top-sellers">
+              <div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px;">${esc(t("compTopSellersTitle"))}</div>
+              ${
+                topSellers.length === 0
+                  ? `<div class="row-sub">${esc(t("compNoTopSellersYet"))}</div>`
+                  : topSellers
+                      .map((s) => {
+                        const label = s.shop_name || s.display_name || (s.username ? `@${s.username}` : "Seller");
+                        const pts = Math.max(0, Number(s.promo_points) || 0);
+                        return `
+                          <div class="comp-top-seller-row${s.is_me ? " me" : ""}">
+                            <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                              <span class="comp-rank-pill ${s.rank === 1 ? "r1" : s.rank === 2 ? "r2" : s.rank === 3 ? "r3" : ""}" style="min-width:28px;height:22px;font-size:11px;">#${esc(s.rank)}</span>
+                              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
+                              ${s.tg_verified ? renderVerifiedBadge(true) : ""}
+                              ${s.vip_active ? `<span class="vip-badge" style="font-size:9px;padding:1px 5px;">VIP</span>` : ""}
+                            </div>
+                            <span style="font-weight:800;color:#34d399;flex-shrink:0;">${esc(pts.toLocaleString("en-US"))} ${esc(t("compPtsSuffix"))}</span>
+                          </div>
+                        `;
+                      })
+                      .join("")
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAdminCompView() {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        if (!isAdmin) return "";
+        const d = state.adminCompData || {};
+        const cfg = state.adminCompDraft || d.config || {
+          public_enabled: false,
+          start_date: "",
+          end_date: "",
+          live_pts: 10,
+          sold_pts: 25,
+          view_pts: 5,
+          round_id: 1
+        };
+        const win = d.window || {};
+        const stats = d.stats || { total_users: 0, active_participants: 0, boosted_users: 0, total_promo_points: 0 };
+        const rows = Array.isArray(d.leaderboard) ? d.leaderboard : [];
+        const publicOn = Boolean(cfg.public_enabled);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const compFilters = [
+          { id: "all", label: t("compFilterAll") },
+          { id: "active", label: t("compFilterActive") },
+          { id: "top10", label: t("compFilterTop10") },
+          { id: "badged", label: t("compFilterBadged") },
+          { id: "boosted", label: t("compFilterBoosted") }
+        ];
+
+        return `
+          <main class="content">
+            <div class="profile-subbar">
+              <button type="button" id="adminCompBackBtn" class="btn btn-sm">← ${esc(t("compBackToUsers"))}</button>
+              <h2 class="profile-subbar-title">🏆 ${esc(t("compWorkspaceTitle"))}</h2>
+              <button type="button" id="adminCompRefreshBtn" class="btn btn-sm" ${state.adminCompLoading ? "disabled" : ""}>↻</button>
+            </div>
+
+            <div class="comp-workspace-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                  <div style="font-size:14px;font-weight:900;">⚙️ ${esc(t("compRulesHeading"))}</div>
+                  <div class="row-sub" style="margin-top:2px;">${esc(format(t("compRoundLabel"), { n: Math.max(1, Number(cfg.round_id || 1)) }))}</div>
+                </div>
+                ${renderCompWindowStatusPill(win)}
+              </div>
+
+              <div class="admin-presence-bar" style="margin-bottom:10px;background:var(--surface-2);">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:13px;font-weight:800;">📣 ${esc(t("compPublicToggleLabel"))}</div>
+                  <div class="row-sub" style="margin-top:2px;">${esc(publicOn ? t("compPublicToggleHintOn") : t("compPublicToggleHintOff"))}</div>
+                </div>
+                <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                  <input id="compPublicToggle" type="checkbox"${publicOn ? " checked" : ""} ${state.adminCompSaving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                  <span class="cmp-switch${publicOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                  <span class="cmp-switch-text" style="color:${publicOn ? "#4ade80" : "var(--text-muted)"};">${esc(publicOn ? t("compStatusOn") : t("compStatusOff"))}</span>
+                </label>
+              </div>
+
+              <div class="comp-rules-grid">
+                <div>
+                  <label class="label" for="compStartDateInput">${esc(t("compStartDate"))}</label>
+                  <input id="compStartDateInput" class="input" type="date" value="${esc(cfg.start_date || "")}" />
+                </div>
+                <div>
+                  <label class="label" for="compEndDateInput">${esc(t("compEndDate"))}</label>
+                  <input id="compEndDateInput" class="input" type="date" value="${esc(cfg.end_date || "")}" />
+                </div>
+              </div>
+
+              <div class="comp-rules-grid-3">
+                <div>
+                  <label class="label" for="compLivePtsInput">${esc(t("compLivePtsLabel"))}</label>
+                  <input id="compLivePtsInput" class="input" type="number" min="0" max="1000" step="1" value="${esc(Number(cfg.live_pts ?? 10))}" />
+                </div>
+                <div>
+                  <label class="label" for="compSoldPtsInput">${esc(t("compSoldPtsLabel"))}</label>
+                  <input id="compSoldPtsInput" class="input" type="number" min="0" max="1000" step="1" value="${esc(Number(cfg.sold_pts ?? 25))}" />
+                </div>
+                <div>
+                  <label class="label" for="compViewPtsInput">${esc(t("compViewPtsLabel"))}</label>
+                  <input id="compViewPtsInput" class="input" type="number" min="0" max="1000" step="1" value="${esc(Number(cfg.view_pts ?? 5))}" />
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                <button type="button" id="compSaveRulesBtn" class="btn btn-primary btn-sm" ${state.adminCompSaving ? "disabled" : ""}>
+                  ${esc(state.adminCompSaving ? t("compSavingRules") : t("compSaveRulesBtn"))}
+                </button>
+                <button type="button" id="compResetRoundBtn" class="btn btn-sm" style="border-color:rgba(245,158,11,0.5);color:#fbbf24;" ${state.adminCompResetting ? "disabled" : ""}>
+                  🔄 ${esc(t("compResetRoundBtn"))}
+                </button>
+              </div>
+            </div>
+
+            <div class="comp-stats-grid">
+              <div class="comp-stat-box">
+                <div class="comp-stat-val">${esc(Number(stats.total_users || 0).toLocaleString("en-US"))}</div>
+                <div class="comp-stat-lbl">${esc(t("compStatsUsers"))}</div>
+              </div>
+              <div class="comp-stat-box">
+                <div class="comp-stat-val">${esc(Number(stats.active_participants || 0).toLocaleString("en-US"))}</div>
+                <div class="comp-stat-lbl">${esc(t("compStatsActive"))}</div>
+              </div>
+              <div class="comp-stat-box">
+                <div class="comp-stat-val">${esc(Number(stats.boosted_users || 0).toLocaleString("en-US"))}</div>
+                <div class="comp-stat-lbl">${esc(t("compStatsBoosted"))}</div>
+              </div>
+              <div class="comp-stat-box">
+                <div class="comp-stat-val" style="color:#34d399;">${esc(Number(stats.total_promo_points || 0).toLocaleString("en-US"))}</div>
+                <div class="comp-stat-lbl">${esc(t("compStatsPoints"))}</div>
+              </div>
+            </div>
+
+            <div style="font-size:13.5px;font-weight:900;margin-bottom:8px;">🏅 ${esc(t("compLeaderboardHeading"))}</div>
+            <div class="search-box" style="margin-bottom:8px;">
+              <input id="compSearchInput" class="search-input" type="search" value="${esc(state.adminCompQuery)}" placeholder="${esc(t("compSearchPlaceholder"))}" />
+              ${state.adminCompQuery ? `<button type="button" id="clearCompSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
+            </div>
+            <div class="chips-wrap" style="padding:4px 0 12px;">
+              ${compFilters
+                .map(
+                  (f) =>
+                    `<button type="button" class="chip${state.adminCompFilter === f.id ? " active" : ""}" data-comp-filter="${esc(f.id)}">${esc(f.label)}</button>`
+                )
+                .join("")}
+            </div>
+
+            ${
+              state.adminCompLoading && rows.length === 0
+                ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                : rows.length === 0
+                ? `<div class="state-box"><span class="emoji">🏆</span>${esc(t("compNoMatches"))}</div>`
+                : `<div class="list-stack">
+                    ${rows
+                      .map((r) => {
+                        const rankNum = r.rank !== null && r.rank !== undefined ? Number(r.rank) : null;
+                        const rankCls = rankNum === 1 ? "r1" : rankNum === 2 ? "r2" : rankNum === 3 ? "r3" : "";
+                        const handle = r.username ? `@${r.username}` : r.first_name || `#${r.user_id}`;
+                        const promoPts = Math.max(0, Number(r.promo_points) || 0);
+                        const promoLive = Math.max(0, Number(r.promo_live) || 0);
+                        const promoSold = Math.max(0, Number(r.promo_sold) || 0);
+                        const promoViews = Math.max(0, Number(r.promo_new_views) || 0);
+                        const allTotal = Math.max(0, Number(r.all_time_total) || 0);
+                        const allLive = Math.max(0, Number(r.all_time_live) || 0);
+                        const allSold = Math.max(0, Number(r.all_time_sold) || 0);
+                        const allViews = Math.max(0, Number(r.all_time_views) || 0);
+                        const boostUntil = Number(r.promo_boost_until) || 0;
+                        const isBoosted = boostUntil > nowSec;
+                        const badgesHtml = renderCompBadgeChips(r.auto_badges, r.special_badges);
+
+                        return `
+                          <div class="comp-lb-row">
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                                <span class="comp-rank-pill ${rankCls}">${rankNum ? `#${esc(rankNum)}` : "—"}</span>
+                                <div style="min-width:0;">
+                                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13.5px;font-weight:800;">
+                                    <span>${esc(handle)}</span>
+                                    ${r.tg_verified ? renderVerifiedBadge(true) : ""}
+                                    ${r.vip_active ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                                    ${r.is_staff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
+                                    ${r.is_banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                                  </div>
+                                  <div class="row-sub">
+                                    ID: ${esc(r.user_id)}${r.shop_name ? ` · 🏬 ${esc(r.shop_name)}` : r.first_name && r.username ? ` · ${esc(r.first_name)}` : ""}
+                                  </div>
+                                </div>
+                              </div>
+                              <div style="text-align:right;flex-shrink:0;">
+                                <div style="font-size:16px;font-weight:900;color:#34d399;">${esc(promoPts.toLocaleString("en-US"))}</div>
+                                <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPtsSuffix"))}</div>
+                              </div>
+                            </div>
+
+                            ${badgesHtml}
+
+                            <div class="comp-split-grid">
+                              <div class="comp-subpanel">
+                                <div class="comp-subpanel-title">${esc(t("compPromoScoreLabel"))}</div>
+                                <div class="comp-metrics-line">
+                                  <span><strong>${esc(promoLive)}</strong> ${esc(t("compPromoLive"))}</span>
+                                  <span><strong>${esc(promoSold)}</strong> ${esc(t("compPromoSold"))}</span>
+                                  <span><strong>${esc(promoViews.toLocaleString("en-US"))}</strong> ${esc(t("compPromoViews"))}</span>
+                                </div>
+                              </div>
+                              <div class="comp-subpanel">
+                                <div class="comp-subpanel-title">${esc(t("compAllTimeLabel"))}</div>
+                                <div class="comp-metrics-line">
+                                  <span><strong>${esc(allTotal)}</strong> ${esc(t("compAllTotal"))}</span>
+                                  <span><strong>${esc(allLive)}</strong> ${esc(t("compAllLive"))}</span>
+                                  <span><strong>${esc(allSold)}</strong> ${esc(t("compAllSold"))}</span>
+                                  <span><strong>${esc(allViews.toLocaleString("en-US"))}</strong> ${esc(t("compAllViews"))}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                              <button type="button" class="btn btn-sm ${isBoosted ? "" : "btn-primary"}" data-comp-boost-user="${esc(r.user_id)}">
+                                ⚡ ${esc(isBoosted ? `${t("compBoostActiveUntil")} (${formatCompCountdown(boostUntil - nowSec)})` : t("compGiveBoostBtn"))}
+                              </button>
+                              <button type="button" class="btn btn-sm" data-comp-badge-user="${esc(r.user_id)}">
+                                🏅 ${esc(t("compAwardBadgeBtn"))}
+                              </button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
           </main>
         `;
       }
@@ -21839,6 +22819,9 @@
           if (!isAdmin && state.view === "admin_agent") {
             state.view = "browse";
           }
+          if (!isAdmin && state.view === "admin_comp") {
+            state.view = "browse";
+          }
           let mainHtml = "";
           if (state.view === "browse") mainHtml = renderBrowseView();
           else if (state.view === "channel") mainHtml = renderChannelView();
@@ -21846,13 +22829,14 @@
           else if (state.view === "mall") mainHtml = renderMallView();
           else if (state.view === "ai") mainHtml = renderAiView();
           else if (state.view === "admin_agent" && isAdmin) mainHtml = renderAdminAgentView();
+          else if (state.view === "admin_comp" && isAdmin) mainHtml = renderAdminCompView();
           else if (state.view === "profile") mainHtml = renderProfileView();
           else {
             state.view = "browse";
             mainHtml = renderBrowseView();
           }
 
-          const hideBottomNav = state.view === "admin_agent";
+          const hideBottomNav = state.view === "admin_agent" || state.view === "admin_comp";
           root.innerHTML = `${renderSplash()}<div class="app-shell">${renderHeader()}${mainHtml}</div>${hideBottomNav ? "" : renderBottomNav()}`;
           const shellEl = root.querySelector(".app-shell");
           const topbarEl = root.querySelector(".topbar");
@@ -25492,12 +26476,245 @@
           const list = Array.isArray(data.users) ? data.users : [];
           state.users = append ? state.users.concat(list) : list;
           state.usersTotal = Number(data.total || 0);
+          if (data.competition_summary && typeof data.competition_summary === "object") {
+            state.adminCompSummary = data.competition_summary;
+          }
         } catch (e) {
           showToast(e.message);
         } finally {
           state.usersLoading = false;
           renderApp();
         }
+      }
+
+      async function loadMyCompetition() {
+        if (state.myCompLoading) return;
+        state.myCompLoading = true;
+        try {
+          const data = await api("/api/competition/me");
+          state.myCompData = data && typeof data === "object" ? data : { public_enabled: false };
+          if (state.config && state.config.competition) {
+            state.config.competition.public_enabled = Boolean(state.myCompData.public_enabled);
+          }
+        } catch {
+          // keep cached state silently on transient error
+        } finally {
+          state.myCompLoading = false;
+          renderApp();
+        }
+      }
+
+      async function loadAdminCompetition() {
+        if (!state.me || !state.me.isAdmin) return;
+        state.adminCompLoading = true;
+        renderApp();
+        try {
+          const qs = new URLSearchParams({
+            q: String(state.adminCompQuery || "").trim(),
+            filter: String(state.adminCompFilter || "all")
+          });
+          const data = await api(`/api/admin/competition?${qs.toString()}`);
+          state.adminCompData = data;
+          if (data && data.config) {
+            state.adminCompDraft = { ...data.config };
+            state.adminCompSummary = {
+              ...(state.adminCompSummary || {}),
+              ...data.config,
+              status: data.window?.status || "active",
+              seconds_remaining: data.window?.seconds_remaining || 0
+            };
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminCompLoading = false;
+          renderApp();
+        }
+      }
+
+      async function saveAdminCompetitionConfig(overrides = {}) {
+        if (!state.me || !state.me.isAdmin || state.adminCompSaving) return;
+        const base = state.adminCompDraft || state.adminCompData?.config || {};
+        const startDate = String(document.getElementById("compStartDateInput")?.value ?? base.start_date ?? "").trim();
+        const endDate = String(document.getElementById("compEndDateInput")?.value ?? base.end_date ?? "").trim();
+        const livePts = Number(document.getElementById("compLivePtsInput")?.value ?? base.live_pts ?? 10);
+        const soldPts = Number(document.getElementById("compSoldPtsInput")?.value ?? base.sold_pts ?? 25);
+        const viewPts = Number(document.getElementById("compViewPtsInput")?.value ?? base.view_pts ?? 5);
+        const publicEnabled =
+          typeof overrides.public_enabled === "boolean"
+            ? overrides.public_enabled
+            : Boolean(document.getElementById("compPublicToggle")?.checked ?? base.public_enabled);
+
+        state.adminCompSaving = true;
+        renderApp();
+        try {
+          const res = await api("/api/admin/competition/config", {
+            method: "PUT",
+            body: JSON.stringify({
+              public_enabled: publicEnabled,
+              start_date: startDate,
+              end_date: endDate,
+              live_pts: livePts,
+              sold_pts: soldPts,
+              view_pts: viewPts
+            })
+          });
+          if (res && res.config) {
+            state.adminCompDraft = { ...res.config };
+            state.adminCompSummary = {
+              ...res.config,
+              status: res.window?.status || "active",
+              seconds_remaining: res.window?.seconds_remaining || 0
+            };
+            if (state.config) {
+              state.config.competition = {
+                public_enabled: Boolean(res.config.public_enabled),
+                start_date: res.config.start_date,
+                end_date: res.config.end_date,
+                round_id: res.config.round_id,
+                status: res.window?.status || "active"
+              };
+            }
+            if (!res.config.public_enabled) {
+              state.myCompData = { public_enabled: false };
+            }
+          }
+          showToast(t("compSavedRulesOk"));
+          await loadAdminCompetition();
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminCompSaving = false;
+          renderApp();
+        }
+      }
+
+      function openCompResetConfirmDialog() {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        if (!bd || !dc) return;
+        dc.innerHTML = `
+          <div class="sheet-header">
+            <h3 style="margin:0;">🔄 ${esc(t("compResetRoundConfirmTitle"))}</h3>
+            <button type="button" id="compResetCancelX" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <p class="row-sub" style="margin:8px 0 14px;line-height:1.45;">${esc(t("compResetRoundConfirmDesc"))}</p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+            <button type="button" id="compResetCancelBtn" class="btn btn-sm">${esc(t("cancel"))}</button>
+            <button type="button" id="compResetConfirmBtn" class="btn btn-sm" style="background:rgba(245,158,11,0.18);border-color:rgba(245,158,11,0.55);color:#fbbf24;">${esc(t("compResetRoundConfirmBtn"))}</button>
+          </div>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("compResetCancelX").onclick = closeDialog;
+        document.getElementById("compResetCancelBtn").onclick = closeDialog;
+        document.getElementById("compResetConfirmBtn").onclick = async () => {
+          closeDialog();
+          await resetAdminCompetitionRound();
+        };
+      }
+
+      async function resetAdminCompetitionRound() {
+        if (!state.me || !state.me.isAdmin || state.adminCompResetting) return;
+        const base = state.adminCompDraft || state.adminCompData?.config || {};
+        const startDate = String(document.getElementById("compStartDateInput")?.value ?? base.start_date ?? "").trim();
+        const endDate = String(document.getElementById("compEndDateInput")?.value ?? base.end_date ?? "").trim();
+        state.adminCompResetting = true;
+        renderApp();
+        try {
+          const res = await api("/api/admin/competition/round/reset", {
+            method: "POST",
+            body: JSON.stringify({ start_date: startDate, end_date: endDate })
+          });
+          if (res && res.config) {
+            state.adminCompDraft = { ...res.config };
+            state.adminCompSummary = {
+              ...res.config,
+              status: res.window?.status || "active",
+              seconds_remaining: res.window?.seconds_remaining || 0
+            };
+          }
+          showToast(t("compResetRoundOk"));
+          await loadAdminCompetition();
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.adminCompResetting = false;
+          renderApp();
+        }
+      }
+
+      async function awardAdminCompBoost(userId) {
+        if (!state.me || !state.me.isAdmin || !userId) return;
+        try {
+          await api(`/api/admin/competition/users/${encodeURIComponent(userId)}/boost`, {
+            method: "POST",
+            body: JSON.stringify({})
+          });
+          showToast(t("compBoostAwardedOk"));
+          await loadAdminCompetition();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      function openCompBadgeDialog(userRow) {
+        if (!userRow || !userRow.user_id) return;
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        if (!bd || !dc) return;
+        const handle = userRow.username ? `@${userRow.username}` : userRow.first_name || `#${userRow.user_id}`;
+        const renderDlg = (currentBadges) => {
+          const set = new Set(Array.isArray(currentBadges) ? currentBadges : []);
+          dc.innerHTML = `
+            <div class="sheet-header">
+              <div>
+                <h3 style="margin:0;">🏅 ${esc(t("compBadgeDialogTitle"))}</h3>
+                <div class="row-sub" style="margin-top:2px;">${esc(handle)}</div>
+              </div>
+              <button type="button" id="compBadgeCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+            </div>
+            <p class="row-sub" style="margin:6px 0 12px;">${esc(t("compBadgeDialogSub"))}</p>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${COMP_SPECIAL_BADGE_KEYS
+                .map((bKey) => {
+                  const has = set.has(bKey);
+                  return `
+                    <button type="button" class="btn btn-sm" style="justify-content:space-between;${has ? "border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fde68a;" : ""}" data-comp-pick-badge="${esc(bKey)}">
+                      <span>${COMP_BADGE_ICONS[bKey] || "🏅"} ${esc(getCompBadgeLabel(bKey))}</span>
+                      <span>${has ? "✓" : "+"}</span>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+          document.getElementById("compBadgeCloseBtn").onclick = closeDialog;
+          dc.querySelectorAll("[data-comp-pick-badge]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const badgeKey = btn.getAttribute("data-comp-pick-badge");
+              if (!badgeKey) return;
+              btn.disabled = true;
+              try {
+                const res = await api(`/api/admin/competition/users/${encodeURIComponent(userRow.user_id)}/badge`, {
+                  method: "POST",
+                  body: JSON.stringify({ badge: badgeKey, action: "toggle" })
+                });
+                const next = Array.isArray(res?.special_badges) ? res.special_badges : [];
+                userRow.special_badges = next;
+                renderDlg(next);
+                showToast(t("compBadgeUpdatedOk"));
+                loadAdminCompetition();
+              } catch (e) {
+                btn.disabled = false;
+                showToast(e.message);
+              }
+            });
+          });
+        };
+        renderDlg(userRow.special_badges || []);
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
       }
 
       async function loadAdminAnalytics() {
@@ -25940,6 +27157,9 @@
               state.view = "profile";
               state.profileSection = "menu";
               api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
+              if (isCompetitionPublicEnabled()) {
+                loadMyCompetition();
+              }
               renderApp();
               return;
             }
@@ -27082,6 +28302,112 @@
             updateAdminVisibilitySettings({ hide_online: !e.target.checked });
           });
         }
+
+        const openAdminCompBtn = document.getElementById("openAdminCompBtn");
+        if (openAdminCompBtn) {
+          openAdminCompBtn.addEventListener("click", () => {
+            if (!state.me || !state.me.isAdmin) return;
+            state.view = "admin_comp";
+            loadAdminCompetition();
+          });
+        }
+
+        const adminCompBackBtn = document.getElementById("adminCompBackBtn");
+        if (adminCompBackBtn) {
+          adminCompBackBtn.addEventListener("click", () => {
+            state.view = "profile";
+            state.profileSection = "admin";
+            state.adminSection = "users";
+            loadAdminUsers(false);
+          });
+        }
+
+        const adminCompRefreshBtn = document.getElementById("adminCompRefreshBtn");
+        if (adminCompRefreshBtn) {
+          adminCompRefreshBtn.addEventListener("click", () => loadAdminCompetition());
+        }
+
+        const syncCompDraftField = (elId, key, isNum = false) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.addEventListener("input", () => {
+            if (!state.adminCompDraft) {
+              state.adminCompDraft = { ...(state.adminCompData?.config || {}) };
+            }
+            state.adminCompDraft[key] = isNum ? el.value : String(el.value || "");
+          });
+        };
+        syncCompDraftField("compStartDateInput", "start_date", false);
+        syncCompDraftField("compEndDateInput", "end_date", false);
+        syncCompDraftField("compLivePtsInput", "live_pts", true);
+        syncCompDraftField("compSoldPtsInput", "sold_pts", true);
+        syncCompDraftField("compViewPtsInput", "view_pts", true);
+
+        const compPublicToggle = document.getElementById("compPublicToggle");
+        if (compPublicToggle) {
+          compPublicToggle.addEventListener("change", (e) => {
+            saveAdminCompetitionConfig({ public_enabled: Boolean(e.target.checked) });
+          });
+        }
+
+        const compSaveRulesBtn = document.getElementById("compSaveRulesBtn");
+        if (compSaveRulesBtn) {
+          compSaveRulesBtn.addEventListener("click", () => saveAdminCompetitionConfig());
+        }
+
+        const compResetRoundBtn = document.getElementById("compResetRoundBtn");
+        if (compResetRoundBtn) {
+          compResetRoundBtn.addEventListener("click", () => openCompResetConfirmDialog());
+        }
+
+        const compSearchInput = document.getElementById("compSearchInput");
+        if (compSearchInput) {
+          compSearchInput.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart;
+            state.adminCompQuery = e.target.value;
+            clearTimeout(window.__compSearchTimer);
+            window.__compSearchTimer = setTimeout(() => {
+              loadAdminCompetition().then(() => {
+                const again = document.getElementById("compSearchInput");
+                if (again) {
+                  again.focus();
+                  try { again.setSelectionRange(pos, pos); } catch {}
+                }
+              });
+            }, 250);
+          });
+        }
+
+        const clearCompSearchBtn = document.getElementById("clearCompSearchBtn");
+        if (clearCompSearchBtn) {
+          clearCompSearchBtn.addEventListener("click", () => {
+            state.adminCompQuery = "";
+            loadAdminCompetition();
+          });
+        }
+
+        document.querySelectorAll("[data-comp-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.adminCompFilter = btn.getAttribute("data-comp-filter") || "all";
+            loadAdminCompetition();
+          });
+        });
+
+        document.querySelectorAll("[data-comp-boost-user]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-comp-boost-user");
+            if (uid) awardAdminCompBoost(uid);
+          });
+        });
+
+        document.querySelectorAll("[data-comp-badge-user]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const uid = btn.getAttribute("data-comp-badge-user");
+            const rows = Array.isArray(state.adminCompData?.leaderboard) ? state.adminCompData.leaderboard : [];
+            const row = rows.find((r) => String(r.user_id) === String(uid));
+            if (row) openCompBadgeDialog(row);
+          });
+        });
 
         document.querySelectorAll("[data-admin-view-user]").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -30354,6 +31680,11 @@
           if (meRes) {
             startEventPolling();
             pollUnreadAndNotifications(false);
+            if (isCompetitionPublicEnabled()) {
+              loadMyCompetition();
+            } else {
+              state.myCompData = { public_enabled: false };
+            }
             if (requestedInviteUserId && meRes.id && requestedInviteUserId !== String(meRes.id)) {
               const sessKey = `milkii_inv_follow_${meRes.id}_${requestedInviteUserId}`;
               let alreadyTriggered = false;
