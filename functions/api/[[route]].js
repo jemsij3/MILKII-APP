@@ -4484,11 +4484,20 @@ function getDefaultCompetitionConfig() {
   const end = addDaysToIsoDate(start, 30);
   return {
     public_enabled: false,
+    campaign_mode: "activity",
+    campaign_goal: "",
     start_date: start,
     end_date: end,
     live_pts: 10,
     sold_pts: 25,
     view_pts: 5,
+    invite_pts: 15,
+    vip_buy_pts: 50,
+    rewards: {
+      rank_1: { level: "vip_elite", days: 30 },
+      rank_2: { level: "premium", days: 14 },
+      rank_3: { level: "starter", days: 7 }
+    },
     round_id: 1,
     round_started_at: 0
   };
@@ -4504,15 +4513,34 @@ function normalizeCompetitionConfig(raw) {
     const n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : fallback;
   };
+  const mode = ["activity", "invites", "vip_buying", "combined"].includes(src.campaign_mode) ? src.campaign_mode : "activity";
+  const goal = typeof src.campaign_goal === "string" ? src.campaign_goal.trim().slice(0, 240) : "";
+  const parseReward = (r, defLvl, defDays) => {
+    const s = r && typeof r === "object" ? r : {};
+    const lvl = ["starter", "premium", "vip_elite"].includes(s.level) ? s.level : defLvl;
+    const days = Number.isInteger(Number(s.days)) && Number(s.days) > 0 ? Math.min(365, Number(s.days)) : defDays;
+    return { level: lvl, days };
+  };
+  const srcRew = src.rewards && typeof src.rewards === "object" ? src.rewards : {};
+  const rewards = {
+    rank_1: parseReward(srcRew.rank_1, "vip_elite", 30),
+    rank_2: parseReward(srcRew.rank_2, "premium", 14),
+    rank_3: parseReward(srcRew.rank_3, "starter", 7)
+  };
   const roundIdRaw = Number(src.round_id);
   const roundStartedRaw = Number(src.round_started_at);
   return {
     public_enabled: Boolean(src.public_enabled),
+    campaign_mode: mode,
+    campaign_goal: goal,
     start_date: startDate,
     end_date: endDate,
-    live_pts: parseWeight(src.live_pts, 10),
-    sold_pts: parseWeight(src.sold_pts, 25),
-    view_pts: parseWeight(src.view_pts, 5),
+    live_pts: parseWeight(src.live_pts, def.live_pts),
+    sold_pts: parseWeight(src.sold_pts, def.sold_pts),
+    view_pts: parseWeight(src.view_pts, def.view_pts),
+    invite_pts: parseWeight(src.invite_pts, def.invite_pts),
+    vip_buy_pts: parseWeight(src.vip_buy_pts, def.vip_buy_pts),
+    rewards,
     round_id: Number.isInteger(roundIdRaw) && roundIdRaw >= 1 ? roundIdRaw : 1,
     round_started_at: Number.isFinite(roundStartedRaw) && roundStartedRaw > 0 ? Math.floor(roundStartedRaw) : 0
   };
@@ -4592,7 +4620,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
   const effectivePromoStart = Math.max(startSec, Number(cfg.round_started_at || 0));
   const windowEnd = win.status === "ended" ? endSec : Math.min(nowSec, endSec || nowSec);
 
-  const [usersRes, compStateRes] = await Promise.all([
+  const [usersRes, compStateRes, invitesRes, vipBuysRes] = await Promise.all([
     runWithShopSchemaRetry(
       db,
       () =>
@@ -4662,12 +4690,28 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
         `SELECT user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until
          FROM competition_user_state`
       )
+      .all(),
+    db
+      .prepare(`SELECT shop_owner_id AS user_id, COUNT(*) AS invite_count FROM shop_invites WHERE created_at >= ? AND created_at <= ? GROUP BY shop_owner_id`)
+      .bind(effectivePromoStart, windowEnd)
+      .all(),
+    db
+      .prepare(`SELECT seller_id AS user_id, COUNT(*) AS vip_buy_count FROM income_records WHERE status = 'completed' AND plan IN ('vip_elite', 'premium') AND COALESCE(paid_at, created_at, 0) >= ? AND COALESCE(paid_at, created_at, 0) <= ? GROUP BY seller_id`)
+      .bind(effectivePromoStart, windowEnd)
       .all()
   ]);
 
   const stateMap = new Map();
   for (const r of compStateRes?.results || []) {
     if (r && r.user_id) stateMap.set(String(r.user_id), r);
+  }
+  const inviteMap = new Map();
+  for (const r of invitesRes?.results || []) {
+    if (r && r.user_id) inviteMap.set(String(r.user_id), Number(r.invite_count || 0));
+  }
+  const vipBuyMap = new Map();
+  for (const r of vipBuysRes?.results || []) {
+    if (r && r.user_id) vipBuyMap.set(String(r.user_id), Number(r.vip_buy_count || 0));
   }
 
   const freezeWrites = [];
@@ -4718,11 +4762,20 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
     const promoSold = win.status === "upcoming" ? 0 : Math.max(0, Number(u.promo_sold) || 0);
     const promoNewViews = win.status === "upcoming" ? 0 : Math.max(0, effectiveViews - baselineViews);
     const viewUnits = Math.floor(promoNewViews / 10);
-    const promoPoints =
-      promoLive * (Number(cfg.live_pts) || 0) +
-      promoSold * (Number(cfg.sold_pts) || 0) +
-      viewUnits * (Number(cfg.view_pts) || 0) +
-      roundBonusPts;
+    const promoInvites = win.status === "upcoming" ? 0 : Math.max(0, inviteMap.get(uid) || 0);
+    const promoVipBuys = win.status === "upcoming" ? 0 : Math.max(0, vipBuyMap.get(uid) || 0);
+
+    let promoPoints = roundBonusPts;
+    const mode = cfg.campaign_mode || "activity";
+    if (mode === "activity") {
+      promoPoints += promoLive * (Number(cfg.live_pts) || 0) + promoSold * (Number(cfg.sold_pts) || 0) + viewUnits * (Number(cfg.view_pts) || 0);
+    } else if (mode === "invites") {
+      promoPoints += promoInvites * (Number(cfg.invite_pts) || 0);
+    } else if (mode === "vip_buying") {
+      promoPoints += promoVipBuys * (Number(cfg.vip_buy_pts) || 0);
+    } else if (mode === "combined") {
+      promoPoints += promoLive * (Number(cfg.live_pts) || 0) + promoSold * (Number(cfg.sold_pts) || 0) + viewUnits * (Number(cfg.view_pts) || 0) + promoInvites * (Number(cfg.invite_pts) || 0) + promoVipBuys * (Number(cfg.vip_buy_pts) || 0);
+    }
 
     const autoBadges = [];
     if (promoLive + promoSold >= 1) autoBadges.push("first_listing");
@@ -4758,6 +4811,8 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
       promo_live: promoLive,
       promo_sold: promoSold,
       promo_new_views: promoNewViews,
+      promo_invites: promoInvites,
+      promo_vip_buys: promoVipBuys,
       round_bonus_pts: roundBonusPts,
       promo_points: promoPoints,
       baseline_views: baselineViews,
@@ -16003,7 +16058,7 @@ export async function onRequest(context) {
         pointsToNextRank = diff > 0 ? diff : 1;
       }
 
-      const topSellers = activeRows.slice(0, 5).map((r) => ({
+      const topSellers = activeRows.slice(0, 10).map((r) => ({
         rank: Number(r.rank || 0),
         display_name: r.display_name,
         username: r.username || "",
@@ -16019,11 +16074,16 @@ export async function onRequest(context) {
       return json({
         public_enabled: true,
         config: {
+          campaign_mode: lb.config.campaign_mode || "activity",
+          campaign_goal: lb.config.campaign_goal || "",
+          rewards: lb.config.rewards || {},
           start_date: lb.config.start_date,
           end_date: lb.config.end_date,
           live_pts: Number(lb.config.live_pts || 0),
           sold_pts: Number(lb.config.sold_pts || 0),
           view_pts: Number(lb.config.view_pts || 0),
+          invite_pts: Number(lb.config.invite_pts || 0),
+          vip_buy_pts: Number(lb.config.vip_buy_pts || 0),
           round_id: Number(lb.config.round_id || 1)
         },
         window: lb.window,
@@ -16035,6 +16095,8 @@ export async function onRequest(context) {
               promo_live: Number(myRow.promo_live || 0),
               promo_sold: Number(myRow.promo_sold || 0),
               promo_new_views: Number(myRow.promo_new_views || 0),
+              promo_invites: Number(myRow.promo_invites || 0),
+              promo_vip_buys: Number(myRow.promo_vip_buys || 0),
               round_bonus_pts: Number(myRow.round_bonus_pts || 0),
               auto_badges: Array.isArray(myRow.auto_badges) ? myRow.auto_badges : [],
               special_badges: Array.isArray(myRow.special_badges) ? myRow.special_badges : [],
@@ -16052,6 +16114,8 @@ export async function onRequest(context) {
               promo_live: 0,
               promo_sold: 0,
               promo_new_views: 0,
+              promo_invites: 0,
+              promo_vip_buys: 0,
               round_bonus_pts: 0,
               auto_badges: [],
               special_badges: [],
@@ -19073,10 +19137,15 @@ export async function onRequest(context) {
           const targetUser = await env.DB.prepare("SELECT user_id, username FROM users WHERE user_id = ?").bind(targetId).first();
           if (!targetUser) return err("User not found.", 404);
 
+          const body = await readJsonBody(request);
+          const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "boost";
+          const boostLevel = ["starter", "premium", "vip_elite"].includes(body?.boost_level) ? body.boost_level : "starter";
+          const durationDays = Number.isInteger(Number(body?.duration_days)) && Number(body?.duration_days) > 0 ? Math.min(365, Number(body.duration_days)) : 3;
+
           await ensureCompetitionSchema(env.DB);
           const cfg = await getCompetitionConfig(env.DB);
           const nowSec = Math.floor(Date.now() / 1000);
-          const boostUntil = nowSec + 3 * 86400;
+          const boostUntil = action === "remove" ? 0 : nowSec + durationDays * 86400;
 
           await env.DB.batch([
             env.DB.prepare(
@@ -19089,27 +19158,29 @@ export async function onRequest(context) {
             prepareAuditStmt(
               env.DB,
               user,
-              "competition_user_boost_3d",
+              action === "remove" ? "competition_user_boost_remove" : "competition_user_boost_custom",
               "user",
               targetId,
-              `${targetUser.username || targetId}: 3-day free boost until ${boostUntil}`
+              `${targetUser.username || targetId}: ${action === "remove" ? "removed boost" : `${durationDays}d boost (${boostLevel}) until ${boostUntil}`}`
             )
           ]);
 
-          safeWaitUntil(
-            context,
-            createNotification(env.DB, {
-              userId: targetId,
-              scope: "user",
-              kind: "plan_activated",
-              title: "⚡ 3-Day Free Boost Awarded!",
-              body: "Congratulations! Admin awarded your listings a free 3-day competition prize boost.",
-              refType: "user",
-              refId: targetId
-            })
-          );
+          if (action !== "remove" && boostUntil > nowSec) {
+            safeWaitUntil(
+              context,
+              createNotification(env.DB, {
+                userId: targetId,
+                scope: "user",
+                kind: "plan_activated",
+                title: `⚡ ${durationDays}-Day Competition Boost Awarded!`,
+                body: `Congratulations! Admin awarded your listings a free ${durationDays}-day competition prize boost (${boostLevel}).`,
+                refType: "user",
+                refId: targetId
+              })
+            );
+          }
 
-          return json({ ok: true, user_id: targetId, promo_boost_until: boostUntil });
+          return json({ ok: true, user_id: targetId, promo_boost_until: boostUntil, boost_level: boostLevel });
         }
 
         // POST /api/admin/competition/users/:id/badge
