@@ -2982,6 +2982,8 @@
       padding: 2px 8px;
       border-radius: 999px;
       vertical-align: middle;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .verified-hint {
@@ -4297,6 +4299,17 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 9px;
       margin-top: 9px;
+    }
+
+    .comp-prize-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+      background: var(--surface-2);
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
     }
 
     @media (max-width: 520px) {
@@ -7315,24 +7328,33 @@
         compModeInvites: "New User Invite Campaign",
         compModeVipBuying: "VIP Buying Campaign (e.g. Buy 1 Mo, Get Extra)",
         compModeCombined: "Combined Campaign",
+        compModeCustom: "Custom Mode",
         compCampaignGoalLabel: "Campaign Title & Offer Goal",
-        compCampaignGoalPlaceholder: "e.g. Invite New Users Challenge — Top 3 win VIP, Premium & Starter Boosts!",
-        compRewardsHeading: "Rank Boost Rewards (Engagement Prizes)",
-        compReward1st: "1st Place Reward",
-        compReward2nd: "2nd Place Reward",
-        compReward3rd: "3rd Place Reward",
+        compCampaignGoalPlaceholder: "e.g. Invite New Users Challenge — Top winners earn rewards!",
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
         compCustomModeLabel: "Custom Campaign Type / Name",
+        compCustomModePlaceholder: "e.g. Referral Race",
+        compCustomModeAddBtn: "+ Add",
+        compCustomModeEmptyErr: "Enter a custom campaign mode name.",
+        compCustomModeDuplicateErr: "This campaign mode already exists.",
         compDurationDays: "Campaign Duration (Days)",
+        compDurationDaysPlaceholder: "Days",
         compPrizesHeading: "Dynamic Campaign Prizes",
         compAddPrizeRank: "+ Add Prize Rank",
+        compNoPrizesYet: "No prize ranks added yet.",
+        compPrizeRankLabel: "Rank",
+        compPrizeTypeLabel: "Type",
+        compPrizeBoostTierLabel: "Boost Tier",
+        compPrizeDaysLabel: "Days",
+        compPrizeDetailsLabel: "Value / Details",
+        compDuplicateRankErr: "Rank #{r} already has a prize.",
         compPrizeTypeMoney: "Money",
         compPrizeTypeAirtime: "Airtime Top-Up",
         compPrizeTypeBoost: "Boost",
         compPrizeTypeCustom: "Custom",
-        compPrizeValuePlaceholder: "e.g. 500 ETB, VIP · 30 Days",
+        compPrizeValuePlaceholder: "e.g. 500 ETB, Special Prize",
         compStartDate: "Promotion Start Date",
         compEndDate: "Promotion End Date",
         compLivePtsLabel: "Points per Live Item",
@@ -7340,12 +7362,14 @@
         compViewPtsLabel: "Points per 10 New Views",
         compInvitePtsLabel: "Points per Invite",
         compVipBuyPtsLabel: "Points per VIP Buy",
+        compCustomPtsLabel: "Points per Action (Custom)",
+        compVipBonusDaysLabel: "VIP Extra Bonus Days",
         compSaveRulesBtn: "Save Rules",
         compSavingRules: "Saving...",
         compSavedRulesOk: "Competition rules saved!",
         compResetRoundBtn: "Start / Reset Promotion Round",
         compResetRoundConfirmTitle: "Start / Reset Promotion Round?",
-        compResetRoundConfirmDesc: "This saves every user's current views as the new baseline and resets round bonus points to 0. All-Time Analytics data will NOT be modified.",
+        compResetRoundConfirmDesc: "This starts a clean round, resets scores and old rules/prizes, and snapshots current views as the new baseline. All-Time Analytics data will NOT be modified.",
         compResetRoundConfirmBtn: "Yes, Start New Round",
         compResetRoundOk: "New promotion round started! View baselines updated.",
         compStatusActive: "Active",
@@ -7373,15 +7397,20 @@
         compPromoViews: "New Views",
         compPromoInvites: "Invites",
         compPromoVipBuys: "VIP Buys",
+        compPromoCustomActions: "Actions",
         compAllTotal: "Total",
         compAllLive: "Live",
         compAllSold: "Sold",
         compAllViews: "Views",
         compSetBoostBtn: "Set Engagement Boost",
+        compBoostActiveUntil: "Engagement Boost Active",
         compClearBoostBtn: "Remove Active Boost",
         compBoostModalTitle: "Engagement Boost Reward",
         compBoostModalSub: "Assign or clear active engagement boost for this user (separate from paid storefront packages).",
+        compBoostLevelLabel: "Boost Tier",
         compBoostDaysLabel: "Duration (Days)",
+        compRewardCustomNoteLabel: "Optional Reward Note",
+        compRewardCustomNotePlaceholder: "e.g. Top referral winner reward",
         compBoostSaveBtn: "Grant Engagement Boost",
         compBoostSavedOk: "Engagement boost updated successfully!",
         compAwardBadgeBtn: "Award Special Badge",
@@ -7390,6 +7419,9 @@
         compBadgeUpdatedOk: "Special badge updated!",
         compNoMatches: "No matching users in this leaderboard.",
         compMyCardTitle: "Competition & Rank",
+        compMyModeLabel: "Mode",
+        compMyPrizesLabel: "Prizes",
+        compVipBonusNotice: "+{days} extra bonus days on VIP purchase",
         compMyRankLabel: "Current Rank",
         compMyPointsLabel: "Promo Points",
         compMyParticipantsOf: "of {total}",
@@ -8593,24 +8625,33 @@
         compModeInvites: "Duula Affeerraa Fayyadamaa Haaraa",
         compModeVipBuying: "Duula Bittaa VIP (fkn. VIP 1 Bitadhu, Dabalata Argadhu)",
         compModeCombined: "Duula Walitti Qabame",
+        compModeCustom: "Gosa Addaa",
         compCampaignGoalLabel: "Mata-uree Duulaa fi Galma Badhaasaa",
-        compCampaignGoalPlaceholder: "fkn. Qormaata Affeerraa Fayyadamaa — 3n ol'aanoon VIP, Premium & Starter Boost ni mo'atu!",
-        compRewardsHeading: "Badhaasa Boost Sadarkaa (Badhaasa Hirmaannaa)",
-        compReward1st: "Badhaasa Sadarkaa 1ffaa",
-        compReward2nd: "Badhaasa Sadarkaa 2ffaa",
-        compReward3rd: "Badhaasa Sadarkaa 3ffaa",
+        compCampaignGoalPlaceholder: "fkn. Dorgommii Affeerraa Fayyadamaa — Mo'attoonni badhaasa argatu!",
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
         compCustomModeLabel: "Maqaa Gosa Duulaa Addaa",
+        compCustomModePlaceholder: "fkn. Dorgommii Affeerraa",
+        compCustomModeAddBtn: "+ Dabali",
+        compCustomModeEmptyErr: "Maqaa gosa duulaa addaa galchi.",
+        compCustomModeDuplicateErr: "Gosti duulaa kun duraan jira.",
         compDurationDays: "Turti Duulaa (Guyyaa)",
+        compDurationDaysPlaceholder: "Guyyaa",
         compPrizesHeading: "Badhaasota Duulaa Dachaa",
         compAddPrizeRank: "+ Sadarkaa Badhaasaa Dabali",
+        compNoPrizesYet: "Sadarkaan badhaasaa hin dabalamne.",
+        compPrizeRankLabel: "Sadarkaa",
+        compPrizeTypeLabel: "Gosa",
+        compPrizeBoostTierLabel: "Sadarkaa Boost",
+        compPrizeDaysLabel: "Guyyaa",
+        compPrizeDetailsLabel: "Gatii / Bal'ina",
+        compDuplicateRankErr: "Sadarkaan #{r} duraan badhaasa qaba.",
         compPrizeTypeMoney: "Maallaqa",
         compPrizeTypeAirtime: "Kaardii Bilbilaa",
         compPrizeTypeBoost: "Boost",
         compPrizeTypeCustom: "Kan Addaa",
-        compPrizeValuePlaceholder: "fkn. 500 ETB, VIP · Guyyaa 30",
+        compPrizeValuePlaceholder: "fkn. 500 ETB, Badhaasa Addaa",
         compStartDate: "Guyyaa Jalqaba Dorgommii",
         compEndDate: "Guyyaa Xumura Dorgommii",
         compLivePtsLabel: "Qabxii Meeshaa Live Tokkoof",
@@ -8618,12 +8659,14 @@
         compViewPtsLabel: "Qabxii Ilaalcha Haaraa 10f",
         compInvitePtsLabel: "Qabxii Affeerraaf",
         compVipBuyPtsLabel: "Qabxii Bittaa VIP-f",
+        compCustomPtsLabel: "Qabxii Gocha Tokkoof (Addaa)",
+        compVipBonusDaysLabel: "Guyyaa Dabalataa VIP",
         compSaveRulesBtn: "Seera Olkaa'i",
         compSavingRules: "Olkaa'amaa jira...",
         compSavedRulesOk: "Seeronni dorgommii olkaa'amaniiru!",
         compResetRoundBtn: "Marsaa Haaraa Jalqabi / Haaromsi",
         compResetRoundConfirmTitle: "Marsaa Dorgommii Haaraa Jalqabuu?",
-        compResetRoundConfirmDesc: "Kuni ilaalcha amma jiru akka bu'uura haaraatti galmeessuun qabxii dabalataa marsaa gara 0 deebisa. Daataan Xiinxala Yeroo Hundaa hin tuqamu.",
+        compResetRoundConfirmDesc: "Kuni marsaa qulqulluu jalqaba, qabxii fi seera/badhaasota duraanii haqa, akkasumas ilaalcha amma jiru akka bu'uura haaraatti galmeessa. Daataan Xiinxala Yeroo Hundaa hin tuqamu.",
         compResetRoundConfirmBtn: "Eeyyee, Marsaa Haaraa Jalqabi",
         compResetRoundOk: "Marsaan dorgommii haaraan jalqabameera! Bu'uurri ilaalchaa haaromfameera.",
         compStatusActive: "Banaa",
@@ -8651,15 +8694,20 @@
         compPromoViews: "Ilaalcha Haaraa",
         compPromoInvites: "Affeerraa",
         compPromoVipBuys: "Bittaa VIP",
+        compPromoCustomActions: "Gochaalee",
         compAllTotal: "Waliigala",
         compAllLive: "Live",
         compAllSold: "Gurgurame",
         compAllViews: "Ilaalcha",
         compSetBoostBtn: "Boost Hirmaannaa kaa'i",
+        compBoostActiveUntil: "Boost Hirmaannaa Banaa",
         compClearBoostBtn: "Boost Haqi",
         compBoostModalTitle: "Badhaasa Boost Hirmaannaa",
         compBoostModalSub: "Fayyadamaa kanaaf boost hirmaannaa kenni ykn haqi (baay'ee addaa dha).",
+        compBoostLevelLabel: "Sadarkaa Boost",
         compBoostDaysLabel: "Turti (Guyyaa)",
+        compRewardCustomNoteLabel: "Yaadannoo Badhaasaa (Dirqama Miti)",
+        compRewardCustomNotePlaceholder: "fkn. Badhaasa affeerraa dursoo",
         compBoostSaveBtn: "Boost Hirmaannaa Kennaa",
         compBoostSavedOk: "Boost hirmaannaa haaromfameera!",
         compAwardBadgeBtn: "Baajii Addaa Badhaasi",
@@ -8668,6 +8716,9 @@
         compBadgeUpdatedOk: "Baajiin addaa haaromfameera!",
         compNoMatches: "Fayyadamtoonni walsiman hin argamne.",
         compMyCardTitle: "Dorgommii fi Sadarkaa",
+        compMyModeLabel: "Gosa",
+        compMyPrizesLabel: "Badhaasota",
+        compVipBonusNotice: "Bittaa VIP irratti guyyaa +{days} dabalataa",
         compMyRankLabel: "Sadarkaa Ammaa",
         compMyPointsLabel: "Qabxii Dorgommii",
         compMyParticipantsOf: "keessaa ({total})",
@@ -9871,37 +9922,48 @@
         compModeInvites: "አዲስ ተጠቃሚዎች ግብዣ ዘመቻ",
         compModeVipBuying: "የVIP ግዢ ዘመቻ (ምሳሌ፡ 1 ወር ሲገዙ ተጨማሪ)",
         compModeCombined: "የተቀናጀ ዘመቻ",
+        compModeCustom: "ብጁ ሁነታ",
         compCampaignGoalLabel: "የዘመቻ ርዕስ እና የሽልማት ግብ",
-        compCampaignGoalPlaceholder: "ምሳሌ፡ አዲስ ተጠቃሚዎችን የመጋበዝ ውድድር — ቀዳሚ 3ቱ VIP እና Boost ይሸለማሉ!",
-        compRewardsHeading: "የደረጃ Boost ሽልማቶች (የተሳትፎ ሽልማት)",
-        compReward1st: "1ኛ ደረጃ ሽልማት",
-        compReward2nd: "2ኛ ደረጃ ሽልማት",
-        compReward3rd: "3ኛ ደረጃ ሽልማት",
+        compCampaignGoalPlaceholder: "ምሳሌ፡ አዲስ ተጠቃሚዎችን የመጋበዝ ውድድር — አሸናፊዎች ይሸለማሉ!",
         compBoostLevelStarter: "Starter Boost",
         compBoostLevelPremium: "Premium Boost",
         compBoostLevelVip: "VIP Merchant Membership",
         compCustomModeLabel: "የብጁ ዘመቻ ዓይነት / ስም",
+        compCustomModePlaceholder: "ምሳሌ፡ የግብዣ ውድድር",
+        compCustomModeAddBtn: "+ ጨምር",
+        compCustomModeEmptyErr: "የብጁ ዘመቻ ሁነታ ስም ያስገቡ።",
+        compCustomModeDuplicateErr: "ይህ የዘመቻ ሁነታ ቀድሞውኑ አለ።",
         compDurationDays: "የዘመቻ ቆይታ (በቀን)",
+        compDurationDaysPlaceholder: "ቀናት",
         compPrizesHeading: "ተለዋዋጭ የዘመቻ ሽልማቶች",
         compAddPrizeRank: "+ የሽልማት ደረጃ ጨምር",
+        compNoPrizesYet: "እስካሁን የሽልማት ደረጃ አልተጨመረም።",
+        compPrizeRankLabel: "ደረጃ",
+        compPrizeTypeLabel: "ዓይነት",
+        compPrizeBoostTierLabel: "የBoost ደረጃ",
+        compPrizeDaysLabel: "ቀናት",
+        compPrizeDetailsLabel: "ዋጋ / ዝርዝር",
+        compDuplicateRankErr: "ደረጃ #{r} ቀድሞውኑ ሽልማት አለው።",
         compPrizeTypeMoney: "ገንዘብ",
         compPrizeTypeAirtime: "የስልክ ካርድ",
         compPrizeTypeBoost: "Boost",
         compPrizeTypeCustom: "ብጁ",
-        compPrizeValuePlaceholder: "ምሳሌ፡ 500 ብር፣ VIP · 30 ቀን",
+        compPrizeValuePlaceholder: "ምሳሌ፡ 500 ብር፣ ልዩ ሽልማት",
         compStartDate: "የውድድር መጀመሪያ ቀን",
         compEndDate: "የውድድር መጨረሻ ቀን",
         compLivePtsLabel: "ለ1 ንቁ እቃ ነጥብ",
         compSoldPtsLabel: "ለ1 የተሸጠ እቃ ነጥብ",
         compViewPtsLabel: "ለ10 አዲስ እይታ ነጥብ",
-        compInvitePtsLabel: "ለግበዣ ነጥብ",
+        compInvitePtsLabel: "ለግብዣ ነጥብ",
         compVipBuyPtsLabel: "ለVIP ግዢ ነጥብ",
+        compCustomPtsLabel: "ለአንድ ተግባር ነጥብ (ብጁ)",
+        compVipBonusDaysLabel: "የVIP ተጨማሪ ነፃ ቀናት",
         compSaveRulesBtn: "ደንቦችን አስቀምጥ",
         compSavingRules: "በማስቀመጥ ላይ...",
         compSavedRulesOk: "የውድድር ደንቦች ተቀምጠዋል!",
         compResetRoundBtn: "አዲስ ዙር ጀምር / አድስ",
         compResetRoundConfirmTitle: "አዲስ የውድድር ዙር ይጀመር?",
-        compResetRoundConfirmDesc: "ይህ የእያንዳንዱን ተጠቃሚ የአሁን እይታ እንደ መነሻ ይመዘግባል እንዲሁም የዙር ተጨማሪ ነጥብን ወደ 0 ይመልሳል። የሁልጊዜ ትንታኔ መረጃ አይነካም።",
+        compResetRoundConfirmDesc: "ይህ ንጹሕ አዲስ ዙር ይጀምራል፣ ነጥቦችን እና የቀድሞ ደንቦችን/ሽልማቶችን ያጸዳል፣ እንዲሁም የአሁን እይታን እንደ መነሻ ይመዘግባል። የሁልጊዜ ትንታኔ መረጃ አይነካም።",
         compResetRoundConfirmBtn: "አዎ፣ አዲስ ዙር ጀምር",
         compResetRoundOk: "አዲስ የውድድር ዙር ተጀምሯል! የእይታ መነሻዎች ታድሰዋል።",
         compStatusActive: "ንቁ",
@@ -9929,15 +9991,20 @@
         compPromoViews: "አዲስ እይታ",
         compPromoInvites: "ግብዣዎች",
         compPromoVipBuys: "የVIP ግዢ",
+        compPromoCustomActions: "ተግባራት",
         compAllTotal: "ጠቅላላ",
         compAllLive: "ንቁ",
         compAllSold: "የተሸጠ",
         compAllViews: "እይታ",
         compSetBoostBtn: "የተሳትፎ Boost ሰጥ/አስተካክል",
+        compBoostActiveUntil: "የተሳትፎ Boost ንቁ ነው",
         compClearBoostBtn: "Boost አንሳ",
         compBoostModalTitle: "የተሳትፎ Boost ሽልማት",
         compBoostModalSub: "ለዚህ ተጠቃሚ ንቁ የተሳትፎ Boost መድብ ወይም አንሳ (ከክፍያ ፓኬጆች ውጪ)።",
+        compBoostLevelLabel: "የBoost ደረጃ",
         compBoostDaysLabel: "ቆይታ (በቀን)",
+        compRewardCustomNoteLabel: "አማራጭ የሽልማት ማስታወሻ",
+        compRewardCustomNotePlaceholder: "ምሳሌ፡ የአሸናፊ ተጨማሪ ሽልማት",
         compBoostSaveBtn: "የተሳትፎ Boost ስጥ",
         compBoostSavedOk: "የተሳትፎ Boost ታድሷል!",
         compAwardBadgeBtn: "ልዩ ባጅ ሸልም",
@@ -9946,6 +10013,9 @@
         compBadgeUpdatedOk: "ልዩ ባጅ ታድሷል!",
         compNoMatches: "ተዛማጅ ተጠቃሚዎች አልተገኙም።",
         compMyCardTitle: "ውድድር እና ደረጃ",
+        compMyModeLabel: "ሁነታ",
+        compMyPrizesLabel: "ሽልማቶች",
+        compVipBonusNotice: "በVIP ግዢ +{days} ተጨማሪ ቀናት",
         compMyRankLabel: "የአሁኑ ደረጃ",
         compMyPointsLabel: "የውድድር ነጥብ",
         compMyParticipantsOf: "ከ{total}",
@@ -19648,6 +19718,126 @@
         return Boolean(state.config && state.config.competition && state.config.competition.public_enabled);
       }
 
+      const BUILTIN_COMP_MODES = new Set(["activity", "invites", "vip_buying", "combined"]);
+      const BUILTIN_COMP_MODE_LABELS = new Set([
+        "activity",
+        "invites",
+        "vip_buying",
+        "combined",
+        "custom",
+        "custom mode",
+        "marketplace activity",
+        "marketplace activity (live, sold, views)",
+        "new user invite campaign",
+        "vip buying campaign",
+        "vip buying campaign (e.g. buy 1 mo, get extra)",
+        "combined campaign"
+      ]);
+
+      function makeCompModeKey(rawLabel) {
+        const txt = String(rawLabel || "").trim();
+        if (!txt) return "";
+        const ascii = txt
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "")
+          .slice(0, 60);
+        if (ascii && ascii !== "custom") return ascii;
+        let hash = 2166136261;
+        const lower = txt.toLowerCase();
+        for (let i = 0; i < lower.length; i += 1) {
+          hash ^= lower.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        return `custom_${(hash >>> 0).toString(16)}`;
+      }
+
+      function compAddDays(dateStr, days) {
+        const base = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || "")) ? String(dateStr) : new Date().toISOString().slice(0, 10);
+        const [y, m, d] = base.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + (Number(days) || 0)));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function compDiffDays(startStr, endStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startStr || "")) || !/^\d{4}-\d{2}-\d{2}$/.test(String(endStr || ""))) {
+          return 30;
+        }
+        const [sy, sm, sd] = String(startStr).split("-").map(Number);
+        const [ey, em, ed] = String(endStr).split("-").map(Number);
+        const sMs = Date.UTC(sy, sm - 1, sd);
+        const eMs = Date.UTC(ey, em - 1, ed);
+        return Math.max(0, Math.round((eMs - sMs) / 86400000));
+      }
+
+      function cloneCompConfig(src) {
+        const s = src && typeof src === "object" ? src : {};
+        return {
+          public_enabled: Boolean(s.public_enabled),
+          campaign_mode: typeof s.campaign_mode === "string" && s.campaign_mode.trim() ? s.campaign_mode.trim() : "activity",
+          custom_mode_label: typeof s.custom_mode_label === "string" ? s.custom_mode_label : "",
+          custom_modes: Array.isArray(s.custom_modes)
+            ? s.custom_modes.filter((m) => m && m.key && m.label).map((m) => ({ key: String(m.key), label: String(m.label) }))
+            : [],
+          campaign_goal: typeof s.campaign_goal === "string" ? s.campaign_goal : "",
+          start_date: typeof s.start_date === "string" ? s.start_date : "",
+          end_date: typeof s.end_date === "string" ? s.end_date : "",
+          live_pts: Number(s.live_pts ?? 10) || 0,
+          sold_pts: Number(s.sold_pts ?? 25) || 0,
+          view_pts: Number(s.view_pts ?? 5) || 0,
+          invite_pts: Number(s.invite_pts ?? 15) || 0,
+          vip_buy_pts: Number(s.vip_buy_pts ?? 50) || 0,
+          custom_pts: Number(s.custom_pts ?? 10) || 0,
+          vip_bonus_days: Number(s.vip_bonus_days ?? 0) || 0,
+          prizes: Array.isArray(s.prizes)
+            ? s.prizes.map((p) => ({
+                rank: Number(p.rank) || 1,
+                type: ["money", "airtime", "boost", "custom"].includes(p.type) ? p.type : "custom",
+                level: p.type === "boost" && ["starter", "premium", "vip_elite"].includes(p.level) ? p.level : "starter",
+                days: p.type === "boost" ? Math.max(1, Math.min(365, Number(p.days) || 7)) : 0,
+                value: typeof p.value === "string" ? p.value : ""
+              }))
+            : [],
+          round_id: Math.max(1, Number(s.round_id || 1)),
+          round_started_at: Number(s.round_started_at || 0) || 0
+        };
+      }
+
+      function getCompBoostTierLabel(level) {
+        if (level === "vip_elite") return t("compBoostLevelVip");
+        if (level === "premium") return t("compBoostLevelPremium");
+        return t("compBoostLevelStarter");
+      }
+
+      function getCompModeDisplayLabel(cfg) {
+        const mode = String(cfg?.campaign_mode || "activity").trim() || "activity";
+        if (mode === "activity") return t("compModeActivity");
+        if (mode === "invites") return t("compModeInvites");
+        if (mode === "vip_buying") return t("compModeVipBuying");
+        if (mode === "combined") return t("compModeCombined");
+        const direct = String(cfg?.custom_mode_label || "").trim();
+        if (direct) return direct;
+        const customList = Array.isArray(cfg?.custom_modes) ? cfg.custom_modes : [];
+        const match = customList.find((m) => m && m.key === mode);
+        if (match && match.label) return match.label;
+        return mode === "custom" ? t("compModeCustom") : mode.replace(/_/g, " ");
+      }
+
+      function formatCompPrizeSummary(pz) {
+        if (!pz || typeof pz !== "object") return "";
+        if (pz.type === "boost") {
+          const tier = getCompBoostTierLabel(pz.level);
+          const days = Math.max(1, Number(pz.days) || 7);
+          const extra = String(pz.value || "").trim();
+          return `${tier} · ${days} ${t("compPrizeDaysLabel")}${extra ? ` (${extra})` : ""}`;
+        }
+        const val = String(pz.value || "").trim();
+        if (val) return val;
+        if (pz.type === "money") return t("compPrizeTypeMoney");
+        if (pz.type === "airtime") return t("compPrizeTypeAirtime");
+        return t("compPrizeTypeCustom");
+      }
+
       function renderProfileCompetitionCard() {
         if (!isCompetitionPublicEnabled()) return "";
         const data = state.myCompData;
@@ -19672,15 +19862,28 @@
         const promoViews = Math.max(0, Number(meStats.promo_new_views) || 0);
         const promoInvites = Math.max(0, Number(meStats.promo_invites) || 0);
         const promoVipBuys = Math.max(0, Number(meStats.promo_vip_buys) || 0);
+        const promoCustomActions = promoLive + promoSold + promoInvites + promoVipBuys;
         const nextNeed = Math.max(0, Number(meStats.points_to_next_rank) || 0);
         const boostUntil = Number(meStats.promo_boost_until) || 0;
         const nowSec = Math.floor(Date.now() / 1000);
         const isBoostActive = boostUntil > nowSec;
         const badgesHtml = renderCompBadgeChips(meStats.auto_badges, meStats.special_badges);
-        const topSellers = Array.isArray(data.top_sellers) ? data.top_sellers : [];
+        const rawTopSellers = Array.isArray(data.top_sellers) ? data.top_sellers : [];
+        const seenTopRanks = new Set();
+        const topSellers = [];
+        for (const s of rawTopSellers) {
+          if (!s) continue;
+          const dedupKey = `${s.rank}_${s.username || ""}_${s.display_name || ""}`;
+          if (seenTopRanks.has(dedupKey)) continue;
+          seenTopRanks.add(dedupKey);
+          topSellers.push(s);
+          if (topSellers.length >= 10) break;
+        }
         const mode = cfg.campaign_mode || "activity";
+        const isBuiltinMode = BUILTIN_COMP_MODES.has(mode);
         const goalText = String(cfg.campaign_goal || "").trim();
-        const rewards = cfg.rewards || {};
+        const prizes = Array.isArray(cfg.prizes) ? cfg.prizes : [];
+        const vipBonusDays = Math.max(0, Number(cfg.vip_bonus_days) || 0);
 
         return `
           <div class="profile-comp-card">
@@ -19701,9 +19904,20 @@
             }
 
             ${
-              Array.isArray(cfg.prizes) && cfg.prizes.length > 0
-                ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:8px;">
-                     ${cfg.prizes.map(pz => `<span>#${pz.rank}: <strong>${esc(pz.value || pz.type)}</strong></span>`).join("")}
+              (mode === "vip_buying" || mode === "combined") && vipBonusDays > 0
+                ? `<div style="margin-top:6px;padding:6px 9px;border-radius:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:#6ee7b7;font-size:11.5px;font-weight:700;">
+                     🎁 ${esc(format(t("compVipBonusNotice"), { days: vipBonusDays }))}
+                   </div>`
+                : ""
+            }
+
+            ${
+              prizes.length > 0
+                ? `<div style="margin-top:8px;">
+                     <div style="font-size:10.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">${esc(t("compMyPrizesLabel"))}</div>
+                     <div style="font-size:11.5px;color:var(--text);display:flex;flex-wrap:wrap;gap:6px 10px;">
+                       ${prizes.map((pz) => `<span style="background:var(--surface-2);border:1px solid var(--border);padding:3px 8px;border-radius:6px;">#${esc(pz.rank)}: <strong>${esc(formatCompPrizeSummary(pz))}</strong></span>`).join("")}
+                     </div>
                    </div>`
                 : ""
             }
@@ -19729,7 +19943,7 @@
                 <div class="row-sub" style="font-size:11px;">${esc(t("compMyPointsLabel"))}</div>
                 <div style="font-size:20px;font-weight:900;margin-top:2px;color:#34d399;">${esc(promoPts.toLocaleString("en-US"))} <span style="font-size:12px;font-weight:700;">${esc(t("compPtsSuffix"))}</span></div>
                 <div class="row-sub" style="margin-top:3px;font-size:11px;">
-                  Mode: ${esc(mode)}
+                  ${esc(t("compMyModeLabel"))}: ${esc(getCompModeDisplayLabel(cfg))}
                 </div>
               </div>
             </div>
@@ -19768,6 +19982,18 @@
                      </div>`
                   : ""
               }
+              ${
+                !isBuiltinMode
+                  ? `<div class="profile-comp-mini">
+                       <div style="font-size:14px;font-weight:800;">${esc(promoCustomActions)}</div>
+                       <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPromoCustomActions"))}</div>
+                     </div>
+                     <div class="profile-comp-mini">
+                       <div style="font-size:14px;font-weight:800;">${esc(promoViews.toLocaleString("en-US"))}</div>
+                       <div style="font-size:10.5px;color:var(--text-muted);">${esc(t("compPromoViews"))}</div>
+                     </div>`
+                  : ""
+              }
             </div>
 
             ${
@@ -19797,8 +20023,8 @@
                             <div style="display:flex;align-items:center;gap:7px;min-width:0;">
                               <span class="comp-rank-pill ${s.rank === 1 ? "r1" : s.rank === 2 ? "r2" : s.rank === 3 ? "r3" : ""}" style="min-width:28px;height:22px;font-size:11px;">#${esc(s.rank)}</span>
                               <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(label)}</span>
-                              ${s.tg_verified ? `<span style="white-space:nowrap;display:inline-flex;">` + renderVerifiedBadge(true) + `</span>` : ""}
-                              ${s.vip_active ? `<span class="vip-badge" style="font-size:9px;padding:1px 5px;white-space:nowrap;">VIP</span>` : ""}
+                              ${s.tg_verified ? renderVerifiedBadge(true) : ""}
+                              ${s.vip_active ? `<span class="vip-badge" style="font-size:9px;padding:1px 5px;white-space:nowrap;flex-shrink:0;">VIP</span>` : ""}
                             </div>
                             <span style="font-weight:800;color:#34d399;flex-shrink:0;">${esc(pts.toLocaleString("en-US"))} ${esc(t("compPtsSuffix"))}</span>
                           </div>
@@ -19815,9 +20041,11 @@
         const isAdmin = Boolean(state.me && state.me.isAdmin);
         if (!isAdmin) return "";
         const d = state.adminCompData || {};
-        const cfg = state.adminCompDraft || d.config || {
+        const cfg = state.adminCompDraft || cloneCompConfig(d.config || {
           public_enabled: false,
           campaign_mode: "activity",
+          custom_mode_label: "",
+          custom_modes: [],
           campaign_goal: "",
           start_date: "",
           end_date: "",
@@ -19826,18 +20054,29 @@
           view_pts: 5,
           invite_pts: 15,
           vip_buy_pts: 50,
-          rewards: {
-            rank_1: { level: "vip_elite", days: 30 },
-            rank_2: { level: "premium", days: 14 },
-            rank_3: { level: "starter", days: 7 }
-          },
+          custom_pts: 10,
+          vip_bonus_days: 0,
+          prizes: [],
           round_id: 1
-        };
+        });
         const win = d.window || {};
         const stats = d.stats || { total_users: 0, active_participants: 0, boosted_users: 0, total_promo_points: 0 };
-        const rows = Array.isArray(d.leaderboard) ? d.leaderboard : [];
+        const rawRows = Array.isArray(d.leaderboard) ? d.leaderboard : [];
+        const seenRowIds = new Set();
+        const rows = [];
+        for (const r of rawRows) {
+          const uid = String(r?.user_id || "");
+          if (!uid || seenRowIds.has(uid)) continue;
+          seenRowIds.add(uid);
+          rows.push(r);
+        }
         const publicOn = Boolean(cfg.public_enabled);
-        const mode = cfg.campaign_mode || "activity";
+        const mode = String(cfg.campaign_mode || "activity").trim() || "activity";
+        const isBuiltinMode = BUILTIN_COMP_MODES.has(mode);
+        const customModes = Array.isArray(cfg.custom_modes) ? cfg.custom_modes : [];
+        const isCustomSelected = !isBuiltinMode;
+        const durationDays = compDiffDays(cfg.start_date, cfg.end_date);
+        const prizes = Array.isArray(cfg.prizes) ? cfg.prizes : [];
         const nowSec = Math.floor(Date.now() / 1000);
         const compFilters = [
           { id: "all", label: t("compFilterAll") },
@@ -19846,6 +20085,7 @@
           { id: "badged", label: t("compFilterBadged") },
           { id: "boosted", label: t("compFilterBoosted") }
         ];
+        const baseRankChoices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20];
 
         return `
           <main class="content">
@@ -19867,7 +20107,7 @@
               <div class="admin-presence-bar" style="margin-bottom:10px;background:var(--surface-2);">
                 <div style="min-width:0;flex:1;">
                   <div style="font-size:13px;font-weight:800;">📣 ${esc(t("compPublicToggleLabel"))}</div>
-                  <div class="row-sub" style="margin-top:2px;">${esc(publicOn ? t("compPublicToggleHintOn" ) : t("compPublicToggleHintOff"))}</div>
+                  <div class="row-sub" style="margin-top:2px;">${esc(publicOn ? t("compPublicToggleHintOn") : t("compPublicToggleHintOff"))}</div>
                 </div>
                 <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
                   <input id="compPublicToggle" type="checkbox"${publicOn ? " checked" : ""} ${state.adminCompSaving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
@@ -19879,16 +20119,22 @@
               <div class="field-group" style="margin-bottom:10px;">
                 <label class="label" for="compModeSelect">${esc(t("compCampaignModeLabel"))}</label>
                 <select id="compModeSelect" class="select">
-                  <option value="activity"${["activity"].includes(mode) ? " selected" : ""}>${esc(t("compModeActivity"))}</option>
-                  <option value="invites"${["invites"].includes(mode) ? " selected" : ""}>${esc(t("compModeInvites"))}</option>
-                  <option value="vip_buying"${["vip_buying"].includes(mode) ? " selected" : ""}>${esc(t("compModeVipBuying"))}</option>
-                  <option value="combined"${["combined"].includes(mode) ? " selected" : ""}>${esc(t("compModeCombined"))}</option>
-                  <option value="custom"${!["activity","invites","vip_buying","combined"].includes(mode) ? " selected" : ""}>Custom Mode</option>
+                  <option value="activity"${mode === "activity" ? " selected" : ""}>${esc(t("compModeActivity"))}</option>
+                  <option value="invites"${mode === "invites" ? " selected" : ""}>${esc(t("compModeInvites"))}</option>
+                  <option value="vip_buying"${mode === "vip_buying" ? " selected" : ""}>${esc(t("compModeVipBuying"))}</option>
+                  <option value="combined"${mode === "combined" ? " selected" : ""}>${esc(t("compModeCombined"))}</option>
+                  ${customModes
+                    .map((cm) => `<option value="${esc(cm.key)}"${mode === cm.key ? " selected" : ""}>${esc(cm.label)}</option>`)
+                    .join("")}
+                  <option value="custom"${mode === "custom" || (isCustomSelected && !customModes.some((cm) => cm.key === mode)) ? " selected" : ""}>+ ${esc(t("compModeCustom"))}</option>
                 </select>
               </div>
-              <div id="compCustomModeWrap" class="field-group" style="margin-bottom:10px;${!["activity","invites","vip_buying","combined"].includes(mode) ? "" : "display:none;"}">
+              <div id="compCustomModeWrap" class="field-group" style="margin-bottom:10px;${isCustomSelected ? "" : "display:none;"}">
                 <label class="label" for="compCustomModeInput">${esc(t("compCustomModeLabel"))}</label>
-                <input id="compCustomModeInput" class="input" type="text" maxlength="80" value="${esc(!["activity","invites","vip_buying","combined"].includes(mode) ? mode : (cfg.custom_mode_label || ""))}" placeholder="e.g. Referral Race" />
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input id="compCustomModeInput" class="input" type="text" maxlength="80" value="${esc(cfg.custom_mode_label || "")}" placeholder="${esc(t("compCustomModePlaceholder"))}" style="flex:1;" />
+                  <button type="button" id="compCustomModeAddBtn" class="btn btn-sm" style="flex-shrink:0;">${esc(t("compCustomModeAddBtn"))}</button>
+                </div>
               </div>
 
               <div class="field-group" style="margin-bottom:10px;">
@@ -19899,37 +20145,58 @@
               <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:0.04em;">${esc(t("compPrizesHeading"))}</div>
               <div id="adminCompPrizesList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
                 ${
-                  Array.isArray(cfg.prizes) && cfg.prizes.length > 0
-                    ? cfg.prizes.map((pz, idx) => `
-                        <div class="comp-prize-row" data-prize-idx="${idx}" style="display:flex;gap:6px;align-items:center;background:var(--surface-2);padding:8px;border-radius:8px;border:1px solid var(--border);">
-                          <div style="width:75px;flex-shrink:0;">
-                            <label class="label" style="font-size:10px;">Rank</label>
-                            <select class="select comp-pz-rank" style="font-size:12px;padding:4px;">
-                              ${[1,2,3,4,5,6,7,8,9,10,15,20].map(r => `<option value="${r}"${Number(pz.rank) === r ? " selected" : ""}>#${r}</option>`).join("")}
+                  prizes.length > 0
+                    ? prizes.map((pz, idx) => {
+                        const rVal = Math.max(1, Number(pz.rank) || 1);
+                        const rankOpts = Array.from(new Set([...baseRankChoices, rVal])).sort((a, b) => a - b);
+                        const isBoostPrize = pz.type === "boost";
+                        return `
+                        <div class="comp-prize-row" data-prize-idx="${idx}">
+                          <div style="width:72px;flex-shrink:0;">
+                            <label class="label" style="font-size:10px;">${esc(t("compPrizeRankLabel"))}</label>
+                            <select class="select comp-pz-rank" style="font-size:12px;padding:5px 6px;min-height:34px;">
+                              ${rankOpts.map((r) => `<option value="${r}"${rVal === r ? " selected" : ""}>#${r}</option>`).join("")}
                             </select>
                           </div>
-                          <div style="width:115px;flex-shrink:0;">
-                            <label class="label" style="font-size:10px;">Type</label>
-                            <select class="select comp-pz-type" style="font-size:12px;padding:4px;">
-                              <option value="boost"${pz.type === "boost" ? " selected" : ""}>${esc(t("compPrizeTypeBoost"))}</option>
+                          <div style="width:120px;flex-shrink:0;">
+                            <label class="label" style="font-size:10px;">${esc(t("compPrizeTypeLabel"))}</label>
+                            <select class="select comp-pz-type" style="font-size:12px;padding:5px 6px;min-height:34px;">
                               <option value="money"${pz.type === "money" ? " selected" : ""}>${esc(t("compPrizeTypeMoney"))}</option>
                               <option value="airtime"${pz.type === "airtime" ? " selected" : ""}>${esc(t("compPrizeTypeAirtime"))}</option>
+                              <option value="boost"${pz.type === "boost" ? " selected" : ""}>${esc(t("compPrizeTypeBoost"))}</option>
                               <option value="custom"${pz.type === "custom" ? " selected" : ""}>${esc(t("compPrizeTypeCustom"))}</option>
                             </select>
                           </div>
-                          <div style="flex:1;min-width:0;">
-                            <label class="label" style="font-size:10px;">Value / Details</label>
-                            <input class="input comp-pz-val" type="text" maxlength="120" value="${esc(pz.value || "")}" placeholder="${esc(t("compPrizeValuePlaceholder"))}" style="font-size:12px;padding:4px 8px;" />
+                          ${
+                            isBoostPrize
+                              ? `<div style="width:135px;flex-shrink:0;">
+                                   <label class="label" style="font-size:10px;">${esc(t("compPrizeBoostTierLabel"))}</label>
+                                   <select class="select comp-pz-level" style="font-size:12px;padding:5px 6px;min-height:34px;">
+                                     <option value="starter"${pz.level === "starter" ? " selected" : ""}>${esc(t("compBoostLevelStarter"))}</option>
+                                     <option value="premium"${pz.level === "premium" ? " selected" : ""}>${esc(t("compBoostLevelPremium"))}</option>
+                                     <option value="vip_elite"${pz.level === "vip_elite" ? " selected" : ""}>${esc(t("compBoostLevelVip"))}</option>
+                                   </select>
+                                 </div>
+                                 <div style="width:74px;flex-shrink:0;">
+                                   <label class="label" style="font-size:10px;">${esc(t("compPrizeDaysLabel"))}</label>
+                                   <input class="input comp-pz-days" type="number" min="1" max="365" step="1" value="${esc(Math.max(1, Number(pz.days) || 7))}" style="font-size:12px;padding:5px 8px;min-height:34px;" />
+                                 </div>`
+                              : ""
+                          }
+                          <div style="flex:1;min-width:130px;">
+                            <label class="label" style="font-size:10px;">${esc(t("compPrizeDetailsLabel"))}</label>
+                            <input class="input comp-pz-val" type="text" maxlength="120" value="${esc(pz.value || "")}" placeholder="${esc(t("compPrizeValuePlaceholder"))}" style="font-size:12px;padding:5px 8px;min-height:34px;" />
                           </div>
-                          <button type="button" class="btn btn-sm btn-danger comp-pz-del" style="margin-top:16px;padding:4px 8px;font-size:12px;" title="Remove">✕</button>
+                          <button type="button" class="btn btn-sm btn-danger comp-pz-del" data-prize-idx="${idx}" style="min-height:34px;padding:4px 10px;font-size:12px;flex-shrink:0;" aria-label="${esc(t("deleteBtn"))}" title="${esc(t("deleteBtn"))}">×</button>
                         </div>
-                      `).join("")
-                    : `<div class="row-sub">No prize ranks added yet.</div>`
+                      `;
+                      }).join("")
+                    : `<div class="row-sub">${esc(t("compNoPrizesYet"))}</div>`
                 }
               </div>
               <button type="button" id="compAddPrizeBtn" class="btn btn-sm" style="margin-bottom:12px;">${esc(t("compAddPrizeRank"))}</button>
 
-              <div class="comp-rules-grid">
+              <div class="comp-rules-grid-3">
                 <div>
                   <label class="label" for="compStartDateInput">${esc(t("compStartDate"))}</label>
                   <input id="compStartDateInput" class="input" type="date" value="${esc(cfg.start_date || "")}" />
@@ -19937,6 +20204,10 @@
                 <div>
                   <label class="label" for="compEndDateInput">${esc(t("compEndDate"))}</label>
                   <input id="compEndDateInput" class="input" type="date" value="${esc(cfg.end_date || "")}" />
+                </div>
+                <div>
+                  <label class="label" for="compDurationDaysInput">${esc(t("compDurationDays"))}</label>
+                  <input id="compDurationDaysInput" class="input" type="number" min="0" max="365" step="1" value="${esc(durationDays)}" placeholder="${esc(t("compDurationDaysPlaceholder"))}" />
                 </div>
               </div>
 
@@ -19970,6 +20241,18 @@
                     ? `<div>
                          <label class="label" for="compVipBuyPtsInput">${esc(t("compVipBuyPtsLabel"))}</label>
                          <input id="compVipBuyPtsInput" class="input" type="number" min="0" max="1000" step="1" value="${esc(Number(cfg.vip_buy_pts ?? 50))}" />
+                       </div>
+                       <div>
+                         <label class="label" for="compVipBonusDaysInput">${esc(t("compVipBonusDaysLabel"))}</label>
+                         <input id="compVipBonusDaysInput" class="input" type="number" min="0" max="365" step="1" value="${esc(Number(cfg.vip_bonus_days ?? 0))}" />
+                       </div>`
+                    : ""
+                }
+                ${
+                  !isBuiltinMode
+                    ? `<div>
+                         <label class="label" for="compCustomPtsInput">${esc(t("compCustomPtsLabel"))}</label>
+                         <input id="compCustomPtsInput" class="input" type="number" min="0" max="1000" step="1" value="${esc(Number(cfg.custom_pts ?? 10))}" />
                        </div>`
                     : ""
                 }
@@ -20035,6 +20318,7 @@
                         const promoViews = Math.max(0, Number(r.promo_new_views) || 0);
                         const promoInvites = Math.max(0, Number(r.promo_invites) || 0);
                         const promoVipBuys = Math.max(0, Number(r.promo_vip_buys) || 0);
+                        const promoCustomActions = promoLive + promoSold + promoInvites + promoVipBuys;
                         const allTotal = Math.max(0, Number(r.all_time_total) || 0);
                         const allLive = Math.max(0, Number(r.all_time_live) || 0);
                         const allSold = Math.max(0, Number(r.all_time_sold) || 0);
@@ -20051,10 +20335,10 @@
                                 <div style="min-width:0;">
                                   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13.5px;font-weight:800;">
                                     <span>${esc(handle)}</span>
-                                    ${r.tg_verified ? `<span style="white-space:nowrap;display:inline-flex;">` + renderVerifiedBadge(true) + `</span>` : ""}
-                                    ${r.vip_active ? `<span class="vip-badge" style="white-space:nowrap;">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                                    ${r.is_staff ? `<span class="neg-badge" style="white-space:nowrap;">${esc(t("staffBadge"))}</span>` : ""}
-                                    ${r.is_banned ? `<span class="user-badge-banned" style="white-space:nowrap;">${esc(t("bannedBadge"))}</span>` : ""}
+                                    ${r.tg_verified ? renderVerifiedBadge(true) : ""}
+                                    ${r.vip_active ? `<span class="vip-badge" style="white-space:nowrap;flex-shrink:0;">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                                    ${r.is_staff ? `<span class="neg-badge" style="white-space:nowrap;flex-shrink:0;">${esc(t("staffBadge"))}</span>` : ""}
+                                    ${r.is_banned ? `<span class="user-badge-banned" style="white-space:nowrap;flex-shrink:0;">${esc(t("bannedBadge"))}</span>` : ""}
                                   </div>
                                   <div class="row-sub">
                                     ID: ${esc(r.user_id)}${r.shop_name ? ` · 🏬 ${esc(r.shop_name)}` : r.first_name && r.username ? ` · ${esc(r.first_name)}` : ""}
@@ -20076,6 +20360,7 @@
                                   ${mode === "activity" || mode === "combined" ? `<span><strong>${esc(promoLive)}</strong> ${esc(t("compPromoLive"))}</span><span><strong>${esc(promoSold)}</strong> ${esc(t("compPromoSold"))}</span><span><strong>${esc(promoViews.toLocaleString("en-US"))}</strong> ${esc(t("compPromoViews"))}</span>` : ""}
                                   ${mode === "invites" || mode === "combined" ? `<span><strong>${esc(promoInvites)}</strong> ${esc(t("compPromoInvites"))}</span>` : ""}
                                   ${mode === "vip_buying" || mode === "combined" ? `<span><strong>${esc(promoVipBuys)}</strong> ${esc(t("compPromoVipBuys"))}</span>` : ""}
+                                  ${!isBuiltinMode ? `<span><strong>${esc(promoCustomActions)}</strong> ${esc(t("compPromoCustomActions"))}</span><span><strong>${esc(promoViews.toLocaleString("en-US"))}</strong> ${esc(t("compPromoViews"))}</span>` : ""}
                                 </div>
                               </div>
                               <div class="comp-subpanel">
@@ -26739,6 +27024,63 @@
         }
       }
 
+      function ensureCompDraft() {
+        if (!state.adminCompDraft) {
+          state.adminCompDraft = cloneCompConfig(state.adminCompData?.config || {});
+        }
+        return state.adminCompDraft;
+      }
+
+      function captureCompDraftFromDom() {
+        const draft = ensureCompDraft();
+        const modeSelect = document.getElementById("compModeSelect");
+        const customModeInput = document.getElementById("compCustomModeInput");
+        const goalInput = document.getElementById("compGoalInput");
+        const startDateInput = document.getElementById("compStartDateInput");
+        const endDateInput = document.getElementById("compEndDateInput");
+        const liveInput = document.getElementById("compLivePtsInput");
+        const soldInput = document.getElementById("compSoldPtsInput");
+        const viewInput = document.getElementById("compViewPtsInput");
+        const inviteInput = document.getElementById("compInvitePtsInput");
+        const vipBuyInput = document.getElementById("compVipBuyPtsInput");
+        const customPtsInput = document.getElementById("compCustomPtsInput");
+        const vipBonusInput = document.getElementById("compVipBonusDaysInput");
+        const publicToggle = document.getElementById("compPublicToggle");
+
+        if (publicToggle) draft.public_enabled = Boolean(publicToggle.checked);
+        if (modeSelect) draft.campaign_mode = modeSelect.value;
+        if (customModeInput) draft.custom_mode_label = String(customModeInput.value || "");
+        if (goalInput) draft.campaign_goal = String(goalInput.value || "");
+        if (startDateInput) draft.start_date = String(startDateInput.value || "");
+        if (endDateInput) draft.end_date = String(endDateInput.value || "");
+        if (liveInput) draft.live_pts = Math.max(0, Number(liveInput.value) || 0);
+        if (soldInput) draft.sold_pts = Math.max(0, Number(soldInput.value) || 0);
+        if (viewInput) draft.view_pts = Math.max(0, Number(viewInput.value) || 0);
+        if (inviteInput) draft.invite_pts = Math.max(0, Number(inviteInput.value) || 0);
+        if (vipBuyInput) draft.vip_buy_pts = Math.max(0, Number(vipBuyInput.value) || 0);
+        if (customPtsInput) draft.custom_pts = Math.max(0, Number(customPtsInput.value) || 0);
+        if (vipBonusInput) draft.vip_bonus_days = Math.max(0, Math.min(365, Number(vipBonusInput.value) || 0));
+
+        const prizeListEl = document.getElementById("adminCompPrizesList");
+        if (prizeListEl) {
+          const prizeRows = prizeListEl.querySelectorAll(".comp-prize-row");
+          const prizes = [];
+          prizeRows.forEach((row) => {
+            const rank = Math.max(1, Number(row.querySelector(".comp-pz-rank")?.value || 1));
+            const type = row.querySelector(".comp-pz-type")?.value || "custom";
+            const levelSel = row.querySelector(".comp-pz-level");
+            const daysInp = row.querySelector(".comp-pz-days");
+            const valInp = row.querySelector(".comp-pz-val");
+            const level = type === "boost" ? (levelSel ? levelSel.value : "starter") : "";
+            const days = type === "boost" ? Math.max(1, Math.min(365, Number(daysInp?.value) || 7)) : 0;
+            const value = String(valInp?.value || "");
+            prizes.push({ rank, type, level, days, value });
+          });
+          draft.prizes = prizes;
+        }
+        return draft;
+      }
+
       async function loadAdminCompetition() {
         if (!state.me || !state.me.isAdmin) return;
         state.adminCompLoading = true;
@@ -26751,7 +27093,7 @@
           const data = await api(`/api/admin/competition?${qs.toString()}`);
           state.adminCompData = data;
           if (data && data.config) {
-            state.adminCompDraft = { ...data.config };
+            state.adminCompDraft = cloneCompConfig(data.config);
             state.adminCompSummary = {
               ...(state.adminCompSummary || {}),
               ...data.config,
@@ -26769,50 +27111,67 @@
 
       async function saveAdminCompetitionConfig(overrides = {}) {
         if (!state.me || !state.me.isAdmin || state.adminCompSaving) return;
-        const base = state.adminCompDraft || state.adminCompData?.config || {};
-        const modeSelect = document.getElementById("compModeSelect");
-        const customModeInput = document.getElementById("compCustomModeInput");
-        const goalInput = document.getElementById("compGoalInput");
-        const startDateInput = document.getElementById("compStartDateInput");
-        const endDateInput = document.getElementById("compEndDateInput");
-        const liveInput = document.getElementById("compLivePtsInput");
-        const soldInput = document.getElementById("compSoldPtsInput");
-        const viewInput = document.getElementById("compViewPtsInput");
-        const inviteInput = document.getElementById("compInvitePtsInput");
-        const vipBuyInput = document.getElementById("compVipBuyPtsInput");
+        const draft = captureCompDraftFromDom();
 
-        let campaignMode = modeSelect ? modeSelect.value : (base.campaign_mode || "activity");
+        let campaignMode = String(draft.campaign_mode || "activity").trim() || "activity";
         let customModeLabel = "";
-        if (campaignMode === "custom") {
-          customModeLabel = customModeInput ? customModeInput.value.trim() : (base.custom_mode_label || "");
-          campaignMode = customModeLabel ? customModeLabel.toLowerCase().replace(/\s+/g, "_") : "custom_race";
-        }
-        const campaignGoal = goalInput ? goalInput.value : (base.campaign_goal || "");
-        const startDate = startDateInput ? startDateInput.value : (base.start_date || "");
-        const endDate = endDateInput ? endDateInput.value : (base.end_date || "");
-        const livePts = liveInput ? Number(liveInput.value) : (base.live_pts ?? 10);
-        const soldPts = soldInput ? Number(soldInput.value) : (base.sold_pts ?? 25);
-        const viewPts = viewInput ? Number(viewInput.value) : (base.view_pts ?? 5);
-        const invitePts = inviteInput ? Number(inviteInput.value) : (base.invite_pts ?? 15);
-        const vipBuyPts = vipBuyInput ? Number(vipBuyInput.value) : (base.vip_buy_pts ?? 50);
+        let customModes = Array.isArray(draft.custom_modes)
+          ? draft.custom_modes.map((m) => ({ key: String(m.key), label: String(m.label) }))
+          : [];
 
-        const prizeRows = document.querySelectorAll(".comp-prize-row");
-        const prizes = [];
+        if (!BUILTIN_COMP_MODES.has(campaignMode)) {
+          customModeLabel = String(draft.custom_mode_label || "").trim();
+          if (!customModeLabel && campaignMode !== "custom") {
+            const match = customModes.find((m) => m.key === campaignMode);
+            if (match) customModeLabel = match.label;
+          }
+          if (!customModeLabel) {
+            showToast(t("compCustomModeEmptyErr"));
+            return;
+          }
+          if (BUILTIN_COMP_MODE_LABELS.has(customModeLabel.toLowerCase())) {
+            showToast(t("compCustomModeDuplicateErr"));
+            return;
+          }
+          const derivedKey = makeCompModeKey(customModeLabel) || "custom_mode";
+          const collision = customModes.find(
+            (m) => m.key !== campaignMode && (m.label.toLowerCase() === customModeLabel.toLowerCase() || m.key === derivedKey)
+          );
+          if (collision && campaignMode === "custom") {
+            campaignMode = collision.key;
+            customModeLabel = collision.label;
+          } else {
+            customModes = customModes.filter(
+              (m) => m.key !== campaignMode && m.key !== derivedKey && m.label.toLowerCase() !== customModeLabel.toLowerCase()
+            );
+            customModes.push({ key: derivedKey, label: customModeLabel });
+            campaignMode = derivedKey;
+          }
+        }
+
         const seenRanks = new Set();
-        prizeRows.forEach(row => {
-          const rank = Number(row.querySelector(".comp-pz-rank")?.value || 1);
-          if (seenRanks.has(rank)) return;
-          seenRanks.add(rank);
-          const type = row.querySelector(".comp-pz-type")?.value || "custom";
-          const value = row.querySelector(".comp-pz-val")?.value || "";
-          prizes.push({ rank, type, value });
-        });
-        prizes.sort((a,b) => a.rank - b.rank);
+        const prizes = [];
+        for (const pz of Array.isArray(draft.prizes) ? draft.prizes : []) {
+          const rNum = Math.max(1, Number(pz.rank) || 1);
+          if (seenRanks.has(rNum)) {
+            showToast(format(t("compDuplicateRankErr"), { r: rNum }));
+            return;
+          }
+          seenRanks.add(rNum);
+          prizes.push({
+            rank: rNum,
+            type: ["money", "airtime", "boost", "custom"].includes(pz.type) ? pz.type : "custom",
+            level: pz.type === "boost" ? (["starter", "premium", "vip_elite"].includes(pz.level) ? pz.level : "starter") : "",
+            days: pz.type === "boost" ? Math.max(1, Math.min(365, Number(pz.days) || 7)) : 0,
+            value: String(pz.value || "").trim().slice(0, 120)
+          });
+        }
+        prizes.sort((a, b) => a.rank - b.rank);
 
         const publicEnabled =
           typeof overrides.public_enabled === "boolean"
             ? overrides.public_enabled
-            : Boolean(document.getElementById("compPublicToggle")?.checked ?? base.public_enabled);
+            : Boolean(draft.public_enabled);
 
         state.adminCompSaving = true;
         renderApp();
@@ -26823,19 +27182,22 @@
               public_enabled: publicEnabled,
               campaign_mode: campaignMode,
               custom_mode_label: customModeLabel,
-              campaign_goal: campaignGoal,
-              start_date: startDate,
-              end_date: endDate,
-              live_pts: livePts,
-              sold_pts: soldPts,
-              view_pts: viewPts,
-              invite_pts: invitePts,
-              vip_buy_pts: vipBuyPts,
+              custom_modes: customModes,
+              campaign_goal: String(draft.campaign_goal || "").trim(),
+              start_date: String(draft.start_date || "").trim(),
+              end_date: String(draft.end_date || "").trim(),
+              live_pts: Math.max(0, Number(draft.live_pts) || 0),
+              sold_pts: Math.max(0, Number(draft.sold_pts) || 0),
+              view_pts: Math.max(0, Number(draft.view_pts) || 0),
+              invite_pts: Math.max(0, Number(draft.invite_pts) || 0),
+              vip_buy_pts: Math.max(0, Number(draft.vip_buy_pts) || 0),
+              custom_pts: Math.max(0, Number(draft.custom_pts) || 0),
+              vip_bonus_days: Math.max(0, Math.min(365, Number(draft.vip_bonus_days) || 0)),
               prizes
             })
           });
           if (res && res.config) {
-            state.adminCompDraft = { ...res.config };
+            state.adminCompDraft = cloneCompConfig(res.config);
             state.adminCompSummary = {
               ...res.config,
               status: res.window?.status || "active",
@@ -26845,16 +27207,20 @@
               state.config.competition = {
                 public_enabled: Boolean(res.config.public_enabled),
                 campaign_mode: res.config.campaign_mode,
-                campaign_goal: res.config.campaign_goal,
+                custom_mode_label: res.config.custom_mode_label || "",
+                campaign_goal: res.config.campaign_goal || "",
+                prizes: Array.isArray(res.config.prizes) ? res.config.prizes : [],
+                vip_bonus_days: Number(res.config.vip_bonus_days || 0),
                 start_date: res.config.start_date,
                 end_date: res.config.end_date,
-                rewards: res.config.rewards,
                 round_id: res.config.round_id,
                 status: res.window?.status || "active"
               };
             }
             if (!res.config.public_enabled) {
               state.myCompData = { public_enabled: false };
+            } else {
+              state.myCompData = null;
             }
           }
           showToast(t("compSavedRulesOk"));
@@ -26887,22 +27253,27 @@
           </div>
           <p class="row-sub" style="margin:6px 0 12px;line-height:1.4;">${esc(t("compBoostModalSub"))}</p>
           <div class="field-group" style="margin-bottom:10px;">
-            <label class="label" for="modalBoostLevelSelect">Boost Level</label>
+            <label class="label" for="modalBoostLevelSelect">${esc(t("compBoostLevelLabel"))}</label>
             <select id="modalBoostLevelSelect" class="select">
               <option value="starter">${esc(t("compBoostLevelStarter"))}</option>
               <option value="premium">${esc(t("compBoostLevelPremium"))}</option>
               <option value="vip_elite" selected>${esc(t("compBoostLevelVip"))}</option>
             </select>
           </div>
-          <div class="field-group" style="margin-bottom:12px;">
+          <div class="field-group" style="margin-bottom:10px;">
             <label class="label" for="modalBoostDaysInput">${esc(t("compBoostDaysLabel"))}</label>
             <input id="modalBoostDaysInput" class="input" type="number" min="1" max="365" step="1" value="3" />
             <div class="chips-wrap" style="padding:6px 0 0;gap:6px;">
               <button type="button" class="chip" data-boost-preset="1">1d</button>
               <button type="button" class="chip active" data-boost-preset="3">3d</button>
-              <button type="button" class="chip" data-boost-preset="5">5d</button>
               <button type="button" class="chip" data-boost-preset="7">7d</button>
+              <button type="button" class="chip" data-boost-preset="14">14d</button>
+              <button type="button" class="chip" data-boost-preset="30">30d</button>
             </div>
+          </div>
+          <div class="field-group" style="margin-bottom:12px;">
+            <label class="label" for="modalBoostNoteInput">${esc(t("compRewardCustomNoteLabel"))}</label>
+            <input id="modalBoostNoteInput" class="input" type="text" maxlength="120" value="" placeholder="${esc(t("compRewardCustomNotePlaceholder"))}" />
           </div>
           <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;align-items:center;">
             ${
@@ -26934,28 +27305,32 @@
         if (document.getElementById("compModalClearBoostBtn")) {
           document.getElementById("compModalClearBoostBtn").onclick = async () => {
             closeDialog();
-            await setAdminEngagementBoost(userRow.user_id, "clear", 0);
+            await setAdminEngagementBoost(userRow.user_id, "clear", 0, "starter", "");
           };
         }
 
         document.getElementById("compBoostSaveBtn").onclick = async () => {
           const dInput = document.getElementById("modalBoostDaysInput");
+          const lvlSel = document.getElementById("modalBoostLevelSelect");
+          const noteInp = document.getElementById("modalBoostNoteInput");
           const days = Math.max(1, Math.min(365, Number(dInput?.value) || 3));
+          const boostLevel = lvlSel?.value || "starter";
+          const rewardNote = String(noteInp?.value || "").trim();
           closeDialog();
-          await setAdminEngagementBoost(userRow.user_id, "set", days);
+          await setAdminEngagementBoost(userRow.user_id, "set", days, boostLevel, rewardNote);
         };
       }
 
-      async function setAdminEngagementBoost(userId, action, days) {
+      async function setAdminEngagementBoost(userId, action, days, boostLevel = "starter", rewardNote = "") {
         if (!state.me || !state.me.isAdmin || !userId) return;
-        const boostLevel = document.getElementById("modalBoostLevelSelect")?.value || "starter";
         try {
           await api(`/api/admin/competition/users/${encodeURIComponent(userId)}/boost`, {
             method: "POST",
             body: JSON.stringify({
               action: action === "clear" ? "remove" : "boost",
               boost_level: boostLevel,
-              duration_days: days
+              duration_days: days,
+              reward_note: rewardNote
             })
           });
           showToast(t("compBoostSavedOk"));
@@ -26992,23 +27367,37 @@
 
       async function resetAdminCompetitionRound() {
         if (!state.me || !state.me.isAdmin || state.adminCompResetting) return;
-        const base = state.adminCompDraft || state.adminCompData?.config || {};
-        const startDate = String(document.getElementById("compStartDateInput")?.value ?? base.start_date ?? "").trim();
-        const endDate = String(document.getElementById("compEndDateInput")?.value ?? base.end_date ?? "").trim();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const defaultEnd = compAddDays(todayStr, 30);
         state.adminCompResetting = true;
         renderApp();
         try {
           const res = await api("/api/admin/competition/round/reset", {
             method: "POST",
-            body: JSON.stringify({ start_date: startDate, end_date: endDate })
+            body: JSON.stringify({ start_date: todayStr, end_date: defaultEnd })
           });
           if (res && res.config) {
-            state.adminCompDraft = { ...res.config };
+            state.adminCompDraft = cloneCompConfig(res.config);
             state.adminCompSummary = {
               ...res.config,
               status: res.window?.status || "active",
               seconds_remaining: res.window?.seconds_remaining || 0
             };
+            if (state.config) {
+              state.config.competition = {
+                public_enabled: Boolean(res.config.public_enabled),
+                campaign_mode: res.config.campaign_mode,
+                custom_mode_label: "",
+                campaign_goal: "",
+                prizes: [],
+                vip_bonus_days: 0,
+                start_date: res.config.start_date,
+                end_date: res.config.end_date,
+                round_id: res.config.round_id,
+                status: res.window?.status || "active"
+              };
+            }
+            state.myCompData = res.config.public_enabled ? null : { public_enabled: false };
           }
           showToast(t("compResetRoundOk"));
           await loadAdminCompetition();
@@ -27017,20 +27406,6 @@
         } finally {
           state.adminCompResetting = false;
           renderApp();
-        }
-      }
-
-      async function awardAdminCompBoost(userId) {
-        if (!state.me || !state.me.isAdmin || !userId) return;
-        try {
-          await api(`/api/admin/competition/users/${encodeURIComponent(userId)}/boost`, {
-            method: "POST",
-            body: JSON.stringify({})
-          });
-          showToast(t("compBoostAwardedOk"));
-          await loadAdminCompetition();
-        } catch (e) {
-          showToast(e.message);
         }
       }
 
@@ -28707,29 +29082,193 @@
           const el = document.getElementById(elId);
           if (!el) return;
           el.addEventListener("input", () => {
-            if (!state.adminCompDraft) {
-              state.adminCompDraft = { ...(state.adminCompData?.config || {}) };
-            }
-            state.adminCompDraft[key] = isNum ? el.value : String(el.value || "");
+            const draft = ensureCompDraft();
+            draft[key] = isNum ? Math.max(0, Number(el.value) || 0) : String(el.value || "");
           });
         };
-        syncCompDraftField("compStartDateInput", "start_date", false);
-        syncCompDraftField("compEndDateInput", "end_date", false);
+        syncCompDraftField("compCustomModeInput", "custom_mode_label", false);
+        syncCompDraftField("compGoalInput", "campaign_goal", false);
         syncCompDraftField("compLivePtsInput", "live_pts", true);
         syncCompDraftField("compSoldPtsInput", "sold_pts", true);
         syncCompDraftField("compViewPtsInput", "view_pts", true);
         syncCompDraftField("compInvitePtsInput", "invite_pts", true);
         syncCompDraftField("compVipBuyPtsInput", "vip_buy_pts", true);
-        syncCompDraftField("compGoalInput", "campaign_goal", false);
+        syncCompDraftField("compCustomPtsInput", "custom_pts", true);
+        syncCompDraftField("compVipBonusDaysInput", "vip_bonus_days", true);
+
+        const compStartDateInput = document.getElementById("compStartDateInput");
+        const compEndDateInput = document.getElementById("compEndDateInput");
+        const compDurationDaysInput = document.getElementById("compDurationDaysInput");
+        if (compStartDateInput) {
+          compStartDateInput.addEventListener("change", () => {
+            const draft = captureCompDraftFromDom();
+            if (draft.start_date && draft.end_date && draft.end_date < draft.start_date) {
+              draft.end_date = draft.start_date;
+              if (compEndDateInput) compEndDateInput.value = draft.end_date;
+            }
+            if (compDurationDaysInput) {
+              compDurationDaysInput.value = String(compDiffDays(draft.start_date, draft.end_date));
+            }
+          });
+        }
+        if (compEndDateInput) {
+          compEndDateInput.addEventListener("change", () => {
+            const draft = captureCompDraftFromDom();
+            if (draft.start_date && draft.end_date && draft.end_date < draft.start_date) {
+              draft.end_date = draft.start_date;
+              compEndDateInput.value = draft.end_date;
+            }
+            if (compDurationDaysInput) {
+              compDurationDaysInput.value = String(compDiffDays(draft.start_date, draft.end_date));
+            }
+          });
+        }
+        if (compDurationDaysInput) {
+          compDurationDaysInput.addEventListener("input", () => {
+            const draft = ensureCompDraft();
+            const days = Math.max(0, Math.min(365, Math.floor(Number(compDurationDaysInput.value) || 0)));
+            const start = /^\d{4}-\d{2}-\d{2}$/.test(String(draft.start_date || ""))
+              ? draft.start_date
+              : new Date().toISOString().slice(0, 10);
+            draft.start_date = start;
+            draft.end_date = compAddDays(start, days);
+            if (compStartDateInput && !compStartDateInput.value) compStartDateInput.value = start;
+            if (compEndDateInput) compEndDateInput.value = draft.end_date;
+          });
+        }
 
         const compModeSelect = document.getElementById("compModeSelect");
         if (compModeSelect) {
           compModeSelect.addEventListener("change", () => {
-            if (!state.adminCompDraft) {
-              state.adminCompDraft = { ...(state.adminCompData?.config || {}) };
+            const draft = captureCompDraftFromDom();
+            const val = compModeSelect.value;
+            draft.campaign_mode = val;
+            if (BUILTIN_COMP_MODES.has(val)) {
+              draft.custom_mode_label = "";
+            } else if (val === "custom") {
+              draft.custom_mode_label = "";
+            } else {
+              const match = (draft.custom_modes || []).find((m) => m.key === val);
+              draft.custom_mode_label = match ? match.label : val.replace(/_/g, " ");
             }
-            state.adminCompDraft.campaign_mode = compModeSelect.value;
             renderApp();
+          });
+        }
+
+        const compCustomModeAddBtn = document.getElementById("compCustomModeAddBtn");
+        if (compCustomModeAddBtn) {
+          compCustomModeAddBtn.addEventListener("click", () => {
+            const draft = captureCompDraftFromDom();
+            const inp = document.getElementById("compCustomModeInput");
+            const label = String(inp?.value || "").trim().slice(0, 80);
+            if (!label) {
+              showToast(t("compCustomModeEmptyErr"));
+              return;
+            }
+            if (BUILTIN_COMP_MODE_LABELS.has(label.toLowerCase())) {
+              showToast(t("compCustomModeDuplicateErr"));
+              return;
+            }
+            const key = makeCompModeKey(label) || "custom_mode";
+            const list = Array.isArray(draft.custom_modes) ? draft.custom_modes : [];
+            const dup = list.find((m) => m.label.toLowerCase() === label.toLowerCase() || m.key === key);
+            if (dup) {
+              showToast(t("compCustomModeDuplicateErr"));
+              draft.campaign_mode = dup.key;
+              draft.custom_mode_label = dup.label;
+              renderApp();
+              return;
+            }
+            draft.custom_modes = [...list, { key, label }];
+            draft.campaign_mode = key;
+            draft.custom_mode_label = label;
+            renderApp();
+          });
+        }
+
+        const compAddPrizeBtn = document.getElementById("compAddPrizeBtn");
+        if (compAddPrizeBtn) {
+          compAddPrizeBtn.addEventListener("click", () => {
+            const draft = captureCompDraftFromDom();
+            const existing = Array.isArray(draft.prizes) ? draft.prizes : [];
+            const usedRanks = new Set(existing.map((p) => Number(p.rank)));
+            let nextRank = 1;
+            while (usedRanks.has(nextRank) && nextRank <= 100) nextRank += 1;
+            if (nextRank > 100) return;
+            draft.prizes = [...existing, { rank: nextRank, type: "money", level: "", days: 0, value: "" }];
+            renderApp();
+          });
+        }
+
+        const prizesListEl = document.getElementById("adminCompPrizesList");
+        if (prizesListEl) {
+          prizesListEl.querySelectorAll(".comp-pz-del").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.getAttribute("data-prize-idx"));
+              const draft = captureCompDraftFromDom();
+              if (!Number.isInteger(idx) || idx < 0 || idx >= draft.prizes.length) return;
+              draft.prizes.splice(idx, 1);
+              renderApp();
+            });
+          });
+          prizesListEl.querySelectorAll(".comp-prize-row").forEach((row) => {
+            const idx = Number(row.getAttribute("data-prize-idx"));
+            const rankSel = row.querySelector(".comp-pz-rank");
+            const typeSel = row.querySelector(".comp-pz-type");
+            const levelSel = row.querySelector(".comp-pz-level");
+            const daysInp = row.querySelector(".comp-pz-days");
+            const valInp = row.querySelector(".comp-pz-val");
+
+            if (rankSel) {
+              rankSel.addEventListener("change", () => {
+                const draft = ensureCompDraft();
+                const cur = draft.prizes[idx];
+                if (!cur) return;
+                const newRank = Math.max(1, Number(rankSel.value) || 1);
+                const conflict = draft.prizes.some((p, pIdx) => pIdx !== idx && Number(p.rank) === newRank);
+                if (conflict) {
+                  showToast(format(t("compDuplicateRankErr"), { r: newRank }));
+                  rankSel.value = String(cur.rank);
+                  return;
+                }
+                cur.rank = newRank;
+              });
+            }
+            if (typeSel) {
+              typeSel.addEventListener("change", () => {
+                const draft = captureCompDraftFromDom();
+                const cur = draft.prizes[idx];
+                if (!cur) return;
+                const nextType = typeSel.value;
+                cur.type = nextType;
+                if (nextType === "boost") {
+                  if (!["starter", "premium", "vip_elite"].includes(cur.level)) cur.level = "starter";
+                  if (!Number(cur.days) || Number(cur.days) < 1) cur.days = 7;
+                } else {
+                  cur.level = "";
+                  cur.days = 0;
+                }
+                renderApp();
+              });
+            }
+            if (levelSel) {
+              levelSel.addEventListener("change", () => {
+                const draft = ensureCompDraft();
+                if (draft.prizes[idx]) draft.prizes[idx].level = levelSel.value;
+              });
+            }
+            if (daysInp) {
+              daysInp.addEventListener("input", () => {
+                const draft = ensureCompDraft();
+                if (draft.prizes[idx]) draft.prizes[idx].days = Math.max(1, Math.min(365, Number(daysInp.value) || 7));
+              });
+            }
+            if (valInp) {
+              valInp.addEventListener("input", () => {
+                const draft = ensureCompDraft();
+                if (draft.prizes[idx]) draft.prizes[idx].value = String(valInp.value || "");
+              });
+            }
           });
         }
 

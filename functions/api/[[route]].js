@@ -4479,6 +4479,73 @@ function addDaysToIsoDate(dateStr, days) {
   return dt.toISOString().slice(0, 10);
 }
 
+const BUILTIN_COMP_MODES = new Set(["activity", "invites", "vip_buying", "combined"]);
+const BUILTIN_COMP_MODE_LABELS = new Set([
+  "activity",
+  "invites",
+  "vip_buying",
+  "combined",
+  "custom",
+  "custom mode",
+  "marketplace activity",
+  "marketplace activity (live, sold, views)",
+  "new user invite campaign",
+  "vip buying campaign",
+  "vip buying campaign (e.g. buy 1 mo, get extra)",
+  "combined campaign"
+]);
+
+function makeCompetitionModeKey(rawLabel) {
+  const txt = String(rawLabel || "").trim();
+  if (!txt) return "";
+  const ascii = txt
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 60);
+  if (ascii && ascii !== "custom") return ascii;
+  let hash = 2166136261;
+  const lower = txt.toLowerCase();
+  for (let i = 0; i < lower.length; i += 1) {
+    hash ^= lower.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `custom_${(hash >>> 0).toString(16)}`;
+}
+
+function normalizeCompetitionCustomModes(rawList, activeMode, activeLabel) {
+  const list = [];
+  const seenKeys = new Set();
+  const seenLabels = new Set();
+
+  const tryPush = (keyRaw, labelRaw) => {
+    const label = String(labelRaw || "").trim().slice(0, 80);
+    if (!label) return;
+    const normLabel = label.toLowerCase();
+    if (BUILTIN_COMP_MODE_LABELS.has(normLabel)) return;
+    const key = makeCompetitionModeKey(keyRaw || label) || makeCompetitionModeKey(label);
+    if (!key || BUILTIN_COMP_MODES.has(key) || key === "custom") return;
+    if (seenKeys.has(key) || seenLabels.has(normLabel)) return;
+    seenKeys.add(key);
+    seenLabels.add(normLabel);
+    list.push({ key, label });
+  };
+
+  if (Array.isArray(rawList)) {
+    for (const item of rawList) {
+      if (item && typeof item === "object") {
+        tryPush(item.key, item.label);
+      } else if (typeof item === "string") {
+        tryPush(item, item);
+      }
+    }
+  }
+  if (activeMode && !BUILTIN_COMP_MODES.has(activeMode) && activeMode !== "custom" && activeLabel) {
+    tryPush(activeMode, activeLabel);
+  }
+  return list.slice(0, 20);
+}
+
 function getDefaultCompetitionConfig() {
   const start = todayEthiopiaDate();
   const end = addDaysToIsoDate(start, 30);
@@ -4486,6 +4553,7 @@ function getDefaultCompetitionConfig() {
     public_enabled: false,
     campaign_mode: "activity",
     custom_mode_label: "",
+    custom_modes: [],
     campaign_goal: "",
     start_date: start,
     end_date: end,
@@ -4494,14 +4562,41 @@ function getDefaultCompetitionConfig() {
     view_pts: 5,
     invite_pts: 15,
     vip_buy_pts: 50,
-    prizes: [
-      { rank: 1, type: "boost", level: "vip_elite", days: 30, value: "VIP Merchant Membership (30 Days)" },
-      { rank: 2, type: "boost", level: "premium", days: 14, value: "Premium Boost (14 Days)" },
-      { rank: 3, type: "boost", level: "starter", days: 7, value: "Basic Boost (7 Days)" }
-    ],
+    custom_pts: 10,
+    vip_bonus_days: 0,
+    prizes: [],
     round_id: 1,
     round_started_at: 0
   };
+}
+
+function normalizeCompetitionPrizes(rawPrizes) {
+  const prizes = [];
+  const srcList = Array.isArray(rawPrizes) ? rawPrizes : [];
+  const seenRanks = new Set();
+  for (const p of srcList) {
+    if (!p || typeof p !== "object") continue;
+    const rankNum = Number(p.rank);
+    if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 100 || seenRanks.has(rankNum)) continue;
+    seenRanks.add(rankNum);
+    const pType = ["money", "airtime", "boost", "custom"].includes(p.type) ? p.type : "custom";
+    const lvl = pType === "boost"
+      ? (["starter", "premium", "vip_elite"].includes(p.level) ? p.level : "starter")
+      : "";
+    const daysNum = pType === "boost"
+      ? (Number.isInteger(Number(p.days)) && Number(p.days) > 0 ? Math.min(365, Number(p.days)) : 7)
+      : 0;
+    const valStr = typeof p.value === "string" ? p.value.trim().slice(0, 120) : "";
+    prizes.push({
+      rank: rankNum,
+      type: pType,
+      level: lvl,
+      days: daysNum,
+      value: valStr
+    });
+  }
+  prizes.sort((a, b) => a.rank - b.rank);
+  return prizes;
 }
 
 function normalizeCompetitionConfig(raw) {
@@ -4514,34 +4609,26 @@ function normalizeCompetitionConfig(raw) {
     const n = Number(v);
     return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : fallback;
   };
-  const mode = typeof src.campaign_mode === "string" && src.campaign_mode.trim() ? src.campaign_mode.trim() : "activity";
-  const customModeLabel = typeof src.custom_mode_label === "string" ? src.custom_mode_label.trim().slice(0, 80) : "";
+  const parseDays = (v, fallback) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 0 && n <= 365 ? n : fallback;
+  };
+  let mode = typeof src.campaign_mode === "string" && src.campaign_mode.trim() ? src.campaign_mode.trim().slice(0, 60) : "activity";
+  let customModeLabel = typeof src.custom_mode_label === "string" ? src.custom_mode_label.trim().slice(0, 80) : "";
+  if (BUILTIN_COMP_MODES.has(mode)) {
+    customModeLabel = "";
+  } else if (mode === "custom") {
+    if (customModeLabel) {
+      mode = makeCompetitionModeKey(customModeLabel) || "custom_mode";
+    } else {
+      mode = "activity";
+    }
+  } else if (!customModeLabel) {
+    customModeLabel = mode.replace(/_/g, " ");
+  }
+  const customModes = normalizeCompetitionCustomModes(src.custom_modes, mode, customModeLabel);
   const goal = typeof src.campaign_goal === "string" ? src.campaign_goal.trim().slice(0, 240) : "";
-
-  let prizes = [];
-  const rawPrizes = Array.isArray(src.prizes) ? src.prizes : [];
-  const seenRanks = new Set();
-  for (const p of rawPrizes) {
-    if (!p || typeof p !== "object") continue;
-    const rankNum = Number(p.rank);
-    if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 100 || seenRanks.has(rankNum)) continue;
-    seenRanks.add(rankNum);
-    const pType = ["money", "airtime", "boost", "custom"].includes(p.type) ? p.type : "custom";
-    const lvl = ["starter", "premium", "vip_elite"].includes(p.level) ? p.level : "starter";
-    const daysNum = Number.isInteger(Number(p.days)) && Number(p.days) > 0 ? Math.min(365, Number(p.days)) : 7;
-    const valStr = typeof p.value === "string" ? p.value.trim().slice(0, 120) : "";
-    prizes.push({
-      rank: rankNum,
-      type: pType,
-      level: lvl,
-      days: daysNum,
-      value: valStr || (pType === "boost" ? `${lvl.toUpperCase()} · ${daysNum} Days` : "Prize")
-    });
-  }
-  prizes.sort((a, b) => a.rank - b.rank);
-  if (prizes.length === 0 && Array.isArray(def.prizes)) {
-    prizes = [...def.prizes];
-  }
+  const prizes = normalizeCompetitionPrizes(src.prizes);
 
   const roundIdRaw = Number(src.round_id);
   const roundStartedRaw = Number(src.round_started_at);
@@ -4549,6 +4636,7 @@ function normalizeCompetitionConfig(raw) {
     public_enabled: Boolean(src.public_enabled),
     campaign_mode: mode,
     custom_mode_label: customModeLabel,
+    custom_modes: customModes,
     campaign_goal: goal,
     start_date: startDate,
     end_date: endDate,
@@ -4557,6 +4645,8 @@ function normalizeCompetitionConfig(raw) {
     view_pts: parseWeight(src.view_pts, def.view_pts),
     invite_pts: parseWeight(src.invite_pts, def.invite_pts),
     vip_buy_pts: parseWeight(src.vip_buy_pts, def.vip_buy_pts),
+    custom_pts: parseWeight(src.custom_pts, def.custom_pts),
+    vip_bonus_days: parseDays(src.vip_bonus_days, 0),
     prizes,
     round_id: Number.isInteger(roundIdRaw) && roundIdRaw >= 1 ? roundIdRaw : 1,
     round_started_at: Number.isFinite(roundStartedRaw) && roundStartedRaw > 0 ? Math.floor(roundStartedRaw) : 0
@@ -4792,6 +4882,10 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
       promoPoints += promoVipBuys * (Number(cfg.vip_buy_pts) || 0);
     } else if (mode === "combined") {
       promoPoints += promoLive * (Number(cfg.live_pts) || 0) + promoSold * (Number(cfg.sold_pts) || 0) + viewUnits * (Number(cfg.view_pts) || 0) + promoInvites * (Number(cfg.invite_pts) || 0) + promoVipBuys * (Number(cfg.vip_buy_pts) || 0);
+    } else {
+      const customPts = Number(cfg.custom_pts) || 0;
+      const customActions = promoLive + promoSold + promoInvites + promoVipBuys;
+      promoPoints += customActions * customPts;
     }
 
     const autoBadges = [];
@@ -12308,6 +12402,11 @@ export async function onRequest(context) {
         app_control: settings.app_control || DEFAULT_APP_CONTROL,
         competition: {
           public_enabled: Boolean(compCfg.public_enabled),
+          campaign_mode: compCfg.campaign_mode || "activity",
+          custom_mode_label: compCfg.custom_mode_label || "",
+          campaign_goal: compCfg.campaign_goal || "",
+          prizes: Array.isArray(compCfg.prizes) ? compCfg.prizes : [],
+          vip_bonus_days: Number(compCfg.vip_bonus_days || 0),
           start_date: compCfg.start_date,
           end_date: compCfg.end_date,
           round_id: compCfg.round_id,
@@ -16085,25 +16184,36 @@ export async function onRequest(context) {
         pointsToNextRank = diff > 0 ? diff : 1;
       }
 
-      const topSellers = activeRows.slice(0, 10).map((r) => ({
-        rank: Number(r.rank || 0),
-        display_name: r.display_name,
-        username: r.username || "",
-        shop_name: r.shop_name || "",
-        tg_verified: Boolean(r.tg_verified),
-        vip_active: Boolean(r.vip_active),
-        promo_points: Number(r.promo_points || 0),
-        auto_badges: Array.isArray(r.auto_badges) ? r.auto_badges : [],
-        special_badges: Array.isArray(r.special_badges) ? r.special_badges : [],
-        is_me: String(r.user_id) === String(user.id)
-      }));
+      const uniqueTop = [];
+      const seenTopIds = new Set();
+      for (const r of activeRows) {
+        const uid = String(r.user_id || "");
+        if (!uid || seenTopIds.has(uid)) continue;
+        seenTopIds.add(uid);
+        uniqueTop.push({
+          rank: Number(r.rank || 0),
+          display_name: r.display_name,
+          username: r.username || "",
+          shop_name: r.shop_name || "",
+          tg_verified: Boolean(r.tg_verified),
+          vip_active: Boolean(r.vip_active),
+          promo_points: Number(r.promo_points || 0),
+          auto_badges: Array.isArray(r.auto_badges) ? r.auto_badges : [],
+          special_badges: Array.isArray(r.special_badges) ? r.special_badges : [],
+          is_me: uid === String(user.id)
+        });
+        if (uniqueTop.length >= 10) break;
+      }
 
       return json({
         public_enabled: true,
         config: {
           campaign_mode: lb.config.campaign_mode || "activity",
+          custom_mode_label: lb.config.custom_mode_label || "",
+          custom_modes: Array.isArray(lb.config.custom_modes) ? lb.config.custom_modes : [],
           campaign_goal: lb.config.campaign_goal || "",
-          rewards: lb.config.rewards || {},
+          prizes: Array.isArray(lb.config.prizes) ? lb.config.prizes : [],
+          vip_bonus_days: Number(lb.config.vip_bonus_days || 0),
           start_date: lb.config.start_date,
           end_date: lb.config.end_date,
           live_pts: Number(lb.config.live_pts || 0),
@@ -16111,6 +16221,7 @@ export async function onRequest(context) {
           view_pts: Number(lb.config.view_pts || 0),
           invite_pts: Number(lb.config.invite_pts || 0),
           vip_buy_pts: Number(lb.config.vip_buy_pts || 0),
+          custom_pts: Number(lb.config.custom_pts || 0),
           round_id: Number(lb.config.round_id || 1)
         },
         window: lb.window,
@@ -16153,7 +16264,7 @@ export async function onRequest(context) {
               all_time_sold: 0,
               all_time_views: 0
             },
-        top_sellers: topSellers
+        top_sellers: uniqueTop
       });
     }
 
@@ -16718,6 +16829,8 @@ export async function onRequest(context) {
           total: Number(countRow?.total || 0),
           competition_summary: {
             public_enabled: Boolean(compCfg.public_enabled),
+            campaign_mode: compCfg.campaign_mode || "activity",
+            custom_mode_label: compCfg.custom_mode_label || "",
             start_date: compCfg.start_date,
             end_date: compCfg.end_date,
             round_id: compCfg.round_id,
@@ -19036,14 +19149,77 @@ export async function onRequest(context) {
           if (soldCheck.error) return err(soldCheck.error);
           const viewCheck = parseWeight(body.view_pts ?? prevCfg.view_pts, "Points per 10 New Views");
           if (viewCheck.error) return err(viewCheck.error);
+          const inviteCheck = parseWeight(body.invite_pts ?? prevCfg.invite_pts, "Points per Invite");
+          if (inviteCheck.error) return err(inviteCheck.error);
+          const vipBuyCheck = parseWeight(body.vip_buy_pts ?? prevCfg.vip_buy_pts, "Points per VIP Buy");
+          if (vipBuyCheck.error) return err(vipBuyCheck.error);
+          const customCheck = parseWeight(body.custom_pts ?? prevCfg.custom_pts ?? 10, "Custom Points");
+          if (customCheck.error) return err(customCheck.error);
+
+          const vipBonusRaw = Number(body.vip_bonus_days ?? prevCfg.vip_bonus_days ?? 0);
+          if (!Number.isInteger(vipBonusRaw) || vipBonusRaw < 0 || vipBonusRaw > 365) {
+            return err("VIP Extra Bonus Days must be a whole number between 0 and 365.");
+          }
+
+          let rawMode = typeof body.campaign_mode === "string" ? body.campaign_mode.trim().slice(0, 60) : prevCfg.campaign_mode;
+          let rawCustomLabel = typeof body.custom_mode_label === "string" ? body.custom_mode_label.trim().slice(0, 80) : "";
+
+          if (BUILTIN_COMP_MODES.has(rawMode)) {
+            rawCustomLabel = "";
+          } else {
+            if (!rawCustomLabel && rawMode && rawMode !== "custom") {
+              const existingMatch = (prevCfg.custom_modes || []).find((m) => m.key === rawMode);
+              rawCustomLabel = existingMatch ? existingMatch.label : rawMode.replace(/_/g, " ");
+            }
+            if (!rawCustomLabel) {
+              return err("Enter a custom campaign mode name.");
+            }
+            if (BUILTIN_COMP_MODE_LABELS.has(rawCustomLabel.toLowerCase())) {
+              return err("Custom campaign mode cannot duplicate a built-in mode.");
+            }
+            const derivedKey = makeCompetitionModeKey(rawCustomLabel);
+            rawMode = derivedKey || "custom_mode";
+          }
+
+          const rawCustomModesInput = Array.isArray(body.custom_modes) ? body.custom_modes : prevCfg.custom_modes;
+          const customModes = normalizeCompetitionCustomModes(rawCustomModesInput, rawMode, rawCustomLabel);
+          const campaignGoal = typeof body.campaign_goal === "string" ? body.campaign_goal.trim().slice(0, 240) : "";
+
+          let prizes = [];
+          if (Array.isArray(body.prizes)) {
+            const rankCheckSet = new Set();
+            for (const p of body.prizes) {
+              if (!p || typeof p !== "object") continue;
+              const rNum = Number(p.rank);
+              if (!Number.isInteger(rNum) || rNum < 1 || rNum > 100) {
+                return err("Prize rank must be a whole number between 1 and 100.");
+              }
+              if (rankCheckSet.has(rNum)) {
+                return err(`Duplicate prize rank #${rNum} is not allowed.`);
+              }
+              rankCheckSet.add(rNum);
+            }
+            prizes = normalizeCompetitionPrizes(body.prizes);
+          } else {
+            prizes = normalizeCompetitionPrizes(prevCfg.prizes);
+          }
 
           const nextCfg = {
             public_enabled: typeof body.public_enabled === "boolean" ? body.public_enabled : prevCfg.public_enabled,
+            campaign_mode: rawMode || "activity",
+            custom_mode_label: rawCustomLabel,
+            custom_modes: customModes,
+            campaign_goal: campaignGoal,
             start_date: startDate,
             end_date: endDate,
             live_pts: liveCheck.value,
             sold_pts: soldCheck.value,
             view_pts: viewCheck.value,
+            invite_pts: inviteCheck.value,
+            vip_buy_pts: vipBuyCheck.value,
+            custom_pts: customCheck.value,
+            vip_bonus_days: vipBonusRaw,
+            prizes,
             round_id: prevCfg.round_id || 1,
             round_started_at: prevCfg.round_started_at || 0
           };
@@ -19066,7 +19242,7 @@ export async function onRequest(context) {
               "competition_config_update",
               "settings",
               "competition",
-              `public=${nextCfg.public_enabled}; ${startDate}..${endDate}; pts=${nextCfg.live_pts}/${nextCfg.sold_pts}/${nextCfg.view_pts}`
+              `public=${nextCfg.public_enabled}; mode=${nextCfg.campaign_mode}; ${startDate}..${endDate}; prizes=${nextCfg.prizes.length}; pts=${nextCfg.live_pts}/${nextCfg.sold_pts}/${nextCfg.view_pts}/${nextCfg.invite_pts}/${nextCfg.vip_buy_pts}/${nextCfg.custom_pts}`
             )
           ];
           if (nextWin.status !== "ended") {
@@ -19086,18 +19262,30 @@ export async function onRequest(context) {
           const startDate =
             body && typeof body.start_date === "string" && isValidIsoDateStr(body.start_date.trim())
               ? body.start_date.trim()
-              : prevCfg.start_date;
+              : todayEthiopiaDate();
           let endDate =
             body && typeof body.end_date === "string" && isValidIsoDateStr(body.end_date.trim())
               ? body.end_date.trim()
-              : prevCfg.end_date;
+              : addDaysToIsoDate(startDate, 30);
           if (endDate < startDate) endDate = startDate;
 
           const nextRoundId = Math.max(1, Number(prevCfg.round_id || 1)) + 1;
           const nextCfg = {
-            ...prevCfg,
+            public_enabled: Boolean(prevCfg.public_enabled),
+            campaign_mode: "activity",
+            custom_mode_label: "",
+            custom_modes: [],
+            campaign_goal: "",
             start_date: startDate,
             end_date: endDate,
+            live_pts: 0,
+            sold_pts: 0,
+            view_pts: 0,
+            invite_pts: 0,
+            vip_buy_pts: 0,
+            custom_pts: 0,
+            vip_bonus_days: 0,
+            prizes: [],
             round_id: nextRoundId,
             round_started_at: nowSec
           };
@@ -19145,7 +19333,7 @@ export async function onRequest(context) {
               "competition_round_reset",
               "competition",
               String(nextRoundId),
-              `round=${nextRoundId}; window=${startDate}..${endDate}; snapshotted_users=${(viewTotals || []).length}`
+              `round=${nextRoundId}; clean_reset=true; window=${startDate}..${endDate}; snapshotted_users=${(viewTotals || []).length}`
             )
           ]);
 
@@ -19168,6 +19356,7 @@ export async function onRequest(context) {
           const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "boost";
           const boostLevel = ["starter", "premium", "vip_elite"].includes(body?.boost_level) ? body.boost_level : "starter";
           const durationDays = Number.isInteger(Number(body?.duration_days)) && Number(body?.duration_days) > 0 ? Math.min(365, Number(body.duration_days)) : 3;
+          const rewardNote = typeof body?.reward_note === "string" ? body.reward_note.trim().slice(0, 120) : "";
 
           await ensureCompetitionSchema(env.DB);
           const cfg = await getCompetitionConfig(env.DB);
@@ -19188,7 +19377,7 @@ export async function onRequest(context) {
               action === "remove" ? "competition_user_boost_remove" : "competition_user_boost_custom",
               "user",
               targetId,
-              `${targetUser.username || targetId}: ${action === "remove" ? "removed boost" : `${durationDays}d boost (${boostLevel}) until ${boostUntil}`}`
+              `${targetUser.username || targetId}: ${action === "remove" ? "removed boost" : `${durationDays}d boost (${boostLevel})${rewardNote ? ` - ${rewardNote}` : ""} until ${boostUntil}`}`
             )
           ]);
 
@@ -19200,7 +19389,9 @@ export async function onRequest(context) {
                 scope: "user",
                 kind: "plan_activated",
                 title: `⚡ ${durationDays}-Day Competition Boost Awarded!`,
-                body: `Congratulations! Admin awarded your listings a free ${durationDays}-day competition prize boost (${boostLevel}).`,
+                body: rewardNote
+                  ? `Congratulations! Admin awarded your listings a free ${durationDays}-day competition boost (${boostLevel}): ${rewardNote}`
+                  : `Congratulations! Admin awarded your listings a free ${durationDays}-day competition prize boost (${boostLevel}).`,
                 refType: "user",
                 refId: targetId
               })
