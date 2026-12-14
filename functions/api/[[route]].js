@@ -3121,11 +3121,15 @@ async function ensureCompetitionSchema(db) {
                round_bonus_pts INTEGER NOT NULL DEFAULT 0,
                special_badges TEXT NOT NULL DEFAULT '[]',
                promo_boost_until INTEGER NOT NULL DEFAULT 0,
+               boost_level TEXT NOT NULL DEFAULT 'starter',
                updated_at INTEGER NOT NULL DEFAULT 0
              )`
           ),
           db.prepare("CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)")
         ]);
+        await ensureMissingColumns(db, "competition_user_state", [
+          { name: "boost_level", def: "boost_level TEXT NOT NULL DEFAULT 'starter'" }
+        ]).catch(() => {});
         competitionSchemaReady = true;
         return true;
       } catch {
@@ -5285,24 +5289,36 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
   try {
     await ensureCompetitionSchema(db);
     const { results } = await db
-      .prepare("SELECT user_id, promo_boost_until FROM competition_user_state WHERE promo_boost_until > ?")
+      .prepare("SELECT user_id, promo_boost_until, boost_level FROM competition_user_state WHERE promo_boost_until > ?")
       .bind(nowSec)
       .all();
     if (!results || results.length === 0) return items;
     const boostMap = new Map();
     for (const r of results) {
       if (r && r.user_id) {
-        boostMap.set(String(r.user_id), Number(r.promo_boost_until || 0));
+        boostMap.set(String(r.user_id), {
+          until: Number(r.promo_boost_until || 0),
+          level: String(r.boost_level || "starter").toLowerCase()
+        });
       }
     }
     for (const it of items) {
       if (!it || it.is_expired) continue;
-      const until = boostMap.get(String(it.owner_id || ""));
-      if (until && until > nowSec) {
+      const bInfo = boostMap.get(String(it.owner_id || ""));
+      if (bInfo && bInfo.until > nowSec) {
         it.boost_rank = Math.max(Number(it.boost_rank || 0), 3);
         it.featured = true;
-        it.promo_boost_until = until;
-        if (!it.badge) it.badge = "BOOSTED ⚡";
+        it.promo_boost_until = bInfo.until;
+        if (!it.badge) {
+          const lvl = bInfo.level;
+          if (lvl === "vip" || lvl === "vip_elite") {
+            it.badge = "VIP 👑";
+          } else if (lvl === "premium") {
+            it.badge = "FEATURED ✨";
+          } else {
+            it.badge = "⚡";
+          }
+        }
       }
     }
   } catch {}

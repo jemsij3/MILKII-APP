@@ -12264,7 +12264,12 @@
         if (!rawNotice || isDefaultCampaignNoticeTemplate(rawNotice)) {
           return "";
         }
-        return getLocalizedTextCached(syncCampaignNoticeCount(rawNotice, count), "campaign_notice", 1);
+        const textToTranslate = syncCampaignNoticeCount(rawNotice, count);
+        const localized = getLocalizedTextCached(textToTranslate, "campaign_notice", 1);
+        if (localized === textToTranslate && state.lang !== "en" && typeof warmUiTexts === "function") {
+          warmUiTexts([textToTranslate]);
+        }
+        return localized;
       }
 
       function getCampaignConfigClient() {
