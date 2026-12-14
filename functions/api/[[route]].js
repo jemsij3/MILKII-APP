@@ -5310,10 +5310,10 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
         it.featured = true;
         it.promo_boost_until = bInfo.until;
         if (!it.badge) {
-          const lvl = bInfo.level;
-          if (lvl === "vip" || lvl === "vip_elite") {
+          const lvl = String(bInfo.level || "").toLowerCase();
+          if (lvl.includes("vip")) {
             it.badge = "VIP 👑";
-          } else if (lvl === "premium") {
+          } else if (lvl.includes("premium") || lvl.includes("featured")) {
             it.badge = "FEATURED ✨";
           } else {
             it.badge = "⚡";
