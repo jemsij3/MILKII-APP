@@ -2118,7 +2118,9 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS analytics_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, event_type TEXT NOT NULL, item_id INTEGER, income_record_id INTEGER, owner_id TEXT, cat TEXT, region TEXT, city TEXT, plan TEXT DEFAULT 'free', amount_birr INTEGER NOT NULL DEFAULT 0, event_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_type_time ON analytics_ledger(event_type, event_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_item ON analytics_ledger(item_id, event_type)`,
-  `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)`
+  `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)`,
+  `CREATE TABLE IF NOT EXISTS rbac_assignments (user_id TEXT PRIMARY KEY, roles_json TEXT NOT NULL DEFAULT '[]', permissions_json TEXT NOT NULL DEFAULT '[]', updated_by TEXT NOT NULL, updated_by_username TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_rbac_updated ON rbac_assignments(updated_at)`
 ];
 
 let schemaReady = false;
@@ -3299,7 +3301,34 @@ async function ensureWalletTopupAiSchema(db) {
   return walletTopupAiSchemaPromise;
 }
 
-const SCHEMA_REV = "milkii_schema_v9_wallet_ledger";
+let rbacSchemaReady = false;
+let rbacSchemaPromise = null;
+
+async function ensureRbacSchema(db) {
+  if (rbacSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!rbacSchemaPromise) {
+    rbacSchemaPromise = (async () => {
+      try {
+        await db.batch([
+          db.prepare(
+            "CREATE TABLE IF NOT EXISTS rbac_assignments (user_id TEXT PRIMARY KEY, roles_json TEXT NOT NULL DEFAULT '[]', permissions_json TEXT NOT NULL DEFAULT '[]', updated_by TEXT NOT NULL, updated_by_username TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"
+          ),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_rbac_updated ON rbac_assignments(updated_at)")
+        ]);
+        rbacSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        rbacSchemaPromise = null;
+      }
+    })();
+  }
+  return rbacSchemaPromise;
+}
+
+const SCHEMA_REV = "milkii_schema_v10_rbac";
 
 async function ensureSchema(env) {
   if (schemaReady) {
@@ -3307,7 +3336,8 @@ async function ensureSchema(env) {
       ensureResellerSchema(env?.DB),
       ensureWalletTopupAiSchema(env?.DB),
       ensureAnalyticsItemsSchema(env?.DB),
-      ensureCompetitionSchema(env?.DB)
+      ensureCompetitionSchema(env?.DB),
+      ensureRbacSchema(env?.DB)
     ]);
     return true;
   }
@@ -3323,7 +3353,8 @@ async function ensureSchema(env) {
             ensureResellerSchema(env.DB),
             ensureWalletTopupAiSchema(env.DB),
             ensureAnalyticsItemsSchema(env.DB),
-            ensureCompetitionSchema(env.DB)
+            ensureCompetitionSchema(env.DB),
+            ensureRbacSchema(env.DB)
           ]);
           schemaReady = true;
           return true;
@@ -3921,6 +3952,161 @@ function getRoleSets(env) {
   }
 
   return { adminSet, ownerSet };
+}
+
+const RBAC_ROLE_DEFS = {
+  listing_moderation: ["items.view", "items.moderate"],
+  finance_wallet: ["wallet.view", "wallet.manage"],
+  growth_campaign: ["competition.manage", "announcements.manage", "reseller.manage"],
+  support_policy: ["feedback.manage", "contacts_policy.manage", "services.manage"],
+  readonly_analyst: ["analytics.view"]
+};
+const VALID_RBAC_ROLE_KEYS = new Set(Object.keys(RBAC_ROLE_DEFS));
+const VALID_RBAC_PERM_KEYS = new Set([
+  "items.view",
+  "items.moderate",
+  "reseller.manage",
+  "wallet.view",
+  "wallet.manage",
+  "competition.manage",
+  "announcements.manage",
+  "feedback.manage",
+  "contacts_policy.manage",
+  "services.manage",
+  "analytics.view",
+  "users.view",
+  "users.moderate",
+  "security.manage",
+  "channel.manage",
+  "app_control.manage",
+  "settings.view",
+  "agent.use"
+]);
+
+function normalizeRbacAssignmentInput(rolesInput, permsInput) {
+  const roleList = Array.isArray(rolesInput) ? rolesInput : [];
+  const rolesSeen = new Set();
+  const roles = [];
+  for (const raw of roleList) {
+    const key = String(raw || "").trim();
+    if (VALID_RBAC_ROLE_KEYS.has(key) && !rolesSeen.has(key)) {
+      rolesSeen.add(key);
+      roles.push(key);
+    }
+  }
+
+  const permList = Array.isArray(permsInput) ? permsInput : [];
+  const permsSeen = new Set();
+  const permissions = [];
+  for (const raw of permList) {
+    const key = String(raw || "").trim();
+    if (VALID_RBAC_PERM_KEYS.has(key) && !permsSeen.has(key)) {
+      permsSeen.add(key);
+      permissions.push(key);
+    }
+  }
+  return { roles, permissions };
+}
+
+async function resolveUserRbac(env, user) {
+  if (!user || !user.id) return user;
+  const uid = String(user.id).trim();
+  const { adminSet, ownerSet } = getRoleSets(env);
+  if (ownerSet.has(uid)) {
+    user.isOwner = true;
+    user.isAdmin = true;
+    user.isDelegatedAdmin = false;
+    user.rbacRoles = [];
+    user.rbacPermissions = ["*"];
+    return user;
+  }
+
+  user.isOwner = false;
+  let dbRow = null;
+  if (env && env.DB && typeof env.DB.prepare === "function") {
+    try {
+      await ensureRbacSchema(env.DB);
+      dbRow = await env.DB.prepare(
+        "SELECT roles_json, permissions_json FROM rbac_assignments WHERE user_id = ?"
+      )
+        .bind(uid)
+        .first();
+    } catch {
+      dbRow = null;
+    }
+  }
+
+  if (dbRow) {
+    const parsedRoles = safeJsonParse(dbRow.roles_json, []);
+    const parsedPerms = safeJsonParse(dbRow.permissions_json, []);
+    const norm = normalizeRbacAssignmentInput(parsedRoles, parsedPerms);
+    if (norm.permissions.length > 0) {
+      user.isAdmin = true;
+      user.isDelegatedAdmin = true;
+      user.rbacRoles = norm.roles;
+      user.rbacPermissions = norm.permissions;
+      return user;
+    }
+    user.isAdmin = false;
+    user.isDelegatedAdmin = false;
+    user.rbacRoles = [];
+    user.rbacPermissions = [];
+    return user;
+  }
+
+  if (adminSet.has(uid)) {
+    user.isAdmin = true;
+    user.isDelegatedAdmin = false;
+    user.rbacRoles = [];
+    user.rbacPermissions = Array.from(VALID_RBAC_PERM_KEYS);
+    return user;
+  }
+
+  user.isAdmin = false;
+  user.isDelegatedAdmin = false;
+  user.rbacRoles = [];
+  user.rbacPermissions = [];
+  return user;
+}
+
+function hasRbacPerm(user, perm) {
+  if (!user || !user.isAdmin) return false;
+  if (user.isOwner) return true;
+  const perms = Array.isArray(user.rbacPermissions) ? user.rbacPermissions : [];
+  return perms.includes("*") || perms.includes(perm);
+}
+
+function hasAnyRbacPerm(user, perms) {
+  if (!user || !user.isAdmin) return false;
+  if (user.isOwner) return true;
+  if (!Array.isArray(perms) || perms.length === 0) return false;
+  return perms.some((p) => hasRbacPerm(user, p));
+}
+
+function requireAnyRbacPerm(user, perms) {
+  if (hasAnyRbacPerm(user, perms)) return null;
+  return err("Permission denied for your admin role.", 403);
+}
+
+async function isUserProtectedStaff(db, env, targetUserId) {
+  const uid = String(targetUserId || "").trim();
+  if (!uid) return false;
+  const { adminSet, ownerSet } = getRoleSets(env);
+  if (ownerSet.has(uid) || adminSet.has(uid)) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  try {
+    await ensureRbacSchema(db);
+    const row = await db.prepare(
+      "SELECT permissions_json FROM rbac_assignments WHERE user_id = ?"
+    )
+      .bind(uid)
+      .first();
+    if (!row) return false;
+    const norm = normalizeRbacAssignmentInput([], safeJsonParse(row.permissions_json, []));
+    return norm.permissions.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 async function getClientIpHash(request, env) {
@@ -12253,6 +12439,9 @@ async function handleAdminAgent(request, env, user) {
   if (!user || !user.id || !user.isAdmin) {
     return err("Admin access required.", 403);
   }
+  if (!user.isOwner && !hasRbacPerm(user, "agent.use")) {
+    return err("Permission denied for your admin role.", 403);
+  }
   if (await isUserBanned(env.DB, user.id)) {
     return err("Your account has been banned.", 403);
   }
@@ -12352,8 +12541,7 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
   if (!uid) {
     return err("Invalid user ID.");
   }
-  const { adminSet, ownerSet } = getRoleSets(env);
-  if (adminSet.has(uid) || ownerSet.has(uid)) {
+  if (await isUserProtectedStaff(env.DB, env, uid)) {
     return err("Cannot ban an admin or owner account.", 400);
   }
 
@@ -12887,6 +13075,7 @@ export async function onRequest(context) {
     return err("Unauthorized. Please open MILKII APP from Telegram.", 401);
   }
   const user = authRes.user;
+  await resolveUserRbac(env, user);
   const reqIpHash = await getClientIpHash(request, env);
 
   try {
@@ -13365,6 +13554,9 @@ export async function onRequest(context) {
         ...serializeShopFields(meRow, true, vipActive),
         isAdmin: user.isAdmin,
         isOwner: user.isOwner,
+        isDelegatedAdmin: Boolean(user.isDelegatedAdmin),
+        rbacRoles: Array.isArray(user.rbacRoles) ? user.rbacRoles : [],
+        rbacPermissions: Array.isArray(user.rbacPermissions) ? user.rbacPermissions : [],
         canDm: Boolean(user.canDm),
         wallet_balance_etb: Number(meRow?.wallet_balance_etb || 0),
         admin_warning: String(meRow?.admin_warning || "").trim(),
@@ -15150,8 +15342,9 @@ export async function onRequest(context) {
         });
       }
 
+      await ensureResellerSchema(env.DB).catch(() => {});
       const item = await env.DB.prepare(
-        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count
+        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count, parent_product_id
          FROM items WHERE id = ?`
       )
         .bind(itemId)
@@ -15291,7 +15484,11 @@ export async function onRequest(context) {
       }
 
       if (action === "sold") {
-        if (item.owner_id !== user.id && !user.isAdmin) {
+        const canAdminModerate =
+          user.isAdmin &&
+          (hasRbacPerm(user, "items.moderate") ||
+            (Boolean(item.parent_product_id) && hasRbacPerm(user, "reseller.manage")));
+        if (item.owner_id !== user.id && !canAdminModerate) {
           return err("Forbidden.", 403);
         }
         const body = await readJsonBody(request);
@@ -15456,7 +15653,11 @@ export async function onRequest(context) {
       }
 
       if (action === "delete") {
-        if (item.owner_id !== user.id && !user.isAdmin) {
+        const canAdminModerate =
+          user.isAdmin &&
+          (hasRbacPerm(user, "items.moderate") ||
+            (Boolean(item.parent_product_id) && hasRbacPerm(user, "reseller.manage")));
+        if (item.owner_id !== user.id && !canAdminModerate) {
           return err("Forbidden.", 403);
         }
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
@@ -17081,6 +17282,11 @@ export async function onRequest(context) {
       if (method === "GET" && route.length === 2 && route[1] === "items") {
         const url = new URL(request.url);
         const tab = url.searchParams.get("tab") || "pending";
+        const permErr = requireAnyRbacPerm(
+          user,
+          tab === "reseller" ? ["reseller.manage", "items.view"] : ["items.view"]
+        );
+        if (permErr) return permErr;
 
         let whereClause = "WHERE status = 'pending'";
         let orderClause = "ORDER BY created_at DESC, id DESC";
@@ -17151,6 +17357,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/receipt/:id (supports both Cloudinary URLs and legacy Base64)
       if (method === "GET" && route.length === 3 && route[1] === "receipt") {
+        const permErr = requireAnyRbacPerm(user, ["items.view", "reseller.manage"]);
+        if (permErr) return permErr;
         const itemId = Number(route[2]);
         if (!Number.isInteger(itemId) || itemId <= 0) {
           return err("Invalid item ID.");
@@ -17178,6 +17386,8 @@ export async function onRequest(context) {
 
       // GET or POST /api/admin/receipt-inspect/:id (AI receipt inspection — advisory only; manual admin approval required)
       if ((method === "GET" || method === "POST") && route.length === 3 && route[1] === "receipt-inspect") {
+        const permErr = requireAnyRbacPerm(user, ["items.view", "reseller.manage"]);
+        if (permErr) return permErr;
         const itemId = Number(route[2]);
         if (!Number.isInteger(itemId) || itemId <= 0) {
           return err("Invalid item ID.");
@@ -17201,7 +17411,7 @@ export async function onRequest(context) {
         }
 
         const item = await env.DB.prepare(
-          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, descr, status, plan, fee, pay_method, pay_ref, verified, COALESCE(reports, 0) AS reports, approved_at, created_at
+          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, descr, status, plan, fee, pay_method, pay_ref, verified, COALESCE(reports, 0) AS reports, approved_at, created_at, parent_product_id
            FROM items
            WHERE id = ?`
         )
@@ -17209,6 +17419,18 @@ export async function onRequest(context) {
           .first();
         if (!item) {
           return err("Item not found.", 404);
+        }
+
+        if (action === "ban") {
+          const banPermErr = requireAnyRbacPerm(user, ["items.moderate", "users.moderate"]);
+          if (banPermErr) return banPermErr;
+        } else if (action === "approve" || action === "reject") {
+          const allowedModerate =
+            hasRbacPerm(user, "items.moderate") ||
+            (Boolean(item.parent_product_id) && hasRbacPerm(user, "reseller.manage"));
+          if (!allowedModerate) {
+            return err("Permission denied for your admin role.", 403);
+          }
         }
 
         if (action === "approve") {
@@ -17539,6 +17761,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/users
       if (method === "GET" && route.length === 2 && route[1] === "users") {
+        const permErr = requireAnyRbacPerm(user, ["users.view", "users.moderate"]);
+        if (permErr) return permErr;
         const url = new URL(request.url);
         const q = (url.searchParams.get("q") || "").trim();
         const filter = url.searchParams.get("filter") || "all";
@@ -17670,6 +17894,13 @@ export async function onRequest(context) {
 
         const nowSec = Math.floor(Date.now() / 1000);
         const { adminSet, ownerSet } = getRoleSets(env);
+        await ensureRbacSchema(env.DB).catch(() => {});
+        const rbacRowsRes = await env.DB.prepare("SELECT user_id, permissions_json FROM rbac_assignments").all().catch(() => ({ results: [] }));
+        const rbacStaffSet = new Set();
+        for (const rr of rbacRowsRes?.results || []) {
+          const norm = normalizeRbacAssignmentInput([], safeJsonParse(rr.permissions_json, []));
+          if (norm.permissions.length > 0) rbacStaffSet.add(String(rr.user_id));
+        }
         const users = (listRes.results || []).map((r) => {
           const vipActive = isUserVipActive(r, nowSec);
           return {
@@ -17692,7 +17923,7 @@ export async function onRequest(context) {
             admin_warning_at: Number(r.admin_warning_at || 0),
             banned: Boolean(r.is_banned),
             banReason: r.banReason || null,
-            isStaff: adminSet.has(r.user_id) || ownerSet.has(r.user_id)
+            isStaff: adminSet.has(r.user_id) || ownerSet.has(r.user_id) || rbacStaffSet.has(String(r.user_id))
           };
         });
 
@@ -17717,6 +17948,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/vip-shop
       if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "vip-shop") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17747,6 +17980,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/shop-banner/remove
       if (method === "POST" && route.length === 5 && route[1] === "users" && route[3] === "shop-banner" && route[4] === "remove") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17789,6 +18024,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/shop-banner/dismiss-reports
       if (method === "POST" && route.length === 5 && route[1] === "users" && route[3] === "shop-banner" && route[4] === "dismiss-reports") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17811,6 +18048,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/shop-social/moderate
       if (method === "POST" && route.length === 5 && route[1] === "users" && route[3] === "shop-social" && route[4] === "moderate") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17870,6 +18109,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/warning
       if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "warning") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17927,6 +18168,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/ban
       if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "ban") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = route[2];
         const body = await readJsonBody(request);
         return banUserCore(context, env, user, targetId, body?.reason);
@@ -17934,6 +18177,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/users/:id/unban
       if (method === "POST" && route.length === 4 && route[1] === "users" && route[3] === "unban") {
+        const permErr = requireAnyRbacPerm(user, ["users.moderate"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         if (!targetId) {
           return err("Invalid user ID.");
@@ -17960,6 +18205,9 @@ export async function onRequest(context) {
 
       // GET /api/admin/analytics?days=30 (supports 1..3650 or 'all')
       if (method === "GET" && route.length === 2 && route[1] === "analytics") {
+        const permErr = requireAnyRbacPerm(user, ["analytics.view", "wallet.view"]);
+        if (permErr) return permErr;
+        const canViewFullAnalytics = user.isOwner || hasRbacPerm(user, "analytics.view");
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const url = new URL(request.url);
         const rawDays = (url.searchParams.get("days") || "30").trim().toLowerCase();
@@ -18272,7 +18520,42 @@ export async function onRequest(context) {
             ? Number((decidedApproved / (decidedApproved + decidedRejected)).toFixed(4))
             : 0;
 
+        if (!canViewFullAnalytics) {
+          return json({
+            restrictedToWallet: true,
+            days: isAllTime ? "all" : days,
+            isAllTime,
+            chartDays: 0,
+            totals: {
+              walletTotal: Number(walletTotalRow?.wallet_total || 0)
+            },
+            daily: [],
+            byCategory: [],
+            byRegion: [],
+            topCities: [],
+            plans: [],
+            incomeRecords: incomeRecordRows.map((r) => ({
+              id: r.id,
+              item_id: r.item_id,
+              item_title: r.item_title || "",
+              item_cat: r.item_cat || "",
+              item_deleted: Boolean(r.item_deleted),
+              seller_id: r.seller_id,
+              seller_username: r.seller_username || "",
+              plan: r.plan || "standard",
+              amount: Number(r.amount || 0),
+              pay_method: r.pay_method || "",
+              pay_ref: r.pay_ref || "",
+              status: r.status || "completed",
+              paid_at: r.paid_at,
+              created_at: r.created_at
+            })),
+            approvalRate: 0
+          });
+        }
+
         return json({
+          restrictedToWallet: false,
           days: isAllTime ? "all" : days,
           isAllTime,
           chartDays,
@@ -18320,6 +18603,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/income/:id (delete receipt display entry ONLY; analytics_ledger stays immutable)
       if (method === "DELETE" && route.length === 3 && route[1] === "income") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
+        if (permErr) return permErr;
         const recordId = Number(route[2]);
         if (!Number.isInteger(recordId) || recordId <= 0) {
           return err("Invalid income record ID.");
@@ -18367,6 +18652,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/announcements (all announcements, published + unpublished)
       if (method === "GET" && route.length === 2 && route[1] === "announcements") {
+        const permErr = requireAnyRbacPerm(user, ["announcements.manage"]);
+        if (permErr) return permErr;
         const { results } = await env.DB.prepare(
           `SELECT id, title, message, is_published, created_by, updated_by, published_at, created_at, updated_at
            FROM announcements
@@ -18390,6 +18677,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/announcements (create announcement)
       if (method === "POST" && route.length === 2 && route[1] === "announcements") {
+        const permErr = requireAnyRbacPerm(user, ["announcements.manage"]);
+        if (permErr) return permErr;
         const body = await readJsonBody(request);
         const title = typeof body?.title === "string" ? body.title.trim() : "";
         const message = typeof body?.message === "string" ? body.message.trim() : "";
@@ -18432,6 +18721,8 @@ export async function onRequest(context) {
 
       // PUT /api/admin/announcements/:id (edit or toggle publish status)
       if (method === "PUT" && route.length === 3 && route[1] === "announcements") {
+        const permErr = requireAnyRbacPerm(user, ["announcements.manage"]);
+        if (permErr) return permErr;
         const annId = Number(route[2]);
         if (!Number.isInteger(annId) || annId <= 0) {
           return err("Invalid announcement ID.");
@@ -18489,6 +18780,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/announcements/:id
       if (method === "DELETE" && route.length === 3 && route[1] === "announcements") {
+        const permErr = requireAnyRbacPerm(user, ["announcements.manage"]);
+        if (permErr) return permErr;
         const annId = Number(route[2]);
         if (!Number.isInteger(annId) || annId <= 0) {
           return err("Invalid announcement ID.");
@@ -18509,6 +18802,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/contacts
       if (method === "GET" && route.length === 2 && route[1] === "contacts") {
+        const permErr = requireAnyRbacPerm(user, ["contacts_policy.manage"]);
+        if (permErr) return permErr;
         const [contactsRes, policy] = await Promise.all([
           env.DB.prepare(
             `SELECT id, type, label, value, is_enabled, sort_order, created_at, updated_at
@@ -18525,6 +18820,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/contacts
       if (method === "POST" && route.length === 2 && route[1] === "contacts") {
+        const permErr = requireAnyRbacPerm(user, ["contacts_policy.manage"]);
+        if (permErr) return permErr;
         const body = await readJsonBody(request);
         const checked = sanitizeContactPayload(body);
         if (checked.error) {
@@ -18568,6 +18865,8 @@ export async function onRequest(context) {
 
       // PUT /api/admin/contacts/:id
       if (method === "PUT" && route.length === 3 && route[1] === "contacts") {
+        const permErr = requireAnyRbacPerm(user, ["contacts_policy.manage"]);
+        if (permErr) return permErr;
         const contactId = Number(route[2]);
         if (!Number.isInteger(contactId) || contactId <= 0) {
           return err("Invalid contact ID.");
@@ -18625,6 +18924,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/contacts/:id
       if (method === "DELETE" && route.length === 3 && route[1] === "contacts") {
+        const permErr = requireAnyRbacPerm(user, ["contacts_policy.manage"]);
+        if (permErr) return permErr;
         const contactId = Number(route[2]);
         if (!Number.isInteger(contactId) || contactId <= 0) {
           return err("Invalid contact ID.");
@@ -18645,6 +18946,8 @@ export async function onRequest(context) {
 
       // PUT /api/admin/privacy-policy
       if (method === "PUT" && route.length === 2 && route[1] === "privacy-policy") {
+        const permErr = requireAnyRbacPerm(user, ["contacts_policy.manage"]);
+        if (permErr) return permErr;
         const body = await readJsonBody(request);
         const title = typeof body?.title === "string" ? body.title.trim() : DEFAULT_PRIVACY_POLICY.title;
         const content = typeof body?.content === "string" ? body.content.trim() : "";
@@ -18676,6 +18979,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/services
       if (method === "GET" && route.length === 2 && route[1] === "services") {
+        const permErr = requireAnyRbacPerm(user, ["services.manage"]);
+        if (permErr) return permErr;
         const [servicesRes, meta] = await Promise.all([
           env.DB.prepare(
             `SELECT id, title, category, summary, instructions, status, is_published, created_at, updated_at
@@ -18694,6 +18999,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/services
       if (method === "POST" && route.length === 2 && route[1] === "services") {
+        const permErr = requireAnyRbacPerm(user, ["services.manage"]);
+        if (permErr) return permErr;
         const body = await readJsonBody(request);
         const checked = sanitizeServicePayload(body);
         if (checked.error) {
@@ -18738,6 +19045,8 @@ export async function onRequest(context) {
 
       // PUT /api/admin/services/:id
       if (method === "PUT" && route.length === 3 && route[1] === "services") {
+        const permErr = requireAnyRbacPerm(user, ["services.manage"]);
+        if (permErr) return permErr;
         const svcId = Number(route[2]);
         if (!Number.isInteger(svcId) || svcId <= 0) {
           return err("Invalid service ID.");
@@ -18789,6 +19098,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/services/:id
       if (method === "DELETE" && route.length === 3 && route[1] === "services") {
+        const permErr = requireAnyRbacPerm(user, ["services.manage"]);
+        if (permErr) return permErr;
         const svcId = Number(route[2]);
         if (!Number.isInteger(svcId) || svcId <= 0) {
           return err("Invalid service ID.");
@@ -18809,12 +19120,16 @@ export async function onRequest(context) {
 
       // POST /api/admin/knowledge-sync
       if (method === "POST" && route.length === 2 && route[1] === "knowledge-sync") {
+        const permErr = requireAnyRbacPerm(user, ["services.manage"]);
+        if (permErr) return permErr;
         const meta = await markKnowledgeSynced(env.DB, user.id);
         return json({ ok: true, knowledge_meta: meta });
       }
 
       // GET /api/admin/feedback?status=all|new|reviewed|resolved
       if (method === "GET" && route.length === 2 && route[1] === "feedback") {
+        const permErr = requireAnyRbacPerm(user, ["feedback.manage"]);
+        if (permErr) return permErr;
         const url = new URL(request.url);
         const statusParam = (url.searchParams.get("status") || "all").trim().toLowerCase();
         const allowed = new Set(["all", "new", "reviewed", "resolved"]);
@@ -18873,6 +19188,8 @@ export async function onRequest(context) {
 
       // PUT /api/admin/feedback/:id
       if (method === "PUT" && route.length === 3 && route[1] === "feedback") {
+        const permErr = requireAnyRbacPerm(user, ["feedback.manage"]);
+        if (permErr) return permErr;
         const fbId = Number(route[2]);
         if (!Number.isInteger(fbId) || fbId <= 0) {
           return err("Invalid feedback ID.");
@@ -18908,6 +19225,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/feedback/:id
       if (method === "DELETE" && route.length === 3 && route[1] === "feedback") {
+        const permErr = requireAnyRbacPerm(user, ["feedback.manage"]);
+        if (permErr) return permErr;
         const fbId = Number(route[2]);
         if (!Number.isInteger(fbId) || fbId <= 0) {
           return err("Invalid feedback ID.");
@@ -19026,13 +19345,16 @@ export async function onRequest(context) {
         return json({ ok: true, deleted_id: auditId });
       }
 
-      // GET /api/admin/settings (any admin)
+      // GET /api/admin/settings (owner or permitted staff)
       if (method === "GET" && route.length === 2 && route[1] === "settings") {
+        if (!user.isOwner && !hasAnyRbacPerm(user, ["settings.view", "agent.use", "app_control.manage"])) {
+          return err("Permission denied for your admin role.", 403);
+        }
         const settings = await getSettings(env.DB);
         return json(settings);
       }
 
-      // PUT /api/admin/settings (owners only, except admin-scoped app_control)
+      // PUT /api/admin/settings (owners only, except app_control when permitted)
       if (method === "PUT" && route.length === 2 && route[1] === "settings") {
         const body = await readJsonBody(request);
         const oldSettings = await getSettings(env.DB);
@@ -19040,21 +19362,25 @@ export async function onRequest(context) {
         if (checked.error) {
           return err(checked.error, 400);
         }
-        if (!user.isOwner && !checked.adminAllowed) {
-          return err("Owner access required.", 403);
-        }
-        if (checked.section === "app_control" && !user.isOwner) {
-          const oldCtrl = normalizeAppControlConfig(oldSettings?.app_control);
-          const rawCtrl = body?.data !== undefined ? body.data : body?.app_control;
-          if (
-            (rawCtrl && rawCtrl.maintenance_mode !== undefined && Boolean(rawCtrl.maintenance_mode) !== oldCtrl.maintenance_mode) ||
-            (rawCtrl && rawCtrl.maintenance_message !== undefined && String(rawCtrl.maintenance_message).trim() !== oldCtrl.maintenance_message) ||
-            checked.data.maintenance_mode !== oldCtrl.maintenance_mode
-          ) {
-            return err("Only the App Owner can change maintenance mode settings.", 403);
+        if (checked.section === "app_control") {
+          if (!user.isOwner && !hasRbacPerm(user, "app_control.manage")) {
+            return err("Permission denied for your admin role.", 403);
           }
-          checked.data.maintenance_mode = oldCtrl.maintenance_mode;
-          checked.data.maintenance_message = oldCtrl.maintenance_message;
+          if (!user.isOwner && user.isDelegatedAdmin === false) {
+            const oldCtrl = normalizeAppControlConfig(oldSettings?.app_control);
+            const rawCtrl = body?.data !== undefined ? body.data : body?.app_control;
+            if (
+              (rawCtrl && rawCtrl.maintenance_mode !== undefined && Boolean(rawCtrl.maintenance_mode) !== oldCtrl.maintenance_mode) ||
+              (rawCtrl && rawCtrl.maintenance_message !== undefined && String(rawCtrl.maintenance_message).trim() !== oldCtrl.maintenance_message) ||
+              checked.data.maintenance_mode !== oldCtrl.maintenance_mode
+            ) {
+              return err("Only the App Owner can change maintenance mode settings.", 403);
+            }
+            checked.data.maintenance_mode = oldCtrl.maintenance_mode;
+            checked.data.maintenance_message = oldCtrl.maintenance_message;
+          }
+        } else if (!user.isOwner) {
+          return err("Owner access required.", 403);
         }
         const nowSec = Math.floor(Date.now() / 1000);
 
@@ -19181,6 +19507,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/security?status=all|flagged|blocked|cleared
       if (method === "GET" && route.length === 2 && route[1] === "security") {
+        const permErr = requireAnyRbacPerm(user, ["security.manage"]);
+        if (permErr) return permErr;
         const url = new URL(request.url);
         const statusFilter = (url.searchParams.get("status") || "all").trim().toLowerCase();
         const allowedStatuses = new Set(["all", "flagged", "blocked", "cleared"]);
@@ -19281,13 +19609,14 @@ export async function onRequest(context) {
 
       // POST /api/admin/security/:userId/:action (block | unblock | clear)
       if (method === "POST" && route.length === 4 && route[1] === "security") {
+        const permErr = requireAnyRbacPerm(user, ["security.manage"]);
+        if (permErr) return permErr;
         const targetId = String(route[2] || "").trim();
         const action = String(route[3] || "").trim();
         if (!targetId || !["block", "unblock", "clear"].includes(action)) {
           return err("Invalid security action.");
         }
-        const { adminSet, ownerSet } = getRoleSets(env);
-        if (adminSet.has(targetId) || ownerSet.has(targetId)) {
+        if (await isUserProtectedStaff(env.DB, env, targetId)) {
           return err("Cannot modify security status of an admin or owner account.", 400);
         }
 
@@ -19334,6 +19663,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/wallet-topups?tab=pending|all
       if (method === "GET" && route.length === 2 && route[1] === "wallet-topups") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.view", "wallet.manage"]);
+        if (permErr) return permErr;
         await Promise.all([
           ensureWalletTopupAiSchema(env.DB).catch(() => {}),
           ensureAnalyticsItemsSchema(env.DB).catch(() => {})
@@ -19392,6 +19723,8 @@ export async function onRequest(context) {
 
       // GET /api/admin/topup-receipt/:id (supports both Cloudinary URLs and legacy Base64)
       if (method === "GET" && route.length === 3 && route[1] === "topup-receipt") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.view", "wallet.manage"]);
+        if (permErr) return permErr;
         const topupId = Number(route[2]);
         if (!Number.isInteger(topupId) || topupId <= 0) {
           return err("Invalid top-up ID.");
@@ -19416,6 +19749,8 @@ export async function onRequest(context) {
 
       // GET or POST /api/admin/topup-receipt-inspect/:id (AI receipt inspection — advisory only; manual admin approval required)
       if ((method === "GET" || method === "POST") && route.length === 3 && route[1] === "topup-receipt-inspect") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.view", "wallet.manage"]);
+        if (permErr) return permErr;
         const topupId = Number(route[2]);
         if (!Number.isInteger(topupId) || topupId <= 0) {
           return err("Invalid top-up ID.");
@@ -19438,6 +19773,8 @@ export async function onRequest(context) {
 
       // POST /api/admin/wallet-topups/:id/(approve|reject)
       if (method === "POST" && route.length === 4 && route[1] === "wallet-topups") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
+        if (permErr) return permErr;
         const topupId = Number(route[2]);
         const action = route[3];
         if (!Number.isInteger(topupId) || topupId <= 0 || !["approve", "reject"].includes(action)) {
@@ -19562,6 +19899,8 @@ export async function onRequest(context) {
 
       // DELETE /api/admin/wallet-topups/:id (hides approved/rejected receipt from Admin list without affecting wallet balances or permanent ledger; deletes pending requests)
       if (method === "DELETE" && route.length === 3 && route[1] === "wallet-topups") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
+        if (permErr) return permErr;
         const topupId = Number(route[2]);
         if (!Number.isInteger(topupId) || topupId <= 0) {
           return err("Invalid wallet top-up ID.");
@@ -19617,6 +19956,8 @@ export async function onRequest(context) {
 
       // Admin-only Channel folder & post management
       if (route[1] === "channel") {
+        const permErr = requireAnyRbacPerm(user, ["channel.manage"]);
+        if (permErr) return permErr;
         // POST /api/admin/channel/folders
         if (method === "POST" && route.length === 3 && route[2] === "folders") {
           const body = await readJsonBody(request);
@@ -19980,6 +20321,8 @@ export async function onRequest(context) {
       // ADMIN: USER ENGAGEMENT & COMPETITION
       // ========================================================
       if (route[1] === "competition") {
+        const permErr = requireAnyRbacPerm(user, ["competition.manage"]);
+        if (permErr) return permErr;
         // GET /api/admin/competition
         if (method === "GET" && route.length === 2) {
           const url = new URL(request.url);
@@ -20370,6 +20713,338 @@ export async function onRequest(context) {
           }
 
           return json({ ok: true, user_id: targetId, special_badges: nextBadges, awarded });
+        }
+      }
+
+      // ========================================================
+      // OWNER-ONLY: MILKII RBAC (ROLE DELEGATION & ACCESS CONTROL)
+      // ========================================================
+      if (route[1] === "rbac") {
+        if (!user.isOwner) {
+          return err("Owner access required for MILKII RBAC.", 403);
+        }
+        await ensureRbacSchema(env.DB);
+        const { ownerSet } = getRoleSets(env);
+
+        // GET /api/admin/rbac (active delegated admins + recent RBAC audit logs)
+        if (method === "GET" && route.length === 2) {
+          const [assignRes, auditRes] = await Promise.all([
+            env.DB.prepare(
+              `SELECT r.user_id, r.roles_json, r.permissions_json, r.updated_by, r.updated_by_username,
+                      r.created_at, r.updated_at,
+                      u.username, u.first_name, u.last_name, u.last_seen,
+                      CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+               FROM rbac_assignments r
+               LEFT JOIN users u ON u.user_id = r.user_id
+               LEFT JOIN banned b ON b.user_id = r.user_id
+               ORDER BY r.updated_at DESC, r.user_id ASC`
+            ).all(),
+            env.DB.prepare(
+              `SELECT a.id, a.admin_id, a.admin_username, a.action, a.target_type, a.target_id, a.details, a.created_at,
+                      COALESCE(NULLIF(u.username, ''), NULLIF(b.username, ''), u.first_name) AS target_label
+               FROM audit_log a
+               LEFT JOIN users u ON a.target_type = 'user' AND u.user_id = a.target_id
+               LEFT JOIN banned b ON a.target_type = 'user' AND b.user_id = a.target_id
+               WHERE a.action IN ('rbac_role_assign', 'rbac_permissions_update', 'rbac_role_revoke', 'rbac_access_revoke_all')
+               ORDER BY a.id DESC
+               LIMIT 30`
+            ).all()
+          ]);
+
+          const seenIds = new Set();
+          const assignments = [];
+          for (const row of assignRes?.results || []) {
+            const uid = String(row.user_id || "").trim();
+            if (!uid || ownerSet.has(uid) || seenIds.has(uid)) continue;
+            const norm = normalizeRbacAssignmentInput(
+              safeJsonParse(row.roles_json, []),
+              safeJsonParse(row.permissions_json, [])
+            );
+            if (norm.roles.length === 0 && norm.permissions.length === 0) continue;
+            seenIds.add(uid);
+            assignments.push({
+              user_id: uid,
+              username: row.username || "",
+              first_name: row.first_name || "",
+              last_name: row.last_name || "",
+              last_seen: Number(row.last_seen || 0),
+              banned: Boolean(row.is_banned),
+              roles: norm.roles,
+              permissions: norm.permissions,
+              updated_by: row.updated_by || "",
+              updated_by_username: row.updated_by_username || "",
+              created_at: Number(row.created_at || 0),
+              updated_at: Number(row.updated_at || 0)
+            });
+          }
+
+          const auditLogs = (auditRes?.results || []).map((a) => ({
+            id: a.id,
+            admin_id: a.admin_id,
+            admin_username: a.admin_username || "",
+            action: a.action,
+            target_id: a.target_id || "",
+            target_label: a.target_label || "",
+            details: safeJsonParse(a.details, a.details || null),
+            created_at: Number(a.created_at || 0)
+          }));
+
+          return json({
+            active_count: assignments.length,
+            assignments,
+            audit_logs: auditLogs
+          });
+        }
+
+        // GET /api/admin/rbac/users?q=...
+        if (method === "GET" && route.length === 3 && route[2] === "users") {
+          const url = new URL(request.url);
+          const q = (url.searchParams.get("q") || "").trim();
+          const conditions = [];
+          const bindings = [];
+          if (q) {
+            const qClean = q.replace(/^@/, "");
+            conditions.push(
+              "(INSTR(LOWER(COALESCE(u.username, '')), LOWER(?)) > 0 OR INSTR(LOWER(COALESCE(u.first_name, '')), LOWER(?)) > 0 OR INSTR(LOWER(COALESCE(u.last_name, '')), LOWER(?)) > 0 OR INSTR(LOWER(u.user_id), LOWER(?)) > 0)"
+            );
+            bindings.push(qClean, q, q, q);
+          }
+          const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+          const stmt = env.DB.prepare(
+            `SELECT u.user_id, u.username, u.first_name, u.last_name, u.last_seen,
+                    r.roles_json, r.permissions_json,
+                    CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+             FROM users u
+             LEFT JOIN rbac_assignments r ON r.user_id = u.user_id
+             LEFT JOIN banned b ON b.user_id = u.user_id
+             ${whereSql}
+             ORDER BY CASE WHEN r.user_id IS NOT NULL THEN 0 ELSE 1 END, COALESCE(u.last_seen, 0) DESC, u.user_id DESC
+             LIMIT 35`
+          );
+          const res = bindings.length ? await stmt.bind(...bindings).all() : await stmt.all();
+          const seenIds = new Set();
+          const usersOut = [];
+          for (const row of res?.results || []) {
+            const uid = String(row.user_id || "").trim();
+            if (!uid || ownerSet.has(uid) || seenIds.has(uid)) continue;
+            seenIds.add(uid);
+            const norm = normalizeRbacAssignmentInput(
+              safeJsonParse(row.roles_json, []),
+              safeJsonParse(row.permissions_json, [])
+            );
+            usersOut.push({
+              user_id: uid,
+              username: row.username || "",
+              first_name: row.first_name || "",
+              last_name: row.last_name || "",
+              last_seen: Number(row.last_seen || 0),
+              banned: Boolean(row.is_banned),
+              roles: norm.roles,
+              permissions: norm.permissions
+            });
+            if (usersOut.length >= 25) break;
+          }
+          return json({ users: usersOut });
+        }
+
+        // PUT /api/admin/rbac/assignments/:userId
+        if (method === "PUT" && route.length === 4 && route[2] === "assignments") {
+          const targetId = String(route[3] || "").trim();
+          if (!targetId) return err("Invalid user ID.");
+          if (ownerSet.has(targetId)) {
+            return err("Cannot modify RBAC permissions of the primary Super Admin / Owner.", 403);
+          }
+          const targetUser = await env.DB.prepare(
+            `SELECT u.user_id, u.username, u.first_name, u.last_name,
+                    CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
+             FROM users u
+             LEFT JOIN banned b ON b.user_id = u.user_id
+             WHERE u.user_id = ?`
+          )
+            .bind(targetId)
+            .first();
+          if (!targetUser) {
+            return err("User not found in MILKII database.", 404);
+          }
+          if (Number(targetUser.is_banned || 0) === 1) {
+            return err("Cannot assign admin roles to a banned user.", 400);
+          }
+
+          const body = await readJsonBody(request);
+          const norm = normalizeRbacAssignmentInput(body?.roles, body?.permissions);
+          if (norm.roles.length === 0 && norm.permissions.length === 0) {
+            return err("Select at least one role or permission before saving.", 400);
+          }
+          if (norm.permissions.length === 0) {
+            const derived = new Set();
+            for (const rk of norm.roles) {
+              for (const pk of RBAC_ROLE_DEFS[rk] || []) derived.add(pk);
+            }
+            norm.permissions = Array.from(derived);
+          }
+
+          const existing = await env.DB.prepare(
+            "SELECT roles_json, permissions_json, created_at FROM rbac_assignments WHERE user_id = ?"
+          )
+            .bind(targetId)
+            .first();
+          const nowSec = Math.floor(Date.now() / 1000);
+          const createdAt = Number(existing?.created_at || nowSec);
+          const auditAction = existing ? "rbac_permissions_update" : "rbac_role_assign";
+
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO rbac_assignments (user_id, roles_json, permissions_json, updated_by, updated_by_username, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 roles_json = excluded.roles_json,
+                 permissions_json = excluded.permissions_json,
+                 updated_by = excluded.updated_by,
+                 updated_by_username = excluded.updated_by_username,
+                 updated_at = excluded.updated_at`
+            ).bind(
+              targetId,
+              JSON.stringify(norm.roles),
+              JSON.stringify(norm.permissions),
+              user.id,
+              user.username || null,
+              createdAt,
+              nowSec
+            ),
+            prepareAuditStmt(env.DB, user, auditAction, "user", targetId, {
+              target_username: targetUser.username || targetUser.first_name || targetId,
+              roles: norm.roles,
+              permissions: norm.permissions
+            })
+          ]);
+
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: targetId,
+              scope: "user",
+              kind: "system_alert",
+              title: existing ? "Admin Permissions Updated" : "Admin Access Granted",
+              body: `Your MILKII Admin permissions (${norm.permissions.length}) were updated by Owner.`,
+              refType: "user",
+              refId: targetId
+            })
+          );
+
+          return json({
+            ok: true,
+            assignment: {
+              user_id: targetId,
+              username: targetUser.username || "",
+              first_name: targetUser.first_name || "",
+              last_name: targetUser.last_name || "",
+              roles: norm.roles,
+              permissions: norm.permissions,
+              created_at: createdAt,
+              updated_at: nowSec
+            }
+          });
+        }
+
+        // DELETE /api/admin/rbac/assignments/:userId/roles/:roleKey
+        if (method === "DELETE" && route.length === 6 && route[2] === "assignments" && route[4] === "roles") {
+          const targetId = String(route[3] || "").trim();
+          const roleKey = String(route[5] || "").trim();
+          if (!targetId || !VALID_RBAC_ROLE_KEYS.has(roleKey)) {
+            return err("Invalid user ID or role key.", 400);
+          }
+          if (ownerSet.has(targetId)) {
+            return err("Cannot modify RBAC permissions of the primary Super Admin / Owner.", 403);
+          }
+          const existing = await env.DB.prepare(
+            "SELECT roles_json, permissions_json FROM rbac_assignments WHERE user_id = ?"
+          )
+            .bind(targetId)
+            .first();
+          if (!existing) {
+            return err("Delegated admin assignment not found.", 404);
+          }
+          const cur = normalizeRbacAssignmentInput(
+            safeJsonParse(existing.roles_json, []),
+            safeJsonParse(existing.permissions_json, [])
+          );
+          const nextRoles = cur.roles.filter((r) => r !== roleKey);
+          const stillCoveredByOtherRoles = new Set();
+          for (const rk of nextRoles) {
+            for (const pk of RBAC_ROLE_DEFS[rk] || []) stillCoveredByOtherRoles.add(pk);
+          }
+          const removedRolePerms = new Set(RBAC_ROLE_DEFS[roleKey] || []);
+          const nextPerms = cur.permissions.filter(
+            (p) => !removedRolePerms.has(p) || stillCoveredByOtherRoles.has(p)
+          );
+          const targetUser = await env.DB.prepare("SELECT username, first_name FROM users WHERE user_id = ?")
+            .bind(targetId)
+            .first();
+          const targetLabel = targetUser?.username || targetUser?.first_name || targetId;
+          const nowSec = Math.floor(Date.now() / 1000);
+
+          if (nextRoles.length === 0 && nextPerms.length === 0) {
+            await env.DB.batch([
+              env.DB.prepare("DELETE FROM rbac_assignments WHERE user_id = ?").bind(targetId),
+              prepareAuditStmt(env.DB, user, "rbac_access_revoke_all", "user", targetId, {
+                target_username: targetLabel,
+                removed_role: roleKey
+              })
+            ]);
+          } else {
+            await env.DB.batch([
+              env.DB.prepare(
+                "UPDATE rbac_assignments SET roles_json = ?, permissions_json = ?, updated_by = ?, updated_by_username = ?, updated_at = ? WHERE user_id = ?"
+              ).bind(
+                JSON.stringify(nextRoles),
+                JSON.stringify(nextPerms),
+                user.id,
+                user.username || null,
+                nowSec,
+                targetId
+              ),
+              prepareAuditStmt(env.DB, user, "rbac_role_revoke", "user", targetId, {
+                target_username: targetLabel,
+                removed_role: roleKey,
+                roles: nextRoles,
+                permissions: nextPerms
+              })
+            ]);
+          }
+          return json({ ok: true, user_id: targetId, roles: nextRoles, permissions: nextPerms });
+        }
+
+        // DELETE /api/admin/rbac/assignments/:userId (Revoke All Access)
+        if (method === "DELETE" && route.length === 4 && route[2] === "assignments") {
+          const targetId = String(route[3] || "").trim();
+          if (!targetId) return err("Invalid user ID.");
+          if (ownerSet.has(targetId)) {
+            return err("Cannot revoke access of the primary Super Admin / Owner.", 403);
+          }
+          const targetUser = await env.DB.prepare("SELECT username, first_name FROM users WHERE user_id = ?")
+            .bind(targetId)
+            .first();
+          const targetLabel = targetUser?.username || targetUser?.first_name || targetId;
+          const delRes = await env.DB.prepare("DELETE FROM rbac_assignments WHERE user_id = ?").bind(targetId).run();
+          if (!delRes?.meta || delRes.meta.changes === 0) {
+            return err("Delegated admin assignment not found.", 404);
+          }
+          await audit(env.DB, user, "rbac_access_revoke_all", "user", targetId, {
+            target_username: targetLabel
+          });
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: targetId,
+              scope: "user",
+              kind: "system_alert",
+              title: "Admin Access Revoked",
+              body: "Your delegated MILKII Admin access was revoked by the Owner.",
+              refType: "user",
+              refId: targetId
+            })
+          );
+          return json({ ok: true, revoked_user_id: targetId });
         }
       }
     }

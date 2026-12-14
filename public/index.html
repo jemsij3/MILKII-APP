@@ -2602,6 +2602,195 @@
       border-top: 1px solid var(--border);
     }
 
+    .rbac-section-block {
+      margin-bottom: 14px;
+    }
+
+    .rbac-section-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .rbac-block-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .rbac-hint-box {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .rbac-search-results {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .rbac-search-item {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .rbac-search-item:last-child {
+      border-bottom: 0;
+    }
+
+    .rbac-search-item:hover {
+      background: var(--primary-soft);
+    }
+
+    .rbac-selected-user {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .rbac-role-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .rbac-role-chip {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+
+    .rbac-role-chip.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .rbac-perm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .rbac-perm-chip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .rbac-perm-chip.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .rbac-perm-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rbac-assignment-card {
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+
+    .rbac-assignment-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .rbac-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .rbac-role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .rbac-role-pill-x {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      font-weight: 900;
+    }
+
+    .rbac-audit-item {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 11.5px;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .rbac-audit-item:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 480px) {
+      .rbac-perm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .agent-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -8114,7 +8303,70 @@
         bannerThemeCrimsonRuby: "Crimson Ruby Commerce",
         bannerThemeOromiaDawn: "Oromia Dawn Heritage",
         bannerThemeSunsetTerracotta: "Sunset Terracotta Warm",
-        bannerThemeNordicSlate: "Nordic Slate Minimal"
+        bannerThemeNordicSlate: "Nordic Slate Minimal",
+        rbacFolderTitle: "MILKII RBAC",
+        rbacFolderSub: "Admin Role Delegation & Access Control",
+        rbacActiveBadge: "{n} Active",
+        rbacSelectUserTitle: "Select Staff User",
+        rbacSearchPlaceholder: "Search by @username, name, or Telegram ID...",
+        rbacSearching: "Searching users...",
+        rbacNoUsersFound: "No matching users found.",
+        rbacSelectedUserLabel: "Selected User",
+        rbacChangeUserBtn: "Clear",
+        rbacRolesHeading: "Predefined Roles (Multi-Select)",
+        rbacPermsHeading: "Fine-Grained Permissions",
+        rbacAssignRoleBtn: "Assign Role",
+        rbacSavePermsBtn: "Save Permissions",
+        rbacSaving: "Saving...",
+        rbacActiveAdminsHeading: "Active Delegated Admins",
+        rbacNoActiveAdmins: "No delegated admins assigned yet.",
+        rbacEditPermsBtn: "Edit",
+        rbacRevokeAllBtn: "Revoke All Access",
+        rbacConfirmRevokeRole: "Remove role \"{role}\" from this user?",
+        rbacConfirmRevokeAll: "Revoke ALL delegated admin roles and permissions from {user}?",
+        rbacAuditHeading: "Recent RBAC Audit Log",
+        rbacAuditEmpty: "No role delegation events recorded yet.",
+        rbacOwnerProtectedHint: "Primary Super Admin / Owner is permanently protected and cannot be modified or revoked.",
+        rbacSelectPermErr: "Select at least one role or permission.",
+        rbacSavedOk: "Delegated permissions saved.",
+        rbacRoleRevokedOk: "Role removed from user.",
+        rbacRevokedAllOk: "All delegated admin access revoked.",
+        rbacAccessDeniedRevoked: "Your admin access was updated or revoked.",
+        rbacReadOnlyBanner: "Read-only view — your role grants view access only.",
+        rbacWalletOnlyNote: "Wallet finance access only — marketplace analytics charts are restricted.",
+        rbacCompOnlyNote: "Competition management access only — user moderation list is restricted.",
+        rbacRole_listing_moderation_title: "Listing Moderation",
+        rbacRole_listing_moderation_desc: "View, approve, reject, and delete marketplace listings.",
+        rbacRole_finance_wallet_title: "Finance & Wallet",
+        rbacRole_finance_wallet_desc: "Review wallet top-ups, verify receipts, and manage wallet payouts.",
+        rbacRole_growth_campaign_title: "Growth & Campaign",
+        rbacRole_growth_campaign_desc: "Manage competition rounds, badges, announcements, and reseller items.",
+        rbacRole_support_policy_title: "Support & Policy",
+        rbacRole_support_policy_desc: "Handle user feedback, contact links, privacy policy, and AI knowledge.",
+        rbacRole_readonly_analyst_title: "Read-Only Analyst",
+        rbacRole_readonly_analyst_desc: "View analytics totals, charts, and income records without editing.",
+        rbacPerm_items_view: "View Listings Queue",
+        rbacPerm_items_moderate: "Approve / Reject / Delete Items",
+        rbacPerm_reseller_manage: "Manage Reseller Posts",
+        rbacPerm_wallet_view: "View Wallet & Finance",
+        rbacPerm_wallet_manage: "Approve / Delete Wallet Top-Ups",
+        rbacPerm_competition_manage: "Manage Competition & Badges",
+        rbacPerm_announcements_manage: "Manage Announcements",
+        rbacPerm_feedback_manage: "Manage User Feedback",
+        rbacPerm_contacts_policy_manage: "Manage Contacts & Policy",
+        rbacPerm_services_manage: "Manage Services & Knowledge",
+        rbacPerm_analytics_view: "View Full Analytics",
+        rbacPerm_users_view: "View Users Directory",
+        rbacPerm_users_moderate: "Moderate / Ban Users & Shops",
+        rbacPerm_security_manage: "Manage Security Shield",
+        rbacPerm_channel_manage: "Manage MILKII Channel",
+        rbacPerm_app_control_manage: "Manage App Control & Themes",
+        rbacPerm_settings_view: "View Settings (Read-Only)",
+        rbacPerm_agent_use: "Use MILKII Agent",
+        actRbacRoleAssign: "RBAC role assigned",
+        actRbacPermissionsUpdate: "RBAC permissions updated",
+        actRbacRoleRevoke: "RBAC role revoked",
+        actRbacAccessRevokeAll: "RBAC all access revoked"
       },
       om: {
         openFromTg: "Maaloo MILKII APP Telegram keessaa banaa.",
@@ -9414,7 +9666,70 @@
         bannerThemeCrimsonRuby: "Crimson Ruby Commerce",
         bannerThemeOromiaDawn: "Barii Oromiyaa Aadaa",
         bannerThemeSunsetTerracotta: "Biiftuu Lixaa Terracotta",
-        bannerThemeNordicSlate: "Nordic Slate Salphaa"
+        bannerThemeNordicSlate: "Nordic Slate Salphaa",
+        rbacFolderTitle: "MILKII RBAC",
+        rbacFolderSub: "Qoodinsa Gahee fi To'annoo Hayyamaa Bulchaa",
+        rbacActiveBadge: "{n} Hojii Irra",
+        rbacSelectUserTitle: "Fayyadamaa Hojjetaa Filadhu",
+        rbacSearchPlaceholder: "Maqaa @username, maqaa, ykn ID Telegramtiin barbaadi...",
+        rbacSearching: "Fayyadamtoota barbaadaa jira...",
+        rbacNoUsersFound: "Fayyadamaan walsimu hin argamne.",
+        rbacSelectedUserLabel: "Fayyadamaa Filatame",
+        rbacChangeUserBtn: "Haqi",
+        rbacRolesHeading: "Gaheewwan Qophaa'an (Baay'ee Filadhu)",
+        rbacPermsHeading: "Hayyamoota Bal'ina Qaban",
+        rbacAssignRoleBtn: "Gahee Kenni",
+        rbacSavePermsBtn: "Hayyamoota Olkaa'i",
+        rbacSaving: "Olkaa'aa jira...",
+        rbacActiveAdminsHeading: "Bulchitoota Bakka Bu'aman Hojii Irra Jiran",
+        rbacNoActiveAdmins: "Bulchaan bakka bu'ame ammaaf hin ramadamne.",
+        rbacEditPermsBtn: "Gulaali",
+        rbacRevokeAllBtn: "Hayyama Hunda Haqi",
+        rbacConfirmRevokeRole: "Gahee \"{role}\" fayyadamaa kana irraa haquu?",
+        rbacConfirmRevokeAll: "Gaheewwanii fi hayyamoota bulchaa bakka bu'amaa HUNDA {user} irraa haquu?",
+        rbacAuditHeading: "Galmee Odiitii RBAC Dhihoo",
+        rbacAuditEmpty: "Seenaan qoodinsa gahee ammaaf hin galmoofne.",
+        rbacOwnerProtectedHint: "Super Admin / Abbaan Qabeenyaa Duraa yeroo hunda eegamaa waan ta'eef jijjiiramuu ykn haqamuu hin danda'u.",
+        rbacSelectPermErr: "Yoo xiqqaate gahee ykn hayyama tokko filadhu.",
+        rbacSavedOk: "Hayyamoonni bakka bu'ummaa olkaa'amaniiru.",
+        rbacRoleRevokedOk: "Gaheen fayyadamaa irraa haqameera.",
+        rbacRevokedAllOk: "Hayyamni bulchaa bakka bu'amaa hundi haqameera.",
+        rbacAccessDeniedRevoked: "Hayyamni bulchaa keessanii haaromfameera ykn haqameera.",
+        rbacReadOnlyBanner: "Ilaalcha dubbisuu qofa — gaheen keessan daawwannaa qofa hayyama.",
+        rbacWalletOnlyNote: "Hayyama faayinaansii waletii qofa — chaartiin xiinxala gabaa daangeffameera.",
+        rbacCompOnlyNote: "Hayyama bulchiinsa dorgommii qofa — tarreen to'annoo fayyadamtootaa daangeffameera.",
+        rbacRole_listing_moderation_title: "To'annoo Beeksisaalee",
+        rbacRole_listing_moderation_desc: "Beeksisaalee gabaa ilaaluu, mirkaneessuu, diduu fi haquu.",
+        rbacRole_finance_wallet_title: "Faayinaansii fi Waletii",
+        rbacRole_finance_wallet_desc: "Guutinsa waletii ilaaluu, nagahee mirkaneessuu fi waletii bulchuu.",
+        rbacRole_growth_campaign_title: "Guddina fi Duula",
+        rbacRole_growth_campaign_desc: "Marsaa dorgommii, baajii, beeksisa fi maxxansaalee reseller bulchuu.",
+        rbacRole_support_policy_title: "Deeggarsa fi Imaammata",
+        rbacRole_support_policy_desc: "Yaada fayyadamaa, quunnamtii, imaammata fi beekumsa AI bulchuu.",
+        rbacRole_readonly_analyst_title: "Xiinxalaa Dubbisuu Qofa",
+        rbacRole_readonly_analyst_desc: "Ida'ama xiinxalaa, chaartii fi galmee galii osoo hin jijjiirin ilaaluu.",
+        rbacPerm_items_view: "Toora Beeksisaalee Ilaaluu",
+        rbacPerm_items_moderate: "Mirkaneessuu / Diduu / Haquu",
+        rbacPerm_reseller_manage: "Maxxansaalee Reseller Bulchuu",
+        rbacPerm_wallet_view: "Waletii fi Faayinaansii Ilaaluu",
+        rbacPerm_wallet_manage: "Guutinsa Waletii Mirkaneessuu / Haquu",
+        rbacPerm_competition_manage: "Dorgommii fi Baajii Bulchuu",
+        rbacPerm_announcements_manage: "Beeksisaalee Bulchuu",
+        rbacPerm_feedback_manage: "Yaada Fayyadamaa Bulchuu",
+        rbacPerm_contacts_policy_manage: "Quunnamtii fi Imaammata Bulchuu",
+        rbacPerm_services_manage: "Tajaajila fi Beekumsa Bulchuu",
+        rbacPerm_analytics_view: "Xiinxala Guutuu Ilaaluu",
+        rbacPerm_users_view: "Tarree Fayyadamtootaa Ilaaluu",
+        rbacPerm_users_moderate: "Fayyadamtoota / Suuqii To'achuu",
+        rbacPerm_security_manage: "Nageenya Bulchuu",
+        rbacPerm_channel_manage: "Chaanaalii MILKII Bulchuu",
+        rbacPerm_app_control_manage: "To'annoo Appii fi Bifa Bulchuu",
+        rbacPerm_settings_view: "Qindaa'ina Ilaaluu (Dubbisuu Qofa)",
+        rbacPerm_agent_use: "MILKII Agent Fayyadamuu",
+        actRbacRoleAssign: "Gaheen RBAC kennameera",
+        actRbacPermissionsUpdate: "Hayyamoonni RBAC haaromfamaniiru",
+        actRbacRoleRevoke: "Gaheen RBAC haqameera",
+        actRbacAccessRevokeAll: "Hayyamni RBAC hundi haqameera"
       },
       am: {
         openFromTg: "እባክዎ MILKII APP ን ከ Telegram ይክፈቱ።",
@@ -10714,7 +11029,70 @@
         bannerThemeCrimsonRuby: "ክሪምሰን ሩቢ ንግድ",
         bannerThemeOromiaDawn: "የኦሮሚያ ጎህ ቅርስ",
         bannerThemeSunsetTerracotta: "ሞቅ ያለ ቴራኮታ",
-        bannerThemeNordicSlate: "ኖርዲክ ስሌት ቀላል"
+        bannerThemeNordicSlate: "ኖርዲክ ስሌት ቀላል",
+        rbacFolderTitle: "MILKII RBAC",
+        rbacFolderSub: "የአስተዳዳሪ ሚና ውክልና እና የመዳረሻ ቁጥጥር",
+        rbacActiveBadge: "{n} ንቁ",
+        rbacSelectUserTitle: "የሰራተኛ ተጠቃሚ ይምረጡ",
+        rbacSearchPlaceholder: "በ @username፣ ስም ወይም የቴሌግራም መታወቂያ ይፈልጉ...",
+        rbacSearching: "ተጠቃሚዎችን በመፈለግ ላይ...",
+        rbacNoUsersFound: "ተመሳሳይ ተጠቃሚ አልተገኘም።",
+        rbacSelectedUserLabel: "የተመረጠ ተጠቃሚ",
+        rbacChangeUserBtn: "አጽዳ",
+        rbacRolesHeading: "የተዘጋጁ ሚናዎች (ብዙ መምረጥ ይቻላል)",
+        rbacPermsHeading: "ዝርዝር ፈቃዶች",
+        rbacAssignRoleBtn: "ሚና መድብ",
+        rbacSavePermsBtn: "ፈቃዶችን አስቀምጥ",
+        rbacSaving: "በማስቀመጥ ላይ...",
+        rbacActiveAdminsHeading: "ንቁ የተወከሉ አስተዳዳሪዎች",
+        rbacNoActiveAdmins: "እስካሁን የተወከለ አስተዳዳሪ አልተመደበም።",
+        rbacEditPermsBtn: "አርትዕ",
+        rbacRevokeAllBtn: "ሁሉንም መዳረሻ ሰርዝ",
+        rbacConfirmRevokeRole: "\"{role}\" ሚናን ከዚህ ተጠቃሚ ላይ ማንሳት ይፈልጋሉ?",
+        rbacConfirmRevokeAll: "ከ{user} ላይ ሁሉንም የተወከሉ የአስተዳዳሪ ሚናዎች እና ፈቃዶች መሰረዝ ይፈልጋሉ?",
+        rbacAuditHeading: "የቅርብ ጊዜ የRBAC ኦዲት መዝገብ",
+        rbacAuditEmpty: "እስካሁን የታየ የሚና ውክልና መዝገብ የለም።",
+        rbacOwnerProtectedHint: "ዋናው ሱፐር አድሚን / ባለቤት በቋሚነት የተጠበቀ ስለሆነ መቀየር ወይም መሰረዝ አይቻልም።",
+        rbacSelectPermErr: "ቢያንስ አንድ ሚና ወይም ፈቃድ ይምረጡ።",
+        rbacSavedOk: "የተወከሉ ፈቃዶች ተቀምጠዋል።",
+        rbacRoleRevokedOk: "ሚናው ከተጠቃሚው ላይ ተነስቷል።",
+        rbacRevokedAllOk: "ሁሉም የተወከለ የአስተዳዳሪ መዳረሻ ተሰርዟል።",
+        rbacAccessDeniedRevoked: "የአስተዳዳሪ መዳረሻዎ ተዘምኗል ወይም ተሰርዟል።",
+        rbacReadOnlyBanner: "የማንበብ እይታ ብቻ — ሚናዎ የመመልከት ፈቃድ ብቻ ይሰጣል።",
+        rbacWalletOnlyNote: "የዋሌት ፋይናንስ መዳረሻ ብቻ — የገበያ ትንታኔ ገበታዎች የተገደቡ ናቸው።",
+        rbacCompOnlyNote: "የውድድር አስተዳደር መዳረሻ ብቻ — የተጠቃሚዎች ዝርዝር የተገደበ ነው።",
+        rbacRole_listing_moderation_title: "የማስታወቂያ ቁጥጥር",
+        rbacRole_listing_moderation_desc: "የገበያ ማስታወቂያዎችን ማየት፣ ማጽደቅ፣ አለመቀበል እና መሰረዝ።",
+        rbacRole_finance_wallet_title: "ፋይናንስ እና ዋሌት",
+        rbacRole_finance_wallet_desc: "የዋሌት ሙሌቶችን መገምገም፣ ደረሰኞችን ማረጋገጥ እና ፋይናንስን ማስተዳደር።",
+        rbacRole_growth_campaign_title: "እድገት እና ዘመቻ",
+        rbacRole_growth_campaign_desc: "የውድድር ዙሮችን፣ ባጆችን፣ ማስታወቂያዎችን እና የሪሴለር ልጥፎችን ማስተዳደር።",
+        rbacRole_support_policy_title: "ድጋፍ እና ፖሊሲ",
+        rbacRole_support_policy_desc: "የተጠቃሚ ግብረመልስን፣ መገኛዎችን፣ የግላዊነት ፖሊሲን እና AI እውቀትን ማስተዳደር።",
+        rbacRole_readonly_analyst_title: "የማንበብ ብቻ ተንታኝ",
+        rbacRole_readonly_analyst_desc: "የትንታኔ ድምሮችን፣ ገበታዎችን እና የገቢ መዝገቦችን ያለ ለውጥ ማየት።",
+        rbacPerm_items_view: "የማስታወቂያ ሰልፍ ማየት",
+        rbacPerm_items_moderate: "ማጽደቅ / አለመቀበል / መሰረዝ",
+        rbacPerm_reseller_manage: "የሪሴለር ልጥፎችን ማስተዳደር",
+        rbacPerm_wallet_view: "ዋሌት እና ፋይናንስ ማየት",
+        rbacPerm_wallet_manage: "የዋሌት ሙሌት ማጽደቅ / መሰረዝ",
+        rbacPerm_competition_manage: "ውድድር እና ባጆችን ማስተዳደር",
+        rbacPerm_announcements_manage: "ማስታወቂያዎችን ማስተዳደር",
+        rbacPerm_feedback_manage: "የተጠቃሚ ግብረመልስን ማስተዳደር",
+        rbacPerm_contacts_policy_manage: "መገኛዎችን እና ፖሊሲን ማስተዳደር",
+        rbacPerm_services_manage: "አገልግሎቶችን እና እውቀትን ማስተዳደር",
+        rbacPerm_analytics_view: "ሙሉ ትንታኔ ማየት",
+        rbacPerm_users_view: "የተጠቃሚዎች ዝርዝር ማየት",
+        rbacPerm_users_moderate: "ተጠቃሚዎችን / ሱቆችን መቆጣጠር",
+        rbacPerm_security_manage: "ደህንነትን ማስተዳደር",
+        rbacPerm_channel_manage: "የMILKII ቻናልን ማስተዳደር",
+        rbacPerm_app_control_manage: "የመተግበሪያ ቁጥጥር እና ገጽታ ማስተዳደር",
+        rbacPerm_settings_view: "ቅንብሮችን ማየት (ማንበብ ብቻ)",
+        rbacPerm_agent_use: "MILKII Agent መጠቀም",
+        actRbacRoleAssign: "የRBAC ሚና ተመድቧል",
+        actRbacPermissionsUpdate: "የRBAC ፈቃዶች ተዘምነዋል",
+        actRbacRoleRevoke: "የRBAC ሚና ተነስቷል",
+        actRbacAccessRevokeAll: "ሁሉም የRBAC መዳረሻ ተሰርዟል"
       }
     };
 
@@ -11142,8 +11520,23 @@
         settingsSavedSection: "",
         settingsError: "",
         settingsErrors: { plans: "", payment: "", limits: "", ai: "" },
-        settingsOpenFolders: { plans: true, payment: false, limits: false, ai: false },
+        settingsOpenFolders: { plans: true, payment: false, limits: false, ai: false, rbac: false },
         editingPackages: { starter: false, premium: false, vip_elite: false },
+        rbac: {
+          loading: false,
+          loadedOnce: false,
+          saving: false,
+          activeCount: 0,
+          assignments: [],
+          auditLogs: [],
+          searchQuery: "",
+          searchLoading: false,
+          searchResults: [],
+          selectedUser: null,
+          draftRoles: [],
+          draftPerms: [],
+          error: ""
+        },
         search: "",
         imageSearchPhoto: "",
         regionFilter: savedRegion,
@@ -11369,6 +11762,110 @@
           folderSaving: false,
           folderError: ""
         };
+      }
+
+      const RBAC_ROLES_META = [
+        { key: "listing_moderation", defaultPerms: ["items.view", "items.moderate"] },
+        { key: "finance_wallet", defaultPerms: ["wallet.view", "wallet.manage"] },
+        { key: "growth_campaign", defaultPerms: ["competition.manage", "announcements.manage", "reseller.manage"] },
+        { key: "support_policy", defaultPerms: ["feedback.manage", "contacts_policy.manage", "services.manage"] },
+        { key: "readonly_analyst", defaultPerms: ["analytics.view"] }
+      ];
+
+      const RBAC_PERMS_META = [
+        "items.view",
+        "items.moderate",
+        "reseller.manage",
+        "wallet.view",
+        "wallet.manage",
+        "competition.manage",
+        "announcements.manage",
+        "feedback.manage",
+        "contacts_policy.manage",
+        "services.manage",
+        "analytics.view",
+        "users.view",
+        "users.moderate",
+        "security.manage",
+        "channel.manage",
+        "app_control.manage",
+        "settings.view",
+        "agent.use"
+      ];
+
+      function rbacRoleTitle(roleKey) {
+        return t(`rbacRole_${roleKey}_title`);
+      }
+
+      function rbacRoleDesc(roleKey) {
+        return t(`rbacRole_${roleKey}_desc`);
+      }
+
+      function rbacPermLabel(permKey) {
+        return t(`rbacPerm_${String(permKey || "").replace(/\./g, "_")}`);
+      }
+
+      function hasAdminPerm(perm) {
+        const me = state.me;
+        if (!me || (!me.isAdmin && !me.isOwner)) return false;
+        if (me.isOwner) return true;
+        const perms = Array.isArray(me.rbacPermissions) ? me.rbacPermissions : null;
+        if (perms) {
+          return perms.includes("*") || perms.includes(perm);
+        }
+        return !me.isDelegatedAdmin;
+      }
+
+      function hasAnyAdminPerm(perms) {
+        if (!Array.isArray(perms) || perms.length === 0) return false;
+        return perms.some((p) => hasAdminPerm(p));
+      }
+
+      let rbacSyncPromise = null;
+      let lastRbacSyncAt = 0;
+      async function syncMeAndEnforceAdminAccess(showRevokeToast = true) {
+        if (rbacSyncPromise) return rbacSyncPromise;
+        const nowMs = Date.now();
+        if (nowMs - lastRbacSyncAt < 800) return state.me;
+        lastRbacSyncAt = nowMs;
+        rbacSyncPromise = (async () => {
+          try {
+            const prevIsAdmin = Boolean(state.me && state.me.isAdmin);
+            const prevPermsSig = JSON.stringify(state.me?.rbacPermissions || []);
+            const freshMe = await api("/api/me");
+            if (!freshMe || typeof freshMe !== "object") return state.me;
+            state.me = freshMe;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, freshMe);
+            const nextIsAdmin = Boolean(freshMe.isAdmin);
+            const nextPermsSig = JSON.stringify(freshMe.rbacPermissions || []);
+            const changed = prevIsAdmin !== nextIsAdmin || prevPermsSig !== nextPermsSig;
+
+            if (!nextIsAdmin) {
+              state.adminStats = null;
+              state.adminNotifications = [];
+              state.adminItems = [];
+              state.users = [];
+              state.analytics = null;
+              state.settingsDraft = null;
+              if (state.profileSection === "admin") state.profileSection = "menu";
+              if (state.view === "admin_agent" || state.view === "admin_comp") state.view = "browse";
+              if (state.notifScopeTab === "admin") state.notifScopeTab = "user";
+            } else {
+              if (state.view === "admin_agent" && !hasAdminPerm("agent.use")) state.view = "browse";
+              if (state.view === "admin_comp" && !hasAdminPerm("competition.manage")) state.view = "browse";
+            }
+            if (showRevokeToast && (changed || !nextIsAdmin)) {
+              showToast(t("rbacAccessDeniedRevoked"));
+            }
+            renderApp();
+            return freshMe;
+          } catch {
+            return state.me;
+          } finally {
+            rbacSyncPromise = null;
+          }
+        })();
+        return rbacSyncPromise;
       }
 
       function createEmptyPost(defaultLang = "en") {
@@ -15217,6 +15714,14 @@
                 const httpErr = new Error(msg);
                 httpErr.isHttpError = true;
                 httpErr.status = res.status;
+                if (
+                  res.status === 403 &&
+                  String(path || "").startsWith("/api/admin/") &&
+                  state.me &&
+                  !state.me.isOwner
+                ) {
+                  syncMeAndEnforceAdminAccess(true);
+                }
                 if (attempt + 1 < maxAttempts && res.status >= 500) {
                   lastErr = httpErr;
                   await new Promise((r) => setTimeout(r, 350));
@@ -17240,7 +17745,7 @@
           </div>
 
           ${
-            isAdmin && state.adminStats
+            isAdmin && state.adminStats && hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage"])
               ? `<div class="section-card">
                    <h3 class="section-title">${esc(t("notifAdminQueue"))}</h3>
                    <div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px;">
@@ -17941,14 +18446,43 @@
 
       function renderAdminItemsSection() {
         const cats = state.config ? state.config.categories : {};
+        const canItemsView = hasAnyAdminPerm(["items.view", "items.moderate"]);
+        const canItemsMod = hasAdminPerm("items.moderate");
+        const canResellerManage = hasAdminPerm("reseller.manage");
+        const canResellerTab = canItemsView || canResellerManage;
+        const canWalletTab = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
+        const canBanUser = hasAdminPerm("users.moderate");
+
+        const itemTabs = [];
+        if (canItemsView) {
+          itemTabs.push({ id: "pending", label: t("tabPending") });
+          itemTabs.push({ id: "reported", label: t("tabReported") });
+          itemTabs.push({ id: "all", label: t("tabAll") });
+        }
+        if (canResellerTab) {
+          itemTabs.push({ id: "reseller", label: `🔄 ${t("adminTabResellerPosts")}` });
+        }
+        if (canWalletTab) {
+          itemTabs.push({ id: "wallet_topups", label: t("adminTabWalletTopups") });
+        }
+        if (itemTabs.length === 0) {
+          return `<div class="state-box">${esc(t("rbacAccessDeniedRevoked"))}</div>`;
+        }
+        if (!itemTabs.some((tb) => tb.id === state.adminTab)) {
+          state.adminTab = itemTabs[0].id;
+        }
+        const readOnlyNotice = state.adminTab !== "wallet_topups" && !canItemsMod && !(state.adminTab === "reseller" && canResellerManage);
+
         return `
           <div class="chips-wrap" style="padding:4px 0 12px;">
-            <button type="button" class="chip${state.adminTab === "pending" ? " active" : ""}" data-admin-tab="pending">${esc(t("tabPending"))}</button>
-            <button type="button" class="chip${state.adminTab === "reported" ? " active" : ""}" data-admin-tab="reported">${esc(t("tabReported"))}</button>
-            <button type="button" class="chip${state.adminTab === "all" ? " active" : ""}" data-admin-tab="all">${esc(t("tabAll"))}</button>
-            <button type="button" class="chip${state.adminTab === "reseller" ? " active" : ""}" data-admin-tab="reseller">🔄 ${esc(t("adminTabResellerPosts"))}</button>
-            <button type="button" class="chip${state.adminTab === "wallet_topups" ? " active" : ""}" data-admin-tab="wallet_topups">${esc(t("adminTabWalletTopups"))}</button>
+            ${itemTabs
+              .map(
+                (tb) =>
+                  `<button type="button" class="chip${state.adminTab === tb.id ? " active" : ""}" data-admin-tab="${esc(tb.id)}">${esc(tb.label)}</button>`
+              )
+              .join("")}
           </div>
+          ${readOnlyNotice ? `<div class="info-box">${esc(t("rbacReadOnlyBanner"))}</div>` : ""}
           ${
             state.adminTab === "wallet_topups"
               ? renderAdminWalletTopupsSection()
@@ -17964,6 +18498,7 @@
                       const pay = it.pay || {};
                       const loc = formatItemLocation(it);
                       const isExpired = Boolean(it.is_expired);
+                      const canModerateThisItem = canItemsMod || (Boolean(it.parent_product_id) && canResellerManage);
                       const stClass =
                         it.status === "approved" && isExpired
                           ? "st-expired"
@@ -18032,10 +18567,10 @@
                                 ? `<button type="button" class="btn btn-sm" data-admin-receipt="${esc(it.id)}">${esc(t("btnReceipt"))}</button>`
                                 : ""
                             }
-                            <button type="button" class="btn btn-sm btn-primary" data-admin-approve="${esc(it.id)}">${esc(t("btnApprove"))}</button>
-                            <button type="button" class="btn btn-sm btn-warn" data-admin-reject="${esc(it.id)}">${esc(t("btnReject"))}</button>
-                            <button type="button" class="btn btn-sm btn-danger" data-admin-ban="${esc(it.id)}">${esc(t("btnBan"))}</button>
-                            <button type="button" class="btn btn-sm btn-danger" data-admin-delete="${esc(it.id)}">${esc(t("deleteBtn"))}</button>
+                            ${canModerateThisItem ? `<button type="button" class="btn btn-sm btn-primary" data-admin-approve="${esc(it.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                            ${canModerateThisItem ? `<button type="button" class="btn btn-sm btn-warn" data-admin-reject="${esc(it.id)}">${esc(t("btnReject"))}</button>` : ""}
+                            ${canBanUser ? `<button type="button" class="btn btn-sm btn-danger" data-admin-ban="${esc(it.id)}">${esc(t("btnBan"))}</button>` : ""}
+                            ${canModerateThisItem ? `<button type="button" class="btn btn-sm btn-danger" data-admin-delete="${esc(it.id)}">${esc(t("deleteBtn"))}</button>` : ""}
                           </div>
                         </div>
                       `;
@@ -18054,6 +18589,8 @@
           { id: "reported_banners", label: "🚩 " + t("adminReportedBannersFilter") },
           { id: "banned", label: t("usersFilterBanned") }
         ];
+        const canComp = hasAdminPerm("competition.manage");
+        const canUsers = hasAnyAdminPerm(["users.view", "users.moderate"]);
         const adminOffline = getAdminPresenceMode() === "offline";
         const compSum = state.adminCompSummary || state.adminCompData?.config || state.config?.competition || null;
         const compPublicOn = Boolean(compSum && compSum.public_enabled);
@@ -18063,7 +18600,7 @@
           : t("compCardOpenHint");
         return `
           <div class="admin-users-topbar">
-            <div class="admin-presence-bar">
+            <div class="admin-presence-bar"${!canComp ? ' style="grid-column:1 / -1;"' : ""}>
               <div style="min-width:0;flex:1;">
                 <div style="font-size:12px;font-weight:800;line-height:1.25;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
                 <div class="row-sub" style="margin-top:2px;font-size:11px;line-height:1.25;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
@@ -18074,93 +18611,101 @@
                 <span class="cmp-switch-text" style="font-size:11.5px;color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("compStatusOn") : t("compStatusOff"))}</span>
               </label>
             </div>
-            <button type="button" id="openAdminCompBtn" class="admin-comp-trigger-card">
-              <div style="min-width:0;flex:1;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:12.5px;font-weight:800;line-height:1.25;">🏆 ${esc(t("compCardTitle"))}</span>
-                  <span class="comp-status-pill ${compPublicOn ? "on" : "off"}">${esc(compPublicOn ? t("compStatusOn") : t("compStatusOff"))}</span>
-                </div>
-                <div class="row-sub" style="margin-top:3px;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compWindowTxt)}</div>
-              </div>
-              <span style="font-size:16px;color:var(--text-muted);flex-shrink:0;">›</span>
-            </button>
-          </div>
-          <div class="search-box" style="margin-bottom:8px;">
-            <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
-            ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
-          </div>
-          <div class="chips-wrap" style="padding:4px 0 12px;">
-            ${filters
-              .map(
-                (f) =>
-                  `<button type="button" class="chip${state.usersFilter === f.id ? " active" : ""}" data-users-filter="${esc(f.id)}">${esc(f.label)}</button>`
-              )
-              .join("")}
+            ${
+              canComp
+                ? `<button type="button" id="openAdminCompBtn" class="admin-comp-trigger-card">
+                     <div style="min-width:0;flex:1;">
+                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                         <span style="font-size:12.5px;font-weight:800;line-height:1.25;">🏆 ${esc(t("compCardTitle"))}</span>
+                         <span class="comp-status-pill ${compPublicOn ? "on" : "off"}">${esc(compPublicOn ? t("compStatusOn") : t("compStatusOff"))}</span>
+                       </div>
+                       <div class="row-sub" style="margin-top:3px;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compWindowTxt)}</div>
+                     </div>
+                     <span style="font-size:16px;color:var(--text-muted);flex-shrink:0;">›</span>
+                   </button>`
+                : ""
+            }
           </div>
           ${
-            state.usersLoading && state.users.length === 0
-              ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
-              : state.users.length === 0
-              ? `<div class="state-box"><span class="emoji">👤</span>${esc(t("usersEmpty"))}</div>`
-              : `<div class="list-stack">
-                  ${state.users
-                    .map((uRaw) => {
-                      const u = applyDeletedShopMask(uRaw, uRaw.user_id);
-                      const handle = u.username ? "@" + u.username : u.first_name || "#" + u.user_id;
-                      const isVipSubscriber = isClientVipActive(u);
-                      const isShopApproved = Boolean(u.vipShopAccess);
-                      const hasSocialPending = Boolean(u.socialLinksStatus === "pending" && (u.shopTiktokUrl || u.shopTelegramChannelUrl));
-                      const pendingBannerRep = Number(u.pendingBannerReports || 0);
-                      const activeWarn = getAdminWarningForUser(u.user_id);
-                      const hasAnyWarning = Boolean(activeWarn || u.bannerRemovalReason);
-                      const isTargetSelf = state.me && String(state.me.id) === String(u.user_id);
-                      const uPresence = formatUserPresence(resolveKnownLastSeen(u.user_id, u.last_seen), {
-                        isTargetSelf,
-                        isTargetStaff: Boolean(u.isStaff),
-                        viewerIsAdmin: true,
-                        hideOnline: Boolean(u.hide_online)
-                      });
-                      return `
-                        <div class="row-card">
-                          <div class="row-main" style="align-items:center;justify-content:space-between;gap:10px;">
-                            <div class="row-info">
-                              <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                                <span>${esc(handle)}</span>
-                                ${isVipSubscriber ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
-                                ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
-                                ${u.isStaff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
-                                ${u.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
-                                ${hasSocialPending ? `<span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("adminModLinksPendingTag"))}</span>` : ""}
-                                ${pendingBannerRep > 0 ? `<span class="status-badge st-rejected" style="margin-top:0;">🚩 ${esc(pendingBannerRep)}</span>` : ""}
-                                ${hasAnyWarning ? `<span class="status-badge st-pending" style="margin-top:0;">⚠️ ${esc(t("adminModWarnedTag"))}</span>` : ""}
-                              </div>
-                              <div class="row-sub">
-                                ID: ${esc(u.user_id)}${u.first_name && u.username ? " · " + esc(u.first_name) : ""}${u.shopName ? " · 🏬 " + esc(u.shopName) : ""}
-                              </div>
-                              <div class="row-sub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
-                                <span>${esc(t("usersItemsCount"))}: ${esc(u.itemCount)} (${esc(t("usersApprovedCount"))}: ${esc(u.approvedCount)})</span>
-                                ${renderPresenceBadgeHtml(uPresence)}
-                              </div>
-                              ${
-                                u.banned && u.banReason
-                                  ? `<div class="field-error" style="margin-top:4px;">${esc(t("reasonPrefix") + u.banReason)}</div>`
-                                  : ""
-                              }
-                            </div>
-                            <button type="button" class="btn btn-sm btn-primary" style="flex-shrink:0;" data-admin-view-user="${esc(u.user_id)}">${esc(t("btnView"))}</button>
-                          </div>
-                        </div>
-                      `;
-                    })
-                    .join("")}
-                </div>`
-          }
-          ${
-            state.users.length < state.usersTotal
-              ? `<div style="margin-top:12px;">
-                   <button type="button" id="usersLoadMoreBtn" class="btn" style="width:100%;" ${state.usersLoading ? "disabled" : ""}>${esc(t("loadMore"))}</button>
-                 </div>`
-              : ""
+            !canUsers
+              ? `<div class="info-box">${esc(t("rbacCompOnlyNote"))}</div>`
+              : `<div class="search-box" style="margin-bottom:8px;">
+                   <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
+                   ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
+                 </div>
+                 <div class="chips-wrap" style="padding:4px 0 12px;">
+                   ${filters
+                     .map(
+                       (f) =>
+                         `<button type="button" class="chip${state.usersFilter === f.id ? " active" : ""}" data-users-filter="${esc(f.id)}">${esc(f.label)}</button>`
+                     )
+                     .join("")}
+                 </div>
+                 ${
+                   state.usersLoading && state.users.length === 0
+                     ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
+                     : state.users.length === 0
+                     ? `<div class="state-box"><span class="emoji">👤</span>${esc(t("usersEmpty"))}</div>`
+                     : `<div class="list-stack">
+                         ${state.users
+                           .map((uRaw) => {
+                             const u = applyDeletedShopMask(uRaw, uRaw.user_id);
+                             const handle = u.username ? "@" + u.username : u.first_name || "#" + u.user_id;
+                             const isVipSubscriber = isClientVipActive(u);
+                             const isShopApproved = Boolean(u.vipShopAccess);
+                             const hasSocialPending = Boolean(u.socialLinksStatus === "pending" && (u.shopTiktokUrl || u.shopTelegramChannelUrl));
+                             const pendingBannerRep = Number(u.pendingBannerReports || 0);
+                             const activeWarn = getAdminWarningForUser(u.user_id);
+                             const hasAnyWarning = Boolean(activeWarn || u.bannerRemovalReason);
+                             const isTargetSelf = state.me && String(state.me.id) === String(u.user_id);
+                             const uPresence = formatUserPresence(resolveKnownLastSeen(u.user_id, u.last_seen), {
+                               isTargetSelf,
+                               isTargetStaff: Boolean(u.isStaff),
+                               viewerIsAdmin: true,
+                               hideOnline: Boolean(u.hide_online)
+                             });
+                             return `
+                               <div class="row-card">
+                                 <div class="row-main" style="align-items:center;justify-content:space-between;gap:10px;">
+                                   <div class="row-info">
+                                     <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                       <span>${esc(handle)}</span>
+                                       ${isVipSubscriber ? `<span class="vip-badge">${esc(t("vipBadgeLabel"))}</span>` : ""}
+                                       ${isShopApproved ? `<span class="official-shop-badge">🏬 ${esc(t("vipShopOfficialBadge"))}</span>` : ""}
+                                       ${u.isStaff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
+                                       ${u.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                                       ${hasSocialPending ? `<span class="status-badge st-pending" style="margin-top:0;">⏳ ${esc(t("adminModLinksPendingTag"))}</span>` : ""}
+                                       ${pendingBannerRep > 0 ? `<span class="status-badge st-rejected" style="margin-top:0;">🚩 ${esc(pendingBannerRep)}</span>` : ""}
+                                       ${hasAnyWarning ? `<span class="status-badge st-pending" style="margin-top:0;">⚠️ ${esc(t("adminModWarnedTag"))}</span>` : ""}
+                                     </div>
+                                     <div class="row-sub">
+                                       ID: ${esc(u.user_id)}${u.first_name && u.username ? " · " + esc(u.first_name) : ""}${u.shopName ? " · 🏬 " + esc(u.shopName) : ""}
+                                     </div>
+                                     <div class="row-sub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                                       <span>${esc(t("usersItemsCount"))}: ${esc(u.itemCount)} (${esc(t("usersApprovedCount"))}: ${esc(u.approvedCount)})</span>
+                                       ${renderPresenceBadgeHtml(uPresence)}
+                                     </div>
+                                     ${
+                                       u.banned && u.banReason
+                                         ? `<div class="field-error" style="margin-top:4px;">${esc(t("reasonPrefix") + u.banReason)}</div>`
+                                         : ""
+                                     }
+                                   </div>
+                                   <button type="button" class="btn btn-sm btn-primary" style="flex-shrink:0;" data-admin-view-user="${esc(u.user_id)}">${esc(t("btnView"))}</button>
+                                 </div>
+                               </div>
+                             `;
+                           })
+                           .join("")}
+                       </div>`
+                 }
+                 ${
+                   state.users.length < state.usersTotal
+                     ? `<div style="margin-top:12px;">
+                          <button type="button" id="usersLoadMoreBtn" class="btn" style="width:100%;" ${state.usersLoading ? "disabled" : ""}>${esc(t("loadMore"))}</button>
+                        </div>`
+                     : ""
+                 }`
           }
         `;
       }
@@ -18168,8 +18713,11 @@
       function renderAdminAnalyticsSection() {
         const d = state.analytics;
         const cats = state.config ? state.config.categories : {};
+        const canFullAnalytics = hasAdminPerm("analytics.view");
+        const canDeleteIncome = hasAdminPerm("wallet.manage");
         const isAllActive = state.analyticsDays === "all";
-        const selector = `
+        const selector = canFullAnalytics
+          ? `
           <div class="analytics-filter-bar">
             <label class="analytics-filter-label" for="analyticsDaysInput">${esc(t("analyticsCustomDaysLabel"))}</label>
             <div class="analytics-filter-controls">
@@ -18188,7 +18736,8 @@
               <button type="button" id="analyticsDaysAllBtn" class="chip${isAllActive ? " active" : ""}">${esc(t("analyticsAllBtn"))}</button>
             </div>
           </div>
-        `;
+        `
+          : "";
         if (state.analyticsLoading) {
           return `${selector}<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
         }
@@ -18196,6 +18745,53 @@
           return `${selector}<div class="state-box"><span class="emoji">📊</span>${esc(t("chartNoData"))}</div>`;
         }
         const tot = d.totals || {};
+        const incomeRecordsHtml = `
+          <div class="section-card" style="margin-top:12px;">
+            <h4 class="section-title">${esc(t("incomeRecordsHeading"))}</h4>
+            <p class="row-sub" style="margin:0 0 10px;">${esc(t("incomeRecordsDesc"))}</p>
+            ${
+              !Array.isArray(d.incomeRecords) || d.incomeRecords.length === 0
+                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("incomeRecordsEmpty"))}</div>`
+                : `<div class="list-stack">
+                     ${d.incomeRecords
+                       .map((rec) => {
+                         const sellerTxt = rec.seller_username
+                           ? "@" + rec.seller_username
+                           : "#" + rec.seller_id;
+                         const payTxt = [rec.pay_method, rec.pay_ref].filter(Boolean).join(" · ");
+                         return `
+                           <div class="income-rec-row">
+                             <div class="audit-row-head">
+                               <div style="min-width:0;flex:1;">
+                                 <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                   <span>${esc(Number(rec.amount || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</span>
+                                   <span class="status-badge st-approved" style="margin-top:0;">${esc(rec.plan)}</span>
+                                   ${rec.item_deleted ? `<span class="deleted-tag">${esc(t("incomeListingDeletedTag"))}</span>` : ""}
+                                 </div>
+                                 <div class="row-sub">${esc(rec.item_title || ("#" + rec.item_id))} (#${esc(rec.item_id)})</div>
+                                 <div class="row-sub">${esc(sellerTxt)}${payTxt ? " · " + esc(payTxt) : ""} · ${esc(formatDateTime(rec.paid_at))}</div>
+                               </div>
+                               ${canDeleteIncome ? `<button type="button" class="btn btn-sm btn-danger" data-income-delete="${esc(rec.id)}">${esc(t("deleteBtn"))}</button>` : ""}
+                             </div>
+                           </div>
+                         `;
+                       })
+                       .join("")}
+                   </div>`
+            }
+          </div>
+        `;
+
+        if (!canFullAnalytics || d.restrictedToWallet) {
+          return `
+            <div class="info-box">${esc(t("rbacWalletOnlyNote"))}</div>
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
+            </div>
+            ${incomeRecordsHtml}
+          `;
+        }
+
         const sumNewItems = (d.daily || []).reduce((acc, r) => acc + Number(r.newItems || 0), 0);
         const sumPeriodIncome = (d.daily || []).reduce((acc, r) => acc + Number(r.income || 0), 0);
         const ratePct = Math.round(Number(d.approvalRate || 0) * 100);
@@ -18259,40 +18855,7 @@
             (r) => `${r.count} · ${Number(r.income || 0).toLocaleString("en-US")} ${t("birr")}`,
             (r) => r.count
           )}
-          <div class="section-card" style="margin-top:12px;">
-            <h4 class="section-title">${esc(t("incomeRecordsHeading"))}</h4>
-            <p class="row-sub" style="margin:0 0 10px;">${esc(t("incomeRecordsDesc"))}</p>
-            ${
-              !Array.isArray(d.incomeRecords) || d.incomeRecords.length === 0
-                ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("incomeRecordsEmpty"))}</div>`
-                : `<div class="list-stack">
-                     ${d.incomeRecords
-                       .map((rec) => {
-                         const sellerTxt = rec.seller_username
-                           ? "@" + rec.seller_username
-                           : "#" + rec.seller_id;
-                         const payTxt = [rec.pay_method, rec.pay_ref].filter(Boolean).join(" · ");
-                         return `
-                           <div class="income-rec-row">
-                             <div class="audit-row-head">
-                               <div style="min-width:0;flex:1;">
-                                 <div class="row-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                                   <span>${esc(Number(rec.amount || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</span>
-                                   <span class="status-badge st-approved" style="margin-top:0;">${esc(rec.plan)}</span>
-                                   ${rec.item_deleted ? `<span class="deleted-tag">${esc(t("incomeListingDeletedTag"))}</span>` : ""}
-                                 </div>
-                                 <div class="row-sub">${esc(rec.item_title || ("#" + rec.item_id))} (#${esc(rec.item_id)})</div>
-                                 <div class="row-sub">${esc(sellerTxt)}${payTxt ? " · " + esc(payTxt) : ""} · ${esc(formatDateTime(rec.paid_at))}</div>
-                               </div>
-                               <button type="button" class="btn btn-sm btn-danger" data-income-delete="${esc(rec.id)}">${esc(t("deleteBtn"))}</button>
-                             </div>
-                           </div>
-                         `;
-                       })
-                       .join("")}
-                   </div>`
-            }
-          </div>
+          ${incomeRecordsHtml}
         `;
       }
 
@@ -18328,7 +18891,11 @@
           vip_shop_banner_remove: t("actVipShopBannerRemove"),
           vip_shop_social_approve: t("actVipShopSocialApprove"),
           vip_shop_social_reject: t("actVipShopSocialReject"),
-          shop_banner_report_dismiss: t("actBannerReportDismiss")
+          shop_banner_report_dismiss: t("actBannerReportDismiss"),
+          rbac_role_assign: t("actRbacRoleAssign"),
+          rbac_permissions_update: t("actRbacPermissionsUpdate"),
+          rbac_role_revoke: t("actRbacRoleRevoke"),
+          rbac_access_revoke_all: t("actRbacAccessRevokeAll")
         };
         return map[action] || action;
       }
@@ -18755,14 +19322,199 @@
           }
         `;
 
+        const canViewSettingsFolders = isOwner || hasAdminPerm("settings.view");
+        const canUseAgent = isOwner || hasAdminPerm("agent.use");
+        const rbacState = state.rbac || {};
+        const rbacAssignments = Array.isArray(rbacState.assignments) ? rbacState.assignments : [];
+        const rbacActiveCount = Number(rbacState.activeCount ?? rbacAssignments.length ?? 0);
+        const rbacOpen = Boolean(openFolders.rbac);
+
+        const renderAdminRbacFolderBody = () => {
+          if (!isOwner) return "";
+          if (rbacState.loading && !rbacState.loadedOnce) {
+            return `<div class="state-box" style="padding:18px 10px;"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+          }
+          const selUser = rbacState.selectedUser || null;
+          const selRoles = new Set(Array.isArray(rbacState.draftRoles) ? rbacState.draftRoles : []);
+          const selPerms = new Set(Array.isArray(rbacState.draftPerms) ? rbacState.draftPerms : []);
+          const searchResults = Array.isArray(rbacState.searchResults) ? rbacState.searchResults : [];
+          const auditLogs = Array.isArray(rbacState.auditLogs) ? rbacState.auditLogs : [];
+          const isEditingExisting = Boolean(selUser && rbacAssignments.some((a) => String(a.user_id) === String(selUser.user_id)));
+
+          return `
+            <div class="rbac-hint-box">🛡️ ${esc(t("rbacOwnerProtectedHint"))}</div>
+
+            <div class="rbac-section-block">
+              <div class="rbac-block-title">${esc(t("rbacSelectUserTitle"))}</div>
+              ${
+                selUser
+                  ? `<div class="rbac-selected-user">
+                       <div style="min-width:0;flex:1;">
+                         <div style="font-size:13px;font-weight:800;color:var(--text);">
+                           ${esc(selUser.username ? "@" + selUser.username : selUser.first_name || ("#" + selUser.user_id))}
+                         </div>
+                         <div class="row-sub" style="margin-top:2px;">
+                           ${esc(t("rbacSelectedUserLabel"))} · ID: ${esc(selUser.user_id)}${selUser.first_name ? " · " + esc(selUser.first_name) : ""}
+                         </div>
+                       </div>
+                       <button type="button" id="rbacClearSelectedUserBtn" class="btn btn-sm">${esc(t("rbacChangeUserBtn"))}</button>
+                     </div>`
+                  : `<div class="search-box" style="margin-bottom:0;">
+                       <input id="rbacUserSearchInput" class="search-input" type="search" value="${esc(rbacState.searchQuery || "")}" placeholder="${esc(t("rbacSearchPlaceholder"))}" />
+                       ${rbacState.searchQuery ? `<button type="button" id="rbacClearSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
+                     </div>
+                     ${
+                       rbacState.searchLoading
+                         ? `<div class="row-sub" style="margin-top:6px;">⏳ ${esc(t("rbacSearching"))}</div>`
+                         : String(rbacState.searchQuery || "").trim() && searchResults.length === 0
+                         ? `<div class="row-sub" style="margin-top:6px;">${esc(t("rbacNoUsersFound"))}</div>`
+                         : searchResults.length > 0
+                         ? `<div class="rbac-search-results">
+                              ${searchResults
+                                .map((u) => {
+                                  const uLabel = u.username ? "@" + u.username : u.first_name || ("#" + u.user_id);
+                                  const fullNm = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+                                  return `
+                                    <button type="button" class="rbac-search-item" data-rbac-pick-user="${esc(u.user_id)}">
+                                      <div style="min-width:0;flex:1;">
+                                        <div style="font-size:13px;font-weight:800;">${esc(uLabel)}</div>
+                                        <div class="row-sub" style="margin-top:1px;">ID: ${esc(u.user_id)}${fullNm && u.username ? " · " + esc(fullNm) : ""}</div>
+                                      </div>
+                                      ${
+                                        u.has_delegated_role
+                                          ? `<span class="settings-folder-badge">${esc(t("rbacEditPermsBtn"))}</span>`
+                                          : `<span style="font-size:13px;color:var(--primary);font-weight:800;">+</span>`
+                                      }
+                                    </button>
+                                  `;
+                                })
+                                .join("")}
+                            </div>`
+                         : ""
+                     }`
+              }
+            </div>
+
+            ${
+              selUser
+                ? `<div class="rbac-section-block">
+                     <div class="rbac-block-title">${esc(t("rbacRolesHeading"))}</div>
+                     <div class="rbac-role-grid">
+                       ${RBAC_ROLES_META.map((r) => {
+                         const checked = selRoles.has(r.key);
+                         return `
+                           <label class="rbac-role-chip${checked ? " is-selected" : ""}">
+                             <input type="checkbox" data-rbac-role="${esc(r.key)}"${checked ? " checked" : ""} ${rbacState.saving ? "disabled" : ""} style="margin-top:2px;" />
+                             <div style="min-width:0;flex:1;">
+                               <div style="font-size:13px;font-weight:800;color:var(--text);">${esc(rbacRoleTitle(r.key))}</div>
+                               <div class="row-sub" style="margin-top:2px;font-size:11.5px;">${esc(rbacRoleDesc(r.key))}</div>
+                             </div>
+                           </label>
+                         `;
+                       }).join("")}
+                     </div>
+                   </div>
+                   <div class="rbac-section-block">
+                     <div class="rbac-block-title">${esc(t("rbacPermsHeading"))}</div>
+                     <div class="rbac-perm-grid">
+                       ${RBAC_PERMS_META.map((pKey) => {
+                         const checked = selPerms.has(pKey);
+                         return `
+                           <label class="rbac-perm-chip${checked ? " is-selected" : ""}" title="${esc(rbacPermLabel(pKey))}">
+                             <input type="checkbox" data-rbac-perm="${esc(pKey)}"${checked ? " checked" : ""} ${rbacState.saving ? "disabled" : ""} />
+                             <span>${esc(rbacPermLabel(pKey))}</span>
+                           </label>
+                         `;
+                       }).join("")}
+                     </div>
+                   </div>
+                   ${rbacState.error ? `<div class="field-error" style="margin:8px 0;">${esc(rbacState.error)}</div>` : ""}
+                   <button type="button" id="rbacSaveAssignmentBtn" class="btn btn-primary" style="width:100%;margin-bottom:14px;" ${rbacState.saving ? "disabled" : ""}>
+                     ${esc(rbacState.saving ? t("rbacSaving") : isEditingExisting ? t("rbacSavePermsBtn") : t("rbacAssignRoleBtn"))}
+                   </button>`
+                : ""
+            }
+
+            <div class="rbac-section-block">
+              <div class="rbac-block-title">${esc(t("rbacActiveAdminsHeading"))} (${esc(rbacActiveCount)})</div>
+              ${
+                rbacAssignments.length === 0
+                  ? `<div class="row-sub">${esc(t("rbacNoActiveAdmins"))}</div>`
+                  : rbacAssignments
+                      .map((asg) => {
+                        const handle = asg.username ? "@" + asg.username : asg.first_name || ("#" + asg.user_id);
+                        const fullNm = [asg.first_name, asg.last_name].filter(Boolean).join(" ").trim();
+                        const roles = Array.isArray(asg.roles) ? asg.roles : [];
+                        const perms = Array.isArray(asg.permissions) ? asg.permissions : [];
+                        return `
+                          <div class="rbac-assignment-card">
+                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                              <div style="min-width:0;flex:1;">
+                                <div style="font-size:13.5px;font-weight:800;color:var(--text);">${esc(handle)}</div>
+                                <div class="row-sub" style="margin-top:2px;">ID: ${esc(asg.user_id)}${fullNm && asg.username ? " · " + esc(fullNm) : ""} · ${esc(perms.length)} perms</div>
+                              </div>
+                              <div style="display:flex;gap:6px;flex-shrink:0;">
+                                <button type="button" class="btn btn-sm" data-rbac-edit-user="${esc(asg.user_id)}" ${rbacState.saving ? "disabled" : ""}>${esc(t("rbacEditPermsBtn"))}</button>
+                                <button type="button" class="btn btn-sm btn-danger" data-rbac-revoke-all="${esc(asg.user_id)}" ${rbacState.saving ? "disabled" : ""}>${esc(t("rbacRevokeAllBtn"))}</button>
+                              </div>
+                            </div>
+                            ${
+                              roles.length > 0
+                                ? `<div class="rbac-badge-row">
+                                     ${roles
+                                       .map(
+                                         (rk) => `
+                                           <span class="rbac-role-pill">
+                                             <span>${esc(rbacRoleTitle(rk))}</span>
+                                             <button type="button" class="rbac-role-pill-x" data-rbac-revoke-role="${esc(rk)}" data-rbac-revoke-user="${esc(asg.user_id)}" aria-label="${esc(t("deleteBtn"))}" ${rbacState.saving ? "disabled" : ""}>×</button>
+                                           </span>
+                                         `
+                                       )
+                                       .join("")}
+                                   </div>`
+                                : `<div class="row-sub" style="margin-top:6px;">${esc(perms.map((pk) => rbacPermLabel(pk)).join(" · "))}</div>`
+                            }
+                          </div>
+                        `;
+                      })
+                      .join("")
+              }
+            </div>
+
+            <div class="rbac-section-block" style="margin-top:12px;">
+              <div class="rbac-block-title">${esc(t("rbacAuditHeading"))}</div>
+              ${
+                auditLogs.length === 0
+                  ? `<div class="row-sub">${esc(t("rbacAuditEmpty"))}</div>`
+                  : auditLogs
+                      .slice(0, 12)
+                      .map((lg) => {
+                        const actorTxt = lg.admin_username ? "@" + lg.admin_username : "#" + (lg.admin_id || "-");
+                        const targetTxt = lg.target_id ? "#" + lg.target_id : "";
+                        return `
+                          <div class="rbac-audit-item">
+                            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;">
+                              <span>${esc(auditActionLabel(lg.action))} ${targetTxt ? "· " + esc(targetTxt) : ""}</span>
+                              <span style="color:var(--text-muted);font-weight:600;">${esc(formatDateTime(lg.created_at))}</span>
+                            </div>
+                            ${lg.details ? `<div class="row-sub" style="margin-top:2px;">${esc(actorTxt)} · ${esc(lg.details)}</div>` : ""}
+                          </div>
+                        `;
+                      })
+                      .join("")
+              }
+            </div>
+          `;
+        };
+
         return `
-          ${!isOwner ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
-          ${renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"))}
-          ${renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"))}
-          ${renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"))}
-          ${renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"))}
+          ${!isOwner && canViewSettingsFolders ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
+          ${canViewSettingsFolders ? renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn")) : ""}
+          ${canViewSettingsFolders ? renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn")) : ""}
+          ${canViewSettingsFolders ? renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn")) : ""}
+          ${canViewSettingsFolders ? renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn")) : ""}
           ${
-            state.me && state.me.isAdmin
+            canUseAgent
               ? `<div class="settings-folder" data-settings-folder="milkii-agent">
                    <button type="button" id="openAdminAgentBtn" class="settings-folder-head">
                      <span class="settings-folder-head-left">
@@ -18777,6 +19529,30 @@
                        <span style="font-size:15px;color:var(--text-muted);font-weight:800;">→</span>
                      </span>
                    </button>
+                 </div>`
+              : ""
+          }
+          ${
+            isOwner
+              ? `<div class="settings-folder" data-settings-folder="rbac">
+                   <button type="button" class="settings-folder-head" data-settings-folder-toggle="rbac" aria-expanded="${rbacOpen ? "true" : "false"}">
+                     <span class="settings-folder-head-left">
+                       <span style="font-size:18px;flex-shrink:0;">🔐</span>
+                       <span style="min-width:0;">
+                         <span class="settings-folder-title" style="display:block;">${esc(t("rbacFolderTitle"))}</span>
+                         <span class="settings-folder-sub" style="display:block;">${esc(t("rbacFolderSub"))}</span>
+                       </span>
+                     </span>
+                     <span class="settings-folder-right">
+                       <span class="settings-folder-badge">${esc(format(t("rbacActiveBadge"), { n: rbacActiveCount }))}</span>
+                       <span style="font-size:13px;color:var(--text-muted);font-weight:800;">${rbacOpen ? "▾" : "▸"}</span>
+                     </span>
+                   </button>
+                   ${
+                     rbacOpen
+                       ? `<div class="settings-folder-body">${renderAdminRbacFolderBody()}</div>`
+                       : ""
+                   }
                  </div>`
               : ""
           }
@@ -19242,7 +20018,9 @@
       function renderAdminWalletTopupsSection() {
         const list = Array.isArray(state.adminWalletTopups) ? state.adminWalletTopups : [];
         const stats = state.adminTopupStats || { pending: 0, wallet_total: 0, approved_total: 0 };
+        const canManageWallet = hasAdminPerm("wallet.manage");
         return `
+          ${!canManageWallet ? `<div class="info-box">${esc(t("rbacReadOnlyBanner"))}</div>` : ""}
           <div class="stats-grid" style="margin-bottom:10px;">
             <div class="stat-box"><div class="stat-val">${esc(stats.pending || 0)}</div><div class="stat-lbl">${esc(t("tabPending"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(stats.wallet_total ?? stats.approved_total ?? 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
@@ -19273,9 +20051,9 @@
                         </div>
                         <div class="row-actions" style="margin-top:8px;">
                           ${tp.has_receipt ? `<button type="button" class="btn btn-sm" data-admin-topup-receipt="${esc(tp.id)}">${esc(t("btnReceipt"))}</button>` : ""}
-                          ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-topup-approve="${esc(tp.id)}">${esc(t("btnApprove"))}</button>` : ""}
-                          ${tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-topup-reject="${esc(tp.id)}">${esc(t("btnReject"))}</button>` : ""}
-                          <button type="button" class="btn btn-sm btn-danger" data-admin-topup-delete="${esc(tp.id)}">${esc(t("deleteBtn"))}</button>
+                          ${canManageWallet && tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-primary" data-admin-topup-approve="${esc(tp.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                          ${canManageWallet && tp.status === "pending" ? `<button type="button" class="btn btn-sm btn-warn" data-admin-topup-reject="${esc(tp.id)}">${esc(t("btnReject"))}</button>` : ""}
+                          ${canManageWallet ? `<button type="button" class="btn btn-sm btn-danger" data-admin-topup-delete="${esc(tp.id)}">${esc(t("deleteBtn"))}</button>` : ""}
                         </div>
                       </div>
                     `;
@@ -19378,25 +20156,54 @@
         `;
       }
 
-      function renderAdminView() {
+      function getAllowedAdminSections() {
         const isOwner = Boolean(state.me && state.me.isOwner);
-        const sections = [
-          { id: "items", label: t("adminTabItems") },
-          { id: "announcements", label: t("adminTabAnnouncements") },
-          { id: "feedback", label: t("adminTabFeedback") },
-          { id: "contacts_policy", label: t("adminTabContactsPolicy") },
-          { id: "services", label: t("adminTabServicesAi") },
-          { id: "users", label: t("adminTabUsers") },
-          { id: "security", label: t("adminTabSecurity") },
-          { id: "analytics", label: t("adminTabAnalytics") },
-          { id: "app_control", label: t("adminTabAppControl") }
-        ];
+        const sections = [];
+        if (hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage", "wallet.view", "wallet.manage"])) {
+          sections.push({ id: "items", label: t("adminTabItems") });
+        }
+        if (hasAdminPerm("announcements.manage")) {
+          sections.push({ id: "announcements", label: t("adminTabAnnouncements") });
+        }
+        if (hasAdminPerm("feedback.manage")) {
+          sections.push({ id: "feedback", label: t("adminTabFeedback") });
+        }
+        if (hasAdminPerm("contacts_policy.manage")) {
+          sections.push({ id: "contacts_policy", label: t("adminTabContactsPolicy") });
+        }
+        if (hasAdminPerm("services.manage")) {
+          sections.push({ id: "services", label: t("adminTabServicesAi") });
+        }
+        if (hasAnyAdminPerm(["users.view", "users.moderate", "competition.manage"])) {
+          sections.push({ id: "users", label: t("adminTabUsers") });
+        }
+        if (hasAdminPerm("security.manage")) {
+          sections.push({ id: "security", label: t("adminTabSecurity") });
+        }
+        if (hasAnyAdminPerm(["analytics.view", "wallet.view"])) {
+          sections.push({ id: "analytics", label: t("adminTabAnalytics") });
+        }
+        if (hasAdminPerm("app_control.manage")) {
+          sections.push({ id: "app_control", label: t("adminTabAppControl") });
+        }
         if (isOwner) {
           sections.push({ id: "audit", label: t("adminTabAudit") });
         }
-        sections.push({ id: "settings", label: t("adminTabSettings") });
+        if (isOwner || hasAnyAdminPerm(["settings.view", "agent.use"])) {
+          sections.push({ id: "settings", label: t("adminTabSettings") });
+        }
+        return sections;
+      }
 
-        const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : "items";
+      function renderAdminView() {
+        const isOwner = Boolean(state.me && state.me.isOwner);
+        const sections = getAllowedAdminSections();
+        if (sections.length === 0) {
+          return `<div class="state-box">${esc(t("rbacAccessDeniedRevoked"))}</div>`;
+        }
+
+        const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : sections[0].id;
+        state.adminSection = current;
         let body = "";
         if (current === "items") body = renderAdminItemsSection();
         else if (current === "announcements") body = renderAdminAnnouncementsSection();
@@ -19547,8 +20354,8 @@
       }
 
       function renderAdminAgentView() {
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        if (!isAdmin) return "";
+        const canUseAgent = hasAdminPerm("agent.use");
+        if (!canUseAgent) return "";
         const msgs = Array.isArray(state.adminAgentMessages) ? state.adminAgentMessages.slice(-12) : [];
         const snap = state.adminAgentSnapshot && typeof state.adminAgentSnapshot === "object"
           ? state.adminAgentSnapshot
@@ -20050,8 +20857,8 @@
       }
 
       function renderAdminCompView() {
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
-        if (!isAdmin) return "";
+        const canManageComp = hasAdminPerm("competition.manage");
+        if (!canManageComp) return "";
         const d = state.adminCompData || {};
         const cfg = state.adminCompDraft || cloneCompConfig(d.config || {
           public_enabled: false,
@@ -21794,7 +22601,7 @@
 
       function renderChannelView() {
         const ch = state.channel;
-        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const isAdmin = hasAdminPerm("channel.manage");
         const folders = Array.isArray(ch.folders) ? ch.folders : [];
         const activeFolder = String(ch.activeFolder || "all");
         const filteredPosts = getFilteredChannelPosts();
@@ -22666,7 +23473,7 @@
       }
 
       function openChannelPostSheet(existingPost = null) {
-        if (!state.me || !state.me.isAdmin) return;
+        if (!hasAdminPerm("channel.manage")) return;
         const folders = state.channel.folders || [];
         const defaultFolderId = existingPost
           ? String(existingPost.folder_id)
@@ -22921,7 +23728,7 @@
       }
 
       function openChannelFoldersSheet() {
-        if (!state.me || !state.me.isAdmin) return;
+        if (!hasAdminPerm("channel.manage")) return;
         state.channel.folderDraftName = "";
         state.channel.folderEditId = null;
         state.channel.folderEditName = "";
@@ -23348,10 +24155,12 @@
           if (!isAdmin && state.view === "profile" && state.profileSection === "admin") {
             state.profileSection = "menu";
           }
-          if (!isAdmin && state.view === "admin_agent") {
+          const canUseAgentView = hasAdminPerm("agent.use");
+          const canManageCompView = hasAdminPerm("competition.manage");
+          if (!canUseAgentView && state.view === "admin_agent") {
             state.view = "browse";
           }
-          if (!isAdmin && state.view === "admin_comp") {
+          if (!canManageCompView && state.view === "admin_comp") {
             state.view = "browse";
           }
           let mainHtml = "";
@@ -23360,8 +24169,8 @@
           else if (state.view === "post") mainHtml = renderPostView();
           else if (state.view === "mall") mainHtml = renderMallView();
           else if (state.view === "ai") mainHtml = renderAiView();
-          else if (state.view === "admin_agent" && isAdmin) mainHtml = renderAdminAgentView();
-          else if (state.view === "admin_comp" && isAdmin) mainHtml = renderAdminCompView();
+          else if (state.view === "admin_agent" && canUseAgentView) mainHtml = renderAdminAgentView();
+          else if (state.view === "admin_comp" && canManageCompView) mainHtml = renderAdminCompView();
           else if (state.view === "profile") mainHtml = renderProfileView();
           else {
             state.view = "browse";
@@ -23467,11 +24276,11 @@
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
 
         try {
-          const isAdminViewer = Boolean(state.me && state.me.isAdmin);
-          const cachedAdminUser = isAdminViewer && Array.isArray(state.users)
+          const canLookupAdminUsers = hasAnyAdminPerm(["users.view", "users.moderate"]);
+          const cachedAdminUser = canLookupAdminUsers && Array.isArray(state.users)
             ? state.users.find((u) => u && String(u.user_id) === sid) || null
             : null;
-          const adminLookupPromise = isAdminViewer && (!cachedAdminUser || opts.adminView)
+          const adminLookupPromise = canLookupAdminUsers && (!cachedAdminUser || opts.adminView)
             ? api(`/api/admin/users?q=${encodeURIComponent(sid)}&filter=all&limit=10&offset=0`).catch(() => null)
             : Promise.resolve(null);
 
@@ -23539,7 +24348,7 @@
         setSheetFullscreen(true);
         const s = applyDeletedShopMask(data.seller, data.seller.id);
         const adminUser = data.adminUser || (Array.isArray(state.users) ? state.users.find((u) => u && String(u.user_id) === String(s.id)) : null);
-        const viewerIsAdmin = Boolean(state.me && state.me.isAdmin);
+        const viewerIsAdmin = hasAdminPerm("users.moderate");
         const fullName = [s.first_name, s.last_name].filter(Boolean).join(" ").trim();
         const displayName = fullName || (s.username ? "@" + s.username : "#" + s.id);
         const ratingText = formatRatingText(s.avg_rating, s.review_count);
@@ -27098,7 +27907,7 @@
       }
 
       async function loadAdminCompetition() {
-        if (!state.me || !state.me.isAdmin) return;
+        if (!hasAdminPerm("competition.manage")) return;
         state.adminCompLoading = true;
         renderApp();
         try {
@@ -27126,7 +27935,7 @@
       }
 
       async function saveAdminCompetitionConfig(overrides = {}) {
-        if (!state.me || !state.me.isAdmin || state.adminCompSaving) return;
+        if (!hasAdminPerm("competition.manage") || state.adminCompSaving) return;
         const draft = captureCompDraftFromDom();
 
         let campaignMode = String(draft.campaign_mode || "activity").trim() || "activity";
@@ -27338,7 +28147,7 @@
       }
 
       async function setAdminEngagementBoost(userId, action, days, boostLevel = "starter", rewardNote = "") {
-        if (!state.me || !state.me.isAdmin || !userId) return;
+        if (!hasAdminPerm("competition.manage") || !userId) return;
         try {
           await api(`/api/admin/competition/users/${encodeURIComponent(userId)}/boost`, {
             method: "POST",
@@ -27382,7 +28191,7 @@
       }
 
       async function resetAdminCompetitionRound() {
-        if (!state.me || !state.me.isAdmin || state.adminCompResetting) return;
+        if (!hasAdminPerm("competition.manage") || state.adminCompResetting) return;
         const todayStr = new Date().toISOString().slice(0, 10);
         const defaultEnd = compAddDays(todayStr, 30);
         state.adminCompResetting = true;
@@ -27526,6 +28335,161 @@
         }
       }
 
+      async function loadAdminRbac(opts = {}) {
+        if (!state.me || !state.me.isOwner) return;
+        const background = Boolean(opts && opts.background);
+        if (!background) {
+          state.rbac.loading = true;
+          state.rbac.error = "";
+          renderApp();
+        }
+        try {
+          const data = await api("/api/admin/rbac");
+          state.rbac.assignments = Array.isArray(data.assignments) ? data.assignments : [];
+          state.rbac.auditLogs = Array.isArray(data.auditLogs) ? data.auditLogs : [];
+          state.rbac.activeCount = Number(data.activeCount ?? state.rbac.assignments.length ?? 0);
+          state.rbac.loadedOnce = true;
+          if (state.rbac.selectedUser) {
+            const match = state.rbac.assignments.find((a) => String(a.user_id) === String(state.rbac.selectedUser.user_id));
+            if (match) {
+              state.rbac.selectedUser = match;
+            }
+          }
+        } catch (e) {
+          if (!background) showToast(e.message);
+        } finally {
+          state.rbac.loading = false;
+          renderApp();
+        }
+      }
+
+      let rbacSearchTimer = null;
+      async function searchRbacUsers(rawQuery) {
+        if (!state.me || !state.me.isOwner) return;
+        const q = String(rawQuery || "").trim();
+        if (!q) {
+          state.rbac.searchLoading = false;
+          state.rbac.searchResults = [];
+          renderApp();
+          return;
+        }
+        state.rbac.searchLoading = true;
+        renderApp();
+        try {
+          const data = await api(`/api/admin/rbac/users?q=${encodeURIComponent(q)}`);
+          if (String(state.rbac.searchQuery || "").trim() === q) {
+            state.rbac.searchResults = Array.isArray(data.users) ? data.users : [];
+          }
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.rbac.searchLoading = false;
+          renderApp();
+        }
+      }
+
+      async function saveRbacAssignment() {
+        if (!state.me || !state.me.isOwner || state.rbac.saving) return;
+        const sel = state.rbac.selectedUser;
+        if (!sel || !sel.user_id) return;
+        const roles = Array.from(new Set(state.rbac.draftRoles || []));
+        const permissions = Array.from(new Set(state.rbac.draftPerms || []));
+        if (roles.length === 0 && permissions.length === 0) {
+          state.rbac.error = t("rbacSelectPermErr");
+          renderApp();
+          return;
+        }
+        state.rbac.saving = true;
+        state.rbac.error = "";
+        renderApp();
+        try {
+          const res = await api(`/api/admin/rbac/assignments/${encodeURIComponent(sel.user_id)}`, {
+            method: "PUT",
+            body: JSON.stringify({ roles, permissions })
+          });
+          if (res && Array.isArray(res.assignments)) {
+            state.rbac.assignments = res.assignments;
+            state.rbac.activeCount = Number(res.activeCount ?? res.assignments.length);
+            state.rbac.auditLogs = Array.isArray(res.auditLogs) ? res.auditLogs : state.rbac.auditLogs;
+          } else {
+            await loadAdminRbac({ background: true });
+          }
+          state.rbac.selectedUser = null;
+          state.rbac.draftRoles = [];
+          state.rbac.draftPerms = [];
+          state.rbac.searchQuery = "";
+          state.rbac.searchResults = [];
+          showToast(t("rbacSavedOk"));
+        } catch (e) {
+          state.rbac.error = e.message;
+          showToast(e.message);
+        } finally {
+          state.rbac.saving = false;
+          renderApp();
+        }
+      }
+
+      async function revokeRbacRole(userId, roleKey) {
+        if (!state.me || !state.me.isOwner || state.rbac.saving) return;
+        state.rbac.saving = true;
+        renderApp();
+        try {
+          const res = await api(`/api/admin/rbac/assignments/${encodeURIComponent(userId)}/roles/${encodeURIComponent(roleKey)}`, {
+            method: "DELETE"
+          });
+          if (res && Array.isArray(res.assignments)) {
+            state.rbac.assignments = res.assignments;
+            state.rbac.activeCount = Number(res.activeCount ?? res.assignments.length);
+            state.rbac.auditLogs = Array.isArray(res.auditLogs) ? res.auditLogs : state.rbac.auditLogs;
+          }
+          if (state.rbac.selectedUser && String(state.rbac.selectedUser.user_id) === String(userId)) {
+            const updated = state.rbac.assignments.find((a) => String(a.user_id) === String(userId));
+            if (updated) {
+              state.rbac.selectedUser = updated;
+              state.rbac.draftRoles = [...(updated.roles || [])];
+              state.rbac.draftPerms = [...(updated.permissions || [])];
+            } else {
+              state.rbac.selectedUser = null;
+              state.rbac.draftRoles = [];
+              state.rbac.draftPerms = [];
+            }
+          }
+          showToast(t("rbacRoleRevokedOk"));
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.rbac.saving = false;
+          renderApp();
+        }
+      }
+
+      async function revokeAllRbacAccess(userId) {
+        if (!state.me || !state.me.isOwner || state.rbac.saving) return;
+        state.rbac.saving = true;
+        renderApp();
+        try {
+          const res = await api(`/api/admin/rbac/assignments/${encodeURIComponent(userId)}`, {
+            method: "DELETE"
+          });
+          if (res && Array.isArray(res.assignments)) {
+            state.rbac.assignments = res.assignments;
+            state.rbac.activeCount = Number(res.activeCount ?? res.assignments.length);
+            state.rbac.auditLogs = Array.isArray(res.auditLogs) ? res.auditLogs : state.rbac.auditLogs;
+          }
+          if (state.rbac.selectedUser && String(state.rbac.selectedUser.user_id) === String(userId)) {
+            state.rbac.selectedUser = null;
+            state.rbac.draftRoles = [];
+            state.rbac.draftPerms = [];
+          }
+          showToast(t("rbacRevokedAllOk"));
+        } catch (e) {
+          showToast(e.message);
+        } finally {
+          state.rbac.saving = false;
+          renderApp();
+        }
+      }
+
       async function loadAdminSettings() {
         state.settingsLoading = true;
         state.settingsError = "";
@@ -27546,6 +28510,9 @@
           copy.payment = normalizeSettingsPaymentClient(copy.payment);
           copy.limits = normalizeClientLimitsConfig(copy.limits);
           state.settingsDraft = copy;
+          if (state.me && state.me.isOwner) {
+            loadAdminRbac({ background: true });
+          }
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -27662,11 +28629,23 @@
 
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
+        const allowedSections = getAllowedAdminSections();
+        if (allowedSections.length === 0) {
+          syncMeAndEnforceAdminAccess(true);
+          return;
+        }
+        if (!allowedSections.some((s) => s.id === state.adminSection)) {
+          state.adminSection = allowedSections[0].id;
+        }
         if (state.adminSection === "announcements") return loadAdminAnnouncements();
         if (state.adminSection === "feedback") return loadAdminFeedback();
         if (state.adminSection === "contacts_policy") return loadAdminContactsPolicy();
         if (state.adminSection === "services") return loadAdminServices();
-        if (state.adminSection === "users") return loadAdminUsers(false);
+        if (state.adminSection === "users") {
+          if (hasAnyAdminPerm(["users.view", "users.moderate"])) return loadAdminUsers(false);
+          renderApp();
+          return;
+        }
         if (state.adminSection === "security") return loadAdminSecurity();
         if (state.adminSection === "analytics") return loadAdminAnalytics();
         if (state.adminSection === "app_control") {
@@ -27684,6 +28663,11 @@
         }
         if (state.adminSection === "audit" && state.me && state.me.isOwner) return loadAdminAudit(false);
         if (state.adminSection === "settings") return loadAdminSettings();
+        const canItems = hasAnyAdminPerm(["items.view", "items.moderate"]);
+        const canWallet = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
+        if (!canItems && !hasAdminPerm("reseller.manage") && canWallet) {
+          state.adminTab = "wallet_topups";
+        }
         if (state.adminTab === "wallet_topups") return loadAdminWalletTopups();
         return loadAdminItems();
       }
@@ -27893,7 +28877,7 @@
             state.view = "profile";
             state.profileSection = "notifications";
             if (!state.mineLoadedOnce) loadMineItems();
-            if (isAdmin && !state.adminStats) loadAdminItems();
+            if (isAdmin && !state.adminStats && hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage"])) loadAdminItems();
             loadNotificationsInbox();
           });
         }
@@ -27996,7 +28980,7 @@
               loadMyFeedback();
             } else if (sec === "notifications") {
               if (!state.mineLoadedOnce) loadMineItems();
-              if (isAdmin && !state.adminStats) loadAdminItems();
+              if (isAdmin && !state.adminStats && hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage"])) loadAdminItems();
               loadNotificationsInbox();
             } else {
               renderApp();
@@ -29073,7 +30057,7 @@
         const openAdminCompBtn = document.getElementById("openAdminCompBtn");
         if (openAdminCompBtn) {
           openAdminCompBtn.addEventListener("click", () => {
-            if (!state.me || !state.me.isAdmin) return;
+            if (!hasAdminPerm("competition.manage")) return;
             state.view = "admin_comp";
             loadAdminCompetition();
           });
@@ -30082,9 +31066,14 @@
               const sec = btn.getAttribute("data-settings-folder-toggle");
               if (!sec) return;
               if (!state.settingsOpenFolders || typeof state.settingsOpenFolders !== "object") {
-                state.settingsOpenFolders = { plans: true, payment: false, limits: false, ai: false };
+                state.settingsOpenFolders = { plans: true, payment: false, limits: false, ai: false, rbac: false };
               }
-              state.settingsOpenFolders[sec] = !state.settingsOpenFolders[sec];
+              const nextOpen = !state.settingsOpenFolders[sec];
+              state.settingsOpenFolders[sec] = nextOpen;
+              if (sec === "rbac" && nextOpen && state.me && state.me.isOwner && !state.rbac.loadedOnce && !state.rbac.loading) {
+                loadAdminRbac();
+                return;
+              }
               renderApp();
             });
           });
@@ -30364,6 +31353,160 @@
             }
           });
         });
+
+        if (state.me && state.me.isOwner && state.settingsOpenFolders && state.settingsOpenFolders.rbac) {
+          const rbacUserSearchInput = document.getElementById("rbacUserSearchInput");
+          if (rbacUserSearchInput) {
+            rbacUserSearchInput.addEventListener("input", (e) => {
+              const pos = e.target.selectionStart;
+              state.rbac.searchQuery = e.target.value;
+              if (rbacSearchTimer) clearTimeout(rbacSearchTimer);
+              const qVal = e.target.value;
+              if (!String(qVal || "").trim()) {
+                state.rbac.searchResults = [];
+                state.rbac.searchLoading = false;
+                renderApp();
+                const again = document.getElementById("rbacUserSearchInput");
+                if (again) {
+                  again.focus();
+                  try { again.setSelectionRange(pos, pos); } catch {}
+                }
+                return;
+              }
+              rbacSearchTimer = setTimeout(() => {
+                searchRbacUsers(qVal).then(() => {
+                  const again = document.getElementById("rbacUserSearchInput");
+                  if (again) {
+                    again.focus();
+                    try { again.setSelectionRange(pos, pos); } catch {}
+                  }
+                });
+              }, 260);
+            });
+          }
+
+          const rbacClearSearchBtn = document.getElementById("rbacClearSearchBtn");
+          if (rbacClearSearchBtn) {
+            rbacClearSearchBtn.addEventListener("click", () => {
+              state.rbac.searchQuery = "";
+              state.rbac.searchResults = [];
+              state.rbac.searchLoading = false;
+              renderApp();
+            });
+          }
+
+          const rbacClearSelectedUserBtn = document.getElementById("rbacClearSelectedUserBtn");
+          if (rbacClearSelectedUserBtn) {
+            rbacClearSelectedUserBtn.addEventListener("click", () => {
+              state.rbac.selectedUser = null;
+              state.rbac.draftRoles = [];
+              state.rbac.draftPerms = [];
+              state.rbac.error = "";
+              renderApp();
+            });
+          }
+
+          document.querySelectorAll("[data-rbac-pick-user]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const uid = String(btn.getAttribute("data-rbac-pick-user") || "");
+              const picked = (state.rbac.searchResults || []).find((u) => String(u.user_id) === uid);
+              if (!picked) return;
+              const existing = (state.rbac.assignments || []).find((a) => String(a.user_id) === uid);
+              state.rbac.selectedUser = existing || picked;
+              state.rbac.draftRoles = existing ? [...(existing.roles || [])] : [];
+              state.rbac.draftPerms = existing ? [...(existing.permissions || [])] : [];
+              state.rbac.error = "";
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll("[data-rbac-edit-user]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const uid = String(btn.getAttribute("data-rbac-edit-user") || "");
+              const existing = (state.rbac.assignments || []).find((a) => String(a.user_id) === uid);
+              if (!existing) return;
+              state.rbac.selectedUser = existing;
+              state.rbac.draftRoles = [...(existing.roles || [])];
+              state.rbac.draftPerms = [...(existing.permissions || [])];
+              state.rbac.error = "";
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll("[data-rbac-role]").forEach((inp) => {
+            inp.addEventListener("change", () => {
+              const rKey = inp.getAttribute("data-rbac-role");
+              const meta = RBAC_ROLES_META.find((r) => r.key === rKey);
+              if (!meta) return;
+              const nextRoles = new Set(state.rbac.draftRoles || []);
+              const nextPerms = new Set(state.rbac.draftPerms || []);
+              if (inp.checked) {
+                nextRoles.add(rKey);
+                meta.defaultPerms.forEach((p) => nextPerms.add(p));
+              } else {
+                nextRoles.delete(rKey);
+                const otherRolePerms = new Set();
+                RBAC_ROLES_META.forEach((other) => {
+                  if (nextRoles.has(other.key)) {
+                    other.defaultPerms.forEach((p) => otherRolePerms.add(p));
+                  }
+                });
+                meta.defaultPerms.forEach((p) => {
+                  if (!otherRolePerms.has(p)) nextPerms.delete(p);
+                });
+              }
+              state.rbac.draftRoles = Array.from(nextRoles);
+              state.rbac.draftPerms = Array.from(nextPerms);
+              state.rbac.error = "";
+              renderApp();
+            });
+          });
+
+          document.querySelectorAll("[data-rbac-perm]").forEach((inp) => {
+            inp.addEventListener("change", () => {
+              const pKey = inp.getAttribute("data-rbac-perm");
+              if (!pKey) return;
+              const nextPerms = new Set(state.rbac.draftPerms || []);
+              if (inp.checked) nextPerms.add(pKey);
+              else nextPerms.delete(pKey);
+              state.rbac.draftPerms = Array.from(nextPerms);
+              state.rbac.error = "";
+              renderApp();
+            });
+          });
+
+          const rbacSaveAssignmentBtn = document.getElementById("rbacSaveAssignmentBtn");
+          if (rbacSaveAssignmentBtn) {
+            rbacSaveAssignmentBtn.addEventListener("click", () => {
+              saveRbacAssignment();
+            });
+          }
+
+          document.querySelectorAll("[data-rbac-revoke-role]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const roleKey = btn.getAttribute("data-rbac-revoke-role");
+              const uid = btn.getAttribute("data-rbac-revoke-user");
+              if (!roleKey || !uid) return;
+              openConfirmDialog(
+                format(t("rbacConfirmRevokeRole"), { role: rbacRoleTitle(roleKey) }),
+                () => revokeRbacRole(uid, roleKey)
+              );
+            });
+          });
+
+          document.querySelectorAll("[data-rbac-revoke-all]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const uid = btn.getAttribute("data-rbac-revoke-all");
+              if (!uid) return;
+              const asg = (state.rbac.assignments || []).find((a) => String(a.user_id) === String(uid));
+              const label = asg?.username ? "@" + asg.username : asg?.first_name || ("#" + uid);
+              openConfirmDialog(
+                format(t("rbacConfirmRevokeAll"), { user: label }),
+                () => revokeAllRbacAccess(uid)
+              );
+            });
+          });
+        }
 
         async function runAiBrowseSearch(rawQuery) {
           const q = String(rawQuery || "").trim();
@@ -30733,7 +31876,7 @@
         const openAdminAgentBtn = document.getElementById("openAdminAgentBtn");
         if (openAdminAgentBtn) {
           openAdminAgentBtn.addEventListener("click", () => {
-            if (!state.me || !state.me.isAdmin) return;
+            if (!hasAdminPerm("agent.use")) return;
             state.view = "admin_agent";
             state.adminAgentError = "";
             renderApp();
@@ -30761,7 +31904,7 @@
         }
 
         async function sendAdminAgentMessage(rawPrompt) {
-          if (!state.me || !state.me.isAdmin || state.adminAgentBusy) return;
+          if (!hasAdminPerm("agent.use") || state.adminAgentBusy) return;
           const text = String(rawPrompt || "").trim();
           if (text.length < 2) return;
           const nowMs = Date.now();
