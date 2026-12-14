@@ -7851,7 +7851,10 @@
         noWalletTopups: "No wallet top-up requests in this tab.",
         topupApprovedOk: "Wallet top-up approved & balance credited.",
         topupRejectedOk: "Wallet top-up rejected.",
-        confirmDeleteTopup: "Delete this wallet top-up entry?",
+        confirmDeleteTopup: "Remove this wallet top-up record from the list? User wallet balances, Admin MILKII Wallet total, and permanent analytics will NOT be reduced.",
+        topupDeletedOk: "Top-up record removed from list. Wallet balances preserved.",
+        statAdminWalletTotal: "MILKII Wallet (Birr)",
+        statApprovedTopups: "Top-Ups (Birr)",
         paidViaWalletBadge: "💳 Wallet Paid",
         walletBalShort: "Bal:",
         viewBtn: "View",
@@ -9148,7 +9151,10 @@
         noWalletTopups: "Gaaffiin wallet guutuu hin jiru.",
         topupApprovedOk: "Guutinsi Wallet hayyamameera.",
         topupRejectedOk: "Guutinsi Wallet haqameera.",
-        confirmDeleteTopup: "Gaaffii guutinsa wallet kana haquu?",
+        confirmDeleteTopup: "Galmee guutinsa wallet kana tarree keessaa haquu? Madaalliin wallet fayyadamaa, waliigalli Wallet MILKII fi xiinxalli hin hir'atu.",
+        topupDeletedOk: "Galmeen tarree keessaa haqameera. Madaalliin wallet eegameera.",
+        statAdminWalletTotal: "Wallet MILKII (Birrii)",
+        statApprovedTopups: "Guutinsa (Birrii)",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
         walletBalShort: "Haftee:",
         viewBtn: "Ilaali",
@@ -10445,7 +10451,10 @@
         noWalletTopups: "በዚህ ክፍል የዋሌት መሙያ ጥያቄ የለም።",
         topupApprovedOk: "የዋሌት መሙያው ጸድቋል።",
         topupRejectedOk: "የዋሌት መሙያው ውድቅ ተደርጓል።",
-        confirmDeleteTopup: "ይህ የዋሌት መሙያ መዝገብ ይሰረዝ?",
+        confirmDeleteTopup: "ይህን የዋሌት መሙያ መዝገብ ከዝርዝሩ ማስወገድ ይፈልጋሉ? የተጠቃሚ ዋሌት ቀሪ፣ የMILKII ዋሌት ጠቅላላ እና ቋሚ ትንታኔ አይቀንሱም።",
+        topupDeletedOk: "የመሙያ መዝገቡ ከዝርዝሩ ተወግዷል። የዋሌት ቀሪ ተጠብቋል።",
+        statAdminWalletTotal: "MILKII ዋሌት (ብር)",
+        statApprovedTopups: "የተሞላ (ብር)",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
         walletBalShort: "ቀሪ:",
         viewBtn: "ይመልከቱ",
@@ -18207,6 +18216,7 @@
             <div class="stat-box"><div class="stat-val">${esc(tot.sold || 0)}</div><div class="stat-lbl">${esc(t("statSold"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(tot.reported || 0)}</div><div class="stat-lbl">${esc(t("statReported"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(tot.income || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statIncome"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(ratePct)}%</div><div class="stat-lbl">${esc(t("statApprovalRate"))}</div></div>
           </div>
           ${renderBarChartSvg(
@@ -19231,11 +19241,12 @@
 
       function renderAdminWalletTopupsSection() {
         const list = Array.isArray(state.adminWalletTopups) ? state.adminWalletTopups : [];
-        const stats = state.adminTopupStats || { pending: 0, approved_total: 0 };
+        const stats = state.adminTopupStats || { pending: 0, wallet_total: 0, approved_total: 0 };
         return `
           <div class="stats-grid" style="margin-bottom:10px;">
-            <div class="stat-box"><div class="stat-num">${esc(stats.pending || 0)}</div><div class="stat-lbl">${esc(t("tabPending"))}</div></div>
-            <div class="stat-box"><div class="stat-num">${esc(Number(stats.approved_total || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("birr"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(stats.pending || 0)}</div><div class="stat-lbl">${esc(t("tabPending"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(Number(stats.wallet_total ?? stats.approved_total ?? 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
+            <div class="stat-box"><div class="stat-val">${esc(Number(stats.approved_total || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statApprovedTopups"))}</div></div>
           </div>
           <div class="admin-tabs">
             <button type="button" class="btn btn-sm${state.adminTopupTab === "pending" ? " btn-primary" : ""}" data-admin-topup-tab="pending">${esc(t("tabPending"))}</button>
@@ -26729,6 +26740,10 @@
           p.submitting = false;
           state.postAiResult = null;
           state.postAiError = "";
+          if (p.paidViaWallet) {
+            state.analytics = null;
+            state.adminTopupStats = null;
+          }
           api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
           renderApp();
         } catch (e) {
@@ -26937,7 +26952,7 @@
         try {
           const data = await api(`/api/admin/wallet-topups?tab=${encodeURIComponent(state.adminTopupTab || "pending")}`);
           state.adminWalletTopups = Array.isArray(data.topups) ? data.topups : [];
-          state.adminTopupStats = data.stats || { pending: 0, approved_total: 0 };
+          state.adminTopupStats = data.stats || { pending: 0, wallet_total: 0, approved_total: 0 };
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -31573,6 +31588,7 @@
               await api(`/api/admin/wallet-topups/${tid}/approve`, { method: "POST" });
               state.analytics = null;
               showToast(t("topupApprovedOk"));
+              api("/api/me").then((me) => { if (me) { state.me = me; renderApp(); } }).catch(() => {});
               loadAdminWalletTopups();
             } catch (e) {
               btn.disabled = false;
@@ -31609,6 +31625,7 @@
               try {
                 await api(`/api/admin/wallet-topups/${tid}`, { method: "DELETE" });
                 state.analytics = null;
+                showToast(t("topupDeletedOk"));
                 loadAdminWalletTopups();
               } catch (e) {
                 showToast(e.message);

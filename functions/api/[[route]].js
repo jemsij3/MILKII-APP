@@ -2073,7 +2073,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS conversation_states (conversation_id INTEGER NOT NULL, user_id TEXT NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, deleted_msg_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, user_id))`,
   `CREATE TABLE IF NOT EXISTS recent_seller_chats (user_id TEXT NOT NULL, chat_key TEXT NOT NULL, seller_tg TEXT NOT NULL, item_id INTEGER NOT NULL DEFAULT 0, title TEXT, price INTEGER, last_at INTEGER NOT NULL, is_deleted INTEGER NOT NULL DEFAULT 0, deleted_at INTEGER, PRIMARY KEY (user_id, chat_key))`,
   `CREATE TABLE IF NOT EXISTS hidden_listing_updates (user_id TEXT NOT NULL, item_id INTEGER NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY (user_id, item_id))`,
-  `CREATE TABLE IF NOT EXISTS wallet_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, amount INTEGER NOT NULL, pay_method TEXT NOT NULL, pay_ref TEXT NOT NULL, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reviewed_by TEXT, reviewed_at INTEGER, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS wallet_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, amount INTEGER NOT NULL, pay_method TEXT NOT NULL, pay_ref TEXT NOT NULL, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reviewed_by TEXT, reviewed_at INTEGER, admin_hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_wallet_topups_user ON wallet_topups(user_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_wallet_topups_status ON wallet_topups(status, created_at)`,
   `CREATE TABLE IF NOT EXISTS wallet_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL, balance_after INTEGER NOT NULL, ref_type TEXT, ref_id TEXT, title TEXT NOT NULL, pay_method TEXT, pay_ref TEXT, created_at INTEGER NOT NULL)`,
@@ -2938,6 +2938,126 @@ async function migrateAnalyticsLedger(db) {
     .catch(() => {});
 }
 
+async function migrateWalletLedger(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'wallet_ledger_v1_migrated'")
+    .first()
+    .catch(() => null);
+  if (marker && marker.value === "1") {
+    return;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, owner_id, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'wallet_topup_approved:' || id,
+         'wallet_topup_approved',
+         user_id,
+         'wallet_topup',
+         COALESCE(amount, 0),
+         COALESCE(reviewed_at, created_at, ?),
+         COALESCE(created_at, ?)
+       FROM wallet_topups
+       WHERE status = 'approved' AND COALESCE(amount, 0) > 0`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, income_record_id, owner_id, cat, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'wallet_spend:item:' || item_id,
+         'wallet_spend',
+         item_id,
+         id,
+         seller_id,
+         item_cat,
+         COALESCE(NULLIF(plan, ''), 'standard'),
+         COALESCE(amount, 0),
+         COALESCE(paid_at, created_at, ?),
+         COALESCE(created_at, paid_at, ?)
+       FROM income_records
+       WHERE pay_method = 'Wallet' AND status = 'completed' AND item_id IS NOT NULL AND COALESCE(amount, 0) > 0`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'wallet_spend:item:' || id,
+         'wallet_spend',
+         id,
+         owner_id,
+         cat,
+         region,
+         city,
+         COALESCE(NULLIF(plan, ''), 'standard'),
+         COALESCE(fee, 0),
+         COALESCE(created_at, ?),
+         COALESCE(created_at, ?)
+       FROM items
+       WHERE pay_method = 'Wallet' AND verified = 1 AND COALESCE(fee, 0) > 0`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'wallet_spend:item:' || CAST(ref_id AS INTEGER),
+         'wallet_spend',
+         CAST(ref_id AS INTEGER),
+         user_id,
+         'standard',
+         ABS(COALESCE(amount, 0)),
+         COALESCE(created_at, ?),
+         COALESCE(created_at, ?)
+       FROM wallet_transactions
+       WHERE kind = 'spend' AND ref_type = 'item' AND ref_id IS NOT NULL AND CAST(ref_id AS INTEGER) > 0 AND ABS(COALESCE(amount, 0)) > 0`
+    ).bind(nowSec, nowSec)
+  ]);
+
+  // Preserve any pre-migration wallet balances whose top-up receipt rows were already deleted
+  try {
+    const [balRow, ledgerRow] = await Promise.all([
+      db.prepare("SELECT COALESCE(SUM(COALESCE(wallet_balance_etb, 0)), 0) AS bal FROM users").first(),
+      db.prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN event_type = 'wallet_topup_approved' THEN amount_birr ELSE 0 END), 0) AS topups,
+           COALESCE(SUM(CASE WHEN event_type = 'wallet_spend' THEN amount_birr ELSE 0 END), 0) AS spends
+         FROM analytics_ledger`
+      ).first()
+    ]);
+    const livePool = Number(balRow?.bal || 0);
+    const ledgerTopups = Number(ledgerRow?.topups || 0);
+    const ledgerSpends = Number(ledgerRow?.spends || 0);
+    const missingTopupAmount = livePool + ledgerSpends - ledgerTopups;
+    if (missingTopupAmount > 0) {
+      await prepareLedgerEventStmt(db, {
+        eventKey: "wallet_topup_approved:legacy_bal",
+        eventType: "wallet_topup_approved",
+        ownerId: "system",
+        plan: "wallet_topup",
+        amountBirr: missingTopupAmount,
+        eventAt: nowSec,
+        createdAt: nowSec
+      }).run();
+    }
+  } catch {}
+
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('wallet_ledger_v1_migrated', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run()
+    .catch(() => {});
+}
+
 async function ensureAnalyticsLedgerSchema(db) {
   if (analyticsLedgerSchemaReady) return true;
   if (!db || typeof db.prepare !== "function") return false;
@@ -2967,6 +3087,7 @@ async function ensureAnalyticsLedgerSchema(db) {
           db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)")
         ]);
         await migrateAnalyticsLedger(db);
+        await migrateWalletLedger(db);
         analyticsLedgerSchemaReady = true;
         return true;
       } catch {
@@ -3155,6 +3276,14 @@ async function ensureWalletTopupAiSchema(db) {
             if (!msg.includes("duplicate column")) ok = false;
           }
         }
+        if (!existing.has("admin_hidden")) {
+          try {
+            await db.prepare("ALTER TABLE wallet_topups ADD COLUMN admin_hidden INTEGER NOT NULL DEFAULT 0").run();
+          } catch (e) {
+            const msg = String(e && e.message ? e.message : e).toLowerCase();
+            if (!msg.includes("duplicate column")) ok = false;
+          }
+        }
         try {
           await db.prepare("CREATE INDEX IF NOT EXISTS idx_wallet_topups_receipt_hash ON wallet_topups(receipt_hash)").run();
         } catch {}
@@ -3170,7 +3299,7 @@ async function ensureWalletTopupAiSchema(db) {
   return walletTopupAiSchemaPromise;
 }
 
-const SCHEMA_REV = "milkii_schema_v8_analytics_ledger";
+const SCHEMA_REV = "milkii_schema_v9_wallet_ledger";
 
 async function ensureSchema(env) {
   if (schemaReady) {
@@ -3319,7 +3448,8 @@ async function ensureSchema(env) {
 
       try {
         await ensureMissingColumns(env.DB, "wallet_topups", [
-          { name: "receipt_ai", def: "receipt_ai TEXT" }
+          { name: "receipt_ai", def: "receipt_ai TEXT" },
+          { name: "admin_hidden", def: "admin_hidden INTEGER NOT NULL DEFAULT 0" }
         ]);
       } catch {}
 
@@ -8042,6 +8172,19 @@ async function handleCreateItem(context, request, env, user) {
         amountBirr: fee,
         eventAt: createdAt,
         createdAt
+      }),
+      prepareLedgerEventStmt(env.DB, {
+        eventKey: `wallet_spend:item:${newId}`,
+        eventType: "wallet_spend",
+        itemId: newId,
+        ownerId: user.id,
+        cat,
+        region: region || null,
+        city: city || null,
+        plan: plan || "standard",
+        amountBirr: fee,
+        eventAt: createdAt,
+        createdAt
       })
     ];
 
@@ -11956,7 +12099,9 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     analyticsRow,
     incomeRow,
     planIncomeRows,
-    topupsRow,
+    topupsPendingRow,
+    topupsApprovedRow,
+    walletPoolRow,
     topCatRows,
     topCityRows
   ] = await Promise.all([
@@ -12014,13 +12159,24 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     ),
     safeFirst(
       db.prepare(
-        `SELECT COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count,
-                COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0) AS pending_amount,
-                COALESCE(SUM(CASE WHEN status = 'approved' AND COALESCE(reviewed_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS approved_30d_count,
-                COALESCE(SUM(CASE WHEN status = 'approved' AND COALESCE(reviewed_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS approved_30d_amount
+        `SELECT COALESCE(SUM(CASE WHEN status = 'pending' AND COALESCE(admin_hidden, 0) = 0 THEN 1 ELSE 0 END), 0) AS pending_count,
+                COALESCE(SUM(CASE WHEN status = 'pending' AND COALESCE(admin_hidden, 0) = 0 THEN amount ELSE 0 END), 0) AS pending_amount
          FROM wallet_topups`
-      ).bind(thirtyDaysAgoSec, thirtyDaysAgoSec),
-      { pending_count: 0, pending_amount: 0, approved_30d_count: 0, approved_30d_amount: 0 }
+      ),
+      { pending_count: 0, pending_amount: 0 }
+    ),
+    safeFirst(
+      db.prepare(
+        `SELECT COUNT(*) AS approved_30d_count,
+                COALESCE(SUM(amount_birr), 0) AS approved_30d_amount
+         FROM analytics_ledger
+         WHERE event_type = 'wallet_topup_approved' AND event_at >= ?`
+      ).bind(thirtyDaysAgoSec),
+      { approved_30d_count: 0, approved_30d_amount: 0 }
+    ),
+    safeFirst(
+      db.prepare("SELECT COALESCE(SUM(COALESCE(wallet_balance_etb, 0)), 0) AS wallet_total FROM users"),
+      { wallet_total: 0 }
     ),
     safeAll(
       db.prepare(
@@ -12076,10 +12232,11 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
       }))
     },
     wallet_topups: {
-      pending_count: Number(topupsRow?.pending_count || 0),
-      pending_amount_etb: Number(topupsRow?.pending_amount || 0),
-      approved_30d_count: Number(topupsRow?.approved_30d_count || 0),
-      approved_30d_amount_etb: Number(topupsRow?.approved_30d_amount || 0)
+      pending_count: Number(topupsPendingRow?.pending_count || 0),
+      pending_amount_etb: Number(topupsPendingRow?.pending_amount || 0),
+      approved_30d_count: Number(topupsApprovedRow?.approved_30d_count || 0),
+      approved_30d_amount_etb: Number(topupsApprovedRow?.approved_30d_amount || 0),
+      current_wallet_pool_etb: Number(walletPoolRow?.wallet_total || 0)
     },
     top_categories_30d: topCatRows.map((r) => ({ cat: String(r.cat || "other"), count: Number(r.count || 0) })),
     top_cities_30d: topCityRows.map((r) => ({ city: String(r.city || ""), count: Number(r.count || 0) })),
@@ -17872,6 +18029,7 @@ export async function onRequest(context) {
           analyticsTotalsRow,
           periodIncomeRow,
           allIncomeRow,
+          walletTotalRow,
           dailyItemNewRows,
           dailyItemAppRows,
           dailyIncomeRows,
@@ -17930,6 +18088,12 @@ export async function onRequest(context) {
               "SELECT COALESCE(SUM(amount_birr), 0) AS income FROM analytics_ledger WHERE event_type = 'payment_completed'"
             ),
             { income: 0 }
+          ),
+          safeFirst(
+            env.DB.prepare(
+              "SELECT COALESCE(SUM(COALESCE(wallet_balance_etb, 0)), 0) AS wallet_total FROM users"
+            ),
+            { wallet_total: 0 }
           ),
           safeAll(
             env.DB.prepare(
@@ -18122,7 +18286,8 @@ export async function onRequest(context) {
             sold: soldCombined,
             reported: reportedCombined,
             income: Number(periodIncomeRow?.income || 0),
-            totalIncome: Number(allIncomeRow?.income || 0)
+            totalIncome: Number(allIncomeRow?.income || 0),
+            walletTotal: Number(walletTotalRow?.wallet_total || 0)
           },
           daily,
           byCategory: Array.from(catMap.values()).sort((a, b) => b.count - a.count),
@@ -19169,10 +19334,16 @@ export async function onRequest(context) {
 
       // GET /api/admin/wallet-topups?tab=pending|all
       if (method === "GET" && route.length === 2 && route[1] === "wallet-topups") {
+        await Promise.all([
+          ensureWalletTopupAiSchema(env.DB).catch(() => {}),
+          ensureAnalyticsItemsSchema(env.DB).catch(() => {})
+        ]);
         const url = new URL(request.url);
         const tab = url.searchParams.get("tab") === "all" ? "all" : "pending";
-        const whereSql = tab === "pending" ? "WHERE wt.status = 'pending'" : "";
-        const [listRes, statsRow] = await Promise.all([
+        const whereSql = tab === "pending"
+          ? "WHERE wt.status = 'pending' AND COALESCE(wt.admin_hidden, 0) = 0"
+          : "WHERE COALESCE(wt.admin_hidden, 0) = 0";
+        const [listRes, statsRow, walletTotalRow, approvedLedgerRow] = await Promise.all([
           env.DB.prepare(
             `SELECT wt.id, wt.user_id, wt.username, wt.amount, wt.pay_method, wt.pay_ref,
                     CASE WHEN wt.receipt IS NOT NULL AND wt.receipt != '' THEN 1 ELSE 0 END AS has_receipt,
@@ -19185,10 +19356,14 @@ export async function onRequest(context) {
              LIMIT 200`
           ).all(),
           env.DB.prepare(
-            `SELECT
-               COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count,
-               COALESCE(SUM(CASE WHEN status = 'approved' THEN amount ELSE 0 END), 0) AS approved_total
+            `SELECT COALESCE(SUM(CASE WHEN status = 'pending' AND COALESCE(admin_hidden, 0) = 0 THEN 1 ELSE 0 END), 0) AS pending_count
              FROM wallet_topups`
+          ).first(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(COALESCE(wallet_balance_etb, 0)), 0) AS wallet_total FROM users"
+          ).first(),
+          env.DB.prepare(
+            "SELECT COALESCE(SUM(amount_birr), 0) AS approved_total FROM analytics_ledger WHERE event_type = 'wallet_topup_approved'"
           ).first()
         ]);
         return json({
@@ -19209,7 +19384,8 @@ export async function onRequest(context) {
           })),
           stats: {
             pending: Number(statsRow?.pending_count || 0),
-            approved_total: Number(statsRow?.approved_total || 0)
+            wallet_total: Number(walletTotalRow?.wallet_total || 0),
+            approved_total: Number(approvedLedgerRow?.approved_total || 0)
           }
         });
       }
@@ -19267,6 +19443,10 @@ export async function onRequest(context) {
         if (!Number.isInteger(topupId) || topupId <= 0 || !["approve", "reject"].includes(action)) {
           return err("Invalid wallet top-up action.");
         }
+        await Promise.all([
+          ensureWalletTopupAiSchema(env.DB).catch(() => {}),
+          ensureAnalyticsItemsSchema(env.DB).catch(() => {})
+        ]);
         const row = await env.DB.prepare("SELECT * FROM wallet_topups WHERE id = ?").bind(topupId).first();
         if (!row) {
           return err("Wallet top-up request not found.", 404);
@@ -19312,6 +19492,15 @@ export async function onRequest(context) {
               row.pay_ref,
               nowSec
             ),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `wallet_topup_approved:${topupId}`,
+              eventType: "wallet_topup_approved",
+              ownerId: String(row.user_id),
+              plan: "wallet_topup",
+              amountBirr: Number(row.amount || 0),
+              eventAt: nowSec,
+              createdAt: Number(row.created_at || nowSec)
+            }),
             env.DB.prepare(
               `UPDATE payment_references SET status = 'completed', updated_at = ?
                WHERE pay_method = ? AND norm_ref = ?`
@@ -19371,33 +19560,57 @@ export async function onRequest(context) {
         return json({ ok: true });
       }
 
-      // DELETE /api/admin/wallet-topups/:id
+      // DELETE /api/admin/wallet-topups/:id (hides approved/rejected receipt from Admin list without affecting wallet balances or permanent ledger; deletes pending requests)
       if (method === "DELETE" && route.length === 3 && route[1] === "wallet-topups") {
         const topupId = Number(route[2]);
         if (!Number.isInteger(topupId) || topupId <= 0) {
           return err("Invalid wallet top-up ID.");
         }
+        await Promise.all([
+          ensureWalletTopupAiSchema(env.DB).catch(() => {}),
+          ensureAnalyticsItemsSchema(env.DB).catch(() => {})
+        ]);
         const row = await env.DB.prepare("SELECT * FROM wallet_topups WHERE id = ?").bind(topupId).first();
         if (!row) {
           return err("Wallet top-up request not found.", 404);
         }
         const nowSec = Math.floor(Date.now() / 1000);
         const normRef = normalizePayRef(row.pay_ref || "");
-        const stmts = [
-          env.DB.prepare("DELETE FROM wallet_topups WHERE id = ?").bind(topupId),
+        const stmts = [];
+        if (row.status === "approved") {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `wallet_topup_approved:${row.id}`,
+              eventType: "wallet_topup_approved",
+              ownerId: String(row.user_id),
+              plan: "wallet_topup",
+              amountBirr: Number(row.amount || 0),
+              eventAt: Number(row.reviewed_at || row.created_at || nowSec),
+              createdAt: Number(row.created_at || nowSec)
+            }),
+            env.DB.prepare("UPDATE wallet_topups SET admin_hidden = 1 WHERE id = ?").bind(topupId)
+          );
+        } else if (row.status === "rejected") {
+          stmts.push(
+            env.DB.prepare("UPDATE wallet_topups SET admin_hidden = 1 WHERE id = ?").bind(topupId)
+          );
+        } else {
+          stmts.push(env.DB.prepare("DELETE FROM wallet_topups WHERE id = ?").bind(topupId));
+          if (row.pay_method && normRef) {
+            stmts.push(
+              env.DB.prepare(
+                "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
+              ).bind(nowSec, row.pay_method, normRef)
+            );
+          }
+        }
+        stmts.push(
           prepareAuditStmt(env.DB, user, "wallet_topup_delete", "wallet_topup", topupId, {
             user_id: row.user_id,
             amount: Number(row.amount || 0),
             status: row.status
           })
-        ];
-        if (row.status === "pending" && row.pay_method && normRef) {
-          stmts.push(
-            env.DB.prepare(
-              "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
-            ).bind(nowSec, row.pay_method, normRef)
-          );
-        }
+        );
         await env.DB.batch(stmts);
         return json({ ok: true, deleted_id: topupId });
       }
