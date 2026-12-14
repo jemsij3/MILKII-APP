@@ -7826,7 +7826,7 @@
         vipDisplayStateOff: "OFF",
         dualPayTitle: "Choose Payment Method",
         dualPayWalletTitle: "💳 Pay from MILKII Wallet (Instant)",
-        dualPayWalletDesc: "Available: {bal} ETB · Instant activation, no waiting.",
+        dualPayWalletDesc: "Available: {bal} ETB · Instant wallet payment (listing awaits Admin approval).",
         dualPayManualTitle: "🏦 Direct Manual Transfer (Telebirr / CBE)",
         dualPayManualDesc: "Transfer and upload receipt for Admin approval.",
         walletInsufficient: "Insufficient Balance ({bal} ETB < {fee} ETB)",
@@ -7845,8 +7845,8 @@
         txHistoryTitle: "Transaction History",
         txEmpty: "No wallet transactions yet.",
         receiptOptionalNote: "Optional receipt screenshot (recommended for faster approval)",
-        postedWalletTitle: "Published Immediately!",
-        postedWalletDesc: "Paid via your MILKII Wallet. Your listing is live on MILKII APP right now!",
+        postedWalletTitle: "Paid via Wallet & Submitted!",
+        postedWalletDesc: "Your boost payment was deducted from your MILKII Wallet instantly. Your listing is now pending Admin review and will appear on Home once approved.",
         adminTabWalletTopups: "Wallet Top-Ups",
         noWalletTopups: "No wallet top-up requests in this tab.",
         topupApprovedOk: "Wallet top-up approved & balance credited.",
@@ -9123,7 +9123,7 @@
         vipDisplayStateOff: "OFF",
         dualPayTitle: "Mala Kaffaltii Filadhu",
         dualPayWalletTitle: "💳 Wallet MILKII irraa Kaffali (Battalumatti)",
-        dualPayWalletDesc: "Haftee: {bal} ETB · Battalumatti banama.",
+        dualPayWalletDesc: "Haftee: {bal} ETB · Kaffaltiin wallet battalumatti (maxxansi hayyama bulchaa eega).",
         dualPayManualTitle: "🏦 Dabarsa Baankii / Telebirr Kallattii",
         dualPayManualDesc: "Erga kaffalteen nagahee ergii hayyama eegi.",
         walletInsufficient: "Hafteen hin gahu ({bal} ETB < {fee} ETB)",
@@ -9142,8 +9142,8 @@
         txHistoryTitle: "Tarreeffama Kaffaltii",
         txEmpty: "Seenaan kaffaltii wallet hin jiru.",
         receiptOptionalNote: "Suuraa nagahee (filannoo — mirkaneessa saffisiisa)",
-        postedWalletTitle: "Battalumatti Maxxanfameera!",
-        postedWalletDesc: "Wallet MILKII keetiin kaffalamee amma maxxanfameera!",
+        postedWalletTitle: "Wallet'n Kaffalamee Ergameera!",
+        postedWalletDesc: "Kaffaltiin boost wallet MILKII keessan irraa battalumatti hir'ifameera. Meeshaan keessan amma hayyama bulchaa eegaa jira; erga mirkanaa'ee booda fuula duraa irratti ni mul'ata.",
         adminTabWalletTopups: "Guutinsa Wallet",
         noWalletTopups: "Gaaffiin wallet guutuu hin jiru.",
         topupApprovedOk: "Guutinsi Wallet hayyamameera.",
@@ -10420,7 +10420,7 @@
         vipDisplayStateOff: "ጠፍቷል",
         dualPayTitle: "የክፍያ ዘዴ ይምረጡ",
         dualPayWalletTitle: "💳 ከ MILKII Wallet ክፈል (ወዲያውኑ)",
-        dualPayWalletDesc: "ያለው ቀሪ: {bal} ETB · ወዲያውኑ ይጸድቃል።",
+        dualPayWalletDesc: "ያለው ቀሪ: {bal} ETB · ፈጣን የዋሌት ክፍያ (ማስታወቂያው የአስተዳዳሪ ማረጋገጫ ይጠብቃል)።",
         dualPayManualTitle: "🏦 ቀጥታ የባንክ / ቴሌብር ማስተላለፊያ",
         dualPayManualDesc: "ገንዘብ ልከው ደረሰኝ ያያይዙ።",
         walletInsufficient: "ቀሪ ሂሳብ በቂ አይደለም ({bal} ETB < {fee} ETB)",
@@ -10439,8 +10439,8 @@
         txHistoryTitle: "የክፍያ ታሪክ",
         txEmpty: "እስካሁን ምንም የዋሌት ግብይት የለም።",
         receiptOptionalNote: "የደረሰኝ ፎቶ (አማራጭ — ፈጣን ማረጋገጫ)",
-        postedWalletTitle: "ወዲያውኑ ተለጥፏል!",
-        postedWalletDesc: "ከ MILKII Wallet ተከፍሎ ማስታወቂያዎ አሁን በቀጥታ ታይቷል!",
+        postedWalletTitle: "በዋሌት ተከፍሎ ተልኳል!",
+        postedWalletDesc: "የማስታወቂያ ማሳደጊያ ክፍያው ከMILKII ዋሌትዎ ወዲያውኑ ተቀንሷል። ማስታወቂያዎ አሁን የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ ሲሆን ከጸደቀ በኋላ በመነሻ ገጽ ላይ ይታያል።",
         adminTabWalletTopups: "የዋሌት መሙያ",
         noWalletTopups: "በዚህ ክፍል የዋሌት መሙያ ጥያቄ የለም።",
         topupApprovedOk: "የዋሌት መሙያው ጸድቋል።",
@@ -17984,6 +17984,7 @@
                               </div>
                               <div class="row-sub">
                                 ${esc(t("reportsLabel"))}: ${esc(it.reports || 0)} · <span class="status-badge ${stClass}">${esc(stText)}</span>
+                                ${pay.method === "Wallet" && pay.verified ? ` · <span class="status-badge st-approved">${esc(t("paidViaWalletBadge"))}</span>` : ""}
                                 ${it.parent_product_id ? ` · <span class="status-badge st-approved">🔄 ${esc(t("resellerPostBadge"))}</span>` : ""}
                                 ${it.cat_needs_review ? ` · <span class="status-badge st-pending">${esc(t("catNeedsReviewBadge"))}</span>` : ""}
                                 ${

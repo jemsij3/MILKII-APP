@@ -7551,10 +7551,10 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   const createdAt = Math.floor(Date.now() / 1000);
-  const isWalletInstant = fee > 0 && paySource === "wallet";
+  const isWalletPayment = fee > 0 && paySource === "wallet";
   let walletBalanceAfter = null;
 
-  if (isWalletInstant) {
+  if (isWalletPayment) {
     const deductRes = await env.DB.prepare(
       `UPDATE users
        SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) - ?
@@ -7607,9 +7607,10 @@ async function handleCreateItem(context, request, env, user) {
     }
   }
 
-  const initialStatus = isWalletInstant ? "approved" : "pending";
-  const initialApprovedAt = isWalletInstant ? createdAt : null;
-  const initialVerified = isWalletInstant ? 1 : 0;
+  // Listing always starts pending for Admin approval, even when boost payment is instant via Wallet.
+  const initialStatus = "pending";
+  const initialApprovedAt = null;
+  const initialVerified = isWalletPayment ? 1 : 0;
 
   const runItemInsert = () =>
     env.DB.prepare(
@@ -7661,7 +7662,7 @@ async function handleCreateItem(context, request, env, user) {
       result = await runItemInsert();
     }
   } catch (e) {
-    if (isWalletInstant) {
+    if (isWalletPayment) {
       await env.DB.prepare(
         "UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?"
       ).bind(fee, user.id).run().catch(() => {});
@@ -7683,7 +7684,7 @@ async function handleCreateItem(context, request, env, user) {
            item_id, owner_id, cat, region, city, plan, fee, status,
            was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
            created_at, approved_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, ?, ?)`
       )
         .bind(
           newId,
@@ -7694,7 +7695,6 @@ async function handleCreateItem(context, request, env, user) {
           plan || "free",
           Number(fee || 0),
           initialStatus,
-          isWalletInstant ? 1 : 0,
           createdAt,
           initialApprovedAt
         )
@@ -7707,7 +7707,7 @@ async function handleCreateItem(context, request, env, user) {
     ).bind(newId, payMethod, payRef).run().catch(() => {});
   }
 
-  if (isWalletInstant && newId) {
+  if (isWalletPayment && newId) {
     const pkgTitle = settings.plans?.packages?.[plan]?.title || plan;
     const postStmts = [
       env.DB.prepare(
@@ -7758,36 +7758,19 @@ async function handleCreateItem(context, request, env, user) {
     }
 
     await env.DB.batch(postStmts);
-    safeWaitUntil(context, notifySeller(env, user.id, "approved", [title]));
     safeWaitUntil(
       context,
       createNotification(env.DB, {
         userId: user.id,
         scope: "user",
         kind: vipDays > 0 ? "vip_activated" : "plan_activated",
-        title: vipDays > 0 ? "VIP Merchant Membership Activated 👑" : "Listing Published via Wallet ⚡",
+        title: vipDays > 0 ? "VIP Membership & Wallet Payment Received 👑" : "Wallet Payment Confirmed 💳",
         body: vipDays > 0
-          ? `Paid ${fee} ETB from your MILKII Wallet. Your VIP membership is active for ${vipDays} days and "${title}" is live!`
-          : `Paid ${fee} ETB from your MILKII Wallet. Your listing "${title}" is now live!`,
+          ? `Paid ${fee} ETB from your MILKII Wallet. Your VIP membership is active for ${vipDays} days, and "${title}" is submitted for Admin approval.`
+          : `Paid ${fee} ETB from your MILKII Wallet. Your listing "${title}" is submitted and pending Admin approval.`,
         refType: "item",
         refId: String(newId)
       })
-    );
-    const approvedListingPayload = {
-      id: newId,
-      owner_id: user.id,
-      tg: user.username,
-      cat,
-      subcat,
-      title,
-      price: priceNum,
-      region,
-      city,
-      descr
-    };
-    safeWaitUntil(
-      context,
-      notifySmartNewListingMatches(context, env, approvedListingPayload)
     );
   }
 
@@ -7807,7 +7790,7 @@ async function handleCreateItem(context, request, env, user) {
     } catch {}
   }
 
-  if (!isWalletInstant && fee > 0 && receiptHash && newId) {
+  if (!isWalletPayment && fee > 0 && receiptHash && newId) {
     try {
       const dupImg = await env.DB.prepare(
         "SELECT id, owner_id, title FROM items WHERE receipt_hash = ? AND id != ? LIMIT 3"
@@ -7859,20 +7842,22 @@ async function handleCreateItem(context, request, env, user) {
 
   const catLabel = CATEGORIES[cat]?.label?.en || cat;
   const subcatLabel = subcatObj?.label?.en || subcat;
-  if (!isWalletInstant) {
-    let adminMsg = `New item waiting: ${title} (${catLabel} › ${subcatLabel}) - plan ${plan}, ${fee} Birr`;
-    if (fee > 0) {
+  let adminMsg = `New item waiting: ${title} (${catLabel} › ${subcatLabel}) - plan ${plan}, ${fee} Birr`;
+  if (fee > 0) {
+    if (isWalletPayment) {
+      adminMsg += `\nPayment: MILKII Wallet (Instant Paid, ref ${payRef}). Review listing content, then approve.`;
+    } else {
       const payLabel = settings.payment?.[payMethod]?.label || payMethod;
       adminMsg += `\nPayment: ${payLabel} (${payMethod}), ref ${payRef}. Check your ${payLabel} balance, then approve.`;
     }
-    safeWaitUntil(context, notifyAdmins(env, adminMsg));
   }
+  safeWaitUntil(context, notifyAdmins(env, adminMsg));
 
   return json(
     {
       id: newId || null,
       status: initialStatus,
-      ...(isWalletInstant ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {})
+      ...(isWalletPayment ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {})
     },
     201
   );
