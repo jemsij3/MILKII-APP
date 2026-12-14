@@ -2114,7 +2114,11 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_approved ON analytics_items(was_approved, approved_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)`,
   `CREATE TABLE IF NOT EXISTS competition_user_state (user_id TEXT PRIMARY KEY, round_id INTEGER NOT NULL DEFAULT 1, baseline_views INTEGER NOT NULL DEFAULT 0, frozen_views INTEGER DEFAULT NULL, round_bonus_pts INTEGER NOT NULL DEFAULT 0, special_badges TEXT NOT NULL DEFAULT '[]', promo_boost_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)`
+  `CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)`,
+  `CREATE TABLE IF NOT EXISTS analytics_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, event_type TEXT NOT NULL, item_id INTEGER, income_record_id INTEGER, owner_id TEXT, cat TEXT, region TEXT, city TEXT, plan TEXT DEFAULT 'free', amount_birr INTEGER NOT NULL DEFAULT 0, event_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_type_time ON analytics_ledger(event_type, event_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_item ON analytics_ledger(item_id, event_type)`,
+  `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)`
 ];
 
 let schemaReady = false;
@@ -2653,7 +2657,10 @@ async function migrateAnalyticsItems(db) {
 }
 
 async function ensureAnalyticsItemsSchema(db) {
-  if (analyticsItemsSchemaReady) return true;
+  if (analyticsItemsSchemaReady) {
+    await ensureAnalyticsLedgerSchema(db).catch(() => {});
+    return true;
+  }
   if (!db || typeof db.prepare !== "function") return false;
   if (!analyticsItemsSchemaPromise) {
     analyticsItemsSchemaPromise = (async () => {
@@ -2690,6 +2697,7 @@ async function ensureAnalyticsItemsSchema(db) {
           db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)")
         ]);
         await migrateAnalyticsItems(db);
+        await ensureAnalyticsLedgerSchema(db);
         analyticsItemsSchemaReady = true;
         return true;
       } catch {
@@ -2700,6 +2708,275 @@ async function ensureAnalyticsItemsSchema(db) {
     })();
   }
   return analyticsItemsSchemaPromise;
+}
+
+let analyticsLedgerSchemaReady = false;
+let analyticsLedgerSchemaPromise = null;
+
+function prepareLedgerEventStmt(db, evt) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const eventAt = Number(evt.eventAt || evt.createdAt || nowSec) || nowSec;
+  const createdAt = Number(evt.createdAt || eventAt || nowSec) || nowSec;
+  return db.prepare(
+    `INSERT OR IGNORE INTO analytics_ledger (
+       event_key, event_type, item_id, income_record_id, owner_id,
+       cat, region, city, plan, amount_birr, event_at, created_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    String(evt.eventKey),
+    String(evt.eventType),
+    evt.itemId !== undefined && evt.itemId !== null ? Number(evt.itemId) : null,
+    evt.incomeRecordId !== undefined && evt.incomeRecordId !== null ? Number(evt.incomeRecordId) : null,
+    evt.ownerId !== undefined && evt.ownerId !== null ? String(evt.ownerId) : null,
+    evt.cat ? String(evt.cat) : null,
+    evt.region ? String(evt.region) : null,
+    evt.city ? String(evt.city) : null,
+    evt.plan ? String(evt.plan) : "free",
+    Math.max(0, Math.round(Number(evt.amountBirr || 0))),
+    eventAt,
+    createdAt
+  );
+}
+
+async function migrateAnalyticsLedger(db) {
+  const marker = await db
+    .prepare("SELECT value FROM settings WHERE key = 'analytics_ledger_v1_migrated'")
+    .first()
+    .catch(() => null);
+  if (marker && marker.value === "1") {
+    return;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  // Backfill permanent item lifecycle events from analytics_items first
+  await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_created:' || item_id, 'item_created', item_id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(created_at, approved_at, ?), COALESCE(created_at, ?)
+       FROM analytics_items`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_approved:' || item_id, 'item_approved', item_id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(approved_at, created_at, ?), COALESCE(approved_at, created_at, ?)
+       FROM analytics_items
+       WHERE was_approved = 1`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_rejected:' || item_id, 'item_rejected', item_id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(rejected_at, created_at, ?), COALESCE(rejected_at, created_at, ?)
+       FROM analytics_items
+       WHERE was_rejected = 1 AND was_approved = 0`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_sold:' || item_id, 'item_sold', item_id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(sold_at, approved_at, created_at, ?), COALESCE(sold_at, approved_at, created_at, ?)
+       FROM analytics_items
+       WHERE was_sold = 1`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_reported:' || item_id, 'item_reported', item_id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(reported_at, approved_at, created_at, ?), COALESCE(reported_at, approved_at, created_at, ?)
+       FROM analytics_items
+       WHERE was_reported = 1`
+    ).bind(nowSec, nowSec)
+  ]);
+
+  // Also backfill any existing live/sold/rejected items not yet in analytics_items
+  await db.batch([
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_created:' || id, 'item_created', id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(created_at, approved_at, ?), COALESCE(created_at, ?)
+       FROM items`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_approved:' || id, 'item_approved', id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(approved_at, created_at, ?), COALESCE(approved_at, created_at, ?)
+       FROM items
+       WHERE status IN ('approved', 'sold') OR approved_at IS NOT NULL`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_rejected:' || id, 'item_rejected', id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(created_at, ?), COALESCE(created_at, ?)
+       FROM items
+       WHERE status = 'rejected' AND approved_at IS NULL`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_sold:' || id, 'item_sold', id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(approved_at, created_at, ?), COALESCE(approved_at, created_at, ?)
+       FROM items
+       WHERE status = 'sold'`
+    ).bind(nowSec, nowSec),
+    db.prepare(
+      `INSERT OR IGNORE INTO analytics_ledger (
+         event_key, event_type, item_id, owner_id, cat, region, city, plan, amount_birr, event_at, created_at
+       )
+       SELECT
+         'item_reported:' || id, 'item_reported', id, owner_id, cat, region, city,
+         COALESCE(NULLIF(plan, ''), 'free'), COALESCE(fee, 0),
+         COALESCE(approved_at, created_at, ?), COALESCE(approved_at, created_at, ?)
+       FROM items
+       WHERE COALESCE(reports, 0) > 0`
+    ).bind(nowSec, nowSec)
+  ]);
+
+  // Backfill existing completed payment records from income_records
+  await db.prepare(
+    `INSERT OR IGNORE INTO analytics_ledger (
+       event_key, event_type, item_id, income_record_id, owner_id, cat, plan, amount_birr, event_at, created_at
+     )
+     SELECT
+       CASE WHEN item_id IS NOT NULL THEN 'payment_completed:item:' || item_id ELSE 'payment_completed:income:' || id END,
+       'payment_completed',
+       item_id,
+       id,
+       seller_id,
+       item_cat,
+       COALESCE(NULLIF(plan, ''), 'standard'),
+       COALESCE(amount, 0),
+       COALESCE(paid_at, created_at, ?),
+       COALESCE(created_at, paid_at, ?)
+     FROM income_records
+     WHERE status = 'completed' AND COALESCE(amount, 0) > 0`
+  ).bind(nowSec, nowSec).run();
+
+  // Also backfill any live/sold paid items missing an income_records row (preserving pre-migration delete exclusions only for legacy items without income_records)
+  try {
+    const deletedAudit = await db.prepare("SELECT details FROM audit_log WHERE action = 'income_delete'").all();
+    const legacyDeletedItemIds = new Set();
+    for (const r of deletedAudit?.results || []) {
+      try {
+        const p = typeof r.details === "string" ? JSON.parse(r.details) : r.details;
+        if (p && p.item_id !== undefined && p.item_id !== null) legacyDeletedItemIds.add(Number(p.item_id));
+      } catch {}
+    }
+    const missingItems = await db.prepare(
+      `SELECT id, owner_id, cat, region, city, COALESCE(NULLIF(plan, ''), 'standard') AS plan,
+              COALESCE(fee, 0) AS fee, COALESCE(approved_at, created_at, ?) AS paid_ts,
+              COALESCE(created_at, ?) AS created_ts
+       FROM items
+       WHERE (status IN ('approved', 'sold') OR verified = 1)
+         AND COALESCE(fee, 0) > 0`
+    ).bind(nowSec, nowSec).all();
+    const stmts = [];
+    for (const row of missingItems?.results || []) {
+      if (legacyDeletedItemIds.has(Number(row.id))) continue;
+      stmts.push(
+        prepareLedgerEventStmt(db, {
+          eventKey: `payment_completed:item:${row.id}`,
+          eventType: "payment_completed",
+          itemId: row.id,
+          ownerId: row.owner_id,
+          cat: row.cat,
+          region: row.region,
+          city: row.city,
+          plan: row.plan,
+          amountBirr: row.fee,
+          eventAt: row.paid_ts,
+          createdAt: row.created_ts
+        })
+      );
+    }
+    for (let i = 0; i < stmts.length; i += 50) {
+      await db.batch(stmts.slice(i, i + 50));
+    }
+  } catch {}
+
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_by, updated_at)
+       VALUES ('analytics_ledger_v1_migrated', '1', 'system', ?)
+       ON CONFLICT(key) DO UPDATE SET value = '1'`
+    )
+    .bind(nowSec)
+    .run()
+    .catch(() => {});
+}
+
+async function ensureAnalyticsLedgerSchema(db) {
+  if (analyticsLedgerSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!analyticsLedgerSchemaPromise) {
+    analyticsLedgerSchemaPromise = (async () => {
+      try {
+        await db.batch([
+          db.prepare(
+            `CREATE TABLE IF NOT EXISTS analytics_ledger (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               event_key TEXT NOT NULL UNIQUE,
+               event_type TEXT NOT NULL,
+               item_id INTEGER,
+               income_record_id INTEGER,
+               owner_id TEXT,
+               cat TEXT,
+               region TEXT,
+               city TEXT,
+               plan TEXT DEFAULT 'free',
+               amount_birr INTEGER NOT NULL DEFAULT 0,
+               event_at INTEGER NOT NULL,
+               created_at INTEGER NOT NULL
+             )`
+          ),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_ledger_type_time ON analytics_ledger(event_type, event_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_ledger_item ON analytics_ledger(item_id, event_type)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)")
+        ]);
+        await migrateAnalyticsLedger(db);
+        analyticsLedgerSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        analyticsLedgerSchemaPromise = null;
+      }
+    })();
+  }
+  return analyticsLedgerSchemaPromise;
 }
 
 let competitionSchemaReady = false;
@@ -2893,7 +3170,7 @@ async function ensureWalletTopupAiSchema(db) {
   return walletTopupAiSchemaPromise;
 }
 
-const SCHEMA_REV = "milkii_schema_v7_analytics_items";
+const SCHEMA_REV = "milkii_schema_v8_analytics_ledger";
 
 async function ensureSchema(env) {
   if (schemaReady) {
@@ -4803,7 +5080,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
       .bind(effectivePromoStart, windowEnd)
       .all(),
     db
-      .prepare(`SELECT seller_id AS user_id, COUNT(*) AS vip_buy_count FROM income_records WHERE status = 'completed' AND plan IN ('vip_elite', 'premium') AND COALESCE(paid_at, created_at, 0) >= ? AND COALESCE(paid_at, created_at, 0) <= ? GROUP BY seller_id`)
+      .prepare(`SELECT owner_id AS user_id, COUNT(*) AS vip_buy_count FROM analytics_ledger WHERE event_type = 'payment_completed' AND plan IN ('vip_elite', 'premium') AND owner_id IS NOT NULL AND event_at >= ? AND event_at <= ? GROUP BY owner_id`)
       .bind(effectivePromoStart, windowEnd)
       .all()
   ]);
@@ -7679,14 +7956,14 @@ async function handleCreateItem(context, request, env, user) {
   if (newId) {
     try {
       await ensureAnalyticsItemsSchema(env.DB);
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO analytics_items (
-           item_id, owner_id, cat, region, city, plan, fee, status,
-           was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
-           created_at, approved_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, ?, ?)`
-      )
-        .bind(
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO analytics_items (
+             item_id, owner_id, cat, region, city, plan, fee, status,
+             was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+             created_at, approved_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, ?, ?)`
+        ).bind(
           newId,
           user.id,
           cat,
@@ -7697,8 +7974,21 @@ async function handleCreateItem(context, request, env, user) {
           initialStatus,
           createdAt,
           initialApprovedAt
-        )
-        .run();
+        ),
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_created:${newId}`,
+          eventType: "item_created",
+          itemId: newId,
+          ownerId: user.id,
+          cat,
+          region: region || null,
+          city: city || null,
+          plan: plan || "free",
+          amountBirr: Number(fee || 0),
+          eventAt: createdAt,
+          createdAt
+        })
+      ]);
     } catch {}
   }
   if (fee > 0 && paySource === "manual" && payRef && newId) {
@@ -7739,7 +8029,20 @@ async function handleCreateItem(context, request, env, user) {
         payRef,
         createdAt,
         createdAt
-      )
+      ),
+      prepareLedgerEventStmt(env.DB, {
+        eventKey: `payment_completed:item:${newId}`,
+        eventType: "payment_completed",
+        itemId: newId,
+        ownerId: user.id,
+        cat,
+        region: region || null,
+        city: city || null,
+        plan: plan || "standard",
+        amountBirr: fee,
+        eventAt: createdAt,
+        createdAt
+      })
     ];
 
     let vipDays = 0;
@@ -7982,11 +8285,14 @@ async function handleEditItem(request, env, user, itemId) {
 
   try {
     await ensureAnalyticsItemsSchema(env.DB);
-    await env.DB.prepare(
-      "UPDATE analytics_items SET cat = ?, region = ?, city = ? WHERE item_id = ?"
-    )
-      .bind(cat, region || null, city || null, itemId)
-      .run();
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE analytics_items SET cat = ?, region = ?, city = ? WHERE item_id = ?"
+      ).bind(cat, region || null, city || null, itemId),
+      env.DB.prepare(
+        "UPDATE analytics_ledger SET cat = ?, region = ?, city = ? WHERE item_id = ?"
+      ).bind(cat, region || null, city || null, itemId)
+    ]);
   } catch {}
 
   const updated = await env.DB.prepare(
@@ -8166,14 +8472,14 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
   if (newId) {
     try {
       await ensureAnalyticsItemsSchema(env.DB);
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO analytics_items (
-           item_id, owner_id, cat, region, city, plan, fee, status,
-           was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
-           created_at, approved_at
-         ) VALUES (?, ?, ?, ?, ?, 'free', 0, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
-      )
-        .bind(
+      const repostStmts = [
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO analytics_items (
+             item_id, owner_id, cat, region, city, plan, fee, status,
+             was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+             created_at, approved_at
+           ) VALUES (?, ?, ?, ?, ?, 'free', 0, ?, ?, 0, 0, 0, 0, 0, ?, ?)`
+        ).bind(
           newId,
           user.id,
           parent.cat,
@@ -8183,8 +8489,39 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
           initialVerified,
           nowSec,
           initialApprovedAt
-        )
-        .run();
+        ),
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_created:${newId}`,
+          eventType: "item_created",
+          itemId: newId,
+          ownerId: user.id,
+          cat: parent.cat,
+          region: parent.region || null,
+          city: parent.city || null,
+          plan: "free",
+          amountBirr: 0,
+          eventAt: nowSec,
+          createdAt: nowSec
+        })
+      ];
+      if (initialStatus === "approved") {
+        repostStmts.push(
+          prepareLedgerEventStmt(env.DB, {
+            eventKey: `item_approved:${newId}`,
+            eventType: "item_approved",
+            itemId: newId,
+            ownerId: user.id,
+            cat: parent.cat,
+            region: parent.region || null,
+            city: parent.city || null,
+            plan: "free",
+            amountBirr: 0,
+            eventAt: nowSec,
+            createdAt: nowSec
+          })
+        );
+      }
+      await env.DB.batch(repostStmts);
     } catch {}
   }
   if (newId && initialStatus === "pending") {
@@ -11608,6 +11945,7 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     }
   };
 
+  await ensureAnalyticsItemsSchema(db).catch(() => {});
   const nowSec = Math.floor(Date.now() / 1000);
   const thirtyDaysAgoSec = nowSec - 30 * 86400;
   const sevenDaysAgoSec = nowSec - 7 * 86400;
@@ -11643,23 +11981,23 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     ),
     safeFirst(
       db.prepare(
-        `SELECT COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS created_30d,
-                COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS created_7d,
-                COALESCE(SUM(CASE WHEN was_sold = 1 AND COALESCE(sold_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS sold_30d,
-                COALESCE(SUM(CASE WHEN was_reported = 1 AND COALESCE(reported_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS reported_30d
-         FROM analytics_items`
+        `SELECT COALESCE(SUM(CASE WHEN event_type = 'item_created' AND event_at >= ? THEN 1 ELSE 0 END), 0) AS created_30d,
+                COALESCE(SUM(CASE WHEN event_type = 'item_created' AND event_at >= ? THEN 1 ELSE 0 END), 0) AS created_7d,
+                COALESCE(SUM(CASE WHEN event_type = 'item_sold' AND event_at >= ? THEN 1 ELSE 0 END), 0) AS sold_30d,
+                COALESCE(SUM(CASE WHEN event_type = 'item_reported' AND event_at >= ? THEN 1 ELSE 0 END), 0) AS reported_30d
+         FROM analytics_ledger`
       ).bind(thirtyDaysAgoSec, sevenDaysAgoSec, thirtyDaysAgoSec, thirtyDaysAgoSec),
       { created_30d: 0, created_7d: 0, sold_30d: 0, reported_30d: 0 }
     ),
     safeFirst(
       db.prepare(
-        `SELECT COALESCE(SUM(amount), 0) AS all_time_income,
+        `SELECT COALESCE(SUM(amount_birr), 0) AS all_time_income,
                 COUNT(*) AS all_time_paid_count,
-                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS income_30d,
-                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN 1 ELSE 0 END), 0) AS paid_count_30d,
-                COALESCE(SUM(CASE WHEN COALESCE(paid_at, created_at, 0) >= ? THEN amount ELSE 0 END), 0) AS income_7d
-         FROM income_records
-         WHERE status = 'completed'`
+                COALESCE(SUM(CASE WHEN event_at >= ? THEN amount_birr ELSE 0 END), 0) AS income_30d,
+                COALESCE(SUM(CASE WHEN event_at >= ? THEN 1 ELSE 0 END), 0) AS paid_count_30d,
+                COALESCE(SUM(CASE WHEN event_at >= ? THEN amount_birr ELSE 0 END), 0) AS income_7d
+         FROM analytics_ledger
+         WHERE event_type = 'payment_completed'`
       ).bind(thirtyDaysAgoSec, thirtyDaysAgoSec, sevenDaysAgoSec),
       { all_time_income: 0, all_time_paid_count: 0, income_30d: 0, paid_count_30d: 0, income_7d: 0 }
     ),
@@ -11667,9 +12005,9 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
       db.prepare(
         `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
                 COUNT(*) AS count,
-                COALESCE(SUM(amount), 0) AS income
-         FROM income_records
-         WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+                COALESCE(SUM(amount_birr), 0) AS income
+         FROM analytics_ledger
+         WHERE event_type = 'payment_completed' AND event_at >= ?
          GROUP BY COALESCE(NULLIF(plan, ''), 'standard')
          ORDER BY income DESC`
       ).bind(thirtyDaysAgoSec)
@@ -11687,8 +12025,8 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     safeAll(
       db.prepare(
         `SELECT COALESCE(NULLIF(TRIM(cat), ''), 'other') AS cat, COUNT(*) AS count
-         FROM analytics_items
-         WHERE created_at >= ?
+         FROM analytics_ledger
+         WHERE event_type = 'item_created' AND event_at >= ?
          GROUP BY COALESCE(NULLIF(TRIM(cat), ''), 'other')
          ORDER BY count DESC
          LIMIT 6`
@@ -11697,8 +12035,8 @@ async function getAdminAgentReadOnlySnapshot(db, settings) {
     safeAll(
       db.prepare(
         `SELECT TRIM(city) AS city, COUNT(*) AS count
-         FROM analytics_items
-         WHERE city IS NOT NULL AND TRIM(city) != '' AND created_at >= ?
+         FROM analytics_ledger
+         WHERE event_type = 'item_created' AND city IS NOT NULL AND TRIM(city) != '' AND event_at >= ?
          GROUP BY LOWER(TRIM(city))
          ORDER BY count DESC
          LIMIT 6`
@@ -11956,9 +12294,108 @@ async function banUserCore(context, env, admin, targetUserId, rawReason) {
       )
     );
 
+    preserveStmts.push(
+      prepareLedgerEventStmt(env.DB, {
+        eventKey: `item_created:${ui.id}`,
+        eventType: "item_created",
+        itemId: ui.id,
+        ownerId: String(ui.owner_id || uid),
+        cat: ui.cat || null,
+        region: ui.region || null,
+        city: ui.city || null,
+        plan: ui.plan || "free",
+        amountBirr: Number(ui.fee || 0),
+        eventAt: uiCreated,
+        createdAt: uiCreated
+      })
+    );
+    if (uiWasApproved) {
+      preserveStmts.push(
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_approved:${ui.id}`,
+          eventType: "item_approved",
+          itemId: ui.id,
+          ownerId: String(ui.owner_id || uid),
+          cat: ui.cat || null,
+          region: ui.region || null,
+          city: ui.city || null,
+          plan: ui.plan || "free",
+          amountBirr: Number(ui.fee || 0),
+          eventAt: uiApproved || uiCreated,
+          createdAt: uiApproved || uiCreated
+        })
+      );
+    } else if (uiWasRejected) {
+      preserveStmts.push(
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_rejected:${ui.id}`,
+          eventType: "item_rejected",
+          itemId: ui.id,
+          ownerId: String(ui.owner_id || uid),
+          cat: ui.cat || null,
+          region: ui.region || null,
+          city: ui.city || null,
+          plan: ui.plan || "free",
+          amountBirr: Number(ui.fee || 0),
+          eventAt: uiCreated,
+          createdAt: uiCreated
+        })
+      );
+    }
+    if (uiWasSold) {
+      preserveStmts.push(
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_sold:${ui.id}`,
+          eventType: "item_sold",
+          itemId: ui.id,
+          ownerId: String(ui.owner_id || uid),
+          cat: ui.cat || null,
+          region: ui.region || null,
+          city: ui.city || null,
+          plan: ui.plan || "free",
+          amountBirr: Number(ui.fee || 0),
+          eventAt: uiApproved || uiCreated,
+          createdAt: uiApproved || uiCreated
+        })
+      );
+    }
+    if (uiWasReported) {
+      preserveStmts.push(
+        prepareLedgerEventStmt(env.DB, {
+          eventKey: `item_reported:${ui.id}`,
+          eventType: "item_reported",
+          itemId: ui.id,
+          ownerId: String(ui.owner_id || uid),
+          cat: ui.cat || null,
+          region: ui.region || null,
+          city: ui.city || null,
+          plan: ui.plan || "free",
+          amountBirr: Number(ui.fee || 0),
+          eventAt: uiApproved || uiCreated,
+          createdAt: uiApproved || uiCreated
+        })
+      );
+    }
+
     const feeNum = Number(ui.fee || 0);
     const isPaidCompleted = feeNum > 0 && (Number(ui.verified || 0) === 1 || ui.status === "approved" || ui.status === "sold");
-    if (!isPaidCompleted || deletedIncomeItemIds.has(Number(ui.id))) continue;
+    if (!isPaidCompleted) continue;
+    preserveStmts.push(
+      prepareLedgerEventStmt(env.DB, {
+        eventKey: `payment_completed:item:${ui.id}`,
+        eventType: "payment_completed",
+        itemId: ui.id,
+        ownerId: String(ui.owner_id || uid),
+        cat: ui.cat || null,
+        region: ui.region || null,
+        city: ui.city || null,
+        plan: ui.plan || "standard",
+        amountBirr: feeNum,
+        eventAt: Number(ui.approved_at || ui.created_at || nowSec),
+        createdAt: Number(ui.created_at || nowSec)
+      })
+    );
+    if (deletedIncomeItemIds.has(Number(ui.id))) continue;
     preserveStmts.push(
       env.DB.prepare(
         `INSERT OR IGNORE INTO income_records (
@@ -14634,18 +15071,18 @@ export async function onRequest(context) {
         const peakReports = Number(upd?.reports || Number(item.reports || 0) + 1);
         try {
           await ensureAnalyticsItemsSchema(env.DB);
-          await env.DB.prepare(
-            `INSERT INTO analytics_items (
-               item_id, owner_id, cat, region, city, plan, fee, status,
-               was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
-               created_at, approved_at, reported_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 1, ?, 0, ?, ?, ?)
-             ON CONFLICT(item_id) DO UPDATE SET
-               was_reported = 1,
-               reports_peak = MAX(COALESCE(analytics_items.reports_peak, 0), excluded.reports_peak),
-               reported_at = COALESCE(analytics_items.reported_at, excluded.reported_at)`
-          )
-            .bind(
+          await env.DB.batch([
+            env.DB.prepare(
+              `INSERT INTO analytics_items (
+                 item_id, owner_id, cat, region, city, plan, fee, status,
+                 was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
+                 created_at, approved_at, reported_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 1, ?, 0, ?, ?, ?)
+               ON CONFLICT(item_id) DO UPDATE SET
+                 was_reported = 1,
+                 reports_peak = MAX(COALESCE(analytics_items.reports_peak, 0), excluded.reports_peak),
+                 reported_at = COALESCE(analytics_items.reported_at, excluded.reported_at)`
+            ).bind(
               item.id,
               String(item.owner_id),
               item.cat || null,
@@ -14658,8 +15095,34 @@ export async function onRequest(context) {
               Number(item.created_at || item.approved_at || nowSec),
               Number(item.approved_at || item.created_at || nowSec),
               nowSec
-            )
-            .run();
+            ),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_created:${item.id}`,
+              eventType: "item_created",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: Number(item.created_at || item.approved_at || nowSec),
+              createdAt: Number(item.created_at || item.approved_at || nowSec)
+            }),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_reported:${item.id}`,
+              eventType: "item_reported",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: nowSec,
+              createdAt: nowSec
+            })
+          ]);
         } catch {}
         if (Number(upd?.reports) === 3) {
           safeWaitUntil(
@@ -14678,9 +15141,18 @@ export async function onRequest(context) {
         const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
         const nowSec = Math.floor(Date.now() / 1000);
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
+        const childPostsRes = await env.DB.prepare(
+          `SELECT id, owner_id, cat, region, city, plan, fee, status, created_at, approved_at
+           FROM items
+           WHERE parent_product_id = ? AND status IN ('pending', 'approved')`
+        )
+          .bind(String(itemId))
+          .all()
+          .catch(() => ({ results: [] }));
+        const childPosts = Array.isArray(childPostsRes?.results) ? childPostsRes.results : [];
         const itemCreated = Number(item.created_at || item.approved_at || nowSec);
         const itemWasApproved = (item.status === "approved" || item.status === "sold" || item.approved_at) ? 1 : 0;
-        await env.DB.batch([
+        const soldStmts = [
           env.DB.prepare(
             `INSERT INTO analytics_items (
                item_id, owner_id, cat, region, city, plan, fee, status,
@@ -14706,6 +15178,32 @@ export async function onRequest(context) {
             itemWasApproved ? Number(item.approved_at || itemCreated) : null,
             nowSec
           ),
+          prepareLedgerEventStmt(env.DB, {
+            eventKey: `item_created:${item.id}`,
+            eventType: "item_created",
+            itemId: item.id,
+            ownerId: item.owner_id,
+            cat: item.cat,
+            region: item.region,
+            city: item.city,
+            plan: item.plan || "free",
+            amountBirr: Number(item.fee || 0),
+            eventAt: itemCreated,
+            createdAt: itemCreated
+          }),
+          prepareLedgerEventStmt(env.DB, {
+            eventKey: `item_sold:${item.id}`,
+            eventType: "item_sold",
+            itemId: item.id,
+            ownerId: item.owner_id,
+            cat: item.cat,
+            region: item.region,
+            city: item.city,
+            plan: item.plan || "free",
+            amountBirr: Number(item.fee || 0),
+            eventAt: nowSec,
+            createdAt: nowSec
+          }),
           env.DB.prepare(
             `UPDATE analytics_items
              SET status = 'sold', was_sold = 1, sold_at = COALESCE(sold_at, ?)
@@ -14715,7 +15213,74 @@ export async function onRequest(context) {
           env.DB.prepare(
             "UPDATE items SET status = 'sold' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
           ).bind(String(itemId))
-        ]);
+        ];
+        if (itemWasApproved) {
+          soldStmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_approved:${item.id}`,
+              eventType: "item_approved",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: Number(item.approved_at || itemCreated),
+              createdAt: Number(item.approved_at || itemCreated)
+            })
+          );
+        }
+        for (const cp of childPosts) {
+          const cpCreated = Number(cp.created_at || cp.approved_at || nowSec);
+          const cpApproved = (cp.status === "approved" || cp.approved_at) ? Number(cp.approved_at || cpCreated) : null;
+          soldStmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_created:${cp.id}`,
+              eventType: "item_created",
+              itemId: cp.id,
+              ownerId: cp.owner_id,
+              cat: cp.cat,
+              region: cp.region,
+              city: cp.city,
+              plan: cp.plan || "free",
+              amountBirr: Number(cp.fee || 0),
+              eventAt: cpCreated,
+              createdAt: cpCreated
+            }),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_sold:${cp.id}`,
+              eventType: "item_sold",
+              itemId: cp.id,
+              ownerId: cp.owner_id,
+              cat: cp.cat,
+              region: cp.region,
+              city: cp.city,
+              plan: cp.plan || "free",
+              amountBirr: Number(cp.fee || 0),
+              eventAt: nowSec,
+              createdAt: nowSec
+            })
+          );
+          if (cpApproved) {
+            soldStmts.push(
+              prepareLedgerEventStmt(env.DB, {
+                eventKey: `item_approved:${cp.id}`,
+                eventType: "item_approved",
+                itemId: cp.id,
+                ownerId: cp.owner_id,
+                cat: cp.cat,
+                region: cp.region,
+                city: cp.city,
+                plan: cp.plan || "free",
+                amountBirr: Number(cp.fee || 0),
+                eventAt: cpApproved,
+                createdAt: cpApproved
+              })
+            );
+          }
+        }
+        await env.DB.batch(soldStmts);
         if (buyerId && /^\d{1,20}$/.test(buyerId) && buyerId !== String(item.owner_id)) {
           await recordShopBuyerServed(env.DB, String(item.owner_id), buyerId, "sold", nowSec);
         } else {
@@ -14787,11 +15352,107 @@ export async function onRequest(context) {
             itemWasSold ? (itemApproved || itemCreated) : null,
             itemWasReported ? (itemApproved || itemCreated) : null,
             nowSec
-          )
+          ),
+          prepareLedgerEventStmt(env.DB, {
+            eventKey: `item_created:${item.id}`,
+            eventType: "item_created",
+            itemId: item.id,
+            ownerId: item.owner_id,
+            cat: item.cat,
+            region: item.region,
+            city: item.city,
+            plan: item.plan || "free",
+            amountBirr: Number(item.fee || 0),
+            eventAt: itemCreated,
+            createdAt: itemCreated
+          })
         ];
+        if (itemWasApproved) {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_approved:${item.id}`,
+              eventType: "item_approved",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: itemApproved || itemCreated,
+              createdAt: itemApproved || itemCreated
+            })
+          );
+        }
+        if (itemWasRejected && !itemWasApproved) {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_rejected:${item.id}`,
+              eventType: "item_rejected",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: itemCreated,
+              createdAt: itemCreated
+            })
+          );
+        }
+        if (itemWasSold) {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_sold:${item.id}`,
+              eventType: "item_sold",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: itemApproved || itemCreated,
+              createdAt: itemApproved || itemCreated
+            })
+          );
+        }
+        if (itemWasReported) {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_reported:${item.id}`,
+              eventType: "item_reported",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: itemApproved || itemCreated,
+              createdAt: itemApproved || itemCreated
+            })
+          );
+        }
         const feeNum = Number(item.fee || 0);
         const isPaidCompleted = feeNum > 0 && (Number(item.verified || 0) === 1 || item.status === "approved" || item.status === "sold");
         if (isPaidCompleted) {
+          stmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `payment_completed:item:${item.id}`,
+              eventType: "payment_completed",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "standard",
+              amountBirr: feeNum,
+              eventAt: Number(item.approved_at || item.created_at || nowSec),
+              createdAt: Number(item.created_at || nowSec)
+            })
+          );
           let wasIncomeDeleted = false;
           try {
             const delLogs = await env.DB.prepare(
@@ -16280,6 +16941,7 @@ export async function onRequest(context) {
         }
 
         await ensureResellerSchema(env.DB);
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const { results } = await runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
             `SELECT id, owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable,
@@ -16310,7 +16972,7 @@ export async function onRequest(context) {
             ).first()
           ),
           env.DB.prepare(
-            "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
+            "SELECT COALESCE(SUM(amount_birr), 0) AS income FROM analytics_ledger WHERE event_type = 'payment_completed'"
           ).first()
         ]);
 
@@ -16449,8 +17111,53 @@ export async function onRequest(context) {
               Number(item.created_at || nowSec),
               Number(item.approved_at || nowSec)
             ),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_created:${item.id}`,
+              eventType: "item_created",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: paidAmount,
+              eventAt: Number(item.created_at || nowSec),
+              createdAt: Number(item.created_at || nowSec)
+            }),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_approved:${item.id}`,
+              eventType: "item_approved",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: paidAmount,
+              eventAt: Number(item.approved_at || nowSec),
+              createdAt: Number(item.approved_at || nowSec)
+            }),
             prepareAuditStmt(env.DB, user, "item_approve", "item", itemId, item.title || null)
           ];
+
+          if (paidAmount > 0) {
+            const paidAt = Number(item.approved_at || nowSec);
+            stmts.push(
+              prepareLedgerEventStmt(env.DB, {
+                eventKey: `payment_completed:item:${item.id}`,
+                eventType: "payment_completed",
+                itemId: item.id,
+                ownerId: item.owner_id,
+                cat: item.cat,
+                region: item.region,
+                city: item.city,
+                plan: item.plan || "standard",
+                amountBirr: paidAmount,
+                eventAt: paidAt,
+                createdAt: Number(item.created_at || nowSec)
+              })
+            );
+          }
 
           if (paidAmount > 0 && !wasVerified) {
             const paidAt = Number(item.approved_at || nowSec);
@@ -16611,6 +17318,32 @@ export async function onRequest(context) {
               Number(item.created_at || nowSec),
               nowSec
             ),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_created:${item.id}`,
+              eventType: "item_created",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: Number(item.created_at || nowSec),
+              createdAt: Number(item.created_at || nowSec)
+            }),
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_rejected:${item.id}`,
+              eventType: "item_rejected",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: nowSec,
+              createdAt: nowSec
+            }),
             prepareAuditStmt(env.DB, user, "item_reject", "item", itemId, reason || null)
           ];
           if (item.pay_method && item.pay_ref) {
@@ -17107,8 +17840,8 @@ export async function onRequest(context) {
           const earliestRow = await safeFirst(
             env.DB.prepare(
               `SELECT
-                 (SELECT MIN(created_at) FROM analytics_items WHERE created_at > 0) AS min_item_ts,
-                 (SELECT MIN(COALESCE(paid_at, created_at)) FROM income_records WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) > 0) AS min_inc_ts`
+                 (SELECT MIN(event_at) FROM analytics_ledger WHERE event_type = 'item_created' AND event_at > 0) AS min_item_ts,
+                 (SELECT MIN(event_at) FROM analytics_ledger WHERE event_type = 'payment_completed' AND event_at > 0) AS min_inc_ts`
             ),
             { min_item_ts: null, min_inc_ts: null }
           );
@@ -17147,9 +17880,7 @@ export async function onRequest(context) {
           itemCityRows,
           planRows,
           planIncomeRows,
-          incomeRecordRows,
-          missingItemIncomeRows,
-          deletedIncomeAuditRows
+          incomeRecordRows
         ] = await Promise.all([
           safeFirst(
             env.DB.prepare(
@@ -17173,12 +17904,12 @@ export async function onRequest(context) {
           safeFirst(
             env.DB.prepare(
               `SELECT
-                 COALESCE(SUM(CASE WHEN (? = 1 OR created_at >= ?) THEN 1 ELSE 0 END), 0) AS total,
-                 COALESCE(SUM(CASE WHEN was_sold = 1 AND (? = 1 OR COALESCE(sold_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS sold,
-                 COALESCE(SUM(CASE WHEN was_reported = 1 AND (? = 1 OR COALESCE(reported_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS reported,
-                 COALESCE(SUM(CASE WHEN was_approved = 1 AND (? = 1 OR COALESCE(approved_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS decidedApproved,
-                 COALESCE(SUM(CASE WHEN was_rejected = 1 AND (? = 1 OR COALESCE(rejected_at, created_at, 0) >= ?) THEN 1 ELSE 0 END), 0) AS decidedRejected
-               FROM analytics_items`
+                 COALESCE(SUM(CASE WHEN al.event_type = 'item_created' AND (? = 1 OR al.event_at >= ?) THEN 1 ELSE 0 END), 0) AS total,
+                 COALESCE(SUM(CASE WHEN al.event_type = 'item_sold' AND (? = 1 OR al.event_at >= ?) THEN 1 ELSE 0 END), 0) AS sold,
+                 COALESCE(SUM(CASE WHEN al.event_type = 'item_reported' AND (? = 1 OR al.event_at >= ?) THEN 1 ELSE 0 END), 0) AS reported,
+                 COALESCE(SUM(CASE WHEN al.event_type = 'item_approved' AND (? = 1 OR al.event_at >= ?) THEN 1 ELSE 0 END), 0) AS decidedApproved,
+                 COALESCE(SUM(CASE WHEN al.event_type = 'item_rejected' AND (? = 1 OR al.event_at >= ?) AND (al.item_id IS NULL OR NOT EXISTS (SELECT 1 FROM analytics_ledger al2 WHERE al2.item_id = al.item_id AND al2.event_type = 'item_approved')) THEN 1 ELSE 0 END), 0) AS decidedRejected
+               FROM analytics_ledger al`
             ).bind(
               allFlag, startSec,
               allFlag, startSec,
@@ -17190,67 +17921,66 @@ export async function onRequest(context) {
           ),
           safeFirst(
             env.DB.prepare(
-              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed' AND (? = 1 OR COALESCE(paid_at, created_at, 0) >= ?)"
+              "SELECT COALESCE(SUM(amount_birr), 0) AS income FROM analytics_ledger WHERE event_type = 'payment_completed' AND (? = 1 OR event_at >= ?)"
             ).bind(allFlag, startSec),
             { income: 0 }
           ),
           safeFirst(
             env.DB.prepare(
-              "SELECT COALESCE(SUM(amount), 0) AS income FROM income_records WHERE status = 'completed'"
+              "SELECT COALESCE(SUM(amount_birr), 0) AS income FROM analytics_ledger WHERE event_type = 'payment_completed'"
             ),
             { income: 0 }
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS cnt
-               FROM analytics_items
-               WHERE created_at >= ?
+              `SELECT date(event_at, 'unixepoch') AS day, COUNT(*) AS cnt
+               FROM analytics_ledger
+               WHERE event_type = 'item_created' AND event_at >= ?
                GROUP BY day`
             ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(COALESCE(approved_at, created_at), 'unixepoch') AS day,
-                      COUNT(*) AS cnt
-               FROM analytics_items
-               WHERE was_approved = 1 AND COALESCE(approved_at, created_at, 0) >= ?
+              `SELECT date(event_at, 'unixepoch') AS day, COUNT(*) AS cnt
+               FROM analytics_ledger
+               WHERE event_type = 'item_approved' AND event_at >= ?
                GROUP BY day`
             ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT date(COALESCE(paid_at, created_at), 'unixepoch') AS day,
-                      COALESCE(SUM(amount), 0) AS income
-               FROM income_records
-               WHERE status = 'completed' AND COALESCE(paid_at, created_at, 0) >= ?
+              `SELECT date(event_at, 'unixepoch') AS day,
+                      COALESCE(SUM(amount_birr), 0) AS income
+               FROM analytics_ledger
+               WHERE event_type = 'payment_completed' AND event_at >= ?
                GROUP BY day`
             ).bind(chartStartSec)
           ),
           safeAll(
             env.DB.prepare(
-              `SELECT COALESCE(NULLIF(TRIM(ai.cat), ''), 'other') AS cat,
+              `SELECT COALESCE(NULLIF(TRIM(al.cat), ''), 'other') AS cat,
                       COUNT(*) AS count,
                       COALESCE(SUM(CASE WHEN i.status = 'approved' THEN 1 ELSE 0 END), 0) AS approved
-               FROM analytics_items ai
-               LEFT JOIN items i ON i.id = ai.item_id
-               WHERE (? = 1 OR ai.created_at >= ?)
-               GROUP BY COALESCE(NULLIF(TRIM(ai.cat), ''), 'other')`
+               FROM analytics_ledger al
+               LEFT JOIN items i ON i.id = al.item_id
+               WHERE al.event_type = 'item_created' AND (? = 1 OR al.event_at >= ?)
+               GROUP BY COALESCE(NULLIF(TRIM(al.cat), ''), 'other')`
             ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT COALESCE(NULLIF(TRIM(region), ''), 'Unknown') AS region,
                       COUNT(*) AS count
-               FROM analytics_items
-               WHERE (? = 1 OR created_at >= ?)
+               FROM analytics_ledger
+               WHERE event_type = 'item_created' AND (? = 1 OR event_at >= ?)
                GROUP BY COALESCE(NULLIF(TRIM(region), ''), 'Unknown')`
             ).bind(allFlag, startSec)
           ),
           safeAll(
             env.DB.prepare(
               `SELECT LOWER(TRIM(city)) AS city_key, TRIM(city) AS city, COUNT(*) AS count
-               FROM analytics_items
-               WHERE city IS NOT NULL AND TRIM(city) != '' AND (? = 1 OR created_at >= ?)
+               FROM analytics_ledger
+               WHERE event_type = 'item_created' AND city IS NOT NULL AND TRIM(city) != '' AND (? = 1 OR event_at >= ?)
                GROUP BY LOWER(TRIM(city))`
             ).bind(allFlag, startSec)
           ),
@@ -17258,9 +17988,9 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT COALESCE(NULLIF(plan, ''), 'free') AS plan,
                       COUNT(*) AS count
-               FROM analytics_items
-               WHERE was_approved = 1
-                 AND (? = 1 OR COALESCE(approved_at, created_at, 0) >= ?)
+               FROM analytics_ledger
+               WHERE event_type = 'item_approved'
+                 AND (? = 1 OR event_at >= ?)
                GROUP BY COALESCE(NULLIF(plan, ''), 'free')
                ORDER BY count DESC`
             ).bind(allFlag, startSec)
@@ -17269,9 +17999,9 @@ export async function onRequest(context) {
             env.DB.prepare(
               `SELECT COALESCE(NULLIF(plan, ''), 'standard') AS plan,
                       COUNT(*) AS paidCount,
-                      COALESCE(SUM(amount), 0) AS income
-               FROM income_records
-               WHERE status = 'completed' AND (? = 1 OR COALESCE(paid_at, created_at, 0) >= ?)
+                      COALESCE(SUM(amount_birr), 0) AS income
+               FROM analytics_ledger
+               WHERE event_type = 'payment_completed' AND (? = 1 OR event_at >= ?)
                GROUP BY COALESCE(NULLIF(plan, ''), 'standard')`
             ).bind(allFlag, startSec)
           ),
@@ -17287,32 +18017,8 @@ export async function onRequest(context) {
                ORDER BY COALESCE(ir.paid_at, ir.created_at, 0) DESC, ir.id DESC
                LIMIT 200`
             ).bind(allFlag, startSec)
-          ),
-          safeAll(
-            env.DB.prepare(
-              `SELECT i.id, COALESCE(NULLIF(i.plan, ''), 'standard') AS plan,
-                      COALESCE(i.fee, 0) AS amount,
-                      COALESCE(i.approved_at, i.created_at, 0) AS ts
-               FROM items i
-               WHERE i.status IN ('approved', 'sold')
-                 AND COALESCE(i.fee, 0) > 0
-                 AND NOT EXISTS (SELECT 1 FROM income_records ir WHERE ir.item_id = i.id)`
-            )
-          ),
-          safeAll(
-            env.DB.prepare("SELECT details FROM audit_log WHERE action = 'income_delete'")
           )
         ]);
-
-        const deletedItemIncomeIds = new Set();
-        for (const aRow of deletedIncomeAuditRows) {
-          try {
-            const parsed = typeof aRow.details === "string" ? JSON.parse(aRow.details) : aRow.details;
-            if (parsed && parsed.item_id !== undefined && parsed.item_id !== null) {
-              deletedItemIncomeIds.add(Number(parsed.item_id));
-            }
-          } catch {}
-        }
 
         const newByDay = new Map();
         for (const r of dailyItemNewRows) {
@@ -17327,32 +18033,6 @@ export async function onRequest(context) {
         const incByDay = new Map();
         for (const r of dailyIncomeRows) {
           if (r.day) incByDay.set(r.day, (incByDay.get(r.day) || 0) + Number(r.income || 0));
-        }
-
-        let extraPeriodIncome = 0;
-        let extraAllIncome = 0;
-        const extraPlanIncome = new Map();
-        const addExtraIncome = (planName, amount, tsSec) => {
-          const amt = Number(amount || 0);
-          if (amt <= 0) return;
-          extraAllIncome += amt;
-          const tsNum = Number(tsSec || 0);
-          if (isAllTime || tsNum >= startSec) {
-            extraPeriodIncome += amt;
-            if (tsNum >= chartStartSec) {
-              const dayStr = new Date(tsNum * 1000).toISOString().slice(0, 10);
-              incByDay.set(dayStr, (incByDay.get(dayStr) || 0) + amt);
-            }
-            const prev = extraPlanIncome.get(planName) || { paidCount: 0, income: 0 };
-            prev.paidCount += 1;
-            prev.income += amt;
-            extraPlanIncome.set(planName, prev);
-          }
-        };
-
-        for (const r of missingItemIncomeRows) {
-          if (deletedItemIncomeIds.has(Number(r.id))) continue;
-          addExtraIncome(r.plan || "standard", r.amount, r.ts);
         }
 
         const daily = [];
@@ -17396,12 +18076,6 @@ export async function onRequest(context) {
             paidCount: Number(r.paidCount || 0),
             income: Number(r.income || 0)
           });
-        }
-        for (const [pName, ex] of extraPlanIncome.entries()) {
-          const cur = planIncomeMap.get(pName) || { paidCount: 0, income: 0 };
-          cur.paidCount += ex.paidCount;
-          cur.income += ex.income;
-          planIncomeMap.set(pName, cur);
         }
         const mergedPlansMap = new Map();
         for (const r of planRows) {
@@ -17447,8 +18121,8 @@ export async function onRequest(context) {
             pending: pendingLive,
             sold: soldCombined,
             reported: reportedCombined,
-            income: Number(periodIncomeRow?.income || 0) + extraPeriodIncome,
-            totalIncome: Number(allIncomeRow?.income || 0) + extraAllIncome
+            income: Number(periodIncomeRow?.income || 0),
+            totalIncome: Number(allIncomeRow?.income || 0)
           },
           daily,
           byCategory: Array.from(catMap.values()).sort((a, b) => b.count - a.count),
@@ -17479,28 +18153,50 @@ export async function onRequest(context) {
         });
       }
 
-      // DELETE /api/admin/income/:id (delete individual financial record)
+      // DELETE /api/admin/income/:id (delete receipt display entry ONLY; analytics_ledger stays immutable)
       if (method === "DELETE" && route.length === 3 && route[1] === "income") {
         const recordId = Number(route[2]);
         if (!Number.isInteger(recordId) || recordId <= 0) {
           return err("Invalid income record ID.");
         }
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const rec = await env.DB.prepare(
-          "SELECT id, item_id, item_title, amount FROM income_records WHERE id = ?"
+          "SELECT id, item_id, seller_id, item_title, item_cat, plan, amount, status, paid_at, created_at FROM income_records WHERE id = ?"
         )
           .bind(recordId)
           .first();
         if (!rec) {
           return err("Income record not found.", 404);
         }
-        await env.DB.batch([
+        const nowSec = Math.floor(Date.now() / 1000);
+        const delStmts = [];
+        if (rec.status === "completed" && Number(rec.amount || 0) > 0) {
+          delStmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: rec.item_id !== null && rec.item_id !== undefined
+                ? `payment_completed:item:${rec.item_id}`
+                : `payment_completed:income:${rec.id}`,
+              eventType: "payment_completed",
+              itemId: rec.item_id,
+              incomeRecordId: rec.id,
+              ownerId: rec.seller_id,
+              cat: rec.item_cat,
+              plan: rec.plan || "standard",
+              amountBirr: Number(rec.amount || 0),
+              eventAt: Number(rec.paid_at || rec.created_at || nowSec),
+              createdAt: Number(rec.created_at || rec.paid_at || nowSec)
+            })
+          );
+        }
+        delStmts.push(
           env.DB.prepare("DELETE FROM income_records WHERE id = ?").bind(recordId),
           prepareAuditStmt(env.DB, user, "income_delete", "income", recordId, {
             item_id: rec.item_id,
             item_title: rec.item_title,
             amount: Number(rec.amount || 0)
           })
-        ]);
+        );
+        await env.DB.batch(delStmts);
         return json({ ok: true, deleted_id: recordId });
       }
 
