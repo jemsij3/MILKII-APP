@@ -7262,7 +7262,23 @@
         statusApproved: "approved",
         statusRejected: "rejected",
         statusSold: "sold",
+        statusSoldElsewhere: "sold elsewhere",
         statusExpired: "expired",
+        daysLeftLabel: "{n}d left",
+        renewAvailableBtn: "Renew / Still Available",
+        renewedOkToast: "Listing renewed for {days} days!",
+        soldModalTitle: "How did you sell or remove this item?",
+        markSoldModalTitle: "Where was this item sold?",
+        soldOnMilkiiBtn: "Sold on Milkii (+5 pts)",
+        soldElsewhereBtn: "Sold Elsewhere",
+        removeNotSoldBtn: "Remove / Not Sold",
+        soldMilkiiOkToast: "Marked sold on Milkii! +{pts} engagement pts.",
+        soldMilkiiNoPtsToast: "Marked sold on Milkii!",
+        soldElsewhereOkToast: "Marked as sold elsewhere and removed from feed.",
+        soldOnMilkiiCountBadge: "{n} Sold on Milkii",
+        alreadySoldFlagBtn: "Already Sold?",
+        alreadySoldFlaggedBtn: "Flagged",
+        alreadySoldFlagOkToast: "Thanks! We'll check with the seller.",
         reasonPrefix: "Reason: ",
         statTotal: "Total",
         statWaiting: "Waiting",
@@ -8625,7 +8641,23 @@
         statusApproved: "mirkanaa'e",
         statusRejected: "kufeera",
         statusSold: "gurgurame",
+        statusSoldElsewhere: "bakka biraatti gurgurame",
         statusExpired: "yeroon darbe",
+        daysLeftLabel: "Guyyaa {n} hafe",
+        renewAvailableBtn: "Haaromsi / Ammallee ni jira",
+        renewedOkToast: "Beeksisni guyyaa {days}f haaromfameera!",
+        soldModalTitle: "Meeshaa kana akkamiin gurgurtan ykn haqxan?",
+        markSoldModalTitle: "Meeshaan kun eessatti gurgurame?",
+        soldOnMilkiiBtn: "Milkii irratti gurgurame (+5 qabxii)",
+        soldElsewhereBtn: "Bakka biraatti gurgurame",
+        removeNotSoldBtn: "Haqi / Hin gurguramne",
+        soldMilkiiOkToast: "Milkii irratti gurguramuu isaa galmaa'eera! +{pts} qabxii.",
+        soldMilkiiNoPtsToast: "Milkii irratti gurguramuu isaa galmaa'eera!",
+        soldElsewhereOkToast: "Bakka biraatti gurguramuu isaa galmaa'ee fuula duraa irraa dhokfameera.",
+        soldOnMilkiiCountBadge: "{n} Milkii irratti gurgurame",
+        alreadySoldFlagBtn: "Duraan Gurgurameeraa?",
+        alreadySoldFlaggedBtn: "Eerameera",
+        alreadySoldFlagOkToast: "Galatoomaa! Gurguraa waliin ni mirkaneessina.",
         reasonPrefix: "Sababa: ",
         statTotal: "Waliigala",
         statWaiting: "Eegaa",
@@ -9988,7 +10020,23 @@
         statusApproved: "ጸድቋል",
         statusRejected: "ውድቅ ተደርጓል",
         statusSold: "ተሽጧል",
+        statusSoldElsewhere: "ሌላ ቦታ ተሸጠ",
         statusExpired: "ጊዜው አልፏል",
+        daysLeftLabel: "{n} ቀን ቀረ",
+        renewAvailableBtn: "አድስ / አሁንም ይገኛል",
+        renewedOkToast: "ማስታወቂያው ለ{days} ቀናት ታድሷል!",
+        soldModalTitle: "ይህን እቃ እንዴት ሸጡት ወይም አስወገዱት?",
+        markSoldModalTitle: "ይህ እቃ የት ተሸጠ?",
+        soldOnMilkiiBtn: "በMilkii ተሸጠ (+5 ነጥብ)",
+        soldElsewhereBtn: "ሌላ ቦታ ተሸጠ",
+        removeNotSoldBtn: "አስወግድ / አልተሸጠም",
+        soldMilkiiOkToast: "በMilkii መሸጡ ተመዝግቧል! +{pts} ነጥብ።",
+        soldMilkiiNoPtsToast: "በMilkii መሸጡ ተመዝግቧል!",
+        soldElsewhereOkToast: "ሌላ ቦታ መሸጡ ተመዝግቦ ከዝርዝሩ ተነስቷል።",
+        soldOnMilkiiCountBadge: "{n} በMilkii ተሸጠ",
+        alreadySoldFlagBtn: "ቀድሞ ተሸጧል?",
+        alreadySoldFlaggedBtn: "ሪፖርት ተደርጓል",
+        alreadySoldFlagOkToast: "እናመሰግናለን! ከሻጩ ጋር እናረጋግጣለን።",
         reasonPrefix: "ምክንያት: ",
         statTotal: "ጠቅላላ",
         statWaiting: "በመጠባበቅ",
@@ -11717,6 +11765,7 @@
         runtimeCloudName: "",
         openSheetItem: null,
         openSheetIsAdminPreview: false,
+        flaggedSoldItemIds: new Set(),
         channelViewedIds: new Set(),
         channel: createEmptyChannelState(),
         post: createEmptyPost(savedLang === "om" || savedLang === "am" ? savedLang : "en")
@@ -14405,8 +14454,12 @@
           state.saved = state.saved.filter(keepIfLive);
         }
         if (Array.isArray(state.mine)) {
-          if (nextStatus === "sold") {
-            state.mine = state.mine.map((it) => (Number(it?.id) === numId ? Object.assign({}, it, { status: "sold" }) : it));
+          if (nextStatus === "sold" || nextStatus === "sold_elsewhere") {
+            state.mine = state.mine.map((it) =>
+              Number(it?.id) === numId
+                ? Object.assign({}, it, { status: nextStatus, sold_channel: nextStatus === "sold_elsewhere" ? "elsewhere" : "milkii" })
+                : it
+            );
           } else {
             state.mine = state.mine.filter(keepIfLive);
           }
@@ -16751,27 +16804,32 @@
                       const cover = getCoverImage(it.media);
                       const cat = cats[it.cat];
                       const loc = formatItemLocation(it);
-                      const isExpired = Boolean(it.is_expired);
+                      const isExpired = Boolean(it.is_expired) || it.status === "expired";
+                      const isClosedSold = it.status === "sold" || it.status === "sold_elsewhere";
                       const stClass =
-                        it.status === "approved" && isExpired
+                        (it.status === "approved" && isExpired) || it.status === "expired"
                           ? "st-expired"
                           : it.status === "approved"
                           ? "st-approved"
                           : it.status === "rejected"
                           ? "st-rejected"
-                          : it.status === "sold"
+                          : isClosedSold
                           ? "st-sold"
                           : "st-pending";
                       const stText =
-                        it.status === "approved" && isExpired
+                        (it.status === "approved" && isExpired) || it.status === "expired"
                           ? t("statusExpired")
                           : it.status === "approved"
                           ? t("statusApproved")
                           : it.status === "rejected"
                           ? t("statusRejected")
+                          : it.status === "sold_elsewhere"
+                          ? t("statusSoldElsewhere")
                           : it.status === "sold"
                           ? t("statusSold")
                           : t("statusPending");
+                      const daysLeft = Number(it.days_left || 0);
+                      const canRenew = (it.status === "approved" || it.status === "expired") && (isExpired || Number(it.already_sold_flags || 0) > 0);
                       const views = Number(it.views || 0);
                       const listedTxt = formatListedDays(getItemListedDays(it));
                       const seller = it.seller || {};
@@ -16792,7 +16850,14 @@
                               <div class="row-title" data-tr-title>${esc(itDisp.title)}</div>
                               <div class="row-sub">${esc(formatPrice(it.price))}${loc ? " · " + esc(loc) : ""}</div>
                               <div class="row-sub">👁 ${esc(views)} ${esc(t("statViews"))} · ${esc(t("statListedFor"))}: ${esc(listedTxt)} · ${esc(ratingTxt)}</div>
-                              <span class="status-badge ${stClass}">${esc(stText)}</span>
+                              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span class="status-badge ${stClass}">${esc(stText)}</span>
+                                ${
+                                  it.status === "approved" && !isExpired && daysLeft > 0
+                                    ? `<span class="row-sub" style="margin:0;font-weight:700;">⏳ ${esc(t("daysLeftLabel", { n: daysLeft }))}</span>`
+                                    : ""
+                                }
+                              </div>
                               ${
                                 isRepost
                                   ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.28);font-size:12px;">
@@ -16845,7 +16910,12 @@
                                 : ""
                             }
                             ${
-                              it.status !== "sold"
+                              canRenew
+                                ? `<button type="button" class="btn btn-sm btn-primary" data-mine-renew="${esc(it.id)}">🔄 ${esc(t("renewAvailableBtn"))}</button>`
+                                : ""
+                            }
+                            ${
+                              !isClosedSold
                                 ? `${
                                     Boolean(state.me && (state.me.isAdmin || state.me.isOwner))
                                       ? `<button type="button" class="btn btn-sm" data-mine-edit="${esc(it.id)}">✏️ ${esc(t("editBtn"))}</button>`
@@ -24595,6 +24665,7 @@
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
                       ${renderPresenceBadgeHtml(sellerPresence)}
                       ${renderWorkingHoursShopHeaderHtml(s.workingHours, Boolean(state.sellerWorkingHoursOpen))}
+                      ${Number(s.sold_on_milkii_count || 0) >= 1 ? `<span style="font-size:12px;font-weight:700;color:var(--primary);">✅ ${esc(t("soldOnMilkiiCountBadge", { n: Number(s.sold_on_milkii_count || 0) }))}</span>` : ""}
                       ${viewerIsAdmin ? `<span class="row-sub" style="margin:0;">ID: ${esc(s.id)}</span>` : ""}
                     </div>
                     ${
@@ -25834,6 +25905,11 @@
                         <div class="row-sub" id="sheetSellerRatingText">
                           ${sellerHandle ? "@" + esc(sellerHandle) + " · " : ""}${esc(ratingFull)} · <span id="itemSellerFollowersCount">${esc(itemSellerFollowers)}</span> ${esc(itemSellerFollowers === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
                         </div>
+                        ${
+                          Number(item.seller_sold_on_milkii_count ?? seller.sold_on_milkii_count ?? 0) >= 1
+                            ? `<div style="margin-top:3px;font-size:12px;font-weight:700;color:var(--primary);">✅ ${esc(t("soldOnMilkiiCountBadge", { n: Number(item.seller_sold_on_milkii_count ?? seller.sold_on_milkii_count ?? 0) }))}</div>`
+                            : ""
+                        }
                       </div>
                       <div class="seller-inline-actions">
                         ${
@@ -25897,6 +25973,14 @@
               ${
                 !isAdminPreview
                   ? `<button type="button" id="sheetSaveBtn" class="btn">${esc(saved ? t("unsave") : t("save"))}</button>
+                     ${
+                       item.status === "approved" && !(state.me && state.me.id && sellerId && String(sellerId) === String(state.me.id))
+                         ? (() => {
+                             const alreadyFlagged = Boolean(item.viewer_already_sold_flagged) || state.flaggedSoldItemIds.has(Number(item.id));
+                             return `<button type="button" id="sheetFlagSoldBtn" class="btn"${alreadyFlagged ? " disabled" : ""}>🚩 ${esc(alreadyFlagged ? t("alreadySoldFlaggedBtn") : t("alreadySoldFlagBtn"))}</button>`;
+                           })()
+                         : ""
+                     }
                      <button type="button" id="sheetReportBtn" class="btn btn-danger">${esc(t("report"))}</button>`
                   : ""
               }
@@ -26022,6 +26106,24 @@
             toggleSave(item);
             saveBtn.textContent = isSaved(item.id) ? t("unsave") : t("save");
             renderApp();
+          });
+        }
+
+        const flagSoldBtn = document.getElementById("sheetFlagSoldBtn");
+        if (flagSoldBtn) {
+          flagSoldBtn.addEventListener("click", async () => {
+            if (flagSoldBtn.disabled) return;
+            flagSoldBtn.disabled = true;
+            try {
+              await api(`/api/items/${item.id}/flag-sold`, { method: "POST" });
+              state.flaggedSoldItemIds.add(Number(item.id));
+              item.viewer_already_sold_flagged = true;
+              flagSoldBtn.textContent = `🚩 ${t("alreadySoldFlaggedBtn")}`;
+              showToast(t("alreadySoldFlagOkToast"));
+            } catch (e) {
+              flagSoldBtn.disabled = false;
+              showToast(e.message);
+            }
           });
         }
 
@@ -26283,6 +26385,61 @@
           closeDialog();
           await onConfirm();
         };
+      }
+
+      function openItemCloseChoiceModal(itemId, mode = "delete") {
+        const bd = document.getElementById("dialogBackdrop");
+        const dc = document.getElementById("dialogContent");
+        if (!bd || !dc) return;
+        const isDeleteMode = mode === "delete";
+        const heading = isDeleteMode ? t("soldModalTitle") : t("markSoldModalTitle");
+        dc.innerHTML = `
+          <div style="font-weight:800;font-size:15.5px;margin-bottom:14px;line-height:1.35;">${esc(heading)}</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+            <button type="button" id="dlgChoiceMilkii" class="btn btn-primary" style="width:100%;">✅ ${esc(t("soldOnMilkiiBtn"))}</button>
+            <button type="button" id="dlgChoiceElsewhere" class="btn" style="width:100%;">🔄 ${esc(t("soldElsewhereBtn"))}</button>
+            ${
+              isDeleteMode
+                ? `<button type="button" id="dlgChoiceUnsold" class="btn btn-danger" style="width:100%;">🗑️ ${esc(t("removeNotSoldBtn"))}</button>`
+                : ""
+            }
+          </div>
+          <button type="button" id="dlgChoiceCancel" class="btn btn-sm" style="width:100%;">${esc(t("cancel"))}</button>
+        `;
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+        document.getElementById("dlgChoiceCancel").onclick = closeDialog;
+
+        const submitChoice = async (reason) => {
+          closeDialog();
+          const endpoint = isDeleteMode ? `/api/items/${itemId}/delete` : `/api/items/${itemId}/sold`;
+          try {
+            const res = await api(endpoint, {
+              method: "POST",
+              body: JSON.stringify({ reason })
+            });
+            if (reason === "milkii") {
+              purgeItemFromClientCaches(itemId, "sold");
+              const pts = Number(res?.points_awarded || 0);
+              showToast(pts > 0 ? t("soldMilkiiOkToast", { pts }) : t("soldMilkiiNoPtsToast"));
+            } else if (reason === "elsewhere") {
+              purgeItemFromClientCaches(itemId, "sold_elsewhere");
+              showToast(t("soldElsewhereOkToast"));
+            } else {
+              purgeItemFromClientCaches(itemId, "deleted");
+            }
+            loadMineItems();
+          } catch (e) {
+            showToast(e.message);
+          }
+        };
+
+        document.getElementById("dlgChoiceMilkii").onclick = () => submitChoice("milkii");
+        document.getElementById("dlgChoiceElsewhere").onclick = () => submitChoice("elsewhere");
+        const unsoldBtn = document.getElementById("dlgChoiceUnsold");
+        if (unsoldBtn) {
+          unsoldBtn.onclick = () => submitChoice("unsold");
+        }
       }
 
       function openResellModal(item) {
@@ -29818,33 +29975,34 @@
           });
         });
 
+        document.querySelectorAll("[data-mine-renew]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-mine-renew"));
+            if (!id || btn.disabled) return;
+            btn.disabled = true;
+            try {
+              const res = await api(`/api/items/${id}/renew`, { method: "POST" });
+              showToast(t("renewedOkToast", { days: Number(res?.days_left || 10) }));
+              loadMineItems();
+              loadItems();
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
         document.querySelectorAll("[data-mine-sold]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = Number(btn.getAttribute("data-mine-sold"));
-            openConfirmDialog(t("confirmSold"), async () => {
-              try {
-                await api(`/api/items/${id}/sold`, { method: "POST" });
-                purgeItemFromClientCaches(id, "sold");
-                loadMineItems();
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
+            openItemCloseChoiceModal(id, "sold");
           });
         });
 
         document.querySelectorAll("[data-mine-delete]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const id = Number(btn.getAttribute("data-mine-delete"));
-            openConfirmDialog(t("confirmDelete"), async () => {
-              try {
-                await api(`/api/items/${id}/delete`, { method: "POST" });
-                purgeItemFromClientCaches(id, "deleted");
-                loadMineItems();
-              } catch (e) {
-                showToast(e.message);
-              }
-            });
+            openItemCloseChoiceModal(id, "delete");
           });
         });
 

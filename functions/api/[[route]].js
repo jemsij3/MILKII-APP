@@ -2017,7 +2017,7 @@ const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, allow_resell INTEGER DEFAULT 0, wholesale_price REAL DEFAULT NULL, parent_product_id TEXT DEFAULT NULL, supplier_user_id TEXT DEFAULT NULL, supplier_username TEXT DEFAULT NULL, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, allow_resell INTEGER DEFAULT 0, wholesale_price REAL DEFAULT NULL, parent_product_id TEXT DEFAULT NULL, supplier_user_id TEXT DEFAULT NULL, supplier_username TEXT DEFAULT NULL, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0, sold_channel TEXT DEFAULT NULL, already_sold_flags INTEGER NOT NULL DEFAULT 0, flagged_by_users TEXT NOT NULL DEFAULT '[]', expires_at INTEGER DEFAULT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
@@ -2028,7 +2028,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS ai_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS upload_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
   `CREATE TABLE IF NOT EXISTS posts_usage (user_id TEXT, day TEXT, n INTEGER, PRIMARY KEY (user_id, day))`,
-  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', shop_working_hours TEXT, invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0, admin_warning TEXT, admin_warning_at INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, last_name TEXT, lang TEXT DEFAULT 'en', can_dm INTEGER DEFAULT 0, first_seen INTEGER, last_seen INTEGER, tg_verified INTEGER DEFAULT 0, tg_verified_at INTEGER, security_status TEXT DEFAULT 'normal', security_reason TEXT, security_updated_at INTEGER, last_auth_date INTEGER, username_changes_24h INTEGER DEFAULT 0, username_window_start INTEGER DEFAULT 0, vip_status INTEGER DEFAULT 0, vip_expires_at INTEGER DEFAULT 0, vip_shop_access INTEGER DEFAULT 0, vip_display INTEGER DEFAULT 1, hide_online INTEGER DEFAULT 0, notify_new_listings INTEGER DEFAULT 1, notify_buyer_requests INTEGER DEFAULT 1, notify_wallet_vip INTEGER DEFAULT 1, notify_system_admin INTEGER DEFAULT 1, shop_name TEXT, shop_tagline TEXT, shop_region TEXT, shop_city TEXT, shop_banner_url TEXT, banner_removal_reason TEXT, banner_removed_at INTEGER, shop_tiktok_url TEXT, shop_telegram_channel_url TEXT, social_links_status TEXT DEFAULT 'none', shop_working_hours TEXT, invited_followers_count INTEGER DEFAULT 0, invited_by_shop_id TEXT, buyers_served_count INTEGER DEFAULT 0, avg_response_minutes REAL, response_samples_count INTEGER DEFAULT 0, wallet_balance_etb INTEGER NOT NULL DEFAULT 0, sold_on_milkii_count INTEGER NOT NULL DEFAULT 0, admin_warning TEXT, admin_warning_at INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_by TEXT, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, admin_username TEXT, action TEXT NOT NULL, target_type TEXT, target_id TEXT, details TEXT, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at)`,
@@ -2120,7 +2120,8 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_item ON analytics_ledger(item_id, event_type)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_plan ON analytics_ledger(event_type, plan, event_at)`,
   `CREATE TABLE IF NOT EXISTS rbac_assignments (user_id TEXT PRIMARY KEY, roles_json TEXT NOT NULL DEFAULT '[]', permissions_json TEXT NOT NULL DEFAULT '[]', updated_by TEXT NOT NULL, updated_by_username TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS idx_rbac_updated ON rbac_assignments(updated_at)`
+  `CREATE INDEX IF NOT EXISTS idx_rbac_updated ON rbac_assignments(updated_at)`,
+  `CREATE TABLE IF NOT EXISTS platform_stats (stat_key TEXT PRIMARY KEY, stat_value INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)`
 ];
 
 let schemaReady = false;
@@ -2284,6 +2285,7 @@ async function ensureShopSchemaRuntime(db) {
   resellerSchemaReady = false;
   resellerSchemaPromise = null;
   await ensureResellerSchema(db).catch(() => {});
+  await ensureSalesTrustSchema(db).catch(() => {});
 }
 
 async function runWithShopSchemaRetry(db, fn, fallbackFn = null) {
@@ -3332,7 +3334,118 @@ async function ensureRbacSchema(db) {
   return rbacSchemaPromise;
 }
 
-const SCHEMA_REV = "milkii_schema_v10_rbac";
+let salesTrustSchemaReady = false;
+let salesTrustSchemaPromise = null;
+
+async function ensureSalesTrustSchema(db) {
+  if (salesTrustSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!salesTrustSchemaPromise) {
+    salesTrustSchemaPromise = (async () => {
+      try {
+        const nowSec = Math.floor(Date.now() / 1000);
+        await db.batch([
+          db.prepare(
+            "CREATE TABLE IF NOT EXISTS platform_stats (stat_key TEXT PRIMARY KEY, stat_value INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)"
+          ),
+          db.prepare(
+            "INSERT OR IGNORE INTO platform_stats (stat_key, stat_value, updated_at) VALUES ('sold_on_milkii_total', 0, ?)"
+          ).bind(nowSec),
+          db.prepare(
+            "INSERT OR IGNORE INTO platform_stats (stat_key, stat_value, updated_at) VALUES ('sold_elsewhere_total', 0, ?)"
+          ).bind(nowSec)
+        ]);
+        await ensureMissingColumns(db, "users", [
+          { name: "sold_on_milkii_count", def: "sold_on_milkii_count INTEGER NOT NULL DEFAULT 0" }
+        ]).catch(() => {});
+        await ensureMissingColumns(db, "items", [
+          { name: "sold_channel", def: "sold_channel TEXT DEFAULT NULL" },
+          { name: "already_sold_flags", def: "already_sold_flags INTEGER NOT NULL DEFAULT 0" },
+          { name: "flagged_by_users", def: "flagged_by_users TEXT NOT NULL DEFAULT '[]'" },
+          { name: "expires_at", def: "expires_at INTEGER DEFAULT NULL" }
+        ]).catch(() => {});
+        salesTrustSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        salesTrustSchemaPromise = null;
+      }
+    })();
+  }
+  return salesTrustSchemaPromise;
+}
+
+function resolveRenewalDurationDays(plansCfg, itemPlan, sellerRow, nowSec = Math.floor(Date.now() / 1000)) {
+  const planName = String(itemPlan || "free").toLowerCase();
+  const vipActive = isUserVipActive(sellerRow, nowSec);
+  if (vipActive || planName === "vip_elite" || planName === "vip_unlimited") {
+    const d = Number(plansCfg?.tier_stay_days?.vip_elite ?? plansCfg?.packages?.vip_elite?.stay_days);
+    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 30;
+  }
+  if (planName === "premium" || planName === "featured") {
+    const d = Number(plansCfg?.tier_stay_days?.premium ?? plansCfg?.packages?.premium?.stay_days);
+    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 30;
+  }
+  if (planName === "starter" || planName === "standard") {
+    const d = Number(plansCfg?.tier_stay_days?.starter ?? plansCfg?.packages?.starter?.stay_days);
+    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 15;
+  }
+  const d = Number(plansCfg?.tier_stay_days?.free);
+  return Number.isInteger(d) && d > 0 && d <= 365 ? d : 10;
+}
+
+async function awardMilkiiSalePoints(db, userId, itemId, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!db || !userId || !itemId) return { awarded: false, points: 0, daily_count: 0 };
+  try {
+    await Promise.all([
+      ensureCompetitionSchema(db),
+      ensureAnalyticsLedgerSchema(db)
+    ]);
+    const dayStartSec = Math.floor((nowSec + 10800) / 86400) * 86400 - 10800;
+    const [existingItemRow, dailyCountRow, cfg] = await Promise.all([
+      db.prepare("SELECT 1 AS hit FROM analytics_ledger WHERE event_key = ? LIMIT 1")
+        .bind(`sale_milkii_pts:${itemId}`)
+        .first(),
+      db.prepare(
+        "SELECT COUNT(*) AS cnt FROM analytics_ledger WHERE event_type = 'sale_milkii_pts' AND owner_id = ? AND event_at >= ?"
+      )
+        .bind(String(userId), dayStartSec)
+        .first(),
+      getCompetitionConfig(db)
+    ]);
+    const dailyCount = Number(dailyCountRow?.cnt || 0);
+    if (existingItemRow || dailyCount >= 3) {
+      return { awarded: false, points: 0, daily_count: dailyCount };
+    }
+    const roundId = Number(cfg?.round_id || 1);
+    await db.batch([
+      prepareLedgerEventStmt(db, {
+        eventKey: `sale_milkii_pts:${itemId}`,
+        eventType: "sale_milkii_pts",
+        itemId: Number(itemId),
+        ownerId: String(userId),
+        plan: "milkii_sale",
+        amountBirr: 5,
+        eventAt: nowSec,
+        createdAt: nowSec
+      }),
+      db.prepare(
+        `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, boost_level, updated_at)
+         VALUES (?, ?, 0, NULL, 5, '[]', 0, 'starter', ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           round_id = CASE WHEN competition_user_state.round_id = excluded.round_id THEN competition_user_state.round_id ELSE excluded.round_id END,
+           round_bonus_pts = CASE WHEN competition_user_state.round_id = excluded.round_id THEN COALESCE(competition_user_state.round_bonus_pts, 0) + 5 ELSE 5 END,
+           updated_at = excluded.updated_at`
+      ).bind(String(userId), roundId, nowSec)
+    ]);
+    return { awarded: true, points: 5, daily_count: dailyCount + 1 };
+  } catch {
+    return { awarded: false, points: 0, daily_count: 0 };
+  }
+}
+
+const SCHEMA_REV = "milkii_schema_v11_sales_trust";
 
 async function ensureSchema(env) {
   if (schemaReady) {
@@ -3341,7 +3454,8 @@ async function ensureSchema(env) {
       ensureWalletTopupAiSchema(env?.DB),
       ensureAnalyticsItemsSchema(env?.DB),
       ensureCompetitionSchema(env?.DB),
-      ensureRbacSchema(env?.DB)
+      ensureRbacSchema(env?.DB),
+      ensureSalesTrustSchema(env?.DB)
     ]);
     return true;
   }
@@ -3358,7 +3472,8 @@ async function ensureSchema(env) {
             ensureWalletTopupAiSchema(env.DB),
             ensureAnalyticsItemsSchema(env.DB),
             ensureCompetitionSchema(env.DB),
-            ensureRbacSchema(env.DB)
+            ensureRbacSchema(env.DB),
+            ensureSalesTrustSchema(env.DB)
           ]);
           schemaReady = true;
           return true;
@@ -7439,11 +7554,21 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
   else if (planName === "featured") planDuration = featuredDuration;
   else if (planName === "standard") planDuration = standardDuration;
 
+  const explicitExpiresAt = Number(row.expires_at || 0);
+  const computedExpiresAt = explicitExpiresAt > 0
+    ? explicitExpiresAt
+    : basePublishedAt > 0 && planDuration > 0
+    ? basePublishedAt + planDuration * 86400
+    : 0;
   const isExpired = Boolean(
     row.status === "approved" &&
-      planDuration > 0 &&
-      elapsedDays > planDuration
+      computedExpiresAt > 0 &&
+      nowSec > computedExpiresAt
   );
+  const daysLeft =
+    row.status === "approved" && computedExpiresAt > nowSec
+      ? Math.max(1, Math.ceil((computedExpiresAt - nowSec) / 86400))
+      : 0;
   const isFeaturedActive = Boolean(
     !isExpired &&
       ((planName === "premium" && premiumDuration > 0 && elapsedDays <= premiumDuration) ||
@@ -7534,6 +7659,11 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
     plan: planName,
     badge,
     is_expired: isExpired,
+    expires_at: computedExpiresAt || null,
+    days_left: daysLeft,
+    sold_channel: row.sold_channel || null,
+    already_sold_flags: Number(row.already_sold_flags || 0),
+    seller_sold_on_milkii_count: Number(row.u_sold_on_milkii_count ?? row.sold_on_milkii_count ?? 0),
     status: row.status,
     created_at: row.created_at,
     published_at: publishedAt,
@@ -7550,6 +7680,7 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
       vipExpiresAt: sellerVipExpiresAt,
       avg_rating: avgRating,
       review_count: reviewCount,
+      sold_on_milkii_count: Number(row.u_sold_on_milkii_count ?? row.sold_on_milkii_count ?? 0),
       workingHours: normalizeShopWorkingHours(row.u_shop_working_hours ?? row.shop_working_hours)
     }
   };
@@ -9803,7 +9934,7 @@ function parseNaturalSearchQuery(rawText) {
 }
 
 async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBindings = [], poolLimit = 180, cloudName = "") {
-  await ensureResellerSchema(db);
+  await Promise.all([ensureResellerSchema(db), ensureSalesTrustSchema(db)]);
   const conditions = [
     "i.status = 'approved'",
     "b.user_id IS NULL",
@@ -9814,11 +9945,13 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                       i.allow_resell, i.wholesale_price, i.parent_product_id,
                       i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                       i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                      i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                       u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                       u.tg_verified AS u_tg_verified,
                       u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                       COALESCE(u.vip_display, 1) AS u_vip_display,
                       u.shop_working_hours AS u_shop_working_hours,
+                      COALESCE(u.sold_on_milkii_count, 0) AS u_sold_on_milkii_count,
                       sr.avg_rating AS seller_avg_rating,
                       COALESCE(sr.review_count, 0) AS seller_review_count
                FROM items i
@@ -14340,11 +14473,13 @@ export async function onRequest(context) {
                           i.allow_resell, i.wholesale_price, i.parent_product_id,
                           i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                           i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                          i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                           u.tg_verified AS u_tg_verified,
                           u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                           COALESCE(u.vip_display, 1) AS u_vip_display,
                           u.shop_working_hours AS u_shop_working_hours,
+                          COALESCE(u.sold_on_milkii_count, 0) AS u_sold_on_milkii_count,
                           sr.avg_rating AS seller_avg_rating,
                           COALESCE(sr.review_count, 0) AS seller_review_count
                    FROM items i
@@ -14359,7 +14494,7 @@ export async function onRequest(context) {
                    ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                    LIMIT 250`;
 
-      await ensureResellerSchema(env.DB);
+      await Promise.all([ensureResellerSchema(env.DB), ensureSalesTrustSchema(env.DB)]);
       const [settings, { results }] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () => {
@@ -14395,7 +14530,7 @@ export async function onRequest(context) {
       }
 
       const cloudCfg = getCloudinaryConfig(env);
-      await ensureResellerSchema(env.DB);
+      await Promise.all([ensureResellerSchema(env.DB), ensureSalesTrustSchema(env.DB)]);
       const [row, settings] = await Promise.all([
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
@@ -14403,11 +14538,13 @@ export async function onRequest(context) {
                     i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
                     i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags, i.flagged_by_users,
                     u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                     COALESCE(u.vip_display, 1) AS u_vip_display,
                     u.shop_working_hours AS u_shop_working_hours,
+                    COALESCE(u.sold_on_milkii_count, 0) AS u_sold_on_milkii_count,
                     sr.avg_rating AS seller_avg_rating,
                     COALESCE(sr.review_count, 0) AS seller_review_count
              FROM items i
@@ -14439,6 +14576,8 @@ export async function onRequest(context) {
       if (item.is_expired) {
         return err("This listing has expired.", 404);
       }
+      const flaggedArr = safeJsonParse(row.flagged_by_users, []);
+      item.viewer_already_sold_flagged = Array.isArray(flaggedArr) && flaggedArr.map(String).includes(String(user.id));
       await applyCompetitionBoostsToItems(env.DB, [item], Math.floor(Date.now() / 1000));
       if (item.seller && item.owner_id) {
         const fc = await getUserFollowCounts(env.DB, item.owner_id, user.id);
@@ -14452,7 +14591,7 @@ export async function onRequest(context) {
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
       const cloudCfg = getCloudinaryConfig(env);
-      await ensureResellerSchema(env.DB);
+      await Promise.all([ensureResellerSchema(env.DB), ensureSalesTrustSchema(env.DB)]);
       const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () =>
@@ -14463,11 +14602,13 @@ export async function onRequest(context) {
                     i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
                     CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
                     i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                     u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
                     COALESCE(u.vip_display, 1) AS u_vip_display,
                     u.shop_working_hours AS u_shop_working_hours,
+                    COALESCE(u.sold_on_milkii_count, 0) AS u_sold_on_milkii_count,
                     sr.avg_rating AS seller_avg_rating,
                     COALESCE(sr.review_count, 0) AS seller_review_count
              FROM items i
@@ -14752,6 +14893,7 @@ export async function onRequest(context) {
         return err("Invalid seller ID.");
       }
 
+      await ensureSalesTrustSchema(env.DB);
       const [settings, sellerRow, countRow, revAggRow, reviewsRes, itemsRes, eligibleDealsRes] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(
@@ -14767,6 +14909,7 @@ export async function onRequest(context) {
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
+                      COALESCE(u.sold_on_milkii_count, 0) AS sold_on_milkii_count,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -14785,6 +14928,7 @@ export async function onRequest(context) {
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
                       u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
+                      0 AS sold_on_milkii_count,
                       CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -14822,7 +14966,8 @@ export async function onRequest(context) {
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                     i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count
+                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags
              FROM items i
              WHERE i.owner_id = ? AND i.status = 'approved'
              ORDER BY i.featured DESC, i.created_at DESC
@@ -14887,6 +15032,7 @@ export async function onRequest(context) {
         total_listings: Number(countRow?.published_count || 0),
         avg_rating: avgRating,
         review_count: reviewCount,
+        sold_on_milkii_count: Number(sellerRow.sold_on_milkii_count || 0),
         admin_warning: isSelfOrAdmin ? String(sellerRow.admin_warning || "").trim() : "",
         admin_warning_at: isSelfOrAdmin ? Number(sellerRow.admin_warning_at || 0) : 0,
         banned: Boolean(sellerRow.is_banned)
@@ -14920,6 +15066,7 @@ export async function onRequest(context) {
             u_vip_status: sellerVipActive ? 1 : 0,
             u_vip_expires_at: sellerVipExpiresAt,
             u_shop_working_hours: sellerRow.shop_working_hours,
+            u_sold_on_milkii_count: sellerSummary.sold_on_milkii_count,
             seller_avg_rating: avgRating,
             seller_review_count: reviewCount
           }, settings?.plans, cloudCfg.cloudName)
@@ -15360,9 +15507,12 @@ export async function onRequest(context) {
         });
       }
 
-      await ensureResellerSchema(env.DB).catch(() => {});
+      await Promise.all([
+        ensureResellerSchema(env.DB).catch(() => {}),
+        ensureSalesTrustSchema(env.DB).catch(() => {})
+      ]);
       const item = await env.DB.prepare(
-        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count, parent_product_id
+        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count, parent_product_id, sold_channel, COALESCE(already_sold_flags, 0) AS already_sold_flags, COALESCE(flagged_by_users, '[]') AS flagged_by_users, expires_at
          FROM items WHERE id = ?`
       )
         .bind(itemId)
@@ -15501,7 +15651,41 @@ export async function onRequest(context) {
         return json({ ok: true });
       }
 
-      if (action === "sold") {
+      if (action === "flag-sold") {
+        if (item.status !== "approved") {
+          return err("Only active listings can be flagged.");
+        }
+        if (String(item.owner_id) === user.id) {
+          return err("You cannot flag your own listing.", 403);
+        }
+        const flagLim = await checkRateLimit(env.DB, `flag_sold_burst:${user.id}`, 20, 600);
+        if (!flagLim.allowed) {
+          return err("Too many requests. Please wait a moment.", 429);
+        }
+        const currentFlagged = safeJsonParse(item.flagged_by_users, []);
+        const flaggedSet = new Set(Array.isArray(currentFlagged) ? currentFlagged.map(String) : []);
+        if (flaggedSet.has(String(user.id))) {
+          return json({
+            ok: true,
+            flags: Number(item.already_sold_flags || flaggedSet.size),
+            alreadyFlagged: true
+          });
+        }
+        flaggedSet.add(String(user.id));
+        const nextFlagsArr = Array.from(flaggedSet);
+        const upd = await env.DB.prepare(
+          "UPDATE items SET already_sold_flags = COALESCE(already_sold_flags, 0) + 1, flagged_by_users = ? WHERE id = ? RETURNING already_sold_flags"
+        )
+          .bind(JSON.stringify(nextFlagsArr), itemId)
+          .first();
+        return json({
+          ok: true,
+          flags: Number(upd?.already_sold_flags ?? Number(item.already_sold_flags || 0) + 1),
+          alreadyFlagged: true
+        });
+      }
+
+      if (action === "renew") {
         const canAdminModerate =
           user.isAdmin &&
           (hasRbacPerm(user, "items.moderate") ||
@@ -15509,9 +15693,35 @@ export async function onRequest(context) {
         if (item.owner_id !== user.id && !canAdminModerate) {
           return err("Forbidden.", 403);
         }
-        const body = await readJsonBody(request);
-        const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
+        if (item.status !== "approved" && item.status !== "expired") {
+          return err("Only active or expired listings can be renewed.");
+        }
         const nowSec = Math.floor(Date.now() / 1000);
+        const [settings, sellerRow] = await Promise.all([
+          getSettings(env.DB),
+          env.DB.prepare("SELECT user_id, vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first()
+        ]);
+        const tierDays = resolveRenewalDurationDays(settings?.plans, item.plan, sellerRow, nowSec);
+        const nextExpiresAt = nowSec + tierDays * 86400;
+        await env.DB.prepare(
+          "UPDATE items SET status = 'approved', already_sold_flags = 0, flagged_by_users = '[]', expires_at = ?, approved_at = COALESCE(approved_at, ?) WHERE id = ?"
+        )
+          .bind(nextExpiresAt, nowSec, itemId)
+          .run();
+        return json({
+          ok: true,
+          status: "approved",
+          expires_at: nextExpiresAt,
+          days_left: tierDays,
+          already_sold_flags: 0
+        });
+      }
+
+      const executeCloseAsSold = async (soldReason, buyerId = "") => {
+        const reason = soldReason === "elsewhere" ? "elsewhere" : "milkii";
+        const nextStatus = reason === "elsewhere" ? "sold_elsewhere" : "sold";
+        const nowSec = Math.floor(Date.now() / 1000);
+        const alreadyClosedAsSold = item.status === "sold" || item.status === "sold_elsewhere";
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const childPostsRes = await env.DB.prepare(
           `SELECT id, owner_id, cat, region, city, plan, fee, status, created_at, approved_at
@@ -15530,10 +15740,10 @@ export async function onRequest(context) {
                item_id, owner_id, cat, region, city, plan, fee, status,
                was_approved, was_rejected, was_sold, was_reported, reports_peak, is_deleted,
                created_at, approved_at, sold_at
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, 'sold', ?, 0, 1, ?, ?, 0, ?, ?, ?)
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?, ?)
              ON CONFLICT(item_id) DO UPDATE SET
-               status = 'sold',
-               was_sold = 1,
+               status = excluded.status,
+               was_sold = MAX(COALESCE(analytics_items.was_sold, 0), excluded.was_sold),
                sold_at = COALESCE(analytics_items.sold_at, excluded.sold_at)`
           ).bind(
             item.id,
@@ -15543,12 +15753,14 @@ export async function onRequest(context) {
             item.city || null,
             item.plan || "free",
             Number(item.fee || 0),
+            nextStatus,
             itemWasApproved,
+            reason === "milkii" ? 1 : 0,
             Number(item.reports || 0) > 0 ? 1 : 0,
             Number(item.reports || 0),
             itemCreated,
             itemWasApproved ? Number(item.approved_at || itemCreated) : null,
-            nowSec
+            reason === "milkii" ? nowSec : null
           ),
           prepareLedgerEventStmt(env.DB, {
             eventKey: `item_created:${item.id}`,
@@ -15563,29 +15775,59 @@ export async function onRequest(context) {
             eventAt: itemCreated,
             createdAt: itemCreated
           }),
-          prepareLedgerEventStmt(env.DB, {
-            eventKey: `item_sold:${item.id}`,
-            eventType: "item_sold",
-            itemId: item.id,
-            ownerId: item.owner_id,
-            cat: item.cat,
-            region: item.region,
-            city: item.city,
-            plan: item.plan || "free",
-            amountBirr: Number(item.fee || 0),
-            eventAt: nowSec,
-            createdAt: nowSec
-          }),
           env.DB.prepare(
             `UPDATE analytics_items
-             SET status = 'sold', was_sold = 1, sold_at = COALESCE(sold_at, ?)
+             SET status = ?, was_sold = MAX(COALESCE(was_sold, 0), ?), sold_at = COALESCE(sold_at, ?)
              WHERE item_id IN (SELECT id FROM items WHERE parent_product_id = ? AND status IN ('pending', 'approved'))`
-          ).bind(nowSec, String(itemId)),
-          env.DB.prepare("UPDATE items SET status = 'sold' WHERE id = ?").bind(itemId),
+          ).bind(nextStatus, reason === "milkii" ? 1 : 0, reason === "milkii" ? nowSec : null, String(itemId)),
+          env.DB.prepare("UPDATE items SET status = ?, sold_channel = ? WHERE id = ?").bind(nextStatus, reason, itemId),
           env.DB.prepare(
-            "UPDATE items SET status = 'sold' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
-          ).bind(String(itemId))
+            "UPDATE items SET status = ?, sold_channel = ? WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
+          ).bind(nextStatus, reason, String(itemId))
         ];
+        if (!alreadyClosedAsSold) {
+          if (reason === "milkii") {
+            soldStmts.push(
+              env.DB.prepare(
+                "UPDATE users SET sold_on_milkii_count = COALESCE(sold_on_milkii_count, 0) + 1 WHERE user_id = ?"
+              ).bind(String(item.owner_id)),
+              env.DB.prepare(
+                `INSERT INTO platform_stats (stat_key, stat_value, updated_at)
+                 VALUES ('sold_on_milkii_total', 1, ?)
+                 ON CONFLICT(stat_key) DO UPDATE SET
+                   stat_value = COALESCE(platform_stats.stat_value, 0) + 1,
+                   updated_at = excluded.updated_at`
+              ).bind(nowSec)
+            );
+          } else {
+            soldStmts.push(
+              env.DB.prepare(
+                `INSERT INTO platform_stats (stat_key, stat_value, updated_at)
+                 VALUES ('sold_elsewhere_total', 1, ?)
+                 ON CONFLICT(stat_key) DO UPDATE SET
+                   stat_value = COALESCE(platform_stats.stat_value, 0) + 1,
+                   updated_at = excluded.updated_at`
+              ).bind(nowSec)
+            );
+          }
+        }
+        if (reason === "milkii") {
+          soldStmts.push(
+            prepareLedgerEventStmt(env.DB, {
+              eventKey: `item_sold:${item.id}`,
+              eventType: "item_sold",
+              itemId: item.id,
+              ownerId: item.owner_id,
+              cat: item.cat,
+              region: item.region,
+              city: item.city,
+              plan: item.plan || "free",
+              amountBirr: Number(item.fee || 0),
+              eventAt: nowSec,
+              createdAt: nowSec
+            })
+          );
+        }
         if (itemWasApproved) {
           soldStmts.push(
             prepareLedgerEventStmt(env.DB, {
@@ -15619,21 +15861,25 @@ export async function onRequest(context) {
               amountBirr: Number(cp.fee || 0),
               eventAt: cpCreated,
               createdAt: cpCreated
-            }),
-            prepareLedgerEventStmt(env.DB, {
-              eventKey: `item_sold:${cp.id}`,
-              eventType: "item_sold",
-              itemId: cp.id,
-              ownerId: cp.owner_id,
-              cat: cp.cat,
-              region: cp.region,
-              city: cp.city,
-              plan: cp.plan || "free",
-              amountBirr: Number(cp.fee || 0),
-              eventAt: nowSec,
-              createdAt: nowSec
             })
           );
+          if (reason === "milkii") {
+            soldStmts.push(
+              prepareLedgerEventStmt(env.DB, {
+                eventKey: `item_sold:${cp.id}`,
+                eventType: "item_sold",
+                itemId: cp.id,
+                ownerId: cp.owner_id,
+                cat: cp.cat,
+                region: cp.region,
+                city: cp.city,
+                plan: cp.plan || "free",
+                amountBirr: Number(cp.fee || 0),
+                eventAt: nowSec,
+                createdAt: nowSec
+              })
+            );
+          }
           if (cpApproved) {
             soldStmts.push(
               prepareLedgerEventStmt(env.DB, {
@@ -15653,21 +15899,48 @@ export async function onRequest(context) {
           }
         }
         await env.DB.batch(soldStmts);
-        if (buyerId && /^\d{1,20}$/.test(buyerId) && buyerId !== String(item.owner_id)) {
-          await recordShopBuyerServed(env.DB, String(item.owner_id), buyerId, "sold", nowSec);
-        } else {
-          const itemDeals = await env.DB.prepare(
-            "SELECT DISTINCT buyer_id FROM deals WHERE item_id = ? AND status != 'cancelled' LIMIT 5"
-          )
-            .bind(itemId)
-            .all();
-          for (const d of itemDeals.results || []) {
-            if (d.buyer_id && String(d.buyer_id) !== String(item.owner_id)) {
-              await recordShopBuyerServed(env.DB, String(item.owner_id), String(d.buyer_id), "sold", nowSec);
+
+        let ptsRes = { awarded: false, points: 0, daily_count: 0 };
+        if (reason === "milkii" && !alreadyClosedAsSold) {
+          ptsRes = await awardMilkiiSalePoints(env.DB, String(item.owner_id), item.id, nowSec);
+          if (buyerId && /^\d{1,20}$/.test(buyerId) && buyerId !== String(item.owner_id)) {
+            await recordShopBuyerServed(env.DB, String(item.owner_id), buyerId, "sold", nowSec);
+          } else {
+            const itemDeals = await env.DB.prepare(
+              "SELECT DISTINCT buyer_id FROM deals WHERE item_id = ? AND status != 'cancelled' LIMIT 5"
+            )
+              .bind(itemId)
+              .all();
+            for (const d of itemDeals.results || []) {
+              if (d.buyer_id && String(d.buyer_id) !== String(item.owner_id)) {
+                await recordShopBuyerServed(env.DB, String(item.owner_id), String(d.buyer_id), "sold", nowSec);
+              }
             }
           }
         }
-        return json({ ok: true });
+        return {
+          ok: true,
+          reason,
+          status: nextStatus,
+          sold_channel: reason,
+          points_awarded: ptsRes.points || 0
+        };
+      };
+
+      if (action === "sold") {
+        const canAdminModerate =
+          user.isAdmin &&
+          (hasRbacPerm(user, "items.moderate") ||
+            (Boolean(item.parent_product_id) && hasRbacPerm(user, "reseller.manage")));
+        if (item.owner_id !== user.id && !canAdminModerate) {
+          return err("Forbidden.", 403);
+        }
+        const body = await readJsonBody(request);
+        const buyerId = typeof body?.buyer_id === "string" ? body.buyer_id.trim() : "";
+        const rawReason = typeof body?.reason === "string" ? body.reason.trim().toLowerCase() : "milkii";
+        const soldReason = rawReason === "elsewhere" ? "elsewhere" : "milkii";
+        const out = await executeCloseAsSold(soldReason, buyerId);
+        return json(out);
       }
 
       if (action === "delete") {
@@ -15677,6 +15950,12 @@ export async function onRequest(context) {
             (Boolean(item.parent_product_id) && hasRbacPerm(user, "reseller.manage")));
         if (item.owner_id !== user.id && !canAdminModerate) {
           return err("Forbidden.", 403);
+        }
+        const body = await readJsonBody(request);
+        const rawReason = typeof body?.reason === "string" ? body.reason.trim().toLowerCase() : "unsold";
+        if (rawReason === "milkii" || rawReason === "elsewhere") {
+          const out = await executeCloseAsSold(rawReason);
+          return json(out);
         }
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const media = safeJsonParse(item.media, []);
