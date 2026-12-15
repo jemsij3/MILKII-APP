@@ -2113,7 +2113,7 @@ const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_reported ON analytics_items(was_reported, reported_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_approved ON analytics_items(was_approved, approved_at)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_items_rejected ON analytics_items(was_rejected, rejected_at)`,
-  `CREATE TABLE IF NOT EXISTS competition_user_state (user_id TEXT PRIMARY KEY, round_id INTEGER NOT NULL DEFAULT 1, baseline_views INTEGER NOT NULL DEFAULT 0, frozen_views INTEGER DEFAULT NULL, round_bonus_pts INTEGER NOT NULL DEFAULT 0, special_badges TEXT NOT NULL DEFAULT '[]', promo_boost_until INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS competition_user_state (user_id TEXT PRIMARY KEY, round_id INTEGER NOT NULL DEFAULT 1, baseline_views INTEGER NOT NULL DEFAULT 0, frozen_views INTEGER DEFAULT NULL, round_bonus_pts INTEGER NOT NULL DEFAULT 0, special_badges TEXT NOT NULL DEFAULT '[]', promo_boost_until INTEGER NOT NULL DEFAULT 0, boost_level TEXT NOT NULL DEFAULT 'starter', updated_at INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS idx_comp_user_boost ON competition_user_state(promo_boost_until)`,
   `CREATE TABLE IF NOT EXISTS analytics_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, event_key TEXT NOT NULL UNIQUE, event_type TEXT NOT NULL, item_id INTEGER, income_record_id INTEGER, owner_id TEXT, cat TEXT, region TEXT, city TEXT, plan TEXT DEFAULT 'free', amount_birr INTEGER NOT NULL DEFAULT 0, event_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_analytics_ledger_type_time ON analytics_ledger(event_type, event_at)`,
@@ -5309,6 +5309,7 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
         it.boost_rank = Math.max(Number(it.boost_rank || 0), 3);
         it.featured = true;
         it.promo_boost_until = bInfo.until;
+        it.engagement_boost_tier = bInfo.level;
         if (!it.badge) {
           const lvl = String(bInfo.level || "").toLowerCase();
           if (lvl.includes("vip")) {
@@ -14923,8 +14924,9 @@ export async function onRequest(context) {
             seller_review_count: reviewCount
           }, settings?.plans, cloudCfg.cloudName)
         )
-        .filter((item) => !item.is_expired)
-        .sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
+        .filter((item) => !item.is_expired);
+      await applyCompetitionBoostsToItems(env.DB, activeItems, nowSec);
+      activeItems.sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
 
       const eligibleDeals = (eligibleDealsRes.results || []).map((d) => ({
         id: d.id,
@@ -20607,8 +20609,13 @@ export async function onRequest(context) {
 
           const body = await readJsonBody(request);
           const action = typeof body?.action === "string" ? body.action.trim().toLowerCase() : "boost";
-          const boostLevel = ["starter", "premium", "vip_elite"].includes(body?.boost_level) ? body.boost_level : "starter";
-          const durationDays = Number.isInteger(Number(body?.duration_days)) && Number(body?.duration_days) > 0 ? Math.min(365, Number(body.duration_days)) : 3;
+          const rawBoostLvl = String(body?.boost_level || "starter").trim().toLowerCase();
+          const boostLevel = rawBoostLvl.includes("vip")
+            ? "vip_elite"
+            : rawBoostLvl.includes("premium") || rawBoostLvl.includes("featured")
+            ? "premium"
+            : "starter";
+          const durationDays = Number.isInteger(Number(body?.duration_days)) && Number(body.duration_days) > 0 ? Math.min(365, Number(body.duration_days)) : 3;
           const rewardNote = typeof body?.reward_note === "string" ? body.reward_note.trim().slice(0, 120) : "";
 
           await ensureCompetitionSchema(env.DB);
@@ -20618,12 +20625,13 @@ export async function onRequest(context) {
 
           await env.DB.batch([
             env.DB.prepare(
-              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, updated_at)
-               VALUES (?, ?, 0, NULL, 0, '[]', ?, ?)
+              `INSERT INTO competition_user_state (user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, boost_level, updated_at)
+               VALUES (?, ?, 0, NULL, 0, '[]', ?, ?, ?)
                ON CONFLICT(user_id) DO UPDATE SET
                  promo_boost_until = excluded.promo_boost_until,
+                 boost_level = excluded.boost_level,
                  updated_at = excluded.updated_at`
-            ).bind(targetId, cfg.round_id || 1, boostUntil, nowSec),
+            ).bind(targetId, cfg.round_id || 1, boostUntil, boostLevel, nowSec),
             prepareAuditStmt(
               env.DB,
               user,

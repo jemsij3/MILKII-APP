@@ -12196,6 +12196,47 @@
         return b;
       }
 
+      function resolveItemDisplayBadge(item) {
+        if (!item || item.is_expired) return { text: "", label: "", cls: "" };
+        const rawBadge = String(item.badge || "").trim();
+        const nowSec = Math.floor(Date.now() / 1000);
+        const promoBoostUntil = Number(item.promo_boost_until || item.seller?.promo_boost_until || 0);
+        const hasActiveEngBoost = promoBoostUntil > nowSec;
+        const boostTier = String(
+          item.engagement_boost_tier ??
+          item.boost_level ??
+          item.seller?.engagement_boost_tier ??
+          item.seller?.boost_level ??
+          ""
+        ).toLowerCase();
+
+        let badgeText = rawBadge;
+        if (hasActiveEngBoost && (!rawBadge || rawBadge === "FREE" || rawBadge === "⚡")) {
+          if (boostTier.includes("vip")) {
+            badgeText = "VIP 👑";
+          } else if (boostTier.includes("premium") || boostTier.includes("featured")) {
+            badgeText = "FEATURED ✨";
+          } else {
+            badgeText = "⚡";
+          }
+        }
+
+        if (!badgeText || badgeText === "FREE") {
+          return { text: "", label: "", cls: "" };
+        }
+        const upper = badgeText.toUpperCase();
+        const cls = upper.includes("FEATURED") || upper.includes("VIP")
+          ? "badge-star"
+          : upper.includes("STARTER") || badgeText.includes("⚡")
+          ? "badge-starter"
+          : "badge-plan";
+        return {
+          text: badgeText,
+          label: getLocalizedItemBadge(badgeText),
+          cls
+        };
+      }
+
       function getLocalizedPkgScope(scope) {
         const s = String(scope || "").trim();
         if (!s) return "";
@@ -16345,12 +16386,9 @@
         const listedTxt = formatListedDays(getItemListedDays(item));
         const seller = item.seller || {};
         const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
-        const badgeText = String(item.badge || "");
-        const badgeCls = badgeText.includes("FEATURED") || badgeText.includes("VIP")
-          ? "badge-star"
-          : badgeText.includes("STARTER")
-          ? "badge-starter"
-          : "badge-plan";
+        const badgeInfo = resolveItemDisplayBadge(item);
+        const badgeText = badgeInfo.text;
+        const badgeCls = badgeInfo.cls;
         const cardCls = [
           "card",
           isList ? "card-list" : "",
@@ -16362,12 +16400,12 @@
         const cardFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
         const cardFollowed = sellerId ? isShopFollowed(sellerId) : false;
         const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
-        const badgeLabel = getLocalizedItemBadge(badgeText);
+        const badgeLabel = badgeInfo.label;
         return `
           <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
             <div class="card-media">
               ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itemDisp.title, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
-              ${badgeText && badgeText !== "FREE" ? `<span class="${badgeCls}">${esc(badgeLabel)}</span>` : ""}
+              ${badgeText ? `<span class="${badgeCls}">${esc(badgeLabel)}</span>` : ""}
               <button type="button" class="card-heart-btn${saved ? " saved" : ""}" data-toggle-save="${esc(item.id)}" aria-label="${esc(saved ? t("unsaveItemAria") : t("saveItemAria"))}" aria-pressed="${saved ? "true" : "false"}">${saved ? "❤️" : "♡"}</button>
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
               ${photoCount > 1 ? `<span class="badge-photo-count">1/${photoCount}</span>` : ""}
@@ -25742,6 +25780,7 @@
         const sellerHandle = seller.username || cleanTg;
         const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
         const ratingFull = formatRatingText(seller.avg_rating, seller.review_count);
+        const detailBadgeInfo = resolveItemDisplayBadge(item);
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -25758,7 +25797,7 @@
           <div class="detail-price-row">
             <span class="detail-price">${esc(formatPrice(item.price))}</span>
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
-            ${item.badge && item.badge !== "FREE" ? `<span class="${item.badge.includes("FEATURED") || item.badge.includes("VIP") ? "badge-star" : item.badge.includes("STARTER") ? "badge-starter" : "badge-plan"}" style="position:static;margin-left:auto;">${esc(getLocalizedItemBadge(item.badge))}</span>` : ""}
+            ${detailBadgeInfo.text ? `<span class="${detailBadgeInfo.cls}" style="position:static;margin-left:auto;">${esc(detailBadgeInfo.label)}</span>` : ""}
           </div>
           <h2 class="detail-title">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
