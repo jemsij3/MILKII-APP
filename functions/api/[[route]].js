@@ -42,6 +42,7 @@ const DEFAULT_PACKAGES = {
     title: "Basic Boost (Single Listing)",
     price: 49,
     duration_days: 3,
+    stay_days: 15,
     scope: "1 Post",
     perks: "Highlighted border + Top of category feed"
   },
@@ -49,6 +50,7 @@ const DEFAULT_PACKAGES = {
     title: "Premium Boost (Single Listing)",
     price: 149,
     duration_days: 7,
+    stay_days: 30,
     scope: "1 Post",
     perks: "Higher search ranking + Featured badge ✨"
   },
@@ -56,6 +58,7 @@ const DEFAULT_PACKAGES = {
     title: "VIP Merchant Membership (Account Plan)",
     price: 499,
     duration_days: 30,
+    stay_days: 30,
     scope: "Unlimited Posts",
     perks: "Unlimited listings + Homepage spotlight + VIP 👑 + Shop Social Links (1 TikTok & 1 Telegram Channel, Admin-approved)"
   }
@@ -3383,19 +3386,25 @@ function resolveRenewalDurationDays(plansCfg, itemPlan, sellerRow, nowSec = Math
   const planName = String(itemPlan || "free").toLowerCase();
   const vipActive = isUserVipActive(sellerRow, nowSec);
   if (vipActive || planName === "vip_elite" || planName === "vip_unlimited") {
-    const d = Number(plansCfg?.tier_stay_days?.vip_elite ?? plansCfg?.packages?.vip_elite?.stay_days);
-    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 30;
+    const boostDays = getPlanPublicationDays(plansCfg, "vip_elite");
+    const d = Number(plansCfg?.packages?.vip_elite?.stay_days ?? plansCfg?.tier_stay_days?.vip_elite);
+    const stayDays = Number.isInteger(d) && d > 0 && d <= 365 ? d : DEFAULT_PACKAGES.vip_elite.stay_days;
+    return Math.max(boostDays, stayDays);
   }
   if (planName === "premium" || planName === "featured") {
-    const d = Number(plansCfg?.tier_stay_days?.premium ?? plansCfg?.packages?.premium?.stay_days);
-    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 30;
+    const boostDays = getPlanPublicationDays(plansCfg, "premium");
+    const d = Number(plansCfg?.packages?.premium?.stay_days ?? plansCfg?.tier_stay_days?.premium);
+    const stayDays = Number.isInteger(d) && d > 0 && d <= 365 ? d : DEFAULT_PACKAGES.premium.stay_days;
+    return Math.max(boostDays, stayDays);
   }
   if (planName === "starter" || planName === "standard") {
-    const d = Number(plansCfg?.tier_stay_days?.starter ?? plansCfg?.packages?.starter?.stay_days);
-    return Number.isInteger(d) && d > 0 && d <= 365 ? d : 15;
+    const boostDays = getPlanPublicationDays(plansCfg, "starter");
+    const d = Number(plansCfg?.packages?.starter?.stay_days ?? plansCfg?.tier_stay_days?.starter);
+    const stayDays = Number.isInteger(d) && d > 0 && d <= 365 ? d : DEFAULT_PACKAGES.starter.stay_days;
+    return Math.max(boostDays, stayDays);
   }
-  const d = Number(plansCfg?.tier_stay_days?.free);
-  return Number.isInteger(d) && d > 0 && d <= 365 ? d : 10;
+  const d = Number(plansCfg?.campaign?.free_duration_days ?? plansCfg?.tier_stay_days?.free);
+  return Number.isInteger(d) && d > 0 && d <= 365 ? d : DEFAULT_CAMPAIGN.free_duration_days;
 }
 
 async function awardMilkiiSalePoints(db, userId, itemId, nowSec = Math.floor(Date.now() / 1000)) {
@@ -5094,11 +5103,16 @@ function normalizePlansConfig(rawPlans) {
     const durationDays = Number.isInteger(Number(src.duration_days)) && Number(src.duration_days) >= 1 && Number(src.duration_days) <= 365
       ? Number(src.duration_days)
       : def.duration_days;
+    const rawStay = src.stay_days ?? src.listing_stay_days ?? rawPlans?.tier_stay_days?.[key];
+    const stayDays = Number.isInteger(Number(rawStay)) && Number(rawStay) >= 1 && Number(rawStay) <= 365
+      ? Number(rawStay)
+      : def.stay_days;
     const perks = typeof src.perks === "string" && src.perks.trim() ? src.perks.trim().slice(0, 200) : def.perks;
     return {
       title,
       price,
       duration_days: durationDays,
+      stay_days: stayDays,
       scope: def.scope,
       perks
     };
@@ -6493,6 +6507,9 @@ function validatePlansSection(p, existingPlans = null) {
     const title = typeof src.title === "string" ? src.title.trim() : "";
     const price = Number(src.price);
     const durationDays = Number(src.duration_days);
+    const rawStay = src.stay_days !== undefined && src.stay_days !== ""
+      ? Number(src.stay_days)
+      : (src.listing_stay_days !== undefined && src.listing_stay_days !== "" ? Number(src.listing_stay_days) : def.stay_days);
     const perks = typeof src.perks === "string" ? src.perks.trim() : "";
 
     if (title.length < 2 || title.length > 80) {
@@ -6504,6 +6521,9 @@ function validatePlansSection(p, existingPlans = null) {
     if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) {
       return { error: `${key.toUpperCase()} package duration must be an integer between 1 and 365 days.` };
     }
+    if (!Number.isInteger(rawStay) || rawStay < 1 || rawStay > 365) {
+      return { error: `${key.toUpperCase()} listing stay duration must be an integer between 1 and 365 days.` };
+    }
     if (perks.length < 2 || perks.length > 200) {
       return { error: `${key.toUpperCase()} package perks must be between 2 and 200 characters.` };
     }
@@ -6512,6 +6532,7 @@ function validatePlansSection(p, existingPlans = null) {
       title,
       price,
       duration_days: durationDays,
+      stay_days: rawStay,
       scope: def.scope,
       perks
     };
@@ -7549,18 +7570,25 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
   const basePublishedAt = Number(row.approved_at || row.created_at || nowSec);
   const elapsedDays = basePublishedAt > 0 ? Math.max(0, (nowSec - basePublishedAt) / 86400) : 0;
 
-  let planDuration = freeDuration;
-  if (planName === "starter") planDuration = starterDuration;
-  else if (planName === "premium") planDuration = premiumDuration;
-  else if (planName === "vip_elite" || planName === "vip_unlimited") planDuration = vipDuration;
-  else if (planName === "featured") planDuration = featuredDuration;
-  else if (planName === "standard") planDuration = standardDuration;
+  let boostDurationDays = 0;
+  if (planName === "starter") boostDurationDays = starterDuration;
+  else if (planName === "premium") boostDurationDays = premiumDuration;
+  else if (planName === "featured") boostDurationDays = featuredDuration;
+  else if (planName === "standard") boostDurationDays = standardDuration;
+  else if (planName === "vip_elite" || planName === "vip_unlimited") boostDurationDays = vipDuration;
 
+  const boostExpiresAt = basePublishedAt > 0 && boostDurationDays > 0
+    ? basePublishedAt + boostDurationDays * 86400
+    : 0;
+
+  const stayDuration = resolveRenewalDurationDays(plansCfg, planName, row, nowSec);
   const explicitExpiresAt = Number(row.expires_at || 0);
-  const computedExpiresAt = explicitExpiresAt > 0
-    ? explicitExpiresAt
-    : basePublishedAt > 0 && planDuration > 0
-    ? basePublishedAt + planDuration * 86400
+  const fallbackExpiresAt = basePublishedAt > 0 && stayDuration > 0
+    ? basePublishedAt + stayDuration * 86400
+    : 0;
+  const rawExpiresAt = explicitExpiresAt > 0 ? explicitExpiresAt : fallbackExpiresAt;
+  const computedExpiresAt = rawExpiresAt > 0 || boostExpiresAt > 0
+    ? Math.max(rawExpiresAt, boostExpiresAt)
     : 0;
   const isExpired = Boolean(
     row.status === "approved" &&
@@ -7570,6 +7598,10 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
   const daysLeft =
     row.status === "approved" && computedExpiresAt > nowSec
       ? Math.max(1, Math.ceil((computedExpiresAt - nowSec) / 86400))
+      : 0;
+  const boostDaysLeft =
+    row.status === "approved" && !isExpired && boostExpiresAt > nowSec
+      ? Math.max(1, Math.ceil((boostExpiresAt - nowSec) / 86400))
       : 0;
   const isFeaturedActive = Boolean(
     !isExpired &&
@@ -7663,6 +7695,8 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
     is_expired: isExpired,
     expires_at: computedExpiresAt || null,
     days_left: daysLeft,
+    boost_expires_at: boostExpiresAt > 0 ? boostExpiresAt : null,
+    boost_days_left: boostDaysLeft,
     sold_channel: row.sold_channel || null,
     already_sold_flags: Number(row.already_sold_flags || 0),
     seller_sold_on_milkii_count: Number(row.u_sold_on_milkii_count ?? row.sold_on_milkii_count ?? 0),
@@ -8351,16 +8385,24 @@ async function handleCreateItem(context, request, env, user) {
   }
 
   // Listing always starts pending for Admin approval, even when boost payment is instant via Wallet.
+  await ensureSalesTrustSchema(env.DB);
   const initialStatus = "pending";
   const initialApprovedAt = null;
   const initialVerified = isWalletPayment ? 1 : 0;
+  const initialStayDays = resolveRenewalDurationDays(
+    settings?.plans,
+    plan,
+    { vip_status: vipActive ? 1 : 0, vip_expires_at: vipActive ? createdAt + 86400 : 0 },
+    createdAt
+  );
+  const initialExpiresAt = createdAt + initialStayDays * 86400;
 
   const runItemInsert = () =>
     env.DB.prepare(
       `INSERT INTO items (
         owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, allow_resell, wholesale_price, region, city, place, descr,
-        attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, text_lang, views_count
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, expires_at, text_lang, views_count
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
@@ -8391,6 +8433,7 @@ async function handleCreateItem(context, request, env, user) {
         initialVerified,
         createdAt,
         initialApprovedAt,
+        initialExpiresAt,
         textLang
       )
       .run();
@@ -8903,12 +8946,20 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
     }
   }
 
+  await ensureSalesTrustSchema(env.DB);
   const nowSec = Math.floor(Date.now() / 1000);
   const supplierUsername = String(parent.tg || parent.u_username || "").trim();
   const supplierUserId = String(parent.owner_id || "").trim();
   const initialStatus = user.isAdmin ? "approved" : "pending";
   const initialVerified = user.isAdmin ? 1 : 0;
   const initialApprovedAt = user.isAdmin ? nowSec : null;
+  const repostStayDays = resolveRenewalDurationDays(
+    settings?.plans,
+    "free",
+    { vip_status: userLimits.vipActive ? 1 : 0, vip_expires_at: userLimits.vipActive ? nowSec + 86400 : 0 },
+    nowSec
+  );
+  const repostExpiresAt = nowSec + repostStayDays * 86400;
 
   const ins = await runWithShopSchemaRetry(env.DB, () =>
     env.DB.prepare(
@@ -8916,8 +8967,8 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
          owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable,
          allow_resell, wholesale_price, parent_product_id, supplier_user_id, supplier_username,
          region, city, place, descr, attrs, media, status, featured, plan, fee,
-         verified, created_at, approved_at, text_lang, views_count
-       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'free', 0, ?, ?, ?, ?, 0)`
+         verified, created_at, approved_at, expires_at, text_lang, views_count
+       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'free', 0, ?, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
@@ -8942,6 +8993,7 @@ async function handleRepostItem(context, request, env, user, routeParentId = nul
         initialVerified,
         nowSec,
         initialApprovedAt,
+        repostExpiresAt,
         parent.text_lang === "om" || parent.text_lang === "am" ? parent.text_lang : "en"
       )
       .run()
@@ -10199,7 +10251,7 @@ async function getSellerDashboardSummary(db, settings, userId) {
   const [itemsRes, dealsRes] = await Promise.all([
     db.prepare(
       `SELECT id, cat, subcat, title, price, negotiable, region, city, descr, attrs, media, status, featured, plan,
-              views_count, reports, created_at, approved_at, reject_reason
+              views_count, reports, created_at, approved_at, expires_at, reject_reason
        FROM items
        WHERE owner_id = ?
        ORDER BY created_at DESC, id DESC
@@ -17610,6 +17662,7 @@ export async function onRequest(context) {
         }
 
         await ensureResellerSchema(env.DB);
+        await ensureSalesTrustSchema(env.DB).catch(() => {});
         await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
         const { results } = await runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
@@ -17618,7 +17671,7 @@ export async function onRequest(context) {
                     region, city, place, descr, text_lang, attrs, media,
                     status, reject_reason, reports, featured, plan, fee, pay_method, pay_ref, verified, receipt_hash, receipt_ai, ai_safety,
                     CASE WHEN receipt IS NOT NULL AND receipt != '' THEN 1 ELSE 0 END AS receipt,
-                    created_at, approved_at
+                    created_at, approved_at, expires_at
              FROM items
              ${whereClause}
              ${orderClause}
@@ -17743,7 +17796,10 @@ export async function onRequest(context) {
           if (item.status === "approved") {
             return err(`Listing #${itemId} is already approved.`, 409);
           }
-          await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
+          await Promise.all([
+            ensureAnalyticsItemsSchema(env.DB).catch(() => {}),
+            ensureSalesTrustSchema(env.DB).catch(() => {})
+          ]);
           const nowSec = Math.floor(Date.now() / 1000);
           const paidAmount = Number(item.fee || 0);
           const wasVerified = Boolean(Number(item.verified || 0));
@@ -17756,15 +17812,23 @@ export async function onRequest(context) {
             }
           }
 
+          const [settings, ownerVipRow] = await Promise.all([
+            getSettings(env.DB),
+            env.DB.prepare("SELECT user_id, vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first()
+          ]);
+          const effectiveStayDays = resolveRenewalDurationDays(settings?.plans, item.plan, ownerVipRow, nowSec);
+          const approvedExpiresAt = nowSec + effectiveStayDays * 86400;
+
           const approveRes = await env.DB.prepare(
             `UPDATE items
              SET status = 'approved',
                  reports = 0,
                  reject_reason = NULL,
                  approved_at = COALESCE(approved_at, ?),
+                 expires_at = ?,
                  verified = CASE WHEN fee > 0 THEN 1 ELSE verified END
              WHERE id = ? AND status != 'approved'`
-          ).bind(nowSec, itemId).run();
+          ).bind(nowSec, approvedExpiresAt, itemId).run();
           if (!approveRes.meta || approveRes.meta.changes === 0) {
             return err(`Listing #${itemId} is already approved.`, 409);
           }
@@ -17893,10 +17957,6 @@ export async function onRequest(context) {
 
           let vipActivatedDays = 0;
           if (item.plan === "vip_elite" && paidAmount > 0 && !wasVerified) {
-            const [settings, ownerVipRow] = await Promise.all([
-              getSettings(env.DB),
-              env.DB.prepare("SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first()
-            ]);
             vipActivatedDays = getPlanPublicationDays(settings.plans, "vip_elite");
             const curExp = Number(ownerVipRow?.vip_expires_at || 0);
             const baseExp = (Number(ownerVipRow?.vip_status || 0) === 1 && curExp > nowSec) ? curExp : nowSec;
