@@ -2276,6 +2276,22 @@
       font-weight: 600;
     }
 
+    .stat-box.stat-box-clickable {
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .stat-box.stat-box-clickable:hover,
+    .stat-box.stat-box-clickable:focus-visible {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      outline: none;
+    }
+
+    .stat-box.stat-box-clickable:active {
+      transform: scale(0.98);
+    }
+
     .chat-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -8075,6 +8091,12 @@
         paidViaWalletBadge: "💳 Wallet Paid",
         walletBalShort: "Bal:",
         adminMilkiiWalletBalanceLabel: "MILKII Wallet Balance",
+        adminWalletBalancesTitle: "User Wallet Balances",
+        adminWalletBalancesTotalLabel: "Total MILKII Wallet",
+        adminWalletHoldersCount: "{count} users",
+        adminWalletBalancesSearchPlaceholder: "Search name, @username, or ID...",
+        adminWalletBalancesEmpty: "No users with a wallet balance found.",
+        adminWalletBalancesShowingTotal: "Shown total",
         viewBtn: "View",
         selectOption: "Select...",
         errUpload: "Upload failed. Please try again.",
@@ -9470,6 +9492,12 @@
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
         walletBalShort: "Haftee:",
         adminMilkiiWalletBalanceLabel: "Madaallii Wallet MILKII",
+        adminWalletBalancesTitle: "Madaallii Wallet Fayyadamtootaa",
+        adminWalletBalancesTotalLabel: "Waliigala Wallet MILKII",
+        adminWalletHoldersCount: "Fayyadamtoota {count}",
+        adminWalletBalancesSearchPlaceholder: "Maqaa, @username ykn ID barbaadi...",
+        adminWalletBalancesEmpty: "Fayyadamaan madaallii wallet qabu hin argamne.",
+        adminWalletBalancesShowingTotal: "Waliigala mul'atu",
         viewBtn: "Ilaali",
         selectOption: "Filadhu...",
         errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali.",
@@ -10865,6 +10893,12 @@
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
         walletBalShort: "ቀሪ:",
         adminMilkiiWalletBalanceLabel: "የMILKII ዋሌት ቀሪ ሂሳብ",
+        adminWalletBalancesTitle: "የተጠቃሚዎች ዋሌት ቀሪ ሂሳብ",
+        adminWalletBalancesTotalLabel: "ጠቅላላ የMILKII ዋሌት",
+        adminWalletHoldersCount: "{count} ተጠቃሚዎች",
+        adminWalletBalancesSearchPlaceholder: "ስም፣ @username ወይም ID ይፈልጉ...",
+        adminWalletBalancesEmpty: "የዋሌት ቀሪ ሂሳብ ያለው ተጠቃሚ አልተገኘም።",
+        adminWalletBalancesShowingTotal: "የሚታየው ጠቅላላ",
         viewBtn: "ይመልከቱ",
         selectOption: "ይምረጡ...",
         errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
@@ -18985,11 +19019,13 @@
           </div>
         `;
 
+        const canViewWalletBalances = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
+
         if (!canFullAnalytics || d.restrictedToWallet) {
           return `
             <div class="info-box">${esc(t("rbacWalletOnlyNote"))}</div>
             <div class="stats-grid">
-              <div class="stat-box"><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
+              <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             </div>
             ${incomeRecordsHtml}
           `;
@@ -19015,7 +19051,7 @@
             <div class="stat-box"><div class="stat-val">${esc(tot.sold || 0)}</div><div class="stat-lbl">${esc(t("statSold"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(tot.reported || 0)}</div><div class="stat-lbl">${esc(t("statReported"))}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(tot.income || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statIncome"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
+            <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(ratePct)}%</div><div class="stat-lbl">${esc(t("statApprovalRate"))}</div></div>
           </div>
           ${renderBarChartSvg(
@@ -20229,11 +20265,12 @@
         const list = Array.isArray(state.adminWalletTopups) ? state.adminWalletTopups : [];
         const stats = state.adminTopupStats || { pending: 0, wallet_total: 0, approved_total: 0 };
         const canManageWallet = hasAdminPerm("wallet.manage");
+        const canViewWalletBalances = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
         return `
           ${!canManageWallet ? `<div class="info-box">${esc(t("rbacReadOnlyBanner"))}</div>` : ""}
           <div class="stats-grid" style="margin-bottom:10px;">
             <div class="stat-box"><div class="stat-val">${esc(stats.pending || 0)}</div><div class="stat-lbl">${esc(t("tabPending"))}</div></div>
-            <div class="stat-box"><div class="stat-val">${esc(Number(stats.wallet_total ?? stats.approved_total ?? 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}</div></div>
+            <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(stats.wallet_total ?? stats.approved_total ?? 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(stats.approved_total || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statApprovedTopups"))}</div></div>
           </div>
           <div class="admin-tabs">
@@ -26825,6 +26862,111 @@
         };
       }
 
+      async function openAdminWalletBalancesModal() {
+        if (!hasAnyAdminPerm(["wallet.view", "wallet.manage"])) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+        setSheetFullscreen(false);
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">💳 ${esc(t("adminWalletBalancesTitle"))}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div id="adminWalletBalancesBody" class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>
+        `;
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+        document.getElementById("sheetCloseBtn")?.addEventListener("click", closeSheet);
+
+        try {
+          const data = await api("/api/admin/wallet-balances");
+          const bodyEl = document.getElementById("adminWalletBalancesBody");
+          if (!bodyEl) return;
+          const allUsers = Array.isArray(data?.users) ? data.users : [];
+          const walletTotal = Number(data?.wallet_total || 0);
+          const holdersCount = Number(data?.holders_count || allUsers.length);
+
+          bodyEl.className = "";
+          bodyEl.innerHTML = `
+            <div class="section-card" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div class="row-sub">${esc(t("adminWalletBalancesTotalLabel"))}</div>
+                <div style="font-size:20px;font-weight:800;color:var(--primary);">${esc(walletTotal.toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+              </div>
+              <div class="row-sub" style="font-weight:700;">${esc(format(t("adminWalletHoldersCount"), { count: holdersCount.toLocaleString("en-US") }))}</div>
+            </div>
+            <div class="search-box" style="margin-bottom:10px;">
+              <input id="adminWalletBalancesSearchInput" class="search-input" type="search" placeholder="${esc(t("adminWalletBalancesSearchPlaceholder"))}" />
+            </div>
+            <div id="adminWalletBalancesList"></div>
+          `;
+
+          const renderBalancesList = (queryText = "") => {
+            const listEl = document.getElementById("adminWalletBalancesList");
+            if (!listEl) return;
+            const q = String(queryText || "").trim().toLowerCase();
+            const filtered = q
+              ? allUsers.filter((u) => {
+                  const full = String(u.user_name || "").toLowerCase();
+                  const uname = String(u.username || "").toLowerCase();
+                  const uid = String(u.user_id || "").toLowerCase();
+                  return full.includes(q) || uname.includes(q) || ("@" + uname).includes(q) || uid.includes(q);
+                })
+              : allUsers;
+            const shownSum = filtered.reduce((acc, u) => acc + Number(u.wallet_balance_etb || 0), 0);
+            if (filtered.length === 0) {
+              listEl.innerHTML = `<div class="state-box"><span class="emoji">💳</span>${esc(t("adminWalletBalancesEmpty"))}</div>`;
+              return;
+            }
+            listEl.innerHTML = `
+              <div class="list-stack" style="gap:8px;">
+                ${filtered
+                  .map((u) => {
+                    const fullName = String(u.user_name || "").trim();
+                    const handle = u.username ? "@" + u.username : "";
+                    const primaryName = fullName || handle || ("#" + u.user_id);
+                    const subMeta = [fullName && handle ? handle : "", "ID #" + u.user_id].filter(Boolean).join(" · ");
+                    return `
+                      <div class="row-card" style="padding:10px 12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                          <div style="min-width:0;flex:1;">
+                            <div class="row-title" style="font-size:14px;word-break:break-word;">${esc(primaryName)}</div>
+                            <div class="row-sub" style="margin-top:2px;">${esc(subMeta)}</div>
+                          </div>
+                          <div style="font-weight:800;font-size:14.5px;color:var(--primary);white-space:nowrap;flex-shrink:0;">
+                            ${esc(Number(u.wallet_balance_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join("")}
+              </div>
+              <div class="section-card" style="margin-top:10px;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="row-sub" style="font-weight:700;">${esc(q ? t("adminWalletBalancesShowingTotal") : t("adminWalletBalancesTotalLabel"))}</span>
+                <span style="font-weight:800;font-size:15px;color:var(--primary);">${esc(shownSum.toLocaleString("en-US"))} ${esc(t("birr"))}${q ? ` / ${esc(walletTotal.toLocaleString("en-US"))} ${esc(t("birr"))}` : ""}</span>
+              </div>
+            `;
+          };
+
+          renderBalancesList("");
+          const searchInp = document.getElementById("adminWalletBalancesSearchInput");
+          if (searchInp) {
+            searchInp.addEventListener("input", () => {
+              renderBalancesList(searchInp.value);
+            });
+          }
+        } catch (e) {
+          const bodyEl = document.getElementById("adminWalletBalancesBody");
+          if (bodyEl) {
+            bodyEl.className = "state-box";
+            bodyEl.textContent = e?.message || "Failed to load wallet balances.";
+          }
+        }
+      }
+
       async function openReceiptDialog(itemId, opts = {}) {
         const isTopup = opts && opts.kind === "topup";
         const imgEndpoint = isTopup ? `/api/admin/topup-receipt/${itemId}` : `/api/admin/receipt/${itemId}`;
@@ -33121,6 +33263,18 @@
         });
 
         // Admin Wallet Top-Ups Handlers
+        document.querySelectorAll("[data-open-wallet-balances]").forEach((box) => {
+          box.addEventListener("click", () => {
+            openAdminWalletBalancesModal();
+          });
+          box.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openAdminWalletBalancesModal();
+            }
+          });
+        });
+
         document.querySelectorAll("[data-admin-topup-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.adminTopupTab = btn.getAttribute("data-admin-topup-tab") || "pending";

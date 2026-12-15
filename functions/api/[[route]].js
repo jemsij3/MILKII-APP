@@ -20150,6 +20150,41 @@ export async function onRequest(context) {
         });
       }
 
+      // GET /api/admin/wallet-balances
+      if (method === "GET" && route.length === 2 && route[1] === "wallet-balances") {
+        const permErr = requireAnyRbacPerm(user, ["wallet.view", "wallet.manage"]);
+        if (permErr) return permErr;
+        await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
+        const [totalRow, listRes] = await Promise.all([
+          env.DB.prepare(
+            `SELECT COALESCE(SUM(COALESCE(wallet_balance_etb, 0)), 0) AS wallet_total,
+                    COALESCE(SUM(CASE WHEN COALESCE(wallet_balance_etb, 0) != 0 THEN 1 ELSE 0 END), 0) AS holders_count
+             FROM users`
+          ).first(),
+          env.DB.prepare(
+            `SELECT user_id, username, first_name, last_name,
+                    COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
+                    last_seen
+             FROM users
+             WHERE COALESCE(wallet_balance_etb, 0) != 0
+             ORDER BY COALESCE(wallet_balance_etb, 0) DESC, COALESCE(last_seen, 0) DESC, user_id DESC
+             LIMIT 1000`
+          ).all()
+        ]);
+        return json({
+          wallet_total: Number(totalRow?.wallet_total || 0),
+          holders_count: Number(totalRow?.holders_count || 0),
+          users: (listRes.results || []).map((r) => ({
+            user_id: String(r.user_id),
+            username: r.username || "",
+            user_name: [r.first_name, r.last_name].filter(Boolean).join(" ").trim(),
+            first_name: r.first_name || "",
+            last_name: r.last_name || "",
+            wallet_balance_etb: Number(r.wallet_balance_etb || 0)
+          }))
+        });
+      }
+
       // GET /api/admin/topup-receipt/:id (supports both Cloudinary URLs and legacy Base64)
       if (method === "GET" && route.length === 3 && route[1] === "topup-receipt") {
         const permErr = requireAnyRbacPerm(user, ["wallet.view", "wallet.manage"]);
