@@ -7637,6 +7637,12 @@
         compAllViews: "Views",
         compSetBoostBtn: "Set Engagement Boost",
         compBoostActiveUntil: "Engagement Boost Active",
+        compBoostTierShortStarter: "Starter",
+        compBoostTierShortPremium: "Premium",
+        compBoostTierShortVip: "VIP",
+        postBoostActiveTitle: "Engagement Boost Active — {tier} Tier",
+        postBoostActiveBody: "Your {tier} Engagement Boost reward is active ({time} left). Your {tier} package is matched at 0 Birr so you can post items without paying until the duration ends.",
+        postBoostRewardBadge: "Free via Boost",
         compClearBoostBtn: "Remove Active Boost",
         compBoostModalTitle: "Engagement Boost Reward",
         compBoostModalSub: "Assign or clear active engagement boost for this user (separate from paid storefront packages).",
@@ -9038,6 +9044,12 @@
         compAllViews: "Ilaalcha",
         compSetBoostBtn: "Boost Hirmaannaa kaa'i",
         compBoostActiveUntil: "Boost Hirmaannaa Banaa",
+        compBoostTierShortStarter: "Starter",
+        compBoostTierShortPremium: "Premium",
+        compBoostTierShortVip: "VIP",
+        postBoostActiveTitle: "Boost Hirmaannaa Banaa — Sadarkaa {tier}",
+        postBoostActiveBody: "Badhaasni Boost Hirmaannaa {tier} keessan banameera (yeroon hafe: {time}). Hanga yeroon xumuramutti kaffaltii malee Birrii 0n meeshaalee maxxansuu dandeessu.",
+        postBoostRewardBadge: "Boost'n Bilisa",
         compClearBoostBtn: "Boost Haqi",
         compBoostModalTitle: "Badhaasa Boost Hirmaannaa",
         compBoostModalSub: "Fayyadamaa kanaaf boost hirmaannaa kenni ykn haqi (baay'ee addaa dha).",
@@ -10439,6 +10451,12 @@
         compAllViews: "እይታ",
         compSetBoostBtn: "የተሳትፎ Boost ሰጥ/አስተካክል",
         compBoostActiveUntil: "የተሳትፎ Boost ንቁ ነው",
+        compBoostTierShortStarter: "Starter",
+        compBoostTierShortPremium: "Premium",
+        compBoostTierShortVip: "VIP",
+        postBoostActiveTitle: "የተሳትፎ Boost ንቁ ነው — {tier} ደረጃ",
+        postBoostActiveBody: "የ{tier} የተሳትፎ Boost ሽልማትዎ ንቁ ነው ({time} ቀርቷል)። ጊዜው እስኪያበቃ ድረስ ያለ ክፍያ በ 0 ብር እቃዎችን መለጠፍ ይችላሉ።",
+        postBoostRewardBadge: "በBoost ነጻ",
         compClearBoostBtn: "Boost አንሳ",
         compBoostModalTitle: "የተሳትፎ Boost ሽልማት",
         compBoostModalSub: "ለዚህ ተጠቃሚ ንቁ የተሳትፎ Boost መድብ ወይም አንሳ (ከክፍያ ፓኬጆች ውጪ)።",
@@ -12027,6 +12045,7 @@
           phone: "",
           errors: {},
           plan: "free",
+          planPickedByUser: false,
           paySource: "wallet",
           payMethod: "",
           payRef: "",
@@ -12533,8 +12552,46 @@
         };
       }
 
+      function normalizeClientEngagementBoostTier(rawLevel) {
+        const lvl = String(rawLevel || "").trim().toLowerCase();
+        if (!lvl) return "";
+        if (lvl.includes("vip")) return "vip_elite";
+        if (lvl.includes("premium") || lvl.includes("featured")) return "premium";
+        return "starter";
+      }
+
+      function getActiveEngagementBoostForMe() {
+        const me = state.me || {};
+        const comp = me.engagement_boost && typeof me.engagement_boost === "object" ? me.engagement_boost : null;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const untilSec = Number(comp?.promo_boost_until ?? me.promo_boost_until ?? 0);
+        if (!(untilSec > nowSec)) return null;
+        const rawLevel =
+          comp?.plan_id ||
+          comp?.boost_level ||
+          me.boost_level ||
+          state.myCompData?.me?.boost_level ||
+          "starter";
+        const planId = normalizeClientEngagementBoostTier(rawLevel) || "starter";
+        const tierShortLabel =
+          planId === "vip_elite"
+            ? t("compBoostTierShortVip")
+            : planId === "premium"
+            ? t("compBoostTierShortPremium")
+            : t("compBoostTierShortStarter");
+        return {
+          active: true,
+          planId,
+          tierShortLabel,
+          untilSec,
+          remainingSec: Math.max(1, untilSec - nowSec)
+        };
+      }
+
       function getPlanFee(planId) {
         if (planId === "free" || planId === "vip_unlimited") return 0;
+        const activeBoost = getActiveEngagementBoostForMe();
+        if (activeBoost && activeBoost.planId === planId) return 0;
         return getPlanConfig(planId).price;
       }
 
@@ -21799,6 +21856,7 @@
           `;
         } else if (p.step === 4) {
           const vipActive = Boolean(state.me?.vipStatus || state.me?.vip_status);
+          const activeBoost = getActiveEngagementBoostForMe();
           const campCfg = getCampaignConfigClient();
           const campaignActive = isCampaignActiveClient();
           const starterPkg = getPackageConfig("starter");
@@ -21811,13 +21869,15 @@
           const freeDays = Number(freeAllowance.free_duration_days ?? campCfg.free_duration_days ?? 15);
           const isFreeAvailable = !vipActive && campaignActive && freeRemaining > 0;
 
-          if (vipActive) {
+          if (!p.planPickedByUser && activeBoost) {
+            p.plan = activeBoost.planId;
+          } else if (vipActive) {
             if (p.plan === "free") p.plan = "vip_unlimited";
           } else if (isFreeAvailable) {
             if (p.plan === "vip_unlimited") p.plan = "free";
           } else {
             if (p.plan === "free" || p.plan === "vip_unlimited") {
-              p.plan = "starter";
+              p.plan = activeBoost ? activeBoost.planId : "starter";
             }
           }
 
@@ -21836,6 +21896,8 @@
               allowanceNote: "",
               durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: getLocalizedPkgScope("Unlimited Posts") }),
               fee: 0,
+              originalFee: 0,
+              isBoostReward: false,
               available: true,
               unavailableReason: ""
             });
@@ -21851,11 +21913,14 @@
               allowanceNote,
               durationNote: t("freeAllowanceDuration", { days: freeDays }),
               fee: 0,
+              originalFee: 0,
+              isBoostReward: false,
               available: isFreeAvailable,
               unavailableReason: !isFreeAvailable ? t("freeAllowanceExhaustedBadge") : ""
             });
           }
 
+          const starterRewarded = Boolean(activeBoost && activeBoost.planId === "starter");
           planCards.push({
             id: "starter",
             title: starterDisp.title,
@@ -21863,11 +21928,14 @@
             desc: starterDisp.perks,
             allowanceNote: "",
             durationNote: t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterDisp.scope }),
-            fee: starterPkg.price,
+            fee: starterRewarded ? 0 : starterPkg.price,
+            originalFee: starterPkg.price,
+            isBoostReward: starterRewarded,
             available: true,
             unavailableReason: ""
           });
 
+          const premiumRewarded = Boolean(activeBoost && activeBoost.planId === "premium");
           planCards.push({
             id: "premium",
             title: premiumDisp.title,
@@ -21875,11 +21943,14 @@
             desc: premiumDisp.perks,
             allowanceNote: "",
             durationNote: t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumDisp.scope }),
-            fee: premiumPkg.price,
+            fee: premiumRewarded ? 0 : premiumPkg.price,
+            originalFee: premiumPkg.price,
+            isBoostReward: premiumRewarded,
             available: true,
             unavailableReason: ""
           });
 
+          const vipRewarded = Boolean(activeBoost && activeBoost.planId === "vip_elite");
           planCards.push({
             id: "vip_elite",
             title: vipDisp.title,
@@ -21887,7 +21958,9 @@
             desc: vipDisp.perks,
             allowanceNote: "",
             durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipDisp.scope }),
-            fee: vipPkg.price,
+            fee: vipRewarded ? 0 : vipPkg.price,
+            originalFee: vipPkg.price,
+            isBoostReward: vipRewarded,
             available: true,
             unavailableReason: ""
           });
@@ -21899,9 +21972,17 @@
             else nextDisabled = true;
           }
 
+          const activeBoostBannerHtml = activeBoost
+            ? `<div class="info-box" style="margin-bottom:12px;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.10);">
+                 <div style="font-weight:800;font-size:13px;margin-bottom:3px;color:var(--warn-ink, #fcd34d);">⚡ ${esc(t("postBoostActiveTitle", { tier: activeBoost.tierShortLabel }))}</div>
+                 <div style="font-size:12px;line-height:1.45;color:var(--text);">${esc(t("postBoostActiveBody", { tier: activeBoost.tierShortLabel, time: formatCompCountdown(activeBoost.remainingSec) }))}</div>
+               </div>`
+            : "";
+
           bodyHtml = `
             <h3 style="margin:0 0 12px;">${esc(t("step4Title"))}</h3>
-            ${!vipActive && !campaignActive ? `<div class="notice-box">${esc(t("paidOnlyNotice"))}</div>` : ""}
+            ${activeBoostBannerHtml}
+            ${!vipActive && !campaignActive && !activeBoost ? `<div class="notice-box">${esc(t("paidOnlyNotice"))}</div>` : ""}
             ${planCards
               .map((pl) => {
                 const isSelected = p.plan === pl.id && pl.available;
@@ -21914,6 +21995,7 @@
                       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                         <span style="font-weight:800;font-size:15px;">${esc(pl.title)}</span>
                         ${pl.badge ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--primary-soft);color:var(--primary);">${esc(pl.badge)}</span>` : ""}
+                        ${pl.isBoostReward ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(16,185,129,0.16);color:#10b981;">⚡ ${esc(t("postBoostRewardBadge"))}</span>` : ""}
                         ${isDisabled ? `<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,0.15);color:#ef4444;">${esc(pl.unavailableReason)}</span>` : ""}
                       </div>
                       <div style="font-size:13px;color:var(--text);margin-bottom:3px;">${esc(pl.desc)}</div>
@@ -21922,7 +22004,11 @@
                       <div style="font-size:12px;color:var(--text-muted);">⏱️ ${esc(pl.durationNote)}</div>
                     </div>
                     <div class="plan-price" style="${isDisabled ? "background:var(--border);color:var(--text-muted);" : ""}">
-                      ${esc(pl.fee)} ${esc(t("birr"))}${pl.id === "vip_elite" ? " " + esc(t("perMonthShort")) : ""}
+                      ${
+                        pl.isBoostReward
+                          ? `<span style="text-decoration:line-through;opacity:0.65;font-size:11px;margin-right:4px;">${esc(pl.originalFee)}</span>0 ${esc(t("birr"))}`
+                          : `${esc(pl.fee)} ${esc(t("birr"))}${pl.id === "vip_elite" ? " " + esc(t("perMonthShort")) : ""}`
+                      }
                     </div>
                   </div>
                 `;
@@ -22084,12 +22170,14 @@
                 ${attrRows}
                 ${
                   (() => {
+                    const activeBoost = getActiveEngagementBoostForMe();
+                    const isBoostPass = Boolean(activeBoost && activeBoost.planId === p.plan);
                     const pLabel = p.plan === "vip_unlimited"
                       ? t("planVipUnlimited")
                       : p.plan === "free"
                       ? t("planFree")
                       : getLocalizedPackageDisplay(p.plan, getPlanConfig(p.plan)).title || p.plan;
-                    return `<tr><th>${esc(t("step6PackageLabel"))}</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))})</td></tr>`;
+                    return `<tr><th>${esc(t("step6PackageLabel"))}</th><td>${esc(pLabel)} (${esc(fee)} ${esc(t("birr"))}${isBoostPass ? ` · ⚡ ${esc(t("postBoostRewardBadge"))}` : ""})</td></tr>`;
                   })()
                 }
                 ${
@@ -32712,6 +32800,7 @@
                 renderApp();
                 return;
               }
+              api("/api/me").then((me) => { state.me = me; renderApp(); }).catch(() => {});
               p.step = 4;
             } else if (p.step === 4) {
               const vipActive = Boolean(state.me?.vipStatus || state.me?.vip_status);
@@ -32988,6 +33077,7 @@
             if (card.classList.contains("disabled") || card.getAttribute("aria-disabled") === "true") {
               return;
             }
+            state.post.planPickedByUser = true;
             state.post.plan = card.getAttribute("data-pick-plan");
             renderApp();
           });

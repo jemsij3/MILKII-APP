@@ -5412,6 +5412,13 @@ function getCompetitionWindowState(cfg, nowSec = Math.floor(Date.now() / 1000)) 
   };
 }
 
+function normalizeEngagementBoostTier(rawLevel) {
+  const lvl = String(rawLevel || "starter").trim().toLowerCase();
+  if (lvl.includes("vip")) return "vip_elite";
+  if (lvl.includes("premium") || lvl.includes("featured")) return "premium";
+  return "starter";
+}
+
 async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date.now() / 1000)) {
   if (!Array.isArray(items) || items.length === 0) return items;
   try {
@@ -5535,7 +5542,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
     ),
     db
       .prepare(
-        `SELECT user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until
+        `SELECT user_id, round_id, baseline_views, frozen_views, round_bonus_pts, special_badges, promo_boost_until, boost_level
          FROM competition_user_state`
       )
       .all(),
@@ -5641,6 +5648,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
       : [];
 
     const boostUntil = Number(st?.promo_boost_until || 0);
+    const boostLevel = boostUntil > nowSec ? normalizeEngagementBoostTier(st?.boost_level) : "";
     const vipActive = isUserVipActive(u, nowSec);
     const vipDisplayOn = isVipDisplayEnabled(u);
     const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
@@ -5674,7 +5682,8 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
       all_time_views: allTimeViews,
       auto_badges: autoBadges,
       special_badges: specialBadges,
-      promo_boost_until: boostUntil > nowSec ? boostUntil : 0
+      promo_boost_until: boostUntil > nowSec ? boostUntil : 0,
+      boost_level: boostLevel
     };
   });
 
@@ -8222,7 +8231,24 @@ async function handleCreateItem(context, request, env, user) {
     plan = "vip_unlimited";
   }
 
+  let compBoostRow = null;
+  try {
+    await ensureCompetitionSchema(env.DB);
+    compBoostRow = await env.DB.prepare(
+      "SELECT promo_boost_until, boost_level FROM competition_user_state WHERE user_id = ? LIMIT 1"
+    )
+      .bind(user.id)
+      .first();
+  } catch {
+    compBoostRow = null;
+  }
+  const activeEngagementRewardPlan =
+    Number(compBoostRow?.promo_boost_until || 0) > nowSec
+      ? normalizeEngagementBoostTier(compBoostRow?.boost_level)
+      : null;
+
   let fee = 0;
+  let paidViaEngagementBoost = false;
   if (plan === "vip_unlimited") {
     if (!vipActive) {
       return err("VIP Merchant Membership is required for unlimited free posting.", 403);
@@ -8242,7 +8268,12 @@ async function handleCreateItem(context, request, env, user) {
     if (!pkgCfg || !Number.isInteger(Number(pkgCfg.price)) || Number(pkgCfg.price) <= 0) {
       return err("Selected package is unavailable.", 400);
     }
-    fee = Number(pkgCfg.price);
+    if (activeEngagementRewardPlan && plan === activeEngagementRewardPlan) {
+      fee = 0;
+      paidViaEngagementBoost = true;
+    } else {
+      fee = Number(pkgCfg.price);
+    }
   }
 
   const featured = plan === "premium" || plan === "vip_elite" ? 1 : 0;
@@ -8668,7 +8699,9 @@ async function handleCreateItem(context, request, env, user) {
   const catLabel = CATEGORIES[cat]?.label?.en || cat;
   const subcatLabel = subcatObj?.label?.en || subcat;
   let adminMsg = `New item waiting: ${title} (${catLabel} › ${subcatLabel}) - plan ${plan}, ${fee} Birr`;
-  if (fee > 0) {
+  if (paidViaEngagementBoost) {
+    adminMsg += `\nReward: Active Engagement Boost (${plan}, 0 Birr until expiry). Review listing content, then approve.`;
+  } else if (fee > 0) {
     if (isWalletPayment) {
       adminMsg += `\nPayment: MILKII Wallet (Instant Paid, ref ${payRef}). Review listing content, then approve.`;
     } else {
@@ -8682,7 +8715,8 @@ async function handleCreateItem(context, request, env, user) {
     {
       id: newId || null,
       status: initialStatus,
-      ...(isWalletPayment ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {})
+      ...(isWalletPayment ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {}),
+      ...(paidViaEngagementBoost ? { paid_via: "engagement_boost", engagement_boost_tier: plan } : {})
     },
     201
   );
@@ -13643,7 +13677,7 @@ export async function onRequest(context) {
       await ensureSalesTrustSchema(env.DB);
       const dayAgoSec = nowSec - 86400;
       const today = todayUtc();
-      const [meRow, sellerStats, settings, usageRow, followsRes] = await Promise.all([
+      const [meRow, sellerStats, settings, usageRow, followsRes, compBoostRow] = await Promise.all([
         runWithShopSchemaRetry(
           env.DB,
           () =>
@@ -13711,12 +13745,24 @@ export async function onRequest(context) {
             ]),
             () => Promise.resolve([{ results: [] }, { followers_count: 0, following_count: 0 }])
           ).catch(() => [{ results: [] }, { followers_count: 0, following_count: 0 }]);
-        })()
+        })(),
+        (async () => {
+          await ensureCompetitionSchema(env.DB);
+          return env.DB.prepare(
+            "SELECT promo_boost_until, boost_level FROM competition_user_state WHERE user_id = ? LIMIT 1"
+          )
+            .bind(user.id)
+            .first();
+        })().catch(() => null)
       ]);
       const vipActive = isUserVipActive(meRow, nowSec);
       const vipExpiresAt = vipActive ? Number(meRow?.vip_expires_at || 0) : 0;
       const vipDisplayOn = isVipDisplayEnabled(meRow);
       const hideOnlineOn = isHideOnlineEnabled(meRow);
+      const compBoostUntilRaw = Number(compBoostRow?.promo_boost_until || 0);
+      const compBoostActive = compBoostUntilRaw > nowSec;
+      const compBoostUntil = compBoostActive ? compBoostUntilRaw : 0;
+      const compBoostLevel = compBoostActive ? normalizeEngagementBoostTier(compBoostRow?.boost_level) : "";
       const freeAllowance = await getUserFreeListingStatus(env.DB, user.id, settings.plans, vipActive);
       const userLimits = await getUserLimits(env.DB, user.id, settings);
 
@@ -13780,6 +13826,15 @@ export async function onRequest(context) {
           review_count: revCnt
         },
         free_allowance: freeAllowance,
+        promo_boost_until: compBoostUntil,
+        boost_level: compBoostLevel,
+        engagement_boost: {
+          active: compBoostActive,
+          promo_boost_until: compBoostUntil,
+          boost_level: compBoostLevel || null,
+          plan_id: compBoostActive ? compBoostLevel : null,
+          remaining_sec: compBoostActive ? Math.max(0, compBoostUntil - nowSec) : 0
+        },
         ...(token ? { token } : {})
       });
     }
@@ -17662,6 +17717,7 @@ export async function onRequest(context) {
               auto_badges: Array.isArray(myRow.auto_badges) ? myRow.auto_badges : [],
               special_badges: Array.isArray(myRow.special_badges) ? myRow.special_badges : [],
               promo_boost_until: Number(myRow.promo_boost_until || 0),
+              boost_level: String(myRow.boost_level || ""),
               points_to_next_rank: pointsToNextRank,
               all_time_total: Number(myRow.all_time_total || 0),
               all_time_live: Number(myRow.all_time_live || 0),
@@ -17681,6 +17737,7 @@ export async function onRequest(context) {
               auto_badges: [],
               special_badges: [],
               promo_boost_until: 0,
+              boost_level: "",
               points_to_next_rank: 0,
               all_time_total: 0,
               all_time_live: 0,
