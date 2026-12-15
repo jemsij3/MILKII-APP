@@ -7259,6 +7259,7 @@
         stdPlanDuration: "{days} days · {scope}",
         featPlanDuration: "{days} days · {scope}",
         pkgPlanDuration: "{days} days · {scope}",
+        pkgRewardPlanDuration: "{stayDays}d listing stay · ⚡ {boostTime} boost",
         period_daily: "day",
         period_weekly: "week",
         period_monthly: "month",
@@ -7293,6 +7294,8 @@
         statusExpired: "expired",
         daysLeftLabel: "{n}d left",
         boostDaysLeftLabel: "{n}d boost",
+        boostHoursLeftLabel: "{n}h boost",
+        boostMinsLeftLabel: "{n}m boost",
         renewAvailableBtn: "Renew / Still Available",
         renewedOkToast: "Listing renewed for {days} days!",
         soldModalTitle: "How did you sell or remove this item?",
@@ -8666,6 +8669,7 @@
         stdPlanDuration: "Guyyoota {days} · {scope}",
         featPlanDuration: "Guyyoota {days} · {scope}",
         pkgPlanDuration: "Guyyoota {days} · {scope}",
+        pkgRewardPlanDuration: "Turtii guyyaa {stayDays} · ⚡ Boostii {boostTime}",
         period_daily: "guyyaa",
         period_weekly: "torban",
         period_monthly: "ji'a",
@@ -8700,6 +8704,8 @@
         statusExpired: "yeroon darbe",
         daysLeftLabel: "Guyyaa {n} hafe",
         boostDaysLeftLabel: "Boostii {n}g",
+        boostHoursLeftLabel: "Boostii {n}h",
+        boostMinsLeftLabel: "Boostii {n}m",
         renewAvailableBtn: "Haaromsi / Ammallee ni jira",
         renewedOkToast: "Beeksisni guyyaa {days}f haaromfameera!",
         soldModalTitle: "Meeshaa kana akkamiin gurgurtan ykn haqxan?",
@@ -10073,6 +10079,7 @@
         stdPlanDuration: "{days} ቀናት · {scope}",
         featPlanDuration: "{days} ቀናት · {scope}",
         pkgPlanDuration: "{days} ቀናት · {scope}",
+        pkgRewardPlanDuration: "ለ{stayDays} ቀናት የሚቆይ · ⚡ {boostTime} ማበረታቻ",
         period_daily: "ቀን",
         period_weekly: "ሳምንት",
         period_monthly: "ወር",
@@ -10107,6 +10114,8 @@
         statusExpired: "ጊዜው አልፏል",
         daysLeftLabel: "{n} ቀን ቀረ",
         boostDaysLeftLabel: "{n} ቀን ማበረታቻ",
+        boostHoursLeftLabel: "{n} ሰዓት ማበረታቻ",
+        boostMinsLeftLabel: "{n} ደቂቃ ማበረታቻ",
         renewAvailableBtn: "አድስ / አሁንም ይገኛል",
         renewedOkToast: "ማስታወቂያው ለ{days} ቀናት ታድሷል!",
         soldModalTitle: "ይህን እቃ እንዴት ሸጡት ወይም አስወገዱት?",
@@ -12593,6 +12602,45 @@
         const activeBoost = getActiveEngagementBoostForMe();
         if (activeBoost && activeBoost.planId === planId) return 0;
         return getPlanConfig(planId).price;
+      }
+
+      function formatMyItemBoostBadge(it) {
+        if (!it || it.is_expired || it.status !== "approved") return "";
+        const nowSec = Math.floor(Date.now() / 1000);
+        const itemExpSec = Number(it.expires_at || 0);
+        const daysLeft = Number(it.days_left || 0);
+        if (daysLeft <= 0) return "";
+        let boostExpSec = Number(it.boost_expires_at || 0);
+        const isRewardItem =
+          Boolean(it.is_engagement_boost) ||
+          (Number(it.pay?.fee ?? -1) === 0 &&
+            !it.pay?.method &&
+            (it.plan === "starter" || it.plan === "premium" || it.plan === "vip_elite"));
+        if (isRewardItem) {
+          const activeBoost = getActiveEngagementBoostForMe();
+          if (activeBoost && activeBoost.untilSec > nowSec) {
+            boostExpSec = boostExpSec > 0 ? Math.min(boostExpSec, activeBoost.untilSec) : activeBoost.untilSec;
+          } else if (state.me && (state.me.promo_boost_until !== undefined || state.me.engagement_boost)) {
+            const meUntil = Number(state.me?.engagement_boost?.promo_boost_until ?? state.me?.promo_boost_until ?? 0);
+            if (meUntil <= nowSec) boostExpSec = 0;
+          }
+        }
+        const remSec = boostExpSec > nowSec ? boostExpSec - nowSec : 0;
+        if (remSec <= 0) return "";
+        if (!isRewardItem && itemExpSec > nowSec && boostExpSec >= itemExpSec) {
+          return "";
+        }
+        if (remSec < 3600) {
+          const mins = Math.max(1, Math.floor(remSec / 60));
+          return t("boostMinsLeftLabel", { n: mins });
+        }
+        if (remSec < 86400) {
+          const hours = Math.max(1, Math.floor(remSec / 3600));
+          return t("boostHoursLeftLabel", { n: hours });
+        }
+        const boostDays = Math.max(1, Math.ceil(remSec / 86400));
+        if (!isRewardItem && boostDays >= daysLeft) return "";
+        return t("boostDaysLeftLabel", { n: boostDays });
       }
 
       function getWalletBalance() {
@@ -16979,7 +17027,7 @@
                           ? t("statusSold")
                           : t("statusPending");
                       const daysLeft = Number(it.days_left || 0);
-                      const boostDaysLeft = Number(it.boost_days_left || 0);
+                      const boostBadgeTxt = formatMyItemBoostBadge(it);
                       const canRenew = (it.status === "approved" || it.status === "expired") && (isExpired || Number(it.already_sold_flags || 0) > 0);
                       const views = Number(it.views || 0);
                       const listedTxt = formatListedDays(getItemListedDays(it));
@@ -17005,7 +17053,7 @@
                                 <span class="status-badge ${stClass}">${esc(stText)}</span>
                                 ${
                                   it.status === "approved" && !isExpired && daysLeft > 0
-                                    ? `<span class="row-sub" style="margin:0;font-weight:700;">⏳ ${esc(t("daysLeftLabel", { n: daysLeft }))}${boostDaysLeft > 0 && boostDaysLeft < daysLeft ? ` · ⚡ ${esc(t("boostDaysLeftLabel", { n: boostDaysLeft }))}` : ""}</span>`
+                                    ? `<span class="row-sub" style="margin:0;font-weight:700;">⏳ ${esc(t("daysLeftLabel", { n: daysLeft }))}${boostBadgeTxt ? ` · ⚡ ${esc(boostBadgeTxt)}` : ""}</span>`
                                     : ""
                                 }
                               </div>
@@ -21921,13 +21969,16 @@
           }
 
           const starterRewarded = Boolean(activeBoost && activeBoost.planId === "starter");
+          const starterRewardStayDays = Math.max(Number(starterPkg.duration_days || 0), Number(starterPkg.stay_days || starterPkg.duration_days || 0));
           planCards.push({
             id: "starter",
             title: starterDisp.title,
             badge: getLocalizedItemBadge("STARTER ⚡"),
             desc: starterDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterDisp.scope }),
+            durationNote: starterRewarded
+              ? t("pkgRewardPlanDuration", { stayDays: starterRewardStayDays, boostTime: formatCompCountdown(activeBoost.remainingSec) })
+              : t("pkgPlanDuration", { days: starterPkg.duration_days, scope: starterDisp.scope }),
             fee: starterRewarded ? 0 : starterPkg.price,
             originalFee: starterPkg.price,
             isBoostReward: starterRewarded,
@@ -21936,13 +21987,16 @@
           });
 
           const premiumRewarded = Boolean(activeBoost && activeBoost.planId === "premium");
+          const premiumRewardStayDays = Math.max(Number(premiumPkg.duration_days || 0), Number(premiumPkg.stay_days || premiumPkg.duration_days || 0));
           planCards.push({
             id: "premium",
             title: premiumDisp.title,
             badge: getLocalizedItemBadge("FEATURED ✨"),
             desc: premiumDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumDisp.scope }),
+            durationNote: premiumRewarded
+              ? t("pkgRewardPlanDuration", { stayDays: premiumRewardStayDays, boostTime: formatCompCountdown(activeBoost.remainingSec) })
+              : t("pkgPlanDuration", { days: premiumPkg.duration_days, scope: premiumDisp.scope }),
             fee: premiumRewarded ? 0 : premiumPkg.price,
             originalFee: premiumPkg.price,
             isBoostReward: premiumRewarded,
@@ -21951,13 +22005,16 @@
           });
 
           const vipRewarded = Boolean(activeBoost && activeBoost.planId === "vip_elite");
+          const vipRewardStayDays = Math.max(Number(vipPkg.duration_days || 0), Number(vipPkg.stay_days || vipPkg.duration_days || 0));
           planCards.push({
             id: "vip_elite",
             title: vipDisp.title,
             badge: getLocalizedItemBadge("VIP 👑"),
             desc: vipDisp.perks,
             allowanceNote: "",
-            durationNote: t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipDisp.scope }),
+            durationNote: vipRewarded
+              ? t("pkgRewardPlanDuration", { stayDays: vipRewardStayDays, boostTime: formatCompCountdown(activeBoost.remainingSec) })
+              : t("pkgPlanDuration", { days: vipPkg.duration_days, scope: vipDisp.scope }),
             fee: vipRewarded ? 0 : vipPkg.price,
             originalFee: vipPkg.price,
             isBoostReward: vipRewarded,

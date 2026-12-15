@@ -2020,7 +2020,7 @@ const VALID_REGION_SET = new Set(REGIONS.map((r) => r.v));
 const encoder = new TextEncoder();
 
 const SCHEMA_STATEMENTS = [
-  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, allow_resell INTEGER DEFAULT 0, wholesale_price REAL DEFAULT NULL, parent_product_id TEXT DEFAULT NULL, supplier_user_id TEXT DEFAULT NULL, supplier_username TEXT DEFAULT NULL, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0, sold_channel TEXT DEFAULT NULL, already_sold_flags INTEGER NOT NULL DEFAULT 0, flagged_by_users TEXT NOT NULL DEFAULT '[]', expires_at INTEGER DEFAULT NULL)`,
+  `CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id TEXT NOT NULL, tg TEXT, phone TEXT DEFAULT '', cat TEXT NOT NULL, subcat TEXT, cat_needs_review INTEGER DEFAULT 0, title TEXT NOT NULL, price INTEGER NOT NULL, negotiable INTEGER DEFAULT 0, allow_resell INTEGER DEFAULT 0, wholesale_price REAL DEFAULT NULL, parent_product_id TEXT DEFAULT NULL, supplier_user_id TEXT DEFAULT NULL, supplier_username TEXT DEFAULT NULL, region TEXT, city TEXT, place TEXT, descr TEXT, attrs TEXT DEFAULT '{}', media TEXT DEFAULT '[]', status TEXT NOT NULL DEFAULT 'pending', reject_reason TEXT, reports INTEGER DEFAULT 0, featured INTEGER DEFAULT 0, plan TEXT, fee INTEGER DEFAULT 0, pay_method TEXT, pay_ref TEXT, receipt TEXT, receipt_hash TEXT, receipt_ai TEXT, ai_safety TEXT, verified INTEGER DEFAULT 0, created_at INTEGER, approved_at INTEGER, text_lang TEXT DEFAULT 'en', views_count INTEGER DEFAULT 0, sold_channel TEXT DEFAULT NULL, already_sold_flags INTEGER NOT NULL DEFAULT 0, flagged_by_users TEXT NOT NULL DEFAULT '[]', expires_at INTEGER DEFAULT NULL, boost_expires_at INTEGER DEFAULT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_items_status ON items(status)`,
   `CREATE INDEX IF NOT EXISTS idx_items_region_city ON items(region, city)`,
   `CREATE INDEX IF NOT EXISTS idx_items_created ON items(created_at)`,
@@ -3365,7 +3365,8 @@ async function ensureSalesTrustSchema(db) {
           { name: "sold_channel", def: "sold_channel TEXT DEFAULT NULL" },
           { name: "already_sold_flags", def: "already_sold_flags INTEGER NOT NULL DEFAULT 0" },
           { name: "flagged_by_users", def: "flagged_by_users TEXT NOT NULL DEFAULT '[]'" },
-          { name: "expires_at", def: "expires_at INTEGER DEFAULT NULL" }
+          { name: "expires_at", def: "expires_at INTEGER DEFAULT NULL" },
+          { name: "boost_expires_at", def: "boost_expires_at INTEGER DEFAULT NULL" }
         ]).catch(() => {});
         await db.prepare(
           "UPDATE users SET buyers_served_count = COALESCE(sold_on_milkii_count, 0) WHERE COALESCE(buyers_served_count, 0) != COALESCE(sold_on_milkii_count, 0)"
@@ -5419,17 +5420,15 @@ function normalizeEngagementBoostTier(rawLevel) {
   return "starter";
 }
 
-async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date.now() / 1000)) {
-  if (!Array.isArray(items) || items.length === 0) return items;
+async function getActiveCompetitionBoostMap(db, nowSec = Math.floor(Date.now() / 1000)) {
+  const boostMap = new Map();
   try {
     await ensureCompetitionSchema(db);
     const { results } = await db
       .prepare("SELECT user_id, promo_boost_until, boost_level FROM competition_user_state WHERE promo_boost_until > ?")
       .bind(nowSec)
       .all();
-    if (!results || results.length === 0) return items;
-    const boostMap = new Map();
-    for (const r of results) {
+    for (const r of results || []) {
       if (r && r.user_id) {
         boostMap.set(String(r.user_id), {
           until: Number(r.promo_boost_until || 0),
@@ -5437,6 +5436,15 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
         });
       }
     }
+  } catch {}
+  return boostMap;
+}
+
+async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  try {
+    const boostMap = await getActiveCompetitionBoostMap(db, nowSec);
+    if (boostMap.size === 0) return items;
     for (const it of items) {
       if (!it || it.is_expired) continue;
       const bInfo = boostMap.get(String(it.owner_id || ""));
@@ -5445,6 +5453,12 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
         it.featured = true;
         it.promo_boost_until = bInfo.until;
         it.engagement_boost_tier = bInfo.level;
+        if (it.is_engagement_boost && it.boost_expires_at && Number(it.boost_expires_at) > bInfo.until) {
+          it.boost_expires_at = bInfo.until;
+          const remSec = Math.max(0, bInfo.until - nowSec);
+          it.boost_remaining_sec = remSec;
+          it.boost_days_left = remSec > 0 ? Math.max(1, Math.ceil(remSec / 86400)) : 0;
+        }
         if (!it.badge) {
           const lvl = String(bInfo.level || "").toLowerCase();
           if (lvl.includes("vip")) {
@@ -7586,9 +7600,30 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
   else if (planName === "standard") boostDurationDays = standardDuration;
   else if (planName === "vip_elite" || planName === "vip_unlimited") boostDurationDays = vipDuration;
 
-  const boostExpiresAt = basePublishedAt > 0 && boostDurationDays > 0
-    ? basePublishedAt + boostDurationDays * 86400
-    : 0;
+  const hasFeeCol = row.fee !== undefined && row.fee !== null;
+  const isZeroFeeBoostTier =
+    hasFeeCol &&
+    Number(row.fee || 0) === 0 &&
+    !row.pay_method &&
+    (planName === "starter" || planName === "premium" || planName === "vip_elite");
+  const storedBoostExpiresAt = Number(row.boost_expires_at || 0);
+  const hasCompUntil = row.comp_promo_boost_until !== undefined && row.comp_promo_boost_until !== null;
+  const compUntil = hasCompUntil ? Number(row.comp_promo_boost_until || 0) : 0;
+
+  let boostExpiresAt = 0;
+  if (isZeroFeeBoostTier) {
+    if (hasCompUntil) {
+      boostExpiresAt = storedBoostExpiresAt > 0 ? Math.min(storedBoostExpiresAt, compUntil) : compUntil;
+    } else {
+      boostExpiresAt = storedBoostExpiresAt > 0 ? storedBoostExpiresAt : 0;
+    }
+  } else if (storedBoostExpiresAt > 0) {
+    boostExpiresAt = storedBoostExpiresAt;
+  } else {
+    boostExpiresAt = basePublishedAt > 0 && boostDurationDays > 0
+      ? basePublishedAt + boostDurationDays * 86400
+      : 0;
+  }
 
   const stayDuration = resolveRenewalDurationDays(plansCfg, planName, row, nowSec);
   const explicitExpiresAt = Number(row.expires_at || 0);
@@ -7596,7 +7631,9 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
     ? basePublishedAt + stayDuration * 86400
     : 0;
   const rawExpiresAt = explicitExpiresAt > 0 ? explicitExpiresAt : fallbackExpiresAt;
-  const computedExpiresAt = rawExpiresAt > 0 || boostExpiresAt > 0
+  const computedExpiresAt = isZeroFeeBoostTier
+    ? rawExpiresAt
+    : rawExpiresAt > 0 || boostExpiresAt > 0
     ? Math.max(rawExpiresAt, boostExpiresAt)
     : 0;
   const isExpired = Boolean(
@@ -7608,33 +7645,33 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
     row.status === "approved" && computedExpiresAt > nowSec
       ? Math.max(1, Math.ceil((computedExpiresAt - nowSec) / 86400))
       : 0;
-  const boostDaysLeft =
+  const boostActive = Boolean(
     row.status === "approved" && !isExpired && boostExpiresAt > nowSec
-      ? Math.max(1, Math.ceil((boostExpiresAt - nowSec) / 86400))
-      : 0;
+  );
+  const boostRemainingSec = boostActive ? Math.max(0, boostExpiresAt - nowSec) : 0;
+  const boostDaysLeft = boostActive ? Math.max(1, Math.ceil(boostRemainingSec / 86400)) : 0;
+  const hasTierBoostWindow = isZeroFeeBoostTier
+    ? boostExpiresAt > nowSec
+    : boostDurationDays > 0 && elapsedDays <= boostDurationDays;
+
   const isFeaturedActive = Boolean(
     !isExpired &&
-      ((planName === "premium" && premiumDuration > 0 && elapsedDays <= premiumDuration) ||
-        (planName === "featured" && featuredDuration > 0 && elapsedDays <= featuredDuration) ||
-        (planName === "standard" && standardDuration > 0 && elapsedDays <= standardDuration) ||
-        (Number(row.featured || 0) === 1 &&
-          (planName === "vip_elite" || planName === "vip_unlimited") &&
-          vipDuration > 0 &&
-          elapsedDays <= vipDuration))
+      hasTierBoostWindow &&
+      (planName === "premium" ||
+        planName === "featured" ||
+        planName === "standard" ||
+        (Number(row.featured || 0) === 1 && (planName === "vip_elite" || planName === "vip_unlimited")))
   );
   const isStarterBoostActive = Boolean(
     !isExpired &&
-      planName === "starter" &&
-      starterDuration > 0 &&
-      elapsedDays <= starterDuration
+      hasTierBoostWindow &&
+      planName === "starter"
   );
   const isVipTier = Boolean(
     !isExpired &&
       vipDisplayOn &&
       (sellerVipActive ||
-        ((planName === "vip_elite" || planName === "vip_unlimited") &&
-          vipDuration > 0 &&
-          elapsedDays <= vipDuration))
+        (hasTierBoostWindow && (planName === "vip_elite" || planName === "vip_unlimited")))
   );
   const isFeaturedTier = Boolean(!isExpired && isFeaturedActive);
   const isStarterTier = Boolean(!isExpired && isStarterBoostActive);
@@ -7706,6 +7743,8 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
     days_left: daysLeft,
     boost_expires_at: boostExpiresAt > 0 ? boostExpiresAt : null,
     boost_days_left: boostDaysLeft,
+    boost_remaining_sec: boostRemainingSec,
+    is_engagement_boost: isZeroFeeBoostTier,
     sold_channel: row.sold_channel || null,
     already_sold_flags: Number(row.already_sold_flags || 0),
     seller_sold_on_milkii_count: Number(row.u_sold_on_milkii_count ?? row.sold_on_milkii_count ?? 0),
@@ -8242,8 +8281,9 @@ async function handleCreateItem(context, request, env, user) {
   } catch {
     compBoostRow = null;
   }
+  const compBoostUntil = Number(compBoostRow?.promo_boost_until || 0);
   const activeEngagementRewardPlan =
-    Number(compBoostRow?.promo_boost_until || 0) > nowSec
+    compBoostUntil > nowSec
       ? normalizeEngagementBoostTier(compBoostRow?.boost_level)
       : null;
 
@@ -8427,13 +8467,15 @@ async function handleCreateItem(context, request, env, user) {
     createdAt
   );
   const initialExpiresAt = createdAt + initialStayDays * 86400;
+  const initialBoostExpiresAt =
+    paidViaEngagementBoost && compBoostUntil > nowSec ? compBoostUntil : null;
 
   const runItemInsert = () =>
     env.DB.prepare(
       `INSERT INTO items (
         owner_id, tg, phone, cat, subcat, cat_needs_review, title, price, negotiable, allow_resell, wholesale_price, region, city, place, descr,
-        attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, expires_at, text_lang, views_count
-      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        attrs, media, status, featured, plan, fee, pay_method, pay_ref, receipt, receipt_hash, ai_safety, verified, created_at, approved_at, expires_at, boost_expires_at, text_lang, views_count
+      ) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
     )
       .bind(
         user.id,
@@ -8465,6 +8507,7 @@ async function handleCreateItem(context, request, env, user) {
         createdAt,
         initialApprovedAt,
         initialExpiresAt,
+        initialBoostExpiresAt,
         textLang
       )
       .run();
@@ -8716,7 +8759,7 @@ async function handleCreateItem(context, request, env, user) {
       id: newId || null,
       status: initialStatus,
       ...(isWalletPayment ? { paid_via: "wallet", balance_after: walletBalanceAfter } : {}),
-      ...(paidViaEngagementBoost ? { paid_via: "engagement_boost", engagement_boost_tier: plan } : {})
+      ...(paidViaEngagementBoost ? { paid_via: "engagement_boost", engagement_boost_tier: plan, boost_expires_at: initialBoostExpiresAt } : {})
     },
     201
   );
@@ -10032,8 +10075,8 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
   const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                       i.allow_resell, i.wholesale_price, i.parent_product_id,
                       i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                      i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                      i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
+                      i.plan, i.fee, i.pay_method, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                      i.expires_at, i.boost_expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                       u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                       u.tg_verified AS u_tg_verified,
                       u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
@@ -10054,10 +10097,19 @@ async function fetchLiveApprovedPool(db, settings, extraConditions = [], extraBi
                WHERE ${conditions.join(" AND ")}
                ORDER BY i.featured DESC, i.created_at DESC, i.id DESC
                LIMIT ?`;
-  const res = await runWithShopSchemaRetry(db, () => db.prepare(sql).bind(...extraBindings, poolLimit).all());
   const nowSec = Math.floor(Date.now() / 1000);
+  const [res, boostMap] = await Promise.all([
+    runWithShopSchemaRetry(db, () => db.prepare(sql).bind(...extraBindings, poolLimit).all()),
+    getActiveCompetitionBoostMap(db, nowSec)
+  ]);
   const items = (res.results || [])
-    .map((row) => serializePublicItem(row, settings?.plans, cloudName))
+    .map((row) =>
+      serializePublicItem(
+        { ...row, comp_promo_boost_until: boostMap.get(String(row.owner_id || ""))?.until ?? 0 },
+        settings?.plans,
+        cloudName
+      )
+    )
     .filter((item) => !item.is_expired);
   await applyCompetitionBoostsToItems(db, items, nowSec);
   return items.sort(
@@ -10282,10 +10334,12 @@ async function computeComparablePricing(db, settings, { cat = "", subcat = "", r
 }
 
 async function getSellerDashboardSummary(db, settings, userId) {
-  const [itemsRes, dealsRes] = await Promise.all([
+  await ensureSalesTrustSchema(db).catch(() => {});
+  await ensureCompetitionSchema(db).catch(() => {});
+  const [itemsRes, dealsRes, compBoostRow] = await Promise.all([
     db.prepare(
-      `SELECT id, cat, subcat, title, price, negotiable, region, city, descr, attrs, media, status, featured, plan,
-              views_count, reports, created_at, approved_at, expires_at, reject_reason
+      `SELECT id, cat, subcat, title, price, negotiable, region, city, descr, attrs, media, status, featured, plan, fee, pay_method,
+              views_count, reports, created_at, approved_at, expires_at, boost_expires_at, reject_reason
        FROM items
        WHERE owner_id = ?
        ORDER BY created_at DESC, id DESC
@@ -10296,7 +10350,8 @@ async function getSellerDashboardSummary(db, settings, userId) {
        FROM deals
        WHERE seller_id = ?
        GROUP BY item_id, status`
-    ).bind(userId).all()
+    ).bind(userId).all(),
+    db.prepare("SELECT promo_boost_until FROM competition_user_state WHERE user_id = ? LIMIT 1").bind(userId).first().catch(() => null)
   ]);
 
   const dealMap = new Map();
@@ -10306,8 +10361,9 @@ async function getSellerDashboardSummary(db, settings, userId) {
     else if (d.status === "requested") dealMap.get(d.item_id).requested += Number(d.cnt || 0);
   }
 
+  const sellerCompUntil = Number(compBoostRow?.promo_boost_until || 0);
   const listings = (itemsRes.results || []).map((r) => {
-    const pub = serializePublicItem(r, settings?.plans);
+    const pub = serializePublicItem({ ...r, comp_promo_boost_until: sellerCompUntil }, settings?.plans);
     const mediaArr = safeJsonParse(r.media, []);
     const missingHints = [];
     if (!r.descr || r.descr.trim().length < 25) missingHints.push("short description");
@@ -14586,8 +14642,8 @@ export async function onRequest(context) {
       const sql = `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                           i.allow_resell, i.wholesale_price, i.parent_product_id,
                           i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                          i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                          i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
+                          i.plan, i.fee, i.pay_method, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                          i.expires_at, i.boost_expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                           u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                           u.tg_verified AS u_tg_verified,
                           u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
@@ -14609,16 +14665,23 @@ export async function onRequest(context) {
                    LIMIT 250`;
 
       await Promise.all([ensureResellerSchema(env.DB), ensureSalesTrustSchema(env.DB)]);
-      const [settings, { results }] = await Promise.all([
+      const nowSec = Math.floor(Date.now() / 1000);
+      const [settings, { results }, boostMap] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () => {
           const stmt = env.DB.prepare(sql);
           return bindings.length ? stmt.bind(...bindings).all() : stmt.all();
-        })
+        }),
+        getActiveCompetitionBoostMap(env.DB, nowSec)
       ]);
-      const nowSec = Math.floor(Date.now() / 1000);
       const items = (results || [])
-        .map((row) => serializePublicItem(row, settings?.plans, cloudCfg.cloudName))
+        .map((row) =>
+          serializePublicItem(
+            { ...row, comp_promo_boost_until: boostMap.get(String(row.owner_id || ""))?.until ?? 0 },
+            settings?.plans,
+            cloudCfg.cloudName
+          )
+        )
         .filter((item) => !item.is_expired);
       await applyCompetitionBoostsToItems(env.DB, items, nowSec);
       items.sort((a, b) => (b.boost_rank || 0) - (a.boost_rank || 0) || (b.created_at || 0) - (a.created_at || 0) || (b.id || 0) - (a.id || 0));
@@ -14651,8 +14714,8 @@ export async function onRequest(context) {
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                     i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags, i.flagged_by_users,
+                    i.plan, i.fee, i.pay_method, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    i.expires_at, i.boost_expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags, i.flagged_by_users,
                     u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
@@ -14686,7 +14749,18 @@ export async function onRequest(context) {
         return err("Listing is not available.", 404);
       }
 
-      const item = serializePublicItem(row, settings?.plans, cloudCfg.cloudName);
+      await ensureCompetitionSchema(env.DB).catch(() => {});
+      const ownerCompRow = row.owner_id
+        ? await env.DB.prepare("SELECT promo_boost_until FROM competition_user_state WHERE user_id = ? LIMIT 1")
+            .bind(String(row.owner_id))
+            .first()
+            .catch(() => null)
+        : null;
+      const item = serializePublicItem(
+        { ...row, comp_promo_boost_until: Number(ownerCompRow?.promo_boost_until || 0) },
+        settings?.plans,
+        cloudCfg.cloudName
+      );
       if (item.is_expired) {
         return err("This listing has expired.", 404);
       }
@@ -14705,8 +14779,12 @@ export async function onRequest(context) {
     // GET /api/mine
     if (method === "GET" && route.length === 1 && route[0] === "mine") {
       const cloudCfg = getCloudinaryConfig(env);
-      await Promise.all([ensureResellerSchema(env.DB), ensureSalesTrustSchema(env.DB)]);
-      const [settings, { results }, { results: dealRows }, { results: hiddenRows }] = await Promise.all([
+      await Promise.all([
+        ensureResellerSchema(env.DB),
+        ensureSalesTrustSchema(env.DB),
+        ensureCompetitionSchema(env.DB).catch(() => {})
+      ]);
+      const [settings, { results }, { results: dealRows }, { results: hiddenRows }, compBoostRow] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
@@ -14716,7 +14794,7 @@ export async function onRequest(context) {
                     i.reject_reason, i.reports, i.plan, i.fee, i.pay_method, i.pay_ref, i.verified,
                     CASE WHEN i.receipt IS NOT NULL AND i.receipt != '' THEN 1 ELSE 0 END AS receipt,
                     i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
+                    i.expires_at, i.boost_expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags,
                     u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
                     u.tg_verified AS u_tg_verified,
                     u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
@@ -14754,7 +14832,13 @@ export async function onRequest(context) {
           "SELECT item_id FROM hidden_listing_updates WHERE user_id = ?"
         )
           .bind(user.id)
-          .all()
+          .all(),
+        env.DB.prepare(
+          "SELECT promo_boost_until FROM competition_user_state WHERE user_id = ? LIMIT 1"
+        )
+          .bind(user.id)
+          .first()
+          .catch(() => null)
       ]);
 
       const dealsByItem = new Map();
@@ -14772,8 +14856,9 @@ export async function onRequest(context) {
         });
       }
 
+      const myCompBoostUntil = Number(compBoostRow?.promo_boost_until || 0);
       const items = (results || []).map((row) => ({
-        ...serializeOwnerItem(row, settings?.plans, cloudCfg.cloudName),
+        ...serializeOwnerItem({ ...row, comp_promo_boost_until: myCompBoostUntil }, settings?.plans, cloudCfg.cloudName),
         deals: dealsByItem.get(row.id) || []
       }));
       const hiddenUpdateIds = (hiddenRows || []).map((r) => Number(r.item_id)).filter((id) => Number.isInteger(id) && id > 0);
@@ -15082,8 +15167,8 @@ export async function onRequest(context) {
             `SELECT i.id, i.owner_id, i.cat, i.subcat, i.cat_needs_review, i.title, i.price, i.negotiable,
                     i.allow_resell, i.wholesale_price, i.parent_product_id,
                     i.region, i.city, i.place, i.descr, i.text_lang, i.attrs, i.media, i.tg, i.phone, i.featured,
-                    i.plan, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
-                    i.expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags
+                    i.plan, i.fee, i.pay_method, i.status, i.created_at, i.approved_at, COALESCE(i.views_count, 0) AS views_count,
+                    i.expires_at, i.boost_expires_at, i.sold_channel, COALESCE(i.already_sold_flags, 0) AS already_sold_flags
              FROM items i
              WHERE i.owner_id = ? AND i.status = 'approved'
              ORDER BY i.featured DESC, i.created_at DESC
@@ -15169,11 +15254,20 @@ export async function onRequest(context) {
         };
       });
 
+      await ensureCompetitionSchema(env.DB).catch(() => {});
+      const sellerCompRow = await env.DB.prepare(
+        "SELECT promo_boost_until FROM competition_user_state WHERE user_id = ? LIMIT 1"
+      )
+        .bind(sellerId)
+        .first()
+        .catch(() => null);
+      const sellerCompUntil = Number(sellerCompRow?.promo_boost_until || 0);
       const cloudCfg = getCloudinaryConfig(env);
       const activeItems = (itemsRes.results || [])
         .map((row) =>
           serializePublicItem({
             ...row,
+            comp_promo_boost_until: sellerCompUntil,
             u_username: sellerSummary.username,
             u_first_name: sellerSummary.first_name,
             u_last_name: sellerSummary.last_name,
@@ -17887,8 +17981,9 @@ export async function onRequest(context) {
           return err("Invalid item ID.");
         }
 
+        await ensureSalesTrustSchema(env.DB).catch(() => {});
         const item = await env.DB.prepare(
-          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, descr, status, plan, fee, pay_method, pay_ref, verified, COALESCE(reports, 0) AS reports, approved_at, created_at, parent_product_id
+          `SELECT id, owner_id, tg, title, cat, subcat, price, region, city, descr, status, plan, fee, pay_method, pay_ref, verified, COALESCE(reports, 0) AS reports, approved_at, created_at, boost_expires_at, parent_product_id
            FROM items
            WHERE id = ?`
         )
@@ -17916,7 +18011,8 @@ export async function onRequest(context) {
           }
           await Promise.all([
             ensureAnalyticsItemsSchema(env.DB).catch(() => {}),
-            ensureSalesTrustSchema(env.DB).catch(() => {})
+            ensureSalesTrustSchema(env.DB).catch(() => {}),
+            ensureCompetitionSchema(env.DB).catch(() => {})
           ]);
           const nowSec = Math.floor(Date.now() / 1000);
           const paidAmount = Number(item.fee || 0);
@@ -17930,12 +18026,30 @@ export async function onRequest(context) {
             }
           }
 
-          const [settings, ownerVipRow] = await Promise.all([
+          const [settings, ownerVipRow, ownerCompRow] = await Promise.all([
             getSettings(env.DB),
-            env.DB.prepare("SELECT user_id, vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first()
+            env.DB.prepare("SELECT user_id, vip_status, vip_expires_at FROM users WHERE user_id = ?").bind(String(item.owner_id)).first(),
+            env.DB.prepare("SELECT promo_boost_until, boost_level FROM competition_user_state WHERE user_id = ? LIMIT 1").bind(String(item.owner_id)).first().catch(() => null)
           ]);
           const effectiveStayDays = resolveRenewalDurationDays(settings?.plans, item.plan, ownerVipRow, nowSec);
           const approvedExpiresAt = nowSec + effectiveStayDays * 86400;
+          const isEngagementBoostItem =
+            paidAmount === 0 &&
+            !item.pay_method &&
+            (item.plan === "starter" || item.plan === "premium" || item.plan === "vip_elite");
+          let approvedBoostExpiresAt =
+            item.boost_expires_at !== undefined && item.boost_expires_at !== null
+              ? Number(item.boost_expires_at)
+              : null;
+          if (isEngagementBoostItem) {
+            const ownerBoostUntil = Number(ownerCompRow?.promo_boost_until || 0);
+            const storedBoost = Number(item.boost_expires_at || 0);
+            if (ownerCompRow) {
+              approvedBoostExpiresAt = storedBoost > 0 ? Math.min(storedBoost, ownerBoostUntil) : ownerBoostUntil;
+            } else {
+              approvedBoostExpiresAt = storedBoost > 0 ? storedBoost : 0;
+            }
+          }
 
           const approveRes = await env.DB.prepare(
             `UPDATE items
@@ -17944,9 +18058,10 @@ export async function onRequest(context) {
                  reject_reason = NULL,
                  approved_at = COALESCE(approved_at, ?),
                  expires_at = ?,
+                 boost_expires_at = ?,
                  verified = CASE WHEN fee > 0 THEN 1 ELSE verified END
              WHERE id = ? AND status != 'approved'`
-          ).bind(nowSec, approvedExpiresAt, itemId).run();
+          ).bind(nowSec, approvedExpiresAt, approvedBoostExpiresAt, itemId).run();
           if (!approveRes.meta || approveRes.meta.changes === 0) {
             return err(`Listing #${itemId} is already approved.`, 409);
           }
@@ -21121,7 +21236,10 @@ export async function onRequest(context) {
           const durationDays = Number.isInteger(Number(body?.duration_days)) && Number(body.duration_days) > 0 ? Math.min(365, Number(body.duration_days)) : 3;
           const rewardNote = typeof body?.reward_note === "string" ? body.reward_note.trim().slice(0, 120) : "";
 
-          await ensureCompetitionSchema(env.DB);
+          await Promise.all([
+            ensureCompetitionSchema(env.DB),
+            ensureSalesTrustSchema(env.DB).catch(() => {})
+          ]);
           const cfg = await getCompetitionConfig(env.DB);
           const nowSec = Math.floor(Date.now() / 1000);
           const boostUntil = action === "remove" ? 0 : nowSec + durationDays * 86400;
@@ -21135,6 +21253,15 @@ export async function onRequest(context) {
                  boost_level = excluded.boost_level,
                  updated_at = excluded.updated_at`
             ).bind(targetId, cfg.round_id || 1, boostUntil, boostLevel, nowSec),
+            env.DB.prepare(
+              `UPDATE items
+               SET boost_expires_at = ?
+               WHERE owner_id = ?
+                 AND COALESCE(fee, 0) = 0
+                 AND pay_method IS NULL
+                 AND plan IN ('starter', 'premium', 'vip_elite')
+                 AND status IN ('pending', 'approved')`
+            ).bind(boostUntil, targetId),
             prepareAuditStmt(
               env.DB,
               user,
