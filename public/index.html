@@ -7074,6 +7074,17 @@
         notifScopeAdmin: "Admin alerts",
         notifClearRead: "Clear read",
         notifClearedRead: "Read notifications cleared.",
+        notifSelectBtn: "Select",
+        notifSelectAllBtn: "Select all",
+        notifDeselectAllBtn: "Deselect all",
+        notifDeleteSelectedBtn: "Delete selected",
+        notifDeleteAllBtn: "Delete all",
+        notifDeleteAllConfirmBtn: "Delete All",
+        confirmDeleteSelectedNotifs: "Delete {count} selected notification(s)?",
+        confirmDeleteAllNotifs: "Delete all notifications?",
+        notifSelectedDeleted: "Selected notifications deleted.",
+        notifAllDeleted: "All notifications deleted.",
+        notifSelectItemAria: "Select notification",
         notifPrefsTitle: "Notification preferences",
         notifPrefsHint: "Choose which alerts you receive in your notification inbox.",
         notifPrefNewListings: "New Listings",
@@ -8063,6 +8074,7 @@
         statApprovedTopups: "Top-Ups (Birr)",
         paidViaWalletBadge: "💳 Wallet Paid",
         walletBalShort: "Bal:",
+        adminMilkiiWalletBalanceLabel: "MILKII Wallet Balance",
         viewBtn: "View",
         selectOption: "Select...",
         errUpload: "Upload failed. Please try again.",
@@ -8457,6 +8469,17 @@
         notifScopeAdmin: "Beeksisa bulchaa",
         notifClearRead: "Kan dubbifaman haqi",
         notifClearedRead: "Beeksisoonni dubbifaman haqamaniiru.",
+        notifSelectBtn: "Filadhu",
+        notifSelectAllBtn: "Hunda filadhu",
+        notifDeselectAllBtn: "Filannoo haqi",
+        notifDeleteSelectedBtn: "Kan filataman haqi",
+        notifDeleteAllBtn: "Hunda haqi",
+        notifDeleteAllConfirmBtn: "Hunda Haqi",
+        confirmDeleteSelectedNotifs: "Beeksisa filataman {count} haquu?",
+        confirmDeleteAllNotifs: "Beeksisoota hunda haquu?",
+        notifSelectedDeleted: "Beeksisoonni filataman haqamaniiru.",
+        notifAllDeleted: "Beeksisoonni hundi haqamaniiru.",
+        notifSelectItemAria: "Beeksisa filadhu",
         notifPrefsTitle: "Filannoo beeksisaa",
         notifPrefsHint: "Beeksisoota akkamiif argachuu akka barbaaddan filadhaa.",
         notifPrefNewListings: "Meeshaalee Haaraa",
@@ -9446,6 +9469,7 @@
         statApprovedTopups: "Guutinsa (Birrii)",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
         walletBalShort: "Haftee:",
+        adminMilkiiWalletBalanceLabel: "Madaallii Wallet MILKII",
         viewBtn: "Ilaali",
         selectOption: "Filadhu...",
         errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali.",
@@ -9840,6 +9864,17 @@
         notifScopeAdmin: "የአስተዳዳሪ ማንቂያዎች",
         notifClearRead: "የተነበቡትን አጽዳ",
         notifClearedRead: "የተነበቡ ማሳወቂያዎች ተሰርዘዋል።",
+        notifSelectBtn: "ምረጥ",
+        notifSelectAllBtn: "ሁሉንም ምረጥ",
+        notifDeselectAllBtn: "ምርጫ አጽዳ",
+        notifDeleteSelectedBtn: "የተመረጡትን ሰርዝ",
+        notifDeleteAllBtn: "ሁሉንም ሰርዝ",
+        notifDeleteAllConfirmBtn: "ሁሉንም ሰርዝ",
+        confirmDeleteSelectedNotifs: "የተመረጡ {count} ማሳወቂያዎችን ይሰርዙ?",
+        confirmDeleteAllNotifs: "ሁሉንም ማሳወቂያዎች ይሰርዙ?",
+        notifSelectedDeleted: "የተመረጡ ማሳወቂያዎች ተሰርዘዋል።",
+        notifAllDeleted: "ሁሉም ማሳወቂያዎች ተሰርዘዋል።",
+        notifSelectItemAria: "ማሳወቂያ ምረጥ",
         notifPrefsTitle: "የማሳወቂያ ምርጫዎች",
         notifPrefsHint: "በማሳወቂያ ሳጥንዎ ውስጥ የሚደርሱዎትን ማንቂያዎች ይምረጡ።",
         notifPrefNewListings: "አዲስ እቃዎች",
@@ -10829,6 +10864,7 @@
         statApprovedTopups: "የተሞላ (ብር)",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
         walletBalShort: "ቀሪ:",
+        adminMilkiiWalletBalanceLabel: "የMILKII ዋሌት ቀሪ ሂሳብ",
         viewBtn: "ይመልከቱ",
         selectOption: "ይምረጡ...",
         errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
@@ -11743,6 +11779,8 @@
         adminNotifications: [],
         notificationsLoading: false,
         notifScopeTab: "user",
+        notifSelectMode: false,
+        notifSelectedIds: new Set(),
         hiddenListingUpdateIds: [],
         popupQueue: [],
         popupBaselineReady: false,
@@ -17768,6 +17806,17 @@
         const inboxList = filterVisibleNotifications(
           activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
         );
+        const notifSelected = state.notifSelectedIds instanceof Set ? state.notifSelectedIds : (state.notifSelectedIds = new Set());
+        const visibleNotifIds = inboxList.map((n) => Number(n.id)).filter((id) => Number.isInteger(id) && id > 0);
+        const visibleIdSet = new Set(visibleNotifIds);
+        for (const sid of Array.from(notifSelected)) {
+          if (!visibleIdSet.has(Number(sid))) notifSelected.delete(sid);
+        }
+        if (inboxList.length === 0 && state.notifSelectMode) {
+          state.notifSelectMode = false;
+        }
+        const selectedNotifCount = visibleNotifIds.filter((id) => notifSelected.has(id)).length;
+        const allNotifsSelected = visibleNotifIds.length > 0 && selectedNotifCount === visibleNotifIds.length;
         const hasUnread = inboxList.some((n) => !n.is_read);
         const hasRead = inboxList.some((n) => Boolean(n.is_read));
         const prefs = Object.assign(
@@ -17803,13 +17852,26 @@
                     : ""
                 }
                 ${
-                  hasUnread
+                  !state.notifSelectMode && hasUnread
                     ? `<button type="button" id="markNotifsReadBtn" class="btn btn-sm">${esc(t("notifMarkAllRead"))}</button>`
                     : ""
                 }
                 ${
-                  hasRead
+                  !state.notifSelectMode && hasRead
                     ? `<button type="button" id="clearReadNotifsBtn" class="btn btn-sm">${esc(t("notifClearRead"))}</button>`
+                    : ""
+                }
+                ${
+                  inboxList.length > 0 && !state.notifSelectMode
+                    ? `<button type="button" id="notifSelectModeBtn" class="btn btn-sm">${esc(t("notifSelectBtn"))}</button>
+                       <button type="button" id="notifDeleteAllBtn" class="btn btn-sm btn-danger">${esc(t("notifDeleteAllBtn"))}</button>`
+                    : ""
+                }
+                ${
+                  inboxList.length > 0 && state.notifSelectMode
+                    ? `<button type="button" id="notifSelectAllBtn" class="btn btn-sm">${esc(allNotifsSelected ? t("notifDeselectAllBtn") : t("notifSelectAllBtn"))}</button>
+                       <button type="button" id="notifDeleteSelectedBtn" class="btn btn-sm btn-danger"${selectedNotifCount === 0 ? " disabled" : ""}>${esc(t("notifDeleteSelectedBtn"))}${selectedNotifCount > 0 ? ` (${selectedNotifCount})` : ""}</button>
+                       <button type="button" id="notifCancelSelectBtn" class="btn btn-sm">${esc(t("cancel"))}</button>`
                     : ""
                 }
               </div>
@@ -17825,9 +17887,15 @@
                         const icon = getNotifKindMeta(n.kind).icon;
                         const nTitle = getLocalizedTextCached(n.title, "notification_title", Number(n.id));
                         const nBody = getLocalizedTextCached(n.body, "notification_body", Number(n.id));
+                        const isChecked = notifSelected.has(Number(n.id));
                         return `
                           <div class="notif-item-card${n.is_read ? "" : " notif-unread"}" data-open-notif="${esc(n.id)}" data-notif-scope-val="${esc(n.scope || activeScope)}" style="cursor:pointer;">
                             <div class="notif-head">
+                              ${
+                                state.notifSelectMode
+                                  ? `<input type="checkbox" class="notif-select-chk" data-notif-select-id="${esc(n.id)}" aria-label="${esc(t("notifSelectItemAria"))}" ${isChecked ? "checked" : ""} style="width:16px;height:16px;margin-top:3px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;" />`
+                                  : ""
+                              }
                               <div style="min-width:0;flex:1;">
                                 <div class="row-title">${!n.is_read ? `<span class="notif-dot"></span>` : ""}${icon} ${esc(nTitle)}</div>
                                 <div style="font-size:13px;margin-top:3px;word-break:break-word;">${esc(nBody)}</div>
@@ -20180,6 +20248,10 @@
               : list
                   .map((tp) => {
                     const stCls = tp.status === "approved" ? "status-approved" : tp.status === "rejected" ? "status-rejected" : "status-pending";
+                    const fullName = String(tp.user_name || "").trim();
+                    const handle = tp.username ? "@" + tp.username : "";
+                    const userPrimary = fullName || handle || ("#" + tp.user_id);
+                    const userMeta = [fullName && handle ? handle : "", "#" + tp.user_id].filter(Boolean).join(" · ");
                     return `
                       <div class="row-card">
                         <div class="row-main">
@@ -20187,8 +20259,9 @@
                           <div class="row-info">
                             <span class="status-pill ${stCls}">${esc(getLocalizedItemStatus(tp.status, false))}</span>
                             <div class="row-title" style="margin-top:4px;">+${esc(Number(tp.amount).toLocaleString("en-US"))} ${esc(t("birr"))} · ${esc(tp.pay_method)}</div>
-                            <div class="row-sub">${esc(t("userLabel"))}: ${tp.username ? "@" + esc(tp.username) : esc(tp.user_id)} · ${esc(t("refLabel"))}: ${esc(tp.pay_ref)}</div>
-                            <div class="row-sub">${esc(formatDateTime(tp.created_at))} · ${esc(t("curBalLabel"))}: ${esc(Number(tp.wallet_balance_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                            <div class="row-sub" style="color:var(--text);font-weight:700;margin-top:2px;">👤 ${esc(t("userLabel"))}: ${esc(userPrimary)}${userMeta ? ` (${esc(userMeta)})` : ""}</div>
+                            <div class="row-sub">${esc(t("refLabel"))}: ${esc(tp.pay_ref)} · ${esc(formatDateTime(tp.created_at))}</div>
+                            <div class="row-sub" style="margin-top:3px;font-weight:700;color:var(--primary);">💳 ${esc(t("adminMilkiiWalletBalanceLabel"))}: ${esc(Number(tp.wallet_balance_etb || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
                           </div>
                         </div>
                         <div class="row-actions" style="margin-top:8px;">
@@ -26397,14 +26470,14 @@
         sheet.innerHTML = "";
       }
 
-      function openConfirmDialog(message, onConfirm) {
+      function openConfirmDialog(message, onConfirm, confirmLabel = "") {
         const bd = document.getElementById("dialogBackdrop");
         const dc = document.getElementById("dialogContent");
         dc.innerHTML = `
           <div style="font-weight:700;font-size:16px;margin-bottom:16px;">${esc(message)}</div>
           <div class="action-row">
             <button type="button" id="dlgCancel" class="btn">${esc(t("cancel"))}</button>
-            <button type="button" id="dlgConfirm" class="btn btn-danger">${esc(t("confirm"))}</button>
+            <button type="button" id="dlgConfirm" class="btn btn-danger">${esc(confirmLabel || t("confirm"))}</button>
           </div>
         `;
         bd.classList.add("open");
@@ -29657,6 +29730,8 @@
             const sc = btn.getAttribute("data-notif-scope") === "admin" ? "admin" : "user";
             if (sc === "admin" && !(state.me && state.me.isAdmin)) return;
             state.notifScopeTab = sc;
+            state.notifSelectMode = false;
+            if (state.notifSelectedIds instanceof Set) state.notifSelectedIds.clear();
             loadNotificationsInbox();
           });
         });
@@ -29675,6 +29750,100 @@
           });
         }
 
+        const notifSelectModeBtn = document.getElementById("notifSelectModeBtn");
+        if (notifSelectModeBtn) {
+          notifSelectModeBtn.addEventListener("click", () => {
+            state.notifSelectMode = true;
+            if (!(state.notifSelectedIds instanceof Set)) state.notifSelectedIds = new Set();
+            state.notifSelectedIds.clear();
+            renderApp();
+          });
+        }
+
+        const notifCancelSelectBtn = document.getElementById("notifCancelSelectBtn");
+        if (notifCancelSelectBtn) {
+          notifCancelSelectBtn.addEventListener("click", () => {
+            state.notifSelectMode = false;
+            if (state.notifSelectedIds instanceof Set) state.notifSelectedIds.clear();
+            renderApp();
+          });
+        }
+
+        const notifSelectAllBtn = document.getElementById("notifSelectAllBtn");
+        if (notifSelectAllBtn) {
+          notifSelectAllBtn.addEventListener("click", () => {
+            if (!(state.notifSelectedIds instanceof Set)) state.notifSelectedIds = new Set();
+            const isAdmin = Boolean(state.me && state.me.isAdmin);
+            const activeScope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+            const list = filterVisibleNotifications(
+              activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
+            );
+            const ids = list.map((n) => Number(n.id)).filter((id) => Number.isInteger(id) && id > 0);
+            const allSelected = ids.length > 0 && ids.every((id) => state.notifSelectedIds.has(id));
+            if (allSelected) {
+              state.notifSelectedIds.clear();
+            } else {
+              for (const id of ids) state.notifSelectedIds.add(id);
+            }
+            renderApp();
+          });
+        }
+
+        const notifDeleteSelectedBtn = document.getElementById("notifDeleteSelectedBtn");
+        if (notifDeleteSelectedBtn) {
+          notifDeleteSelectedBtn.addEventListener("click", () => {
+            if (!(state.notifSelectedIds instanceof Set)) state.notifSelectedIds = new Set();
+            const isAdmin = Boolean(state.me && state.me.isAdmin);
+            const activeScope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+            const list = filterVisibleNotifications(
+              activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || [])
+            );
+            const selectedIds = list
+              .map((n) => Number(n.id))
+              .filter((id) => Number.isInteger(id) && id > 0 && state.notifSelectedIds.has(id));
+            if (selectedIds.length === 0) return;
+            openConfirmDialog(
+              format(t("confirmDeleteSelectedNotifs"), { count: selectedIds.length }),
+              async () => {
+                await deleteSelectedNotifications(selectedIds, activeScope);
+              },
+              t("notifDeleteSelectedBtn")
+            );
+          });
+        }
+
+        const notifDeleteAllBtn = document.getElementById("notifDeleteAllBtn");
+        if (notifDeleteAllBtn) {
+          notifDeleteAllBtn.addEventListener("click", () => {
+            const isAdmin = Boolean(state.me && state.me.isAdmin);
+            const activeScope = isAdmin && state.notifScopeTab === "admin" ? "admin" : "user";
+            openConfirmDialog(
+              t("confirmDeleteAllNotifs"),
+              async () => {
+                await deleteAllNotifications(activeScope);
+              },
+              t("notifDeleteAllConfirmBtn")
+            );
+          });
+        }
+
+        document.querySelectorAll(".notif-select-chk").forEach((chk) => {
+          chk.addEventListener("click", (e) => {
+            e.stopPropagation();
+          });
+          chk.addEventListener("change", () => {
+            if (!(state.notifSelectedIds instanceof Set)) state.notifSelectedIds = new Set();
+            const id = Number(chk.getAttribute("data-notif-select-id"));
+            if (!id) return;
+            if (chk.checked) {
+              state.notifSelectedIds.add(id);
+            } else {
+              state.notifSelectedIds.delete(id);
+            }
+            renderApp();
+          });
+        });
+
         document.querySelectorAll("[data-notif-pref]").forEach((inp) => {
           inp.addEventListener("change", (e) => {
             const prefKey = inp.getAttribute("data-notif-pref");
@@ -29686,6 +29855,16 @@
         document.querySelectorAll("[data-open-notif]").forEach((card) => {
           card.addEventListener("click", () => {
             const notifId = Number(card.getAttribute("data-open-notif"));
+            if (state.notifSelectMode) {
+              if (!(state.notifSelectedIds instanceof Set)) state.notifSelectedIds = new Set();
+              if (state.notifSelectedIds.has(notifId)) {
+                state.notifSelectedIds.delete(notifId);
+              } else if (notifId > 0) {
+                state.notifSelectedIds.add(notifId);
+              }
+              renderApp();
+              return;
+            }
             const sc = card.getAttribute("data-notif-scope-val") === "admin" ? "admin" : "user";
             const list = sc === "admin" ? (state.adminNotifications || []) : (state.notifications || []);
             const notif = list.find((x) => Number(x.id) === notifId);
@@ -32962,11 +33141,23 @@
             if (!tid) return;
             btn.disabled = true;
             try {
-              await api(`/api/admin/wallet-topups/${tid}/approve`, { method: "POST" });
+              const res = await api(`/api/admin/wallet-topups/${tid}/approve`, { method: "POST" });
               state.analytics = null;
+              if (res && res.user_id && Array.isArray(state.adminWalletTopups)) {
+                const updatedBal = Number(res.wallet_balance_etb ?? res.balance_after ?? 0);
+                for (const tp of state.adminWalletTopups) {
+                  if (String(tp.user_id) === String(res.user_id)) {
+                    tp.wallet_balance_etb = updatedBal;
+                  }
+                }
+                if (state.me && String(state.me.id) === String(res.user_id)) {
+                  state.me.wallet_balance_etb = updatedBal;
+                  if (state.wallet) state.wallet.balance_etb = updatedBal;
+                }
+              }
               showToast(t("topupApprovedOk"));
               api("/api/me").then((me) => { if (me) { state.me = me; renderApp(); } }).catch(() => {});
-              loadAdminWalletTopups();
+              await loadAdminWalletTopups();
             } catch (e) {
               btn.disabled = false;
               showToast(e.message);
@@ -33602,6 +33793,7 @@
         saveDeletedNotifIds([...prevIds, numId]);
         state.notifications = (state.notifications || []).filter((n) => Number(n.id) !== numId);
         state.adminNotifications = (state.adminNotifications || []).filter((n) => Number(n.id) !== numId);
+        if (state.notifSelectedIds instanceof Set) state.notifSelectedIds.delete(numId);
         renderApp();
         try {
           await api(`/api/notifications/${numId}`, { method: "DELETE" });
@@ -33616,6 +33808,77 @@
           renderApp();
         } catch (e) {
           showToast(e.message);
+        }
+      }
+
+      async function deleteSelectedNotifications(ids, scope) {
+        const cleanIds = Array.from(
+          new Set((ids || []).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))
+        );
+        if (cleanIds.length === 0) return;
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const activeScope = isAdmin && scope === "admin" ? "admin" : "user";
+        const delSet = new Set(cleanIds);
+        saveDeletedNotifIds([...loadDeletedNotifIds(), ...cleanIds]);
+        if (activeScope === "admin") {
+          state.adminNotifications = (state.adminNotifications || []).filter((n) => !delSet.has(Number(n.id)));
+        } else {
+          state.notifications = (state.notifications || []).filter((n) => !delSet.has(Number(n.id)));
+        }
+        state.notifSelectMode = false;
+        if (state.notifSelectedIds instanceof Set) state.notifSelectedIds.clear();
+        renderApp();
+        try {
+          const res = await api("/api/notifications/delete-selected", {
+            method: "POST",
+            body: JSON.stringify({ ids: cleanIds, scope: activeScope })
+          });
+          showToast(t("notifSelectedDeleted"));
+          const counts = res && res.unread_counts ? res.unread_counts : await api("/api/unread-counts");
+          state.unreadCounts = {
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          updateNavBadgesInDom();
+          renderApp();
+        } catch (e) {
+          showToast(e.message);
+          await loadNotificationsInbox();
+        }
+      }
+
+      async function deleteAllNotifications(scope) {
+        const isAdmin = Boolean(state.me && state.me.isAdmin);
+        const activeScope = isAdmin && scope === "admin" ? "admin" : "user";
+        const currentList = activeScope === "admin" ? (state.adminNotifications || []) : (state.notifications || []);
+        const currentIds = currentList.map((n) => Number(n.id)).filter((id) => Number.isInteger(id) && id > 0);
+        if (currentIds.length > 0) {
+          saveDeletedNotifIds([...loadDeletedNotifIds(), ...currentIds]);
+        }
+        if (activeScope === "admin") {
+          state.adminNotifications = [];
+        } else {
+          state.notifications = [];
+        }
+        state.notifSelectMode = false;
+        if (state.notifSelectedIds instanceof Set) state.notifSelectedIds.clear();
+        renderApp();
+        try {
+          const res = await api("/api/notifications/delete-all", {
+            method: "POST",
+            body: JSON.stringify({ scope: activeScope })
+          });
+          showToast(t("notifAllDeleted"));
+          const counts = res && res.unread_counts ? res.unread_counts : await api("/api/unread-counts");
+          state.unreadCounts = {
+            notifications_unread: Number(counts.notifications_unread || 0),
+            admin_notifications_unread: isAdmin ? Number(counts.admin_notifications_unread || 0) : 0
+          };
+          updateNavBadgesInDom();
+          renderApp();
+        } catch (e) {
+          showToast(e.message);
+          await loadNotificationsInbox();
         }
       }
 

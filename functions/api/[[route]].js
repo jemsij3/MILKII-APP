@@ -16906,6 +16906,67 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
+    // POST /api/notifications/delete-selected
+    if (method === "POST" && route.length === 2 && route[0] === "notifications" && route[1] === "delete-selected") {
+      const body = await readJsonBody(request);
+      const scope = body?.scope === "admin" && user.isAdmin ? "admin" : "user";
+      const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+      const cleanIds = Array.from(
+        new Set(rawIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0))
+      ).slice(0, 200);
+      if (cleanIds.length === 0) {
+        return err("No notifications selected.", 400);
+      }
+      const placeholders = cleanIds.map(() => "?").join(", ");
+      const updRes = await env.DB.prepare(
+        `UPDATE notifications
+         SET is_deleted = 1, is_read = 1
+         WHERE user_id = ? AND scope = ? AND is_deleted = 0 AND id IN (${placeholders})`
+      ).bind(user.id, scope, ...cleanIds).run();
+      const notifRow = await env.DB.prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
+           COALESCE(SUM(CASE WHEN scope = 'admin' THEN 1 ELSE 0 END), 0) AS admin_notifs
+         FROM notifications
+         WHERE user_id = ? AND is_read = 0 AND is_deleted = 0`
+      ).bind(user.id).first();
+      return json({
+        ok: true,
+        deleted_ids: cleanIds,
+        deleted_count: Number(updRes?.meta?.changes || 0),
+        unread_counts: {
+          notifications_unread: Number(notifRow?.user_notifs || 0),
+          admin_notifications_unread: user.isAdmin ? Number(notifRow?.admin_notifs || 0) : 0
+        }
+      });
+    }
+
+    // POST /api/notifications/delete-all
+    if (method === "POST" && route.length === 2 && route[0] === "notifications" && route[1] === "delete-all") {
+      const body = await readJsonBody(request);
+      const scope = body?.scope === "admin" && user.isAdmin ? "admin" : "user";
+      const updRes = await env.DB.prepare(
+        `UPDATE notifications
+         SET is_deleted = 1, is_read = 1
+         WHERE user_id = ? AND scope = ? AND is_deleted = 0`
+      ).bind(user.id, scope).run();
+      const notifRow = await env.DB.prepare(
+        `SELECT
+           COALESCE(SUM(CASE WHEN scope = 'user' THEN 1 ELSE 0 END), 0) AS user_notifs,
+           COALESCE(SUM(CASE WHEN scope = 'admin' THEN 1 ELSE 0 END), 0) AS admin_notifs
+         FROM notifications
+         WHERE user_id = ? AND is_read = 0 AND is_deleted = 0`
+      ).bind(user.id).first();
+      return json({
+        ok: true,
+        deleted_count: Number(updRes?.meta?.changes || 0),
+        unread_counts: {
+          notifications_unread: Number(notifRow?.user_notifs || 0),
+          admin_notifications_unread: user.isAdmin ? Number(notifRow?.admin_notifs || 0) : 0
+        }
+      });
+    }
+
     // DELETE /api/notifications/:id
     if (method === "DELETE" && route.length === 2 && route[0] === "notifications") {
       const notifId = Number(route[1]);
@@ -20235,7 +20296,7 @@ export async function onRequest(context) {
               )
             );
           }
-          return json({ ok: true, balance_after: newBal });
+          return json({ ok: true, user_id: String(row.user_id), balance_after: newBal, wallet_balance_etb: newBal });
         }
 
         const body = await readJsonBody(request);
