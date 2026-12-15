@@ -3364,6 +3364,9 @@ async function ensureSalesTrustSchema(db) {
           { name: "flagged_by_users", def: "flagged_by_users TEXT NOT NULL DEFAULT '[]'" },
           { name: "expires_at", def: "expires_at INTEGER DEFAULT NULL" }
         ]).catch(() => {});
+        await db.prepare(
+          "UPDATE users SET buyers_served_count = COALESCE(sold_on_milkii_count, 0) WHERE COALESCE(buyers_served_count, 0) != COALESCE(sold_on_milkii_count, 0)"
+        ).run().catch(() => {});
         salesTrustSchemaReady = true;
         return true;
       } catch {
@@ -3563,6 +3566,7 @@ async function ensureSchema(env) {
           { name: "invited_followers_count", def: "invited_followers_count INTEGER DEFAULT 0" },
           { name: "invited_by_shop_id", def: "invited_by_shop_id TEXT" },
           { name: "buyers_served_count", def: "buyers_served_count INTEGER DEFAULT 0" },
+          { name: "sold_on_milkii_count", def: "sold_on_milkii_count INTEGER NOT NULL DEFAULT 0" },
           { name: "avg_response_minutes", def: "avg_response_minutes REAL" },
           { name: "response_samples_count", def: "response_samples_count INTEGER DEFAULT 0" },
           { name: "wallet_balance_etb", def: "wallet_balance_etb INTEGER NOT NULL DEFAULT 0" },
@@ -4723,7 +4727,8 @@ function serializeShopFields(row, includePrivateSocial = false, isVipActiveOverr
     workingHours,
     invitedFollowersCount: Math.max(0, Number(row?.invited_followers_count || 0)),
     invitedByShopId: String(row?.invited_by_shop_id || ""),
-    buyersServedCount: Math.max(0, Number(row?.buyers_served_count || 0)),
+    buyersServedCount: Math.max(0, Number(row?.sold_on_milkii_count ?? row?.buyers_served_count ?? 0)),
+    sold_on_milkii_count: Math.max(0, Number(row?.sold_on_milkii_count ?? row?.buyers_served_count ?? 0)),
     avgResponseMinutes,
     responseSamplesCount: Math.max(0, samples)
   };
@@ -4914,16 +4919,10 @@ async function recordShopBuyerServed(db, shopOwnerId, buyerId, source = "chat", 
   try {
     const shopRow = await db.prepare("SELECT user_id FROM users WHERE user_id = ?").bind(owner).first();
     if (!shopRow) return;
-    const ins = await db
+    await db
       .prepare("INSERT OR IGNORE INTO shop_buyers_served (shop_owner_id, buyer_id, source, created_at) VALUES (?, ?, ?, ?)")
       .bind(owner, buyer, String(source || "chat"), nowSec)
       .run();
-    if (ins.meta && ins.meta.changes > 0) {
-      await db
-        .prepare("UPDATE users SET buyers_served_count = (SELECT COUNT(*) FROM shop_buyers_served WHERE shop_owner_id = ?) WHERE user_id = ?")
-        .bind(owner, owner)
-        .run();
-    }
   } catch {}
 }
 
@@ -5444,6 +5443,7 @@ async function applyCompetitionBoostsToItems(db, items, nowSec = Math.floor(Date
 async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.now() / 1000)) {
   await ensureCompetitionSchema(db);
   await ensureAnalyticsItemsSchema(db).catch(() => {});
+  await ensureSalesTrustSchema(db).catch(() => {});
 
   const cfg = await getCompetitionConfig(db);
   const win = getCompetitionWindowState(cfg, nowSec);
@@ -5462,6 +5462,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
                     u.shop_name, u.vip_status, u.vip_expires_at, u.vip_shop_access,
                     COALESCE(u.vip_display, 1) AS vip_display,
                     COALESCE(u.tg_verified, 0) AS tg_verified,
+                    COALESCE(u.sold_on_milkii_count, 0) AS sold_on_milkii_count,
                     CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
                     COALESCE(st.all_time_total, 0) AS all_time_total,
                     COALESCE(st.all_time_live, 0) AS all_time_live,
@@ -5493,6 +5494,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
                     NULL AS shop_name, u.vip_status, u.vip_expires_at, 0 AS vip_shop_access,
                     1 AS vip_display,
                     COALESCE(u.tg_verified, 0) AS tg_verified,
+                    0 AS sold_on_milkii_count,
                     CASE WHEN b.user_id IS NOT NULL THEN 1 ELSE 0 END AS is_banned,
                     COALESCE(st.all_time_total, 0) AS all_time_total,
                     COALESCE(st.all_time_live, 0) AS all_time_live,
@@ -5556,7 +5558,7 @@ async function computeCompetitionLeaderboard(db, env, nowSec = Math.floor(Date.n
     const roundBonusPts = sameRound ? Math.max(0, Number(st.round_bonus_pts) || 0) : 0;
     const allTimeTotal = Math.max(0, Number(u.all_time_total) || 0);
     const allTimeLive = Math.max(0, Number(u.all_time_live) || 0);
-    const allTimeSold = Math.max(0, Number(u.all_time_sold) || 0);
+    const allTimeSold = Math.max(0, Number(u.sold_on_milkii_count) || 0);
     const allTimeViews = Math.max(0, Number(u.all_time_views) || 0);
 
     let effectiveViews = allTimeViews;
@@ -13586,6 +13588,7 @@ export async function onRequest(context) {
         });
       }
 
+      await ensureSalesTrustSchema(env.DB);
       const dayAgoSec = nowSec - 86400;
       const today = todayUtc();
       const [meRow, sellerStats, settings, usageRow, followsRes] = await Promise.all([
@@ -13601,6 +13604,7 @@ export async function onRequest(context) {
                       shop_name, shop_tagline, shop_region, shop_city, shop_banner_url, banner_removal_reason, banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, shop_working_hours, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      COALESCE(sold_on_milkii_count, 0) AS sold_on_milkii_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
                       admin_warning, admin_warning_at
                FROM users WHERE user_id = ?`
@@ -13616,6 +13620,7 @@ export async function onRequest(context) {
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       shop_tiktok_url, shop_telegram_channel_url,
                       social_links_status, NULL AS shop_working_hours, invited_followers_count, invited_by_shop_id, buyers_served_count,
+                      0 AS sold_on_milkii_count,
                       avg_response_minutes, response_samples_count, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb,
                       NULL AS admin_warning, 0 AS admin_warning_at
                FROM users WHERE user_id = ?`
@@ -13989,6 +13994,7 @@ export async function onRequest(context) {
                   banner_removal_reason, banner_removed_at,
                   shop_tiktok_url, shop_telegram_channel_url, social_links_status, shop_working_hours,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
+                  COALESCE(sold_on_milkii_count, 0) AS sold_on_milkii_count,
                   avg_response_minutes, response_samples_count
            FROM users WHERE user_id = ?`
         )
@@ -14122,6 +14128,7 @@ export async function onRequest(context) {
                   banner_removal_reason, banner_removed_at,
                   shop_tiktok_url, shop_telegram_channel_url, social_links_status, shop_working_hours,
                   invited_followers_count, invited_by_shop_id, buyers_served_count,
+                  COALESCE(sold_on_milkii_count, 0) AS sold_on_milkii_count,
                   avg_response_minutes, response_samples_count
            FROM users WHERE user_id = ?`
         )
@@ -14703,6 +14710,7 @@ export async function onRequest(context) {
                       u.vip_shop_access, u.shop_name, u.shop_tagline, u.shop_region, u.shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      COALESCE(u.sold_on_milkii_count, 0) AS sold_on_milkii_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -14724,6 +14732,7 @@ export async function onRequest(context) {
                       u.shop_name, u.shop_tagline, NULL AS shop_region, NULL AS shop_city, u.shop_banner_url,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      0 AS sold_on_milkii_count,
                       u.avg_response_minutes, u.response_samples_count, u.last_seen
                FROM users u
                LEFT JOIN banned b ON b.user_id = u.user_id
@@ -15789,7 +15798,7 @@ export async function onRequest(context) {
           if (reason === "milkii") {
             soldStmts.push(
               env.DB.prepare(
-                "UPDATE users SET sold_on_milkii_count = COALESCE(sold_on_milkii_count, 0) + 1 WHERE user_id = ?"
+                "UPDATE users SET sold_on_milkii_count = COALESCE(sold_on_milkii_count, 0) + 1, buyers_served_count = COALESCE(sold_on_milkii_count, 0) + 1 WHERE user_id = ?"
               ).bind(String(item.owner_id)),
               env.DB.prepare(
                 `INSERT INTO platform_stats (stat_key, stat_value, updated_at)
@@ -18125,6 +18134,7 @@ export async function onRequest(context) {
                   u.banner_removal_reason, u.banner_removed_at,
                   u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, u.shop_working_hours,
                   u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                  COALESCE(u.sold_on_milkii_count, 0) AS sold_on_milkii_count,
                   u.avg_response_minutes, u.response_samples_count, u.admin_warning, u.admin_warning_at,
                   COALESCE(ic.itemCount, 0) AS itemCount,
                   COALESCE(ic.approvedCount, 0) AS approvedCount,
@@ -18169,6 +18179,7 @@ export async function onRequest(context) {
                       NULL AS banner_removal_reason, 0 AS banner_removed_at,
                       u.shop_tiktok_url, u.shop_telegram_channel_url, u.social_links_status, NULL AS shop_working_hours,
                       u.invited_followers_count, u.invited_by_shop_id, u.buyers_served_count,
+                      0 AS sold_on_milkii_count,
                       u.avg_response_minutes, u.response_samples_count, NULL AS admin_warning, 0 AS admin_warning_at,
                       COALESCE(ic.itemCount, 0) AS itemCount,
                       COALESCE(ic.approvedCount, 0) AS approvedCount,

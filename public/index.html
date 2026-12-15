@@ -17702,7 +17702,7 @@
                 <div class="shop-trust-lbl">${esc(t("shopFollowingLabel"))}</div>
               </button>
               <div class="shop-trust-cell">
-                <div class="shop-trust-val">${esc(Number(me.buyersServedCount || 0))}</div>
+                <div class="shop-trust-val">${esc(Number(me.sold_on_milkii_count ?? me.buyersServedCount ?? 0))}</div>
                 <div class="shop-trust-lbl">${esc(t("vipShopBuyersServed"))}</div>
               </div>
               <div class="shop-trust-cell">
@@ -24879,7 +24879,7 @@
                          </div>
                          <div class="shop-about-content">
                            <div class="shop-about-label">${esc(t("vipShopBuyersServed"))}</div>
-                           <div class="shop-about-value">${esc(Number(s.buyersServedCount || 0))}</div>
+                           <div class="shop-about-value">${esc(Number(s.sold_on_milkii_count ?? s.buyersServedCount ?? 0))}</div>
                          </div>
                        </div>
                        <div class="shop-about-row">
