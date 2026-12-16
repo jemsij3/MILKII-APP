@@ -8318,24 +8318,27 @@
         adminWalletBalancesEmpty: "No users with a wallet balance found.",
         adminWalletBalancesShowingTotal: "Shown total",
         adminWalletTransferTitle: "Send to User Wallet",
-        adminWalletTransferDesc: "Credit a positive Birr amount directly to a user's MILKII Wallet by @username.",
+        adminWalletTransferDesc: "Send a positive Birr amount from your My Wallet balance to a user's MILKII Wallet by @username.",
         adminWalletTransferUsernameLabel: "Recipient @username",
         adminWalletTransferUsernamePlaceholder: "e.g. @username",
         adminWalletTransferAmountLabel: "Amount (Birr)",
         adminWalletTransferAmountPlaceholder: "Enter whole Birr amount",
         adminWalletTransferReasonLabel: "Reason / Note (optional)",
         adminWalletTransferReasonPlaceholder: "e.g. Campaign reward or refund",
+        adminWalletTransferBalanceLabel: "My Wallet balance: {balance} Birr",
         adminWalletTransferSummaryHint: "Enter a @username and positive whole Birr amount to review summary.",
-        adminWalletTransferSummaryLine: "Transfer +{amount} Birr to @{username}",
+        adminWalletTransferSummaryLine: "Send {amount} Birr from My Wallet to @{username} (Remaining: {remaining} Birr)",
         adminWalletTransferReasonPrefix: "Note: ",
-        adminWalletTransferConfirmLabel: "I confirm sending {amount} Birr to @{username}",
-        adminWalletTransferConfirmEmpty: "I confirm this MILKII Wallet transfer",
-        adminWalletTransferBtn: "Send to User Wallet",
+        adminWalletTransferConfirmLabel: "I confirm sending {amount} Birr from my wallet to @{username}",
+        adminWalletTransferConfirmEmpty: "I confirm sending from my MILKII Wallet",
+        adminWalletTransferBtn: "Send from My Wallet",
         adminWalletTransferSending: "Sending...",
         adminWalletTransferErrUsername: "Please enter a valid @username.",
+        adminWalletTransferErrSelf: "You cannot send wallet funds to your own @username.",
         adminWalletTransferErrAmount: "Enter a positive whole number in Birr.",
+        adminWalletTransferErrInsufficient: "Insufficient My Wallet balance ({balance} Birr available).",
         adminWalletTransferErrConfirm: "Please check the confirmation box before sending.",
-        adminWalletTransferSuccess: "Sent +{amount} Birr to @{username}. New balance: {balance} Birr.",
+        adminWalletTransferSuccess: "Sent {amount} Birr from My Wallet to @{username}. Remaining balance: {balance} Birr.",
         viewBtn: "View",
         selectOption: "Select...",
         errUpload: "Upload failed. Please try again.",
@@ -9757,24 +9760,27 @@
         adminWalletBalancesEmpty: "Fayyadamaan madaallii wallet qabu hin argamne.",
         adminWalletBalancesShowingTotal: "Waliigala mul'atu",
         adminWalletTransferTitle: "Gara Wallet Fayyadamaatti Ergi",
-        adminWalletTransferDesc: "@username fayyadamaa irratti hundaa'uun Birrii gara wallet MILKII isaaniitti kallattiin ergi.",
+        adminWalletTransferDesc: "@username fayyadamaa irratti hundaa'uun Birrii madaallii My Wallet keessan irraa gara wallet MILKII isaaniitti ergaa.",
         adminWalletTransferUsernameLabel: "@username Fudhataa",
         adminWalletTransferUsernamePlaceholder: "fkn. @username",
         adminWalletTransferAmountLabel: "Hanga Maallaqaa (Birrii)",
         adminWalletTransferAmountPlaceholder: "Birrii guutuu galchi",
         adminWalletTransferReasonLabel: "Sababa / Yaadannoo (filannoo)",
         adminWalletTransferReasonPlaceholder: "fkn. Badhaasa ykn deebii",
+        adminWalletTransferBalanceLabel: "Madaallii My Wallet: {balance} Birrii",
         adminWalletTransferSummaryHint: "Gabaabina mirkaneessaa ilaaluuf @username fi Birrii galchi.",
-        adminWalletTransferSummaryLine: "+{amount} Birrii gara @{username} erguu",
+        adminWalletTransferSummaryLine: "My Wallet irraa {amount} Birrii gara @{username} erguu (Kan hafu: {remaining} Birrii)",
         adminWalletTransferReasonPrefix: "Yaadannoo: ",
-        adminWalletTransferConfirmLabel: "{amount} Birrii gara @{username} erguu nan mirkaneessa",
-        adminWalletTransferConfirmEmpty: "Ergaa Wallet MILKII kana nan mirkaneessa",
-        adminWalletTransferBtn: "Gara Wallet Fayyadamaatti Ergi",
+        adminWalletTransferConfirmLabel: "Wallet koo irraa {amount} Birrii gara @{username} erguu nan mirkaneessa",
+        adminWalletTransferConfirmEmpty: "Wallet MILKII koo irraa erguu nan mirkaneessa",
+        adminWalletTransferBtn: "My Wallet irraa Ergi",
         adminWalletTransferSending: "Ergaa jira...",
         adminWalletTransferErrUsername: "Maaloo @username sirrii galchi.",
+        adminWalletTransferErrSelf: "Gara @username ofii keetiitti maallaqa erguu hin dandeessu.",
         adminWalletTransferErrAmount: "Lakkoofsa guutuu Birrii 0 ol galchi.",
+        adminWalletTransferErrInsufficient: "Madaalliin My Wallet gahaa miti ({balance} Birrii qofa jira).",
         adminWalletTransferErrConfirm: "Maaloo erguun dura sanduuqa mirkaneessaa mallatteessi.",
-        adminWalletTransferSuccess: "+{amount} Birrii gara @{username} ergameera. Madaallii haaraa: {balance} Birrii.",
+        adminWalletTransferSuccess: "My Wallet irraa {amount} Birrii gara @{username} ergameera. Kan hafe: {balance} Birrii.",
         viewBtn: "Ilaali",
         selectOption: "Filadhu...",
         errUpload: "Olkaa'uun hin milkoofne. Irra deebi'ii yaali.",
@@ -11196,24 +11202,27 @@
         adminWalletBalancesEmpty: "የዋሌት ቀሪ ሂሳብ ያለው ተጠቃሚ አልተገኘም።",
         adminWalletBalancesShowingTotal: "የሚታየው ጠቅላላ",
         adminWalletTransferTitle: "ወደ የተጠቃሚ ዋሌት ላክ",
-        adminWalletTransferDesc: "በ@username በመጠቀም በቀጥታ ወደ ተጠቃሚው MILKII ዋሌት ብር ያስገቡ።",
+        adminWalletTransferDesc: "ከራስዎ My Wallet ቀሪ ሂሳብ በ@username ወደ ተጠቃሚው MILKII ዋሌት ብር ይላኩ።",
         adminWalletTransferUsernameLabel: "የተቀባይ @username",
         adminWalletTransferUsernamePlaceholder: "ለምሳሌ @username",
         adminWalletTransferAmountLabel: "መጠን (ብር)",
         adminWalletTransferAmountPlaceholder: "ሙሉ የብር መጠን ያስገቡ",
         adminWalletTransferReasonLabel: "ምክንያት / ማስታወሻ (አማራጭ)",
         adminWalletTransferReasonPlaceholder: "ለምሳሌ የሽልማት ወይም ተመላሽ",
+        adminWalletTransferBalanceLabel: "የMy Wallet ቀሪ ሂሳብ: {balance} ብር",
         adminWalletTransferSummaryHint: "ማጠቃለያውን ለማየት @username እና ትክክለኛ የብር መጠን ያስገቡ።",
-        adminWalletTransferSummaryLine: "+{amount} ብር ወደ @{username} መላክ",
+        adminWalletTransferSummaryLine: "ከMy Wallet {amount} ብር ወደ @{username} መላክ (ቀሪ: {remaining} ብር)",
         adminWalletTransferReasonPrefix: "ማስታወሻ: ",
-        adminWalletTransferConfirmLabel: "{amount} ብር ወደ @{username} መላክን አረጋግጣለሁ",
-        adminWalletTransferConfirmEmpty: "ይህን የMILKII ዋሌት ማስተላለፍ አረጋግጣለሁ",
-        adminWalletTransferBtn: "ወደ የተጠቃሚ ዋሌት ላክ",
+        adminWalletTransferConfirmLabel: "ከዋሌቴ {amount} ብር ወደ @{username} መላክን አረጋግጣለሁ",
+        adminWalletTransferConfirmEmpty: "ከMILKII ዋሌቴ መላክን አረጋግጣለሁ",
+        adminWalletTransferBtn: "ከMy Wallet ላክ",
         adminWalletTransferSending: "በመላክ ላይ...",
         adminWalletTransferErrUsername: "እባክዎ ትክክለኛ @username ያስገቡ።",
+        adminWalletTransferErrSelf: "ወደ ራስዎ @username ገንዘብ መላክ አይችሉም።",
         adminWalletTransferErrAmount: "እባክዎ ከ0 የሚበልጥ ሙሉ የብር መጠን ያስገቡ።",
+        adminWalletTransferErrInsufficient: "የMy Wallet ቀሪ ሂሳብ በቂ አይደለም ({balance} ብር አለ)።",
         adminWalletTransferErrConfirm: "እባክዎ ከመላክዎ በፊት የማረጋገጫ ሳጥኑን ይምረጡ።",
-        adminWalletTransferSuccess: "+{amount} ብር ወደ @{username} ተልኳል። አዲስ ቀሪ ሂሳብ: {balance} ብር።",
+        adminWalletTransferSuccess: "ከMy Wallet {amount} ብር ወደ @{username} ተልኳል። ቀሪ ሂሳብ: {balance} ብር።",
         viewBtn: "ይመልከቱ",
         selectOption: "ይምረጡ...",
         errUpload: "መጫን አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
@@ -12281,6 +12290,14 @@
       function hasAnyAdminPerm(perms) {
         if (!Array.isArray(perms) || perms.length === 0) return false;
         return perms.some((p) => hasAdminPerm(p));
+      }
+
+      function canSendFromVerifiedAdminWallet() {
+        const me = state.me;
+        if (!me) return false;
+        if (!(hasAdminPerm("wallet.manage") || Boolean(me.isOwner))) return false;
+        const cleanSelfUname = String(me.username || "").trim().replace(/^@+/, "");
+        return Boolean(me.tg_verified) && Boolean(cleanSelfUname);
       }
 
       let rbacSyncPromise = null;
@@ -18793,6 +18810,7 @@
                  </div>`
               : ""
           }
+          ${canSendFromVerifiedAdminWallet() ? renderAdminWalletTransferCardHtml() : ""}
           ${
             topups.length > 0
               ? `<div style="margin-bottom:14px;">
@@ -20699,22 +20717,36 @@
 
       function renderAdminWalletTransferCardHtml() {
         const tf = state.adminWalletTransfer || {};
+        const senderBal = getWalletBalance();
+        const selfUname = String(state.me?.username || "").trim().replace(/^@+/, "").toLowerCase();
         const cleanUname = String(tf.username || "").trim().replace(/^@+/, "");
         const rawAmtStr = String(tf.amount || "").trim();
         const amtNum = /^\d+$/.test(rawAmtStr) ? Number(rawAmtStr) : 0;
         const validAmt = Number.isInteger(amtNum) && amtNum > 0;
+        const validUser = Boolean(cleanUname && !/\s/.test(cleanUname));
+        const isSelfTarget = Boolean(validUser && selfUname && cleanUname.toLowerCase() === selfUname);
+        const insufficientBal = validAmt && amtNum > senderBal;
         const reasonStr = String(tf.reason || "").replace(/\s+/g, " ").trim();
-        const isReady = Boolean(cleanUname && !/\s/.test(cleanUname) && validAmt && tf.confirmed && !tf.submitting);
-        const summaryMain = cleanUname && validAmt
-          ? format(t("adminWalletTransferSummaryLine"), { amount: amtNum.toLocaleString("en-US"), username: cleanUname })
+        const isReady = Boolean(validUser && !isSelfTarget && validAmt && !insufficientBal && tf.confirmed && !tf.submitting);
+        const summaryMain = isSelfTarget
+          ? t("adminWalletTransferErrSelf")
+          : insufficientBal
+          ? format(t("adminWalletTransferErrInsufficient"), { balance: senderBal.toLocaleString("en-US") })
+          : validUser && validAmt
+          ? format(t("adminWalletTransferSummaryLine"), {
+              amount: amtNum.toLocaleString("en-US"),
+              username: cleanUname,
+              remaining: Math.max(0, senderBal - amtNum).toLocaleString("en-US")
+            })
           : t("adminWalletTransferSummaryHint");
-        const confirmLabel = cleanUname && validAmt
+        const confirmLabel = validUser && !isSelfTarget && validAmt && !insufficientBal
           ? format(t("adminWalletTransferConfirmLabel"), { amount: amtNum.toLocaleString("en-US"), username: cleanUname })
           : t("adminWalletTransferConfirmEmpty");
         return `
           <div class="section-card" style="margin-bottom:12px;">
             <h4 class="section-title" style="margin-bottom:4px;">💸 ${esc(t("adminWalletTransferTitle"))}</h4>
-            <p class="row-sub" style="margin:0 0 10px;">${esc(t("adminWalletTransferDesc"))}</p>
+            <p class="row-sub" style="margin:0 0 6px;">${esc(t("adminWalletTransferDesc"))}</p>
+            <div class="row-sub" style="margin:0 0 10px;font-weight:800;color:var(--primary);">💳 ${esc(format(t("adminWalletTransferBalanceLabel"), { balance: senderBal.toLocaleString("en-US") }))}</div>
             <div class="field-group" style="margin-bottom:8px;">
               <label class="field-label" for="adminWalletTransferUsername"><span>${esc(t("adminWalletTransferUsernameLabel"))}<span class="req">*</span></span></label>
               <input id="adminWalletTransferUsername" class="input" type="text" maxlength="65" value="${esc(tf.username || "")}" placeholder="${esc(t("adminWalletTransferUsernamePlaceholder"))}" ${tf.submitting ? "disabled" : ""} />
@@ -20728,8 +20760,8 @@
               <input id="adminWalletTransferReason" class="input" type="text" maxlength="240" value="${esc(tf.reason || "")}" placeholder="${esc(t("adminWalletTransferReasonPlaceholder"))}" ${tf.submitting ? "disabled" : ""} />
             </div>
             <div id="adminWalletTransferSummary" class="info-box" style="margin:0 0 10px;">
-              <div style="font-weight:800;">${esc(summaryMain)}</div>
-              ${cleanUname && validAmt && reasonStr ? `<div class="row-sub" style="margin-top:3px;">${esc(t("adminWalletTransferReasonPrefix") + reasonStr)}</div>` : ""}
+              <div style="font-weight:800;${isSelfTarget || insufficientBal ? "color:var(--danger);" : ""}">${esc(summaryMain)}</div>
+              ${validUser && !isSelfTarget && validAmt && !insufficientBal && reasonStr ? `<div class="row-sub" style="margin-top:3px;">${esc(t("adminWalletTransferReasonPrefix") + reasonStr)}</div>` : ""}
             </div>
             <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:10px;">
               <input id="adminWalletTransferConfirmChk" type="checkbox" ${tf.confirmed ? "checked" : ""} ${tf.submitting ? "disabled" : ""} style="width:16px;height:16px;margin-top:2px;accent-color:var(--primary);flex-shrink:0;cursor:pointer;" />
@@ -20755,7 +20787,7 @@
             <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(stats.wallet_total ?? stats.approved_total ?? 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(Number(stats.approved_total || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statApprovedTopups"))}</div></div>
           </div>
-          ${canManageWallet ? renderAdminWalletTransferCardHtml() : ""}
+          ${canSendFromVerifiedAdminWallet() ? renderAdminWalletTransferCardHtml() : ""}
           <div class="admin-tabs">
             <button type="button" class="btn btn-sm${state.adminTopupTab === "pending" ? " btn-primary" : ""}" data-admin-topup-tab="pending">${esc(t("tabPending"))}</button>
             <button type="button" class="btn btn-sm${state.adminTopupTab === "all" ? " btn-primary" : ""}" data-admin-topup-tab="all">${esc(t("tabAll"))}</button>
@@ -34093,27 +34125,39 @@
           });
         });
 
-        // Admin Wallet Top-Ups Handlers
+        // Wallet-to-User Transfer Handlers (verified admin/owner My Wallet -> user wallet)
         const syncAdminWalletTransferPreview = () => {
           const tf = state.adminWalletTransfer || (state.adminWalletTransfer = { username: "", amount: "", reason: "", confirmed: false, submitting: false, error: "" });
+          const senderBal = getWalletBalance();
+          const selfUname = String(state.me?.username || "").trim().replace(/^@+/, "").toLowerCase();
           const cleanUname = String(tf.username || "").trim().replace(/^@+/, "");
           const rawAmtStr = String(tf.amount || "").trim();
           const amtNum = /^\d+$/.test(rawAmtStr) ? Number(rawAmtStr) : 0;
           const validAmt = Number.isInteger(amtNum) && amtNum > 0;
           const reasonStr = String(tf.reason || "").replace(/\s+/g, " ").trim();
           const validUser = Boolean(cleanUname && !/\s/.test(cleanUname));
+          const isSelfTarget = Boolean(validUser && selfUname && cleanUname.toLowerCase() === selfUname);
+          const insufficientBal = validAmt && amtNum > senderBal;
 
           const summaryEl = document.getElementById("adminWalletTransferSummary");
           if (summaryEl) {
-            const summaryMain = validUser && validAmt
-              ? format(t("adminWalletTransferSummaryLine"), { amount: amtNum.toLocaleString("en-US"), username: cleanUname })
+            const summaryMain = isSelfTarget
+              ? t("adminWalletTransferErrSelf")
+              : insufficientBal
+              ? format(t("adminWalletTransferErrInsufficient"), { balance: senderBal.toLocaleString("en-US") })
+              : validUser && validAmt
+              ? format(t("adminWalletTransferSummaryLine"), {
+                  amount: amtNum.toLocaleString("en-US"),
+                  username: cleanUname,
+                  remaining: Math.max(0, senderBal - amtNum).toLocaleString("en-US")
+                })
               : t("adminWalletTransferSummaryHint");
-            summaryEl.innerHTML = `<div style="font-weight:800;">${esc(summaryMain)}</div>`
-              + (validUser && validAmt && reasonStr ? `<div class="row-sub" style="margin-top:3px;">${esc(t("adminWalletTransferReasonPrefix") + reasonStr)}</div>` : "");
+            summaryEl.innerHTML = `<div style="font-weight:800;${isSelfTarget || insufficientBal ? "color:var(--danger);" : ""}">${esc(summaryMain)}</div>`
+              + (validUser && !isSelfTarget && validAmt && !insufficientBal && reasonStr ? `<div class="row-sub" style="margin-top:3px;">${esc(t("adminWalletTransferReasonPrefix") + reasonStr)}</div>` : "");
           }
           const confirmTextEl = document.getElementById("adminWalletTransferConfirmText");
           if (confirmTextEl) {
-            confirmTextEl.textContent = validUser && validAmt
+            confirmTextEl.textContent = validUser && !isSelfTarget && validAmt && !insufficientBal
               ? format(t("adminWalletTransferConfirmLabel"), { amount: amtNum.toLocaleString("en-US"), username: cleanUname })
               : t("adminWalletTransferConfirmEmpty");
           }
@@ -34124,7 +34168,7 @@
           }
           const submitBtn = document.getElementById("adminWalletTransferSubmitBtn");
           if (submitBtn) {
-            submitBtn.disabled = !(validUser && validAmt && tf.confirmed && !tf.submitting);
+            submitBtn.disabled = !(validUser && !isSelfTarget && validAmt && !insufficientBal && tf.confirmed && !tf.submitting);
             submitBtn.textContent = tf.submitting ? t("adminWalletTransferSending") : t("adminWalletTransferBtn");
           }
         };
@@ -34166,11 +34210,18 @@
           awSubmitBtn.addEventListener("click", async () => {
             const tf = state.adminWalletTransfer;
             if (tf.submitting) return;
-            if (!(hasAdminPerm("wallet.manage") || Boolean(state.me?.isOwner))) return;
+            if (!canSendFromVerifiedAdminWallet()) return;
 
+            const senderBal = getWalletBalance();
+            const selfUname = String(state.me?.username || "").trim().replace(/^@+/, "").toLowerCase();
             const cleanUname = String(tf.username || "").trim().replace(/^@+/, "");
             if (!cleanUname || cleanUname.length > 64 || /\s/.test(cleanUname)) {
               tf.error = t("adminWalletTransferErrUsername");
+              syncAdminWalletTransferPreview();
+              return;
+            }
+            if (selfUname && cleanUname.toLowerCase() === selfUname) {
+              tf.error = t("adminWalletTransferErrSelf");
               syncAdminWalletTransferPreview();
               return;
             }
@@ -34178,6 +34229,11 @@
             const amtNum = /^\d+$/.test(rawAmtStr) ? Number(rawAmtStr) : 0;
             if (!Number.isInteger(amtNum) || amtNum <= 0 || amtNum > 10000000) {
               tf.error = t("adminWalletTransferErrAmount");
+              syncAdminWalletTransferPreview();
+              return;
+            }
+            if (amtNum > senderBal) {
+              tf.error = format(t("adminWalletTransferErrInsufficient"), { balance: senderBal.toLocaleString("en-US") });
               syncAdminWalletTransferPreview();
               return;
             }
@@ -34199,9 +34255,20 @@
                   reason: String(tf.reason || "").trim()
                 })
               });
-              const updatedBal = Number(res?.balance_after || 0);
-              const sentToUsername = String(res?.username || cleanUname);
               const sentAmt = Number(res?.amount || amtNum);
+              const senderBalAfter = Number(
+                res?.sender_balance_after !== undefined && res?.sender_balance_after !== null
+                  ? res.sender_balance_after
+                  : Math.max(0, senderBal - sentAmt)
+              );
+              const sentToUsername = String(res?.recipient_username || res?.username || cleanUname);
+              if (state.me) {
+                state.me.wallet_balance_etb = senderBalAfter;
+                writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+              }
+              if (state.wallet && typeof state.wallet === "object") {
+                state.wallet.balance_etb = senderBalAfter;
+              }
               state.adminWalletTransfer = {
                 username: "",
                 amount: "",
@@ -34214,18 +34281,16 @@
               showToast(format(t("adminWalletTransferSuccess"), {
                 amount: sentAmt.toLocaleString("en-US"),
                 username: sentToUsername,
-                balance: updatedBal.toLocaleString("en-US")
+                balance: senderBalAfter.toLocaleString("en-US")
               }));
-              const isSelfRecipient = Boolean(
-                state.me &&
-                res?.user_id &&
-                (String(state.me.id || "") === String(res.user_id) || String(state.me.user_id || "") === String(res.user_id))
-              );
-              if (isSelfRecipient) {
-                state.me.wallet_balance_etb = updatedBal;
-                loadWallet();
+              await loadWallet();
+              if (
+                state.profileSection === "admin" &&
+                state.adminSection === "finance" &&
+                getActiveAdminSubTab("finance") === "wallet_topups"
+              ) {
+                await loadAdminWalletTopups();
               }
-              await loadAdminWalletTopups();
             } catch (e) {
               state.adminWalletTransfer.submitting = false;
               state.adminWalletTransfer.error = e?.message || "Wallet transfer failed.";

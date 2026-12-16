@@ -20590,11 +20590,29 @@ export async function onRequest(context) {
         return json({ ok: true, deleted_id: topupId });
       }
 
-      // POST /api/admin/wallet/transfer
+      // POST /api/admin/wallet/transfer (deducts from verified admin/owner's My Wallet and credits recipient by @username)
       if (method === "POST" && route.length === 3 && route[1] === "wallet" && route[2] === "transfer") {
         if (!user.isOwner) {
           const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
           if (permErr) return permErr;
+        }
+
+        const senderUser = await env.DB.prepare(
+          `SELECT user_id, username, tg_verified, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb
+           FROM users
+           WHERE user_id = ?
+           LIMIT 1`
+        ).bind(String(user.id)).first();
+
+        const senderTgVerified = Boolean(user.tgVerified || senderUser?.tg_verified);
+        const authSenderUname = String(user.username || "").trim().replace(/^@+/, "");
+        const dbSenderUname = String(senderUser?.username || "").trim().replace(/^@+/, "");
+        const senderUsername = authSenderUname || dbSenderUname;
+        if (!senderUser || !senderUser.user_id || !senderTgVerified) {
+          return err("Your admin/owner Telegram account must be verified before sending from My Wallet.", 403);
+        }
+        if (!senderUsername || (authSenderUname && dbSenderUname && authSenderUname.toLowerCase() !== dbSenderUname.toLowerCase())) {
+          return err("A verified admin/owner @username is required to send from My Wallet.", 403);
         }
 
         const body = await readJsonBody(request);
@@ -20626,36 +20644,100 @@ export async function onRequest(context) {
         }
 
         const targetUserId = String(targetUser.user_id);
-        const targetUsername = String(targetUser.username || normalizedUsername);
-        const currentBalance = Number(targetUser.wallet_balance_etb || 0);
-        const nextBalance = currentBalance + amount;
-        const nowSec = Math.floor(Date.now() / 1000);
-        const txTitle = reason ? `Admin Wallet Transfer: ${reason}` : "Admin Wallet Transfer";
-        const transferRef = `admin_transfer_${nowSec}_${user.id}`;
+        if (targetUserId === String(user.id)) {
+          return err("You cannot send wallet funds to your own account.", 400);
+        }
 
-        await env.DB.batch([
-          env.DB.prepare("UPDATE users SET wallet_balance_etb = ? WHERE user_id = ?").bind(nextBalance, targetUserId),
-          env.DB.prepare(
-            `INSERT INTO wallet_transactions (
-               user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
-             ) VALUES (?, 'admin_transfer', ?, ?, 'admin_wallet_transfer', ?, ?, 'MILKII Wallet', ?, ?)`
-          ).bind(
-            targetUserId,
-            amount,
-            nextBalance,
-            String(user.id),
-            txTitle,
-            transferRef,
-            nowSec
-          ),
-          prepareAuditStmt(env.DB, user, "admin_wallet_transfer", "user", targetUserId, {
-            username: targetUsername,
-            amount_birr: amount,
-            balance_before: currentBalance,
-            balance_after: nextBalance,
-            reason: reason || null
-          })
-        ]);
+        const senderBalanceBefore = Number(senderUser.wallet_balance_etb || 0);
+        if (senderBalanceBefore < amount) {
+          return err(`Insufficient My Wallet balance (${senderBalanceBefore.toLocaleString("en-US")} ETB available).`, 400);
+        }
+
+        const deductRes = await env.DB.prepare(
+          `UPDATE users
+           SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) - ?
+           WHERE user_id = ? AND COALESCE(wallet_balance_etb, 0) >= ?`
+        ).bind(amount, String(user.id), amount).run();
+        if (!deductRes.meta || deductRes.meta.changes === 0) {
+          return err(`Insufficient My Wallet balance (${senderBalanceBefore.toLocaleString("en-US")} ETB available).`, 400);
+        }
+
+        const senderBalRow = await env.DB.prepare(
+          "SELECT COALESCE(wallet_balance_etb, 0) AS bal FROM users WHERE user_id = ?"
+        ).bind(String(user.id)).first();
+        const senderBalanceAfter = Number(senderBalRow?.bal ?? Math.max(0, senderBalanceBefore - amount));
+
+        const targetUsername = String(targetUser.username || normalizedUsername);
+        const recipientBalanceBefore = Number(targetUser.wallet_balance_etb || 0);
+        const recipientBalanceAfter = recipientBalanceBefore + amount;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const senderTxTitle = reason
+          ? `Sent to @${targetUsername}: ${reason}`
+          : `Sent to @${targetUsername}`;
+        const recipientTxTitle = reason
+          ? `Received from @${senderUsername}: ${reason}`
+          : `Received from @${senderUsername}`;
+        const transferRef = `wallet_transfer_${nowSec}_${user.id}`;
+
+        try {
+          await env.DB.batch([
+            env.DB.prepare(
+              "UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?"
+            ).bind(amount, targetUserId),
+            env.DB.prepare(
+              `INSERT INTO wallet_transactions (
+                 user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+               ) VALUES (?, 'admin_transfer_out', ?, ?, 'admin_wallet_transfer', ?, ?, 'My Wallet', ?, ?)`
+            ).bind(
+              String(user.id),
+              -amount,
+              senderBalanceAfter,
+              targetUserId,
+              senderTxTitle,
+              transferRef,
+              nowSec
+            ),
+            env.DB.prepare(
+              `INSERT INTO wallet_transactions (
+                 user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+               ) VALUES (?, 'admin_transfer', ?, ?, 'admin_wallet_transfer', ?, ?, 'My Wallet', ?, ?)`
+            ).bind(
+              targetUserId,
+              amount,
+              recipientBalanceAfter,
+              String(user.id),
+              recipientTxTitle,
+              transferRef,
+              nowSec
+            ),
+            prepareAuditStmt(env.DB, user, "admin_wallet_transfer", "user", targetUserId, {
+              sender_user_id: String(user.id),
+              sender_username: senderUsername,
+              sender_balance_before: senderBalanceBefore,
+              sender_balance_after: senderBalanceAfter,
+              recipient_username: targetUsername,
+              amount_birr: amount,
+              recipient_balance_before: recipientBalanceBefore,
+              recipient_balance_after: recipientBalanceAfter,
+              reason: reason || null
+            })
+          ]);
+        } catch (e) {
+          await env.DB.prepare(
+            "UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?"
+          ).bind(amount, String(user.id)).run().catch(() => {});
+          throw e;
+        }
+
+        let finalRecipientBalance = recipientBalanceAfter;
+        try {
+          const recBalRow = await env.DB.prepare(
+            "SELECT COALESCE(wallet_balance_etb, 0) AS bal FROM users WHERE user_id = ?"
+          ).bind(targetUserId).first();
+          if (recBalRow && recBalRow.bal !== undefined && recBalRow.bal !== null) {
+            finalRecipientBalance = Number(recBalRow.bal);
+          }
+        } catch {}
 
         try {
           const reasonSuffix = reason ? ` Note: ${reason}` : "";
@@ -20665,8 +20747,8 @@ export async function onRequest(context) {
               userId: targetUserId,
               scope: "user",
               kind: "payment_approved",
-              title: "MILKII Wallet Credited 💳",
-              body: `+${amount.toLocaleString("en-US")} ETB has been sent to your MILKII Wallet by Admin.${reasonSuffix} New balance: ${nextBalance.toLocaleString("en-US")} ETB.`,
+              title: "MILKII Wallet Transfer Received 💳",
+              body: `+${amount.toLocaleString("en-US")} ETB was sent to your MILKII Wallet from @${senderUsername}.${reasonSuffix} New balance: ${finalRecipientBalance.toLocaleString("en-US")} ETB.`,
               refType: "wallet",
               refId: transferRef
             }).catch(() => {})
@@ -20677,7 +20759,7 @@ export async function onRequest(context) {
               sendTelegramMessage(
                 env,
                 targetUserId,
-                `💳 MILKII Wallet Transfer Received!\n+${amount.toLocaleString("en-US")} ETB added to your wallet.${reason ? `\nReason: ${reason}` : ""}\nCurrent Balance: ${nextBalance.toLocaleString("en-US")} ETB.`
+                `💳 MILKII Wallet Transfer Received!\n+${amount.toLocaleString("en-US")} ETB sent to your wallet from @${senderUsername}.${reason ? `\nReason: ${reason}` : ""}\nCurrent Balance: ${finalRecipientBalance.toLocaleString("en-US")} ETB.`
               ).catch(() => {})
             );
           }
@@ -20687,10 +20769,16 @@ export async function onRequest(context) {
 
         return json({
           ok: true,
+          sender_user_id: String(user.id),
+          sender_username: senderUsername,
+          sender_balance_after: senderBalanceAfter,
+          recipient_user_id: targetUserId,
+          recipient_username: targetUsername,
           user_id: targetUserId,
           username: targetUsername,
           amount,
-          balance_after: nextBalance
+          recipient_balance_after: finalRecipientBalance,
+          balance_after: finalRecipientBalance
         });
       }
 
