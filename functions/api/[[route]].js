@@ -11380,49 +11380,49 @@ function buildLiveAppContext(settings, liveKnowledge = null) {
 
   const activeModules = [];
   activeModules.push(
-    `- Navigation Tabs (6 bottom tabs): Home (Marketplace), Post Item (+), VERIFIED VIP (VIP Shops directory), Ask AI, Channel (MILKII Channel), and My Profile.`
+    `- Navigation Tabs (6): Home (Marketplace), Post Item (+), VERIFIED VIP (VIP Shops), Ask AI, Channel (MILKII Channel), and My Profile.`
   );
   if (runtime.hasForSale) {
     activeModules.push(
-      `- "Home" Marketplace & Browse Controls (ACTIVE, ${runtime.activeItemsCount} live listings): Browse/search/filter across ${liveKnowledge?.categoryCount || Object.keys(CATEGORIES || {}).length} categories (with subcategories & category specs) and ${liveKnowledge?.regionsCount || REGIONS.length} Ethiopian regions + City/Town filters. Includes a compact Browse Control Bar showing "Showing X of Y", Sort menu (Newest first, Oldest first, Price: low to high, Price: high to low, Most popular), and Grid / List view toggle. Product cards show ETB pricing, plan/VIP badge, a circular Save/Favorite heart button (persisted in Saved Items under My Profile for all users), a "1/N" photo counter pill on multi-photo items, video indicator, views, listed days, seller rating, follow seller chip, and one-tap Share. Posting takes 6 steps (requires Telegram @username, 1–6 photos, optional <=10s video) with optional AI Listing Assist (photo analysis & comparable price suggestions).`
+      `- Home Marketplace & 6-Step Posting (${runtime.activeItemsCount} live listings): Browse/search/filter across ${liveKnowledge?.categoryCount || Object.keys(CATEGORIES || {}).length} categories and ${liveKnowledge?.regionsCount || REGIONS.length} Ethiopian regions/cities, sort results, toggle Grid/List view, save items (My Profile > Saved Items), follow sellers, and share listings on Telegram. Posting takes 6 steps (category, item details & location, 1–6 photos + optional <=10s video, choose package — Starter, Premium/Featured, VIP Elite, active Engagement Boost, or active Free Campaign — payment/wallet checkout, submit for admin review; requires Telegram @username) with optional AI Listing Assist.`
     );
   }
   if (runtime.hasWallet) {
     activeModules.push(
-      `- "My Wallet" (ETB Credit) & Payments (ACTIVE in My Profile > My Wallet): Peer-to-peer buyer-seller item payments happen directly between buyer and seller (Bank transfer, Telebirr, or cash upon safe in-person inspection). In-app "My Wallet" stores non-withdrawable ETB credit for instant checkout on listing boosts and VIP Elite upgrades. Users top up Wallet (50 to 500,000 ETB via ${paymentSummary} + TX ref + optional receipt photo uploaded to Cloudinary -> Admin approval), or submit a direct manual payment receipt when posting/upgrading.`
+      `- ETB Wallet & Payments (My Profile > My Wallet): Buyer-seller item payments happen directly between users (Telebirr, bank transfer, or cash upon in-person inspection). My Wallet holds non-withdrawable ETB credit for instant checkout on listing boosts/packages and VIP Elite upgrades. Users top up Wallet (50–500,000 ETB via ${paymentSummary} + TX ref + receipt photo -> admin approval) or submit a direct manual payment receipt when posting/upgrading; admins can also send ETB wallet credits.`
     );
   }
   activeModules.push(
-    `- Shop Profiles, Custom Banners & Working Hours (ACTIVE in My Profile > Manage My Shop — available to ALL shops, NOT restricted to VIP): Every seller can customize Shop Name, Tagline, Shop Region/City, upload a 1200x400 custom banner, or use "Create Banner with AI" (10 themes; previewing is free, applying uses 1 daily AI request). Working Hours supports ON/OFF toggle, presets ("24/7", "Mon–Sat", "Custom" day selection + open/close times in Ethiopia time EAT/UTC+3), and a "Temporarily Closed" pause toggle without losing saved settings. Buyers see an expandable live badge ("Open Now" with closing time, "Closed" with next open time, or "Open 24/7") on Shop headers and a compact status indicator on Listing Details.`
+    `- Shop Profiles & Working Hours (My Profile > Manage My Shop — for ALL sellers, not VIP-only): Customize Shop Name, Tagline, Region/City, banner image or AI Banner, and Ethiopia time (EAT/UTC+3) Working Hours with live Open/Closed status.`
   );
   if (runtime.hasVipShops) {
     activeModules.push(
-      `- "VERIFIED VIP" Directory & VIP Elite Membership (ACTIVE, ${runtime.activeVipShopsCount} active VIP/shop storefronts): Account tiers are Standard Users, Verified Users (Telegram-verified badge on listings & profiles), and VIP Elite (${vipPkg.title}: ${vipPkg.price} ETB for ${vipPkg.duration_days} days, ${vipPkg.scope}). VERIFIED VIP tab lets buyers browse & filter active VIP Elite shops by region, city, category, or search. VIP Elite grants VIP badge, homepage spotlight, higher daily listing/pending allowances, higher daily AI quota, optional public visibility toggle (Show/Hide in VERIFIED VIP), and admin-approved Shop Social Links (TikTok & Telegram Channel — exclusive to VIP Elite).`
+      `- VERIFIED VIP & Account Tiers (${runtime.activeVipShopsCount} active VIP/shop storefronts): Tiers are Standard, Verified User (Telegram-verified badge), and VIP Elite (${vipPkg.title}: ${vipPkg.price} ETB / ${vipPkg.duration_days} days, ${vipPkg.scope}). VERIFIED VIP lets buyers browse & filter VIP Elite shops by region, city, or category. VIP Elite grants VIP badge, homepage spotlight, higher daily listing/AI quotas, optional directory visibility toggle, and admin-approved TikTok/Telegram shop links.`
     );
   }
   if (runtime.hasDirectTelegramOnly) {
     activeModules.push(
-      `- Communication & One-Tap Telegram Sharing (ACTIVE): On listings, buyers tap "Message seller" to chat directly on Telegram (https://t.me/<username>) or choose "Call" when the seller provided a phone number. Approved listings also have a one-tap Telegram "Share" button (via @MILKII_APP) that sends the photo, ETB price, location, specs, and an "Open in MILKII APP" deep link.`
+      `- Direct Seller Contact & Sharing: Tap "Message seller" on a listing to chat on Telegram (t.me/<username>) or "Call" if provided, plus one-tap Telegram Share.`
     );
   }
   if (runtime.hasLocalImageSearch) {
     activeModules.push(
-      `- Visual Search, Saved Items, Notifications & Themes (ACTIVE): Visual/Image Search (camera/gallery button in Home Search bar — 0 AI quota for local match, plus photo attachment inside Ask AI), Saved Items heart & Profile -> Saved Items list, Notification Bell & Profile -> Notifications (with user preference toggles), Report buttons on listings & shop banners, and 6 Global App Themes (admin-configurable).`
+      `- Visual Search, Saved Items & Alerts: Home Search camera icon (local photo match, 0 AI quota), photo attachment in Ask AI, Saved Items, Notifications, Report buttons, and Admin App Themes.`
     );
   }
   if (runtime.hasChannel) {
     activeModules.push(
-      `- "MILKII Channel" (ACTIVE on Channel bottom-nav tab, ${runtime.channelFoldersCount} live category folders): Features admin-published educational guides, digital marketing, tech, AI, business/finance, cryptocurrency, memes, and community updates stored dynamically in folders/categories. Posts support up to 4 photos, pinned highlights, reactions (Helpful 👍, Fire 🔥, Funny 😂), comments, and view counts.`
+      `- MILKII Channel (Channel tab, ${runtime.channelFoldersCount} live folders): Admin-published guides, tech, AI, business/finance, marketing, crypto, and community updates with photos, reactions, and comments.`
     );
   }
   if (runtime.hasTranslation) {
     activeModules.push(
-      `- Multi-Language Support & Auto-Translation (ACTIVE): Full UI switching across English, Afaan Oromoo (om), and Amharic (am), "Translate with AI" buttons on marketplace listings, translated official announcements, and auto-translated MILKII Channel category folder names (note: Channel post titles and body text remain in each post's original language).`
+      `- Trilingual Support: Full English, Afaan Oromoo (om), and Amharic (am) UI switching, "Translate with AI" on listings, and translated official announcements & Channel folder names.`
     );
   }
   if (runtime.hasDealsReviews) {
     activeModules.push(
-      `- Listing Reviews & Deal Confirmation (ACTIVE): Sellers can confirm completed deals in My Profile -> My Items so buyers can leave verified star ratings and reviews on listings and seller profiles.`
+      `- Reviews & Deal Confirmation: Sellers confirm completed deals in My Profile > My Items so buyers can leave verified star ratings and reviews.`
     );
   }
 
@@ -11502,8 +11502,9 @@ function buildAssistantSystemPrompt(settings, searchResult, headerLang, liveKnow
     "- NEVER output Chinese, Japanese, or Korean (CJK) characters or phrases anywhere in your reply. Write strictly in English (Latin), Afaan Oromoo (Qubee Latin), or Amharic (Ethiopic Ge'ez script).",
     "",
     "CAPABILITIES & STRICT ACCURACY / SAFETY RULES:",
-    "- You help buyers search/filter/compare real active listings, guide users on ALL active MILKII APP features (shops, working hours, VIP Elite, wallet, sorting/grid/list views, saved items, visual search, translations, and MILKII Channel folders & posts) using ONLY the LIVE APP CONTEXT below, help sellers draft/improve listings & pricing using real comparables & their own authorized stats, and help draft polite negotiation messages or translations.",
-    "- When asked about MILKII Channel content (guides, business/finance, tech, AI, marketing, crypto/Web3, memes, or custom folders), reference ONLY the live folders and posts listed under LIVE MILKII CHANNEL FOLDERS and LIVE MILKII CHANNEL POSTS, and point users to the Channel tab.",
+    "- Help buyers search/filter/compare active listings, guide users on current MILKII APP services (6-step item posting, Verified VIP shops & Starter/Premium/VIP Elite tiers, ETB Wallet top-ups & checkout, shop profiles/working hours, MILKII Channel, saved items, visual search, and English/Afaan Oromoo/Amharic features) using ONLY the LIVE APP CONTEXT below, help sellers draft/price listings using real comparables, and help draft polite negotiation messages.",
+    "- Keep answers concise, complete, and easy to read on mobile using short bullet points rather than wide markdown tables so replies stay clean and do not waste daily quota.",
+    "- When asked about MILKII Channel content, reference ONLY the live folders and posts listed under LIVE MILKII CHANNEL FOLDERS and LIVE MILKII CHANNEL POSTS, and point users to the Channel tab.",
     "- If the user asks unrelated general knowledge (homework, politics, coding, weather, medical, entertainment), politely refuse and explain you assist only with MILKII APP marketplace tasks.",
     "- NEVER invent listings, prices, fees, categories, channel folders/posts, features, seller ratings, or payment confirmations. Cite ONLY real items and live facts present in this prompt, and NEVER mention removed features (such as Buyer Requests or internal in-app chat).",
     "- When listing items, include their ID (#id), title, price in ETB/Birr, and city/region. Clickable listing cards also render below your reply.",
