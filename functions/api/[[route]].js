@@ -20590,6 +20590,110 @@ export async function onRequest(context) {
         return json({ ok: true, deleted_id: topupId });
       }
 
+      // POST /api/admin/wallet/transfer
+      if (method === "POST" && route.length === 3 && route[1] === "wallet" && route[2] === "transfer") {
+        if (!user.isOwner) {
+          const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
+          if (permErr) return permErr;
+        }
+
+        const body = await readJsonBody(request);
+        const normalizedUsername = String(body?.username || "").trim().replace(/^@+/, "");
+        if (!normalizedUsername || normalizedUsername.length > 64 || /\s/.test(normalizedUsername)) {
+          return err("Please enter a valid @username.", 400);
+        }
+
+        const rawAmount = body?.amount;
+        const parsedAmount = typeof rawAmount === "number"
+          ? rawAmount
+          : (typeof rawAmount === "string" && /^\d+$/.test(rawAmount.trim()) ? Number(rawAmount.trim()) : NaN);
+        if (!Number.isInteger(parsedAmount) || parsedAmount <= 0 || parsedAmount > 10000000) {
+          return err("Amount must be a positive whole number in Birr.", 400);
+        }
+        const amount = parsedAmount;
+        const reason = String(body?.reason || "").replace(/\s+/g, " ").trim().slice(0, 240);
+
+        const targetUser = await env.DB.prepare(
+          `SELECT user_id, username, first_name, last_name, COALESCE(wallet_balance_etb, 0) AS wallet_balance_etb, can_dm
+           FROM users
+           WHERE LOWER(username) = LOWER(?)
+           ORDER BY COALESCE(last_seen, 0) DESC
+           LIMIT 1`
+        ).bind(normalizedUsername).first();
+
+        if (!targetUser || !targetUser.user_id) {
+          return err(`User @${normalizedUsername} was not found.`, 404);
+        }
+
+        const targetUserId = String(targetUser.user_id);
+        const targetUsername = String(targetUser.username || normalizedUsername);
+        const currentBalance = Number(targetUser.wallet_balance_etb || 0);
+        const nextBalance = currentBalance + amount;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const txTitle = reason ? `Admin Wallet Transfer: ${reason}` : "Admin Wallet Transfer";
+        const transferRef = `admin_transfer_${nowSec}_${user.id}`;
+
+        await env.DB.batch([
+          env.DB.prepare("UPDATE users SET wallet_balance_etb = ? WHERE user_id = ?").bind(nextBalance, targetUserId),
+          env.DB.prepare(
+            `INSERT INTO wallet_transactions (
+               user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+             ) VALUES (?, 'admin_transfer', ?, ?, 'admin_wallet_transfer', ?, ?, 'MILKII Wallet', ?, ?)`
+          ).bind(
+            targetUserId,
+            amount,
+            nextBalance,
+            String(user.id),
+            txTitle,
+            transferRef,
+            nowSec
+          ),
+          prepareAuditStmt(env.DB, user, "admin_wallet_transfer", "user", targetUserId, {
+            username: targetUsername,
+            amount_birr: amount,
+            balance_before: currentBalance,
+            balance_after: nextBalance,
+            reason: reason || null
+          })
+        ]);
+
+        try {
+          const reasonSuffix = reason ? ` Note: ${reason}` : "";
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: targetUserId,
+              scope: "user",
+              kind: "payment_approved",
+              title: "MILKII Wallet Credited 💳",
+              body: `+${amount.toLocaleString("en-US")} ETB has been sent to your MILKII Wallet by Admin.${reasonSuffix} New balance: ${nextBalance.toLocaleString("en-US")} ETB.`,
+              refType: "wallet",
+              refId: transferRef
+            }).catch(() => {})
+          );
+          if (Number(targetUser.can_dm) === 1) {
+            safeWaitUntil(
+              context,
+              sendTelegramMessage(
+                env,
+                targetUserId,
+                `💳 MILKII Wallet Transfer Received!\n+${amount.toLocaleString("en-US")} ETB added to your wallet.${reason ? `\nReason: ${reason}` : ""}\nCurrent Balance: ${nextBalance.toLocaleString("en-US")} ETB.`
+              ).catch(() => {})
+            );
+          }
+        } catch {
+          // Never fail or roll back a completed transfer due to notification errors
+        }
+
+        return json({
+          ok: true,
+          user_id: targetUserId,
+          username: targetUsername,
+          amount,
+          balance_after: nextBalance
+        });
+      }
+
       // Admin-only Channel folder & post management
       if (route[1] === "channel") {
         const permErr = requireAnyRbacPerm(user, ["channel.manage"]);
