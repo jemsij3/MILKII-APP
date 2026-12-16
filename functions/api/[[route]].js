@@ -20590,6 +20590,52 @@ export async function onRequest(context) {
         return json({ ok: true, deleted_id: topupId });
       }
 
+      // GET /api/admin/wallet/user-search?q=... (lightweight username lookup for verified admin/owner wallet transfer)
+      if (method === "GET" && route.length === 3 && route[1] === "wallet" && route[2] === "user-search") {
+        if (!user.isOwner) {
+          const permErr = requireAnyRbacPerm(user, ["wallet.manage"]);
+          if (permErr) return permErr;
+        }
+        const senderUser = await env.DB.prepare(
+          "SELECT user_id, username, tg_verified FROM users WHERE user_id = ? LIMIT 1"
+        ).bind(String(user.id)).first();
+        const senderTgVerified = Boolean(user.tgVerified || senderUser?.tg_verified);
+        const authSenderUname = String(user.username || "").trim().replace(/^@+/, "");
+        const dbSenderUname = String(senderUser?.username || "").trim().replace(/^@+/, "");
+        const senderUsername = authSenderUname || dbSenderUname;
+        if (!senderUser || !senderUser.user_id || !senderTgVerified || !senderUsername) {
+          return err("A verified admin/owner @username is required.", 403);
+        }
+
+        const url = new URL(request.url);
+        const q = String(url.searchParams.get("q") || "").trim().replace(/^@+/, "");
+        if (!q || q.length > 64 || /\s/.test(q)) {
+          return json({ users: [] });
+        }
+
+        const rowsRes = await env.DB.prepare(
+          `SELECT user_id, username, first_name, last_name
+           FROM users
+           WHERE user_id != ?
+             AND username IS NOT NULL
+             AND TRIM(username) != ''
+             AND INSTR(LOWER(username), LOWER(?)) > 0
+           ORDER BY
+             CASE WHEN INSTR(LOWER(username), LOWER(?)) = 1 THEN 0 ELSE 1 END ASC,
+             COALESCE(last_seen, 0) DESC,
+             LOWER(username) ASC
+           LIMIT 8`
+        ).bind(String(user.id), q, q).all();
+
+        return json({
+          users: (rowsRes.results || []).map((r) => ({
+            user_id: String(r.user_id),
+            username: String(r.username || "").trim().replace(/^@+/, ""),
+            display_name: [r.first_name, r.last_name].filter(Boolean).join(" ").trim()
+          })).filter((u) => u.username)
+        });
+      }
+
       // POST /api/admin/wallet/transfer (deducts from verified admin/owner's My Wallet and credits recipient by @username)
       if (method === "POST" && route.length === 3 && route[1] === "wallet" && route[2] === "transfer") {
         if (!user.isOwner) {

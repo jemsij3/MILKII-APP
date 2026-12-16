@@ -4216,6 +4216,70 @@
       text-align: center;
     }
 
+    .wallet-user-suggest-wrap {
+      position: relative;
+    }
+
+    .wallet-user-suggest-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--surface);
+      border: 1px solid rgba(44, 163, 104, 0.45);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      max-height: 220px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 4px;
+    }
+
+    .wallet-user-suggest-item {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .wallet-user-suggest-item:hover,
+    .wallet-user-suggest-item:focus-visible {
+      background: var(--surface-2);
+      outline: none;
+    }
+
+    .wallet-user-suggest-handle {
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .wallet-user-suggest-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      min-width: 0;
+    }
+
+    .wallet-user-suggest-empty {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     .admin-shop-box {
       margin-top: 10px;
       padding: 10px;
@@ -12180,7 +12244,11 @@
           reason: "",
           confirmed: false,
           submitting: false,
-          error: ""
+          error: "",
+          suggestions: [],
+          suggestionsOpen: false,
+          suggestionsQuery: "",
+          suggestionsLoading: false
         },
         translationCache: new Map(),
         entityFailedKeys: {},
@@ -20749,7 +20817,10 @@
             <div class="row-sub" style="margin:0 0 10px;font-weight:800;color:var(--primary);">💳 ${esc(format(t("adminWalletTransferBalanceLabel"), { balance: senderBal.toLocaleString("en-US") }))}</div>
             <div class="field-group" style="margin-bottom:8px;">
               <label class="field-label" for="adminWalletTransferUsername"><span>${esc(t("adminWalletTransferUsernameLabel"))}<span class="req">*</span></span></label>
-              <input id="adminWalletTransferUsername" class="input" type="text" maxlength="65" value="${esc(tf.username || "")}" placeholder="${esc(t("adminWalletTransferUsernamePlaceholder"))}" ${tf.submitting ? "disabled" : ""} />
+              <div class="wallet-user-suggest-wrap">
+                <input id="adminWalletTransferUsername" class="input" type="text" maxlength="65" value="${esc(tf.username || "")}" placeholder="${esc(t("adminWalletTransferUsernamePlaceholder"))}" autocomplete="off" autocapitalize="none" spellcheck="false" ${tf.submitting ? "disabled" : ""} />
+                <div id="adminWalletTransferSuggestions" class="wallet-user-suggest-list" role="listbox" style="${tf.suggestionsOpen && Array.isArray(tf.suggestions) && tf.suggestions.length > 0 ? "" : "display:none;"}"></div>
+              </div>
             </div>
             <div class="field-group" style="margin-bottom:8px;">
               <label class="field-label" for="adminWalletTransferAmount"><span>${esc(t("adminWalletTransferAmountLabel"))}<span class="req">*</span></span></label>
@@ -34173,12 +34244,163 @@
           }
         };
 
+        let walletSuggestTimer = null;
+        let walletSuggestBlurTimer = null;
+        let walletSuggestReqSeq = 0;
+
+        const closeAdminWalletUsernameSuggestions = () => {
+          if (walletSuggestTimer) {
+            clearTimeout(walletSuggestTimer);
+            walletSuggestTimer = null;
+          }
+          if (walletSuggestBlurTimer) {
+            clearTimeout(walletSuggestBlurTimer);
+            walletSuggestBlurTimer = null;
+          }
+          walletSuggestReqSeq += 1;
+          const tf = state.adminWalletTransfer;
+          if (tf) {
+            tf.suggestionsOpen = false;
+            tf.suggestions = [];
+            tf.suggestionsLoading = false;
+          }
+          const box = document.getElementById("adminWalletTransferSuggestions");
+          if (box) {
+            box.style.display = "none";
+            box.innerHTML = "";
+          }
+        };
+
+        const syncAdminWalletTransferSuggestions = () => {
+          const tf = state.adminWalletTransfer || {};
+          const box = document.getElementById("adminWalletTransferSuggestions");
+          if (!box) return;
+          const list = Array.isArray(tf.suggestions) ? tf.suggestions : [];
+          if (!tf.suggestionsOpen || list.length === 0) {
+            box.style.display = "none";
+            box.innerHTML = "";
+            return;
+          }
+          box.innerHTML = list
+            .map((u) => {
+              const uname = String(u.username || "").trim().replace(/^@+/, "");
+              if (!uname) return "";
+              const dname = String(u.display_name || [u.first_name, u.last_name].filter(Boolean).join(" ")).trim();
+              const uid = u.user_id ? `#${u.user_id}` : "";
+              const meta = [dname, uid].filter(Boolean).join(" · ");
+              return `<button type="button" class="wallet-user-suggest-item" role="option" data-wallet-suggest-username="${esc(uname)}"><span class="wallet-user-suggest-handle">@${esc(uname)}</span>${meta ? `<span class="wallet-user-suggest-meta">${esc(meta)}</span>` : ""}</button>`;
+            })
+            .filter(Boolean)
+            .join("");
+          if (!box.innerHTML) {
+            box.style.display = "none";
+            return;
+          }
+          box.style.display = "";
+          box.querySelectorAll("[data-wallet-suggest-username]").forEach((btn) => {
+            btn.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+            });
+            btn.addEventListener("click", () => {
+              const chosen = String(btn.getAttribute("data-wallet-suggest-username") || "").trim().replace(/^@+/, "");
+              if (!chosen) return;
+              const inp = document.getElementById("adminWalletTransferUsername");
+              state.adminWalletTransfer.username = `@${chosen}`;
+              state.adminWalletTransfer.error = "";
+              if (inp) inp.value = `@${chosen}`;
+              closeAdminWalletUsernameSuggestions();
+              syncAdminWalletTransferPreview();
+            });
+          });
+        };
+
+        const getLocalWalletUsernameMatches = (queryLower) => {
+          if (!queryLower || !Array.isArray(state.users)) return [];
+          const selfId = String(state.me?.id || "");
+          const seen = new Set();
+          const prefixMatches = [];
+          const otherMatches = [];
+          for (const u of state.users) {
+            if (!u || (selfId && String(u.user_id || "") === selfId)) continue;
+            const uname = String(u.username || "").trim().replace(/^@+/, "");
+            if (!uname) continue;
+            const unameLower = uname.toLowerCase();
+            if (!unameLower.includes(queryLower) || seen.has(unameLower)) continue;
+            seen.add(unameLower);
+            const item = {
+              user_id: String(u.user_id || ""),
+              username: uname,
+              display_name: [u.first_name, u.last_name].filter(Boolean).join(" ").trim()
+            };
+            if (unameLower.startsWith(queryLower)) prefixMatches.push(item);
+            else otherMatches.push(item);
+          }
+          return [...prefixMatches, ...otherMatches].slice(0, 8);
+        };
+
         const awUsernameInp = document.getElementById("adminWalletTransferUsername");
         if (awUsernameInp) {
+          syncAdminWalletTransferSuggestions();
           awUsernameInp.addEventListener("input", () => {
-            state.adminWalletTransfer.username = awUsernameInp.value;
-            state.adminWalletTransfer.error = "";
+            const rawVal = awUsernameInp.value;
+            const tf = state.adminWalletTransfer;
+            tf.username = rawVal;
+            tf.error = "";
             syncAdminWalletTransferPreview();
+
+            if (walletSuggestTimer) {
+              clearTimeout(walletSuggestTimer);
+              walletSuggestTimer = null;
+            }
+            if (walletSuggestBlurTimer) {
+              clearTimeout(walletSuggestBlurTimer);
+              walletSuggestBlurTimer = null;
+            }
+            const cleanQuery = String(rawVal || "").trim().replace(/^@+/, "");
+            if (!cleanQuery || /\s/.test(cleanQuery) || cleanQuery.length > 64) {
+              closeAdminWalletUsernameSuggestions();
+              return;
+            }
+
+            const queryLower = cleanQuery.toLowerCase();
+            const localMatches = getLocalWalletUsernameMatches(queryLower);
+            tf.suggestionsQuery = cleanQuery;
+            tf.suggestions = localMatches;
+            tf.suggestionsOpen = localMatches.length > 0;
+            tf.suggestionsLoading = true;
+            syncAdminWalletTransferSuggestions();
+
+            const reqSeq = ++walletSuggestReqSeq;
+            walletSuggestTimer = setTimeout(async () => {
+              try {
+                const res = await api(`/api/admin/wallet/user-search?q=${encodeURIComponent(cleanQuery)}`);
+                if (reqSeq !== walletSuggestReqSeq) return;
+                const currentInp = document.getElementById("adminWalletTransferUsername");
+                const currentQuery = String(currentInp ? currentInp.value : state.adminWalletTransfer.username || "").trim().replace(/^@+/, "");
+                if (!currentQuery || currentQuery.toLowerCase() !== queryLower) return;
+                const remoteList = Array.isArray(res?.users) ? res.users : [];
+                state.adminWalletTransfer.suggestions = remoteList;
+                state.adminWalletTransfer.suggestionsLoading = false;
+                state.adminWalletTransfer.suggestionsOpen = remoteList.length > 0;
+                syncAdminWalletTransferSuggestions();
+              } catch {
+                if (reqSeq !== walletSuggestReqSeq) return;
+                state.adminWalletTransfer.suggestionsLoading = false;
+              }
+            }, 150);
+          });
+          awUsernameInp.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+              closeAdminWalletUsernameSuggestions();
+            }
+          });
+          awUsernameInp.addEventListener("blur", () => {
+            if (walletSuggestBlurTimer) clearTimeout(walletSuggestBlurTimer);
+            walletSuggestBlurTimer = setTimeout(() => {
+              const box = document.getElementById("adminWalletTransferSuggestions");
+              if (box && box.contains(document.activeElement)) return;
+              closeAdminWalletUsernameSuggestions();
+            }, 160);
           });
         }
         const awAmountInp = document.getElementById("adminWalletTransferAmount");
@@ -34269,13 +34491,18 @@
               if (state.wallet && typeof state.wallet === "object") {
                 state.wallet.balance_etb = senderBalAfter;
               }
+              closeAdminWalletUsernameSuggestions();
               state.adminWalletTransfer = {
                 username: "",
                 amount: "",
                 reason: "",
                 confirmed: false,
                 submitting: false,
-                error: ""
+                error: "",
+                suggestions: [],
+                suggestionsOpen: false,
+                suggestionsQuery: "",
+                suggestionsLoading: false
               };
               state.analytics = null;
               showToast(format(t("adminWalletTransferSuccess"), {
