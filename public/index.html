@@ -7375,6 +7375,16 @@
         adminTabAudit: "Audit",
         adminTabSettings: "Settings",
         adminTabAppControl: "ADMIN APP CONTROL",
+        adminMainModeration: "Moderation",
+        adminMainUsersGrowth: "Users & Growth",
+        adminMainFinance: "Finance",
+        adminMainSystem: "System",
+        adminSubCompetitions: "Competitions",
+        adminSubPaymentRecords: "Payment Records",
+        adminSubPricingMethods: "Pricing & Methods",
+        adminSubAppControl: "App Control",
+        adminSubAiServices: "AI & Services",
+        adminSubSettingsAudit: "Settings & Audit",
         maintenanceTitle: "App is Under Maintenance",
         maintenanceBadge: "MAINTENANCE MODE",
         maintenanceDefaultMsg: "Milkii is currently under maintenance to serve you better. Please check back shortly.",
@@ -8785,6 +8795,16 @@
         adminTabAudit: "Galmee (Audit)",
         adminTabSettings: "Qindaa'ina",
         adminTabAppControl: "ADMIN APP CONTROL",
+        adminMainModeration: "To'annoo",
+        adminMainUsersGrowth: "Fayyadamtoota & Guddina",
+        adminMainFinance: "Faayinaansii",
+        adminMainSystem: "Sirna",
+        adminSubCompetitions: "Dorgommii",
+        adminSubPaymentRecords: "Galmee Kaffaltii",
+        adminSubPricingMethods: "Gatii & Karaalee",
+        adminSubAppControl: "To'annoo App",
+        adminSubAiServices: "AI & Tajaajila",
+        adminSubSettingsAudit: "Qindaa'ina & Audit",
         maintenanceTitle: "Appiin Suphaa Irra Jira",
         maintenanceBadge: "SUPHAA IRRAA",
         maintenanceDefaultMsg: "Milkiin tajaajila fooyya'aa kennuuf suphaa irra jira. Yeroo muraasa booda deebi'aa ilaalaa.",
@@ -10195,6 +10215,16 @@
         adminTabAudit: "ኦዲት (Audit)",
         adminTabSettings: "ቅንብሮች",
         adminTabAppControl: "ADMIN APP CONTROL",
+        adminMainModeration: "ቁጥጥር",
+        adminMainUsersGrowth: "ተጠቃሚዎች እና እድገት",
+        adminMainFinance: "ፋይናንስ",
+        adminMainSystem: "ሲስተም",
+        adminSubCompetitions: "ውድድሮች",
+        adminSubPaymentRecords: "የክፍያ መዝገቦች",
+        adminSubPricingMethods: "ዋጋ እና ዘዴዎች",
+        adminSubAppControl: "የመተግበሪያ ቁጥጥር",
+        adminSubAiServices: "AI እና አገልግሎቶች",
+        adminSubSettingsAudit: "ቅንብሮች እና ኦዲት",
         maintenanceTitle: "መተግበሪያው በጥገና ላይ ነው",
         maintenanceBadge: "የጥገና ሁኔታ",
         maintenanceDefaultMsg: "ሚልኪ የተሻለ አገልግሎት ለመስጠት በጥገና ላይ ነው። እባክዎ ከጥቂት ጊዜ በኋላ ተመልሰው ይሞክሩ።",
@@ -11641,7 +11671,13 @@
         adminItems: [],
         adminStats: null,
         adminTab: "pending",
-        adminSection: "items",
+        adminSection: "analytics",
+        adminSubTabs: {
+          moderation: "items",
+          users_growth: "users",
+          finance: "wallet_topups",
+          system: "app_control"
+        },
         adminLoading: false,
         adminMaintenanceSaving: false,
         adminThemeSaving: false,
@@ -18752,10 +18788,11 @@
         `;
       }
 
-      function renderHorizontalBars(titleText, rows, getLabel, getRightText, getCount) {
+      function renderHorizontalBars(titleText, rows, getLabel, getRightText, getCount, extraStyle = "") {
+        const styleAttr = extraStyle ? ` style="${esc(extraStyle)}"` : "";
         if (!Array.isArray(rows) || rows.length === 0) {
           return `
-            <div class="chart-card">
+            <div class="chart-card"${styleAttr}>
               <div class="chart-head"><strong>${esc(titleText)}</strong></div>
               <div style="color:var(--text-muted);font-size:13px;">${esc(t("chartNoData"))}</div>
             </div>
@@ -18763,7 +18800,7 @@
         }
         const maxCnt = Math.max(1, ...rows.map((r) => Number(getCount(r) || 0)));
         return `
-          <div class="chart-card">
+          <div class="chart-card"${styleAttr}>
             <div class="chart-head"><strong>${esc(titleText)}</strong></div>
             ${rows
               .map((r) => {
@@ -18792,7 +18829,6 @@
         const canItemsMod = hasAdminPerm("items.moderate");
         const canResellerManage = hasAdminPerm("reseller.manage");
         const canResellerTab = canItemsView || canResellerManage;
-        const canWalletTab = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
         const canBanUser = hasAdminPerm("users.moderate");
 
         const itemTabs = [];
@@ -18804,19 +18840,16 @@
         if (canResellerTab) {
           itemTabs.push({ id: "reseller", label: `🔄 ${t("adminTabResellerPosts")}` });
         }
-        if (canWalletTab) {
-          itemTabs.push({ id: "wallet_topups", label: t("adminTabWalletTopups") });
-        }
         if (itemTabs.length === 0) {
           return `<div class="state-box">${esc(t("rbacAccessDeniedRevoked"))}</div>`;
         }
         if (!itemTabs.some((tb) => tb.id === state.adminTab)) {
           state.adminTab = itemTabs[0].id;
         }
-        const readOnlyNotice = state.adminTab !== "wallet_topups" && !canItemsMod && !(state.adminTab === "reseller" && canResellerManage);
+        const readOnlyNotice = !canItemsMod && !(state.adminTab === "reseller" && canResellerManage);
 
         return `
-          <div class="chips-wrap" style="padding:4px 0 12px;">
+          <div class="chips-wrap" style="padding:0 0 10px;">
             ${itemTabs
               .map(
                 (tb) =>
@@ -18826,9 +18859,7 @@
           </div>
           ${readOnlyNotice ? `<div class="info-box">${esc(t("rbacReadOnlyBanner"))}</div>` : ""}
           ${
-            state.adminTab === "wallet_topups"
-              ? renderAdminWalletTopupsSection()
-              : state.adminLoading
+            state.adminLoading
               ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
               : state.adminItems.length === 0
               ? `<div class="state-box"><span class="emoji">✅</span>${esc(t("emptyAdmin"))}</div>`
@@ -18923,6 +18954,23 @@
         `;
       }
 
+      function renderAdminPresencePinnedBar() {
+        const adminOffline = getAdminPresenceMode() === "offline";
+        return `
+          <div class="admin-presence-bar" style="margin-bottom:8px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12px;font-weight:800;line-height:1.25;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
+              <div class="row-sub" style="margin-top:2px;font-size:11px;line-height:1.25;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+            </div>
+            <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+              <input id="toggleAdminPresenceUsersInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+              <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+              <span class="cmp-switch-text" style="font-size:11.5px;color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("compStatusOn") : t("compStatusOff"))}</span>
+            </label>
+          </div>
+        `;
+      }
+
       function renderAdminUsersSection() {
         const filters = [
           { id: "all", label: t("usersFilterAll") },
@@ -18931,51 +18979,16 @@
           { id: "reported_banners", label: "🚩 " + t("adminReportedBannersFilter") },
           { id: "banned", label: t("usersFilterBanned") }
         ];
-        const canComp = hasAdminPerm("competition.manage");
         const canUsers = hasAnyAdminPerm(["users.view", "users.moderate"]);
-        const adminOffline = getAdminPresenceMode() === "offline";
-        const compSum = state.adminCompSummary || state.adminCompData?.config || state.config?.competition || null;
-        const compPublicOn = Boolean(compSum && compSum.public_enabled);
-        const compRoundNum = Math.max(1, Number(compSum?.round_id || 1));
-        const compWindowTxt = compSum?.start_date && compSum?.end_date
-          ? format(t("compCardSubActive"), { r: compRoundNum, start: compSum.start_date, end: compSum.end_date })
-          : t("compCardOpenHint");
         return `
-          <div class="admin-users-topbar">
-            <div class="admin-presence-bar"${!canComp ? ' style="grid-column:1 / -1;"' : ""}>
-              <div style="min-width:0;flex:1;">
-                <div style="font-size:12px;font-weight:800;line-height:1.25;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
-                <div class="row-sub" style="margin-top:2px;font-size:11px;line-height:1.25;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
-              </div>
-              <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
-                <input id="toggleAdminPresenceUsersInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                <span class="cmp-switch-text" style="font-size:11.5px;color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("compStatusOn") : t("compStatusOff"))}</span>
-              </label>
-            </div>
-            ${
-              canComp
-                ? `<button type="button" id="openAdminCompBtn" class="admin-comp-trigger-card">
-                     <div style="min-width:0;flex:1;">
-                       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                         <span style="font-size:12.5px;font-weight:800;line-height:1.25;">🏆 ${esc(t("compCardTitle"))}</span>
-                         <span class="comp-status-pill ${compPublicOn ? "on" : "off"}">${esc(compPublicOn ? t("compStatusOn") : t("compStatusOff"))}</span>
-                       </div>
-                       <div class="row-sub" style="margin-top:3px;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compWindowTxt)}</div>
-                     </div>
-                     <span style="font-size:16px;color:var(--text-muted);flex-shrink:0;">›</span>
-                   </button>`
-                : ""
-            }
-          </div>
           ${
             !canUsers
-              ? `<div class="info-box">${esc(t("rbacCompOnlyNote"))}</div>`
+              ? `<div class="state-box">${esc(t("rbacAccessDeniedRevoked"))}</div>`
               : `<div class="search-box" style="margin-bottom:8px;">
                    <input id="usersSearchInput" class="search-input" type="search" value="${esc(state.usersQuery)}" placeholder="${esc(t("usersSearchPlaceholder"))}" />
                    ${state.usersQuery ? `<button type="button" id="clearUsersSearchBtn" class="clear-search" aria-label="${esc(t("ariaClear"))}">✕</button>` : ""}
                  </div>
-                 <div class="chips-wrap" style="padding:4px 0 12px;">
+                 <div class="chips-wrap" style="padding:0 0 10px;">
                    ${filters
                      .map(
                        (f) =>
@@ -19052,47 +19065,15 @@
         `;
       }
 
-      function renderAdminAnalyticsSection() {
-        const d = state.analytics;
-        const cats = state.config ? state.config.categories : {};
-        const canFullAnalytics = hasAdminPerm("analytics.view");
+      function renderAdminIncomeRecordsCard(d, extraStyle = "") {
         const canDeleteIncome = hasAdminPerm("wallet.manage");
-        const isAllActive = state.analyticsDays === "all";
-        const selector = canFullAnalytics
-          ? `
-          <div class="analytics-filter-bar">
-            <label class="analytics-filter-label" for="analyticsDaysInput">${esc(t("analyticsCustomDaysLabel"))}</label>
-            <div class="analytics-filter-controls">
-              <input
-                id="analyticsDaysInput"
-                type="number"
-                min="1"
-                max="3650"
-                step="1"
-                inputmode="numeric"
-                class="input analytics-days-input"
-                placeholder="${esc(t("analyticsDaysPlaceholder"))}"
-                value="${esc(state.analyticsDaysDraft)}"
-              />
-              <button type="button" id="analyticsDaysApplyBtn" class="btn btn-primary btn-sm">${esc(t("analyticsApplyBtn"))}</button>
-              <button type="button" id="analyticsDaysAllBtn" class="chip${isAllActive ? " active" : ""}">${esc(t("analyticsAllBtn"))}</button>
-            </div>
-          </div>
-        `
-          : "";
-        if (state.analyticsLoading) {
-          return `${selector}<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
-        }
-        if (!d) {
-          return `${selector}<div class="state-box"><span class="emoji">📊</span>${esc(t("chartNoData"))}</div>`;
-        }
-        const tot = d.totals || {};
-        const incomeRecordsHtml = `
-          <div class="section-card" style="margin-top:12px;">
+        const styleAttr = extraStyle ? ` style="${esc(extraStyle)}"` : "";
+        return `
+          <div class="section-card"${styleAttr}>
             <h4 class="section-title">${esc(t("incomeRecordsHeading"))}</h4>
             <p class="row-sub" style="margin:0 0 10px;">${esc(t("incomeRecordsDesc"))}</p>
             ${
-              !Array.isArray(d.incomeRecords) || d.incomeRecords.length === 0
+              !Array.isArray(d?.incomeRecords) || d.incomeRecords.length === 0
                 ? `<div style="color:var(--text-muted);font-size:13px;">${esc(t("incomeRecordsEmpty"))}</div>`
                 : `<div class="list-stack">
                      ${d.incomeRecords
@@ -19123,16 +19104,92 @@
             }
           </div>
         `;
+      }
 
+      function renderAdminPaymentRecordsSection() {
+        if (state.analyticsLoading && !state.analytics) {
+          return `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+        }
+        if (!state.analytics) {
+          return `<div class="state-box"><span class="emoji">💳</span>${esc(t("incomeRecordsEmpty"))}</div>`;
+        }
+        return renderAdminIncomeRecordsCard(state.analytics, "margin-top:0;margin-bottom:0;");
+      }
+
+      function renderAdminAgentCardHtml(extraStyle = "") {
+        const isOwner = Boolean(state.me && state.me.isOwner);
+        if (!(isOwner || hasAdminPerm("agent.use"))) return "";
+        const styleAttr = extraStyle ? ` style="${esc(extraStyle)}"` : "";
+        return `
+          <div class="settings-folder" data-settings-folder="milkii-agent"${styleAttr}>
+            <button type="button" id="openAdminAgentBtn" class="settings-folder-head">
+              <span class="settings-folder-head-left">
+                <span style="font-size:18px;flex-shrink:0;">🧠</span>
+                <span style="min-width:0;">
+                  <span class="settings-folder-title" style="display:block;">${esc(t("adminAgentCardTitle"))}</span>
+                  <span class="settings-folder-sub" style="display:block;">${esc(t("adminAgentCardSub"))}</span>
+                </span>
+              </span>
+              <span class="settings-folder-right">
+                <span class="settings-folder-badge">${esc(t("adminAgentCardBadge"))}</span>
+                <span style="font-size:15px;color:var(--text-muted);font-weight:800;">→</span>
+              </span>
+            </button>
+          </div>
+        `;
+      }
+
+      function renderAdminAnalyticsSection() {
+        const d = state.analytics;
+        const cats = state.config ? state.config.categories : {};
+        const canFullAnalytics = hasAdminPerm("analytics.view");
+        const canWalletView = hasAdminPerm("wallet.view");
         const canViewWalletBalances = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
+        const agentCardHtml = renderAdminAgentCardHtml();
+        const agentOnlyCardHtml = renderAdminAgentCardHtml("margin-bottom:0;");
+
+        if (!canFullAnalytics && !canWalletView) {
+          return agentOnlyCardHtml || `<div class="state-box">${esc(t("rbacAccessDeniedRevoked"))}</div>`;
+        }
+
+        const isAllActive = state.analyticsDays === "all";
+        const selector = canFullAnalytics
+          ? `
+          <div class="analytics-filter-bar">
+            <label class="analytics-filter-label" for="analyticsDaysInput">${esc(t("analyticsCustomDaysLabel"))}</label>
+            <div class="analytics-filter-controls">
+              <input
+                id="analyticsDaysInput"
+                type="number"
+                min="1"
+                max="3650"
+                step="1"
+                inputmode="numeric"
+                class="input analytics-days-input"
+                placeholder="${esc(t("analyticsDaysPlaceholder"))}"
+                value="${esc(state.analyticsDaysDraft)}"
+              />
+              <button type="button" id="analyticsDaysApplyBtn" class="btn btn-primary btn-sm">${esc(t("analyticsApplyBtn"))}</button>
+              <button type="button" id="analyticsDaysAllBtn" class="chip${isAllActive ? " active" : ""}">${esc(t("analyticsAllBtn"))}</button>
+            </div>
+          </div>
+        `
+          : "";
+        if (state.analyticsLoading) {
+          return `${selector}${agentCardHtml}<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+        }
+        if (!d) {
+          return `${selector}${agentCardHtml}<div class="state-box"><span class="emoji">📊</span>${esc(t("chartNoData"))}</div>`;
+        }
+        const tot = d.totals || {};
 
         if (!canFullAnalytics || d.restrictedToWallet) {
           return `
             <div class="info-box">${esc(t("rbacWalletOnlyNote"))}</div>
-            <div class="stats-grid">
+            <div class="stats-grid" style="${agentOnlyCardHtml ? "" : "margin-bottom:0;"}">
               <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             </div>
-            ${incomeRecordsHtml}
+            ${agentOnlyCardHtml}
           `;
         }
 
@@ -19159,6 +19216,7 @@
             <div class="stat-box${canViewWalletBalances ? " stat-box-clickable" : ""}"${canViewWalletBalances ? ` data-open-wallet-balances="1" role="button" tabindex="0"` : ""}><div class="stat-val">${esc(Number(tot.walletTotal || 0).toLocaleString("en-US"))}</div><div class="stat-lbl">${esc(t("statAdminWalletTotal"))}${canViewWalletBalances ? " ›" : ""}</div></div>
             <div class="stat-box"><div class="stat-val">${esc(ratePct)}%</div><div class="stat-lbl">${esc(t("statApprovalRate"))}</div></div>
           </div>
+          ${agentCardHtml}
           ${renderBarChartSvg(
             d.daily || [],
             "newItems",
@@ -19197,9 +19255,9 @@
             d.plans || [],
             (r) => r.plan,
             (r) => `${r.count} · ${Number(r.income || 0).toLocaleString("en-US")} ${t("birr")}`,
-            (r) => r.count
+            (r) => r.count,
+            "margin-bottom:0;"
           )}
-          ${incomeRecordsHtml}
         `;
       }
 
@@ -19314,10 +19372,13 @@
         `;
       }
 
-      function renderAdminSettingsSection() {
+      function renderAdminSettingsSection(onlyKeys = null, opts = {}) {
         if (state.settingsLoading || !state.settingsDraft) {
           return `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
         }
+        const allowedKeys = Array.isArray(onlyKeys) ? new Set(onlyKeys) : null;
+        const shouldRenderKey = (k) => !allowedKeys || allowedKeys.has(k);
+        const trailingFlush = Boolean(opts && opts.trailingFlush);
         const isOwner = Boolean(state.me && state.me.isOwner);
         const dis = isOwner ? "" : "disabled";
         const s = state.settingsDraft;
@@ -19339,13 +19400,14 @@
         const enabledPayCount = PAYMENT_METHOD_CATALOG.filter((m) => s.payment[m.key]?.enabled).length;
         const modelsCount = Array.isArray(s.ai?.models) ? s.ai.models.length : 0;
 
-        const renderFolderWrap = (key, title, badgeText, bodyHtml, saveBtnId, saveBtnLabel) => {
+        const renderFolderWrap = (key, title, badgeText, bodyHtml, saveBtnId, saveBtnLabel, extraStyle = "") => {
           const isOpen = Boolean(openFolders[key]);
           const isSaving = savingSec === key;
           const errMsg = errs[key] || "";
           const isSaved = savedSec === key && !errMsg && !isSaving;
+          const styleAttr = extraStyle ? ` style="${esc(extraStyle)}"` : "";
           return `
-            <div class="settings-folder" data-settings-folder="${esc(key)}">
+            <div class="settings-folder" data-settings-folder="${esc(key)}"${styleAttr}>
               <button type="button" class="settings-folder-head" data-settings-folder-toggle="${esc(key)}" aria-expanded="${isOpen ? "true" : "false"}">
                 <span class="settings-folder-head-left">
                   <span style="font-size:18px;flex-shrink:0;">${isOpen ? "📂" : "📁"}</span>
@@ -19674,7 +19736,6 @@
         `;
 
         const canViewSettingsFolders = isOwner || hasAdminPerm("settings.view");
-        const canUseAgent = isOwner || hasAdminPerm("agent.use");
         const rbacState = state.rbac || {};
         const rbacAssignments = Array.isArray(rbacState.assignments) ? rbacState.assignments : [];
         const rbacActiveCount = Number(rbacState.activeCount ?? rbacAssignments.length ?? 0);
@@ -19858,55 +19919,55 @@
           `;
         };
 
+        const folderBlocks = [];
+        if (canViewSettingsFolders && shouldRenderKey("plans")) {
+          folderBlocks.push((isLast) =>
+            renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn"), isLast && trailingFlush ? "margin-bottom:0;" : "")
+          );
+        }
+        if (canViewSettingsFolders && shouldRenderKey("payment")) {
+          folderBlocks.push((isLast) =>
+            renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn"), isLast && trailingFlush ? "margin-bottom:0;" : "")
+          );
+        }
+        if (canViewSettingsFolders && shouldRenderKey("limits")) {
+          folderBlocks.push((isLast) =>
+            renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn"), isLast && trailingFlush ? "margin-bottom:0;" : "")
+          );
+        }
+        if (canViewSettingsFolders && shouldRenderKey("ai")) {
+          folderBlocks.push((isLast) =>
+            renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn"), isLast && trailingFlush ? "margin-bottom:0;" : "")
+          );
+        }
+        if (isOwner && shouldRenderKey("rbac")) {
+          folderBlocks.push((isLast) => `
+            <div class="settings-folder" data-settings-folder="rbac"${isLast && trailingFlush ? ' style="margin-bottom:0;"' : ""}>
+              <button type="button" class="settings-folder-head" data-settings-folder-toggle="rbac" aria-expanded="${rbacOpen ? "true" : "false"}">
+                <span class="settings-folder-head-left">
+                  <span style="font-size:18px;flex-shrink:0;">🔐</span>
+                  <span style="min-width:0;">
+                    <span class="settings-folder-title" style="display:block;">${esc(t("rbacFolderTitle"))}</span>
+                    <span class="settings-folder-sub" style="display:block;">${esc(t("rbacFolderSub"))}</span>
+                  </span>
+                </span>
+                <span class="settings-folder-right">
+                  <span class="settings-folder-badge">${esc(format(t("rbacActiveBadge"), { n: rbacActiveCount }))}</span>
+                  <span style="font-size:13px;color:var(--text-muted);font-weight:800;">${rbacOpen ? "▾" : "▸"}</span>
+                </span>
+              </button>
+              ${
+                rbacOpen
+                  ? `<div class="settings-folder-body">${renderAdminRbacFolderBody()}</div>`
+                  : ""
+              }
+            </div>
+          `);
+        }
+
         return `
           ${!isOwner && canViewSettingsFolders ? `<div class="info-box">${esc(t("settingsOwnerOnlyNote"))}</div>` : ""}
-          ${canViewSettingsFolders ? renderFolderWrap("plans", t("settingsPlansTitle"), plansBadgeText, plansBodyHtml, "savePlansSettingsBtn", t("settingsSavePlansBtn")) : ""}
-          ${canViewSettingsFolders ? renderFolderWrap("payment", t("settingsPaymentTitle"), `${enabledPayCount}/9`, paymentBodyHtml, "savePaymentSettingsBtn", t("settingsSavePaymentBtn")) : ""}
-          ${canViewSettingsFolders ? renderFolderWrap("limits", t("settingsLimitsTitle"), `${lim.standard_max_pending}/${lim.vip_max_pending} • ${lim.standard_ai_daily}/${lim.vip_ai_daily}`, limitsBodyHtml, "saveLimitsSettingsBtn", t("settingsSaveLimitsBtn")) : ""}
-          ${canViewSettingsFolders ? renderFolderWrap("ai", t("settingsAiTitle"), `${modelsCount}/6`, aiBodyHtml, "saveAiSettingsBtn", t("settingsSaveAiBtn")) : ""}
-          ${
-            canUseAgent
-              ? `<div class="settings-folder" data-settings-folder="milkii-agent">
-                   <button type="button" id="openAdminAgentBtn" class="settings-folder-head">
-                     <span class="settings-folder-head-left">
-                       <span style="font-size:18px;flex-shrink:0;">🧠</span>
-                       <span style="min-width:0;">
-                         <span class="settings-folder-title" style="display:block;">${esc(t("adminAgentCardTitle"))}</span>
-                         <span class="settings-folder-sub" style="display:block;">${esc(t("adminAgentCardSub"))}</span>
-                       </span>
-                     </span>
-                     <span class="settings-folder-right">
-                       <span class="settings-folder-badge">${esc(t("adminAgentCardBadge"))}</span>
-                       <span style="font-size:15px;color:var(--text-muted);font-weight:800;">→</span>
-                     </span>
-                   </button>
-                 </div>`
-              : ""
-          }
-          ${
-            isOwner
-              ? `<div class="settings-folder" data-settings-folder="rbac">
-                   <button type="button" class="settings-folder-head" data-settings-folder-toggle="rbac" aria-expanded="${rbacOpen ? "true" : "false"}">
-                     <span class="settings-folder-head-left">
-                       <span style="font-size:18px;flex-shrink:0;">🔐</span>
-                       <span style="min-width:0;">
-                         <span class="settings-folder-title" style="display:block;">${esc(t("rbacFolderTitle"))}</span>
-                         <span class="settings-folder-sub" style="display:block;">${esc(t("rbacFolderSub"))}</span>
-                       </span>
-                     </span>
-                     <span class="settings-folder-right">
-                       <span class="settings-folder-badge">${esc(format(t("rbacActiveBadge"), { n: rbacActiveCount }))}</span>
-                       <span style="font-size:13px;color:var(--text-muted);font-weight:800;">${rbacOpen ? "▾" : "▸"}</span>
-                     </span>
-                   </button>
-                   ${
-                     rbacOpen
-                       ? `<div class="settings-folder-body">${renderAdminRbacFolderBody()}</div>`
-                       : ""
-                   }
-                 </div>`
-              : ""
-          }
+          ${folderBlocks.map((fn, idx) => fn(idx === folderBlocks.length - 1)).join("")}
         `;
       }
 
@@ -20240,7 +20301,7 @@
             }
           </div>
 
-          <div class="section-card">
+          <div class="section-card" style="margin-bottom:0;">
             <h3 class="section-title">🔒 ${esc(t("adminPolicyHeading"))}</h3>
             <div class="field-group">
               <label class="field-label" for="policyTitleInput"><span>${esc(t("adminPolicyTitleLabel"))}</span></label>
@@ -20513,41 +20574,85 @@
         `;
       }
 
+      function getAllowedAdminSubTabs(mainId) {
+        const isOwner = Boolean(state.me && state.me.isOwner);
+        const subTabs = [];
+        if (mainId === "moderation") {
+          if (hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage"])) {
+            subTabs.push({ id: "items", label: t("adminTabItems") });
+          }
+          if (hasAdminPerm("security.manage")) {
+            subTabs.push({ id: "security", label: t("adminTabSecurity") });
+          }
+          if (hasAdminPerm("feedback.manage")) {
+            subTabs.push({ id: "feedback", label: t("adminTabFeedback") });
+          }
+        } else if (mainId === "users_growth") {
+          if (hasAnyAdminPerm(["users.view", "users.moderate"])) {
+            subTabs.push({ id: "users", label: t("adminTabUsers") });
+          }
+          if (hasAdminPerm("competition.manage")) {
+            subTabs.push({ id: "competitions", label: t("adminSubCompetitions") });
+          }
+          if (hasAdminPerm("announcements.manage")) {
+            subTabs.push({ id: "announcements", label: t("adminTabAnnouncements") });
+          }
+        } else if (mainId === "finance") {
+          if (hasAnyAdminPerm(["wallet.view", "wallet.manage"])) {
+            subTabs.push({ id: "wallet_topups", label: t("adminTabWalletTopups") });
+          }
+          if (hasAnyAdminPerm(["analytics.view", "wallet.view"])) {
+            subTabs.push({ id: "payment_records", label: t("adminSubPaymentRecords") });
+          }
+          if (isOwner || hasAdminPerm("settings.view")) {
+            subTabs.push({ id: "pricing_methods", label: t("adminSubPricingMethods") });
+          }
+        } else if (mainId === "system") {
+          if (hasAdminPerm("app_control.manage")) {
+            subTabs.push({ id: "app_control", label: t("adminSubAppControl") });
+          }
+          if (hasAdminPerm("services.manage") || isOwner || hasAdminPerm("settings.view")) {
+            subTabs.push({ id: "ai_services", label: t("adminSubAiServices") });
+          }
+          if (hasAdminPerm("contacts_policy.manage")) {
+            subTabs.push({ id: "contacts_policy", label: t("adminTabContactsPolicy") });
+          }
+          if (isOwner || hasAdminPerm("settings.view")) {
+            subTabs.push({ id: "settings_audit", label: t("adminSubSettingsAudit") });
+          }
+        }
+        return subTabs;
+      }
+
+      function getActiveAdminSubTab(mainId) {
+        const subTabs = getAllowedAdminSubTabs(mainId);
+        if (subTabs.length === 0) return "";
+        if (!state.adminSubTabs || typeof state.adminSubTabs !== "object") {
+          state.adminSubTabs = { moderation: "items", users_growth: "users", finance: "wallet_topups", system: "app_control" };
+        }
+        const cur = state.adminSubTabs[mainId];
+        const valid = subTabs.some((tb) => tb.id === cur) ? cur : subTabs[0].id;
+        state.adminSubTabs[mainId] = valid;
+        return valid;
+      }
+
       function getAllowedAdminSections() {
         const isOwner = Boolean(state.me && state.me.isOwner);
         const sections = [];
-        if (hasAnyAdminPerm(["items.view", "items.moderate", "reseller.manage", "wallet.view", "wallet.manage"])) {
-          sections.push({ id: "items", label: t("adminTabItems") });
-        }
-        if (hasAdminPerm("announcements.manage")) {
-          sections.push({ id: "announcements", label: t("adminTabAnnouncements") });
-        }
-        if (hasAdminPerm("feedback.manage")) {
-          sections.push({ id: "feedback", label: t("adminTabFeedback") });
-        }
-        if (hasAdminPerm("contacts_policy.manage")) {
-          sections.push({ id: "contacts_policy", label: t("adminTabContactsPolicy") });
-        }
-        if (hasAdminPerm("services.manage")) {
-          sections.push({ id: "services", label: t("adminTabServicesAi") });
-        }
-        if (hasAnyAdminPerm(["users.view", "users.moderate", "competition.manage"])) {
-          sections.push({ id: "users", label: t("adminTabUsers") });
-        }
-        if (hasAdminPerm("security.manage")) {
-          sections.push({ id: "security", label: t("adminTabSecurity") });
-        }
-        if (hasAnyAdminPerm(["analytics.view", "wallet.view"])) {
+        if (isOwner || hasAnyAdminPerm(["analytics.view", "wallet.view", "agent.use"])) {
           sections.push({ id: "analytics", label: t("adminTabAnalytics") });
         }
-        if (hasAdminPerm("app_control.manage")) {
-          sections.push({ id: "app_control", label: t("adminTabAppControl") });
+        if (getAllowedAdminSubTabs("moderation").length > 0) {
+          sections.push({ id: "moderation", label: t("adminMainModeration") });
         }
-        if (isOwner) {
-          sections.push({ id: "audit", label: t("adminTabAudit") });
+        if (getAllowedAdminSubTabs("users_growth").length > 0) {
+          sections.push({ id: "users_growth", label: t("adminMainUsersGrowth") });
         }
-        if (isOwner || hasAnyAdminPerm(["settings.view", "agent.use"])) {
-          sections.push({ id: "settings", label: t("adminTabSettings") });
+        if (getAllowedAdminSubTabs("finance").length > 0) {
+          sections.push({ id: "finance", label: t("adminMainFinance") });
+        }
+        if (getAllowedAdminSubTabs("system").length > 0) {
+          sections.push({ id: "system", label: t("adminMainSystem") });
         }
         return sections;
       }
@@ -20561,22 +20666,46 @@
 
         const current = sections.some((s) => s.id === state.adminSection) ? state.adminSection : sections[0].id;
         state.adminSection = current;
+        const subTabs = getAllowedAdminSubTabs(current);
+        const activeSubTab = getActiveAdminSubTab(current);
+
         let body = "";
-        if (current === "items") body = renderAdminItemsSection();
-        else if (current === "announcements") body = renderAdminAnnouncementsSection();
-        else if (current === "feedback") body = renderAdminFeedbackSection();
-        else if (current === "contacts_policy") body = renderAdminContactsPolicySection();
-        else if (current === "services") body = renderAdminServicesSection();
-        else if (current === "users") body = renderAdminUsersSection();
-        else if (current === "security") body = renderAdminSecuritySection();
-        else if (current === "analytics") body = renderAdminAnalyticsSection();
-        else if (current === "app_control") body = renderAdminAppControlSection();
-        else if (current === "audit" && isOwner) body = renderAdminAuditSection();
-        else if (current === "settings") body = renderAdminSettingsSection();
+        if (current === "analytics") {
+          body = renderAdminAnalyticsSection();
+        } else if (current === "moderation") {
+          if (activeSubTab === "items") body = renderAdminItemsSection();
+          else if (activeSubTab === "security") body = renderAdminSecuritySection();
+          else if (activeSubTab === "feedback") body = renderAdminFeedbackSection();
+        } else if (current === "users_growth") {
+          if (activeSubTab === "users") body = renderAdminUsersSection();
+          else if (activeSubTab === "competitions") body = renderAdminCompWorkspaceBody({ showInlineRefresh: true });
+          else if (activeSubTab === "announcements") body = renderAdminAnnouncementsSection();
+        } else if (current === "finance") {
+          if (activeSubTab === "wallet_topups") body = renderAdminWalletTopupsSection();
+          else if (activeSubTab === "payment_records") body = renderAdminPaymentRecordsSection();
+          else if (activeSubTab === "pricing_methods") body = renderAdminSettingsSection(["plans", "payment"], { trailingFlush: true });
+        } else if (current === "system") {
+          if (activeSubTab === "app_control") body = renderAdminAppControlSection();
+          else if (activeSubTab === "ai_services") {
+            const canSvc = hasAdminPerm("services.manage");
+            const canSet = isOwner || hasAdminPerm("settings.view");
+            const svcHtml = canSvc ? renderAdminServicesSection() : "";
+            const aiHtml = canSet ? renderAdminSettingsSection(["ai"], { trailingFlush: true }) : "";
+            body = canSvc && canSet
+              ? `${svcHtml}<div style="margin-top:12px;">${aiHtml}</div>`
+              : `${svcHtml}${aiHtml}`;
+          } else if (activeSubTab === "contacts_policy") {
+            body = renderAdminContactsPolicySection();
+          } else if (activeSubTab === "settings_audit") {
+            const settingsHtml = renderAdminSettingsSection(["limits", "rbac"], { trailingFlush: !isOwner });
+            const auditHtml = isOwner ? renderAdminAuditSection() : "";
+            body = `${settingsHtml}${auditHtml}`;
+          }
+        }
 
         const isMaintOn = getAppControlState().maintenance_mode;
         return `
-          <div class="chips-wrap" style="padding:4px 0 12px;">
+          <div class="chips-wrap" style="padding:2px 0 8px;">
             ${sections
               .map(
                 (s) =>
@@ -20584,6 +20713,19 @@
               )
               .join("")}
           </div>
+          ${current === "users_growth" ? renderAdminPresencePinnedBar() : ""}
+          ${
+            subTabs.length > 0
+              ? `<div class="chips-wrap" style="padding:0 0 10px;">
+                   ${subTabs
+                     .map(
+                       (tb) =>
+                         `<button type="button" class="chip${activeSubTab === tb.id ? " active" : ""}" data-admin-subtab="${esc(tb.id)}">${esc(tb.label)}</button>`
+                     )
+                     .join("")}
+                 </div>`
+              : ""
+          }
           ${
             isMaintOn
               ? `<div style="margin-bottom:10px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:var(--warn-ink, #fcd34d);font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;">
@@ -21213,7 +21355,7 @@
         `;
       }
 
-      function renderAdminCompView() {
+      function renderAdminCompWorkspaceBody({ showInlineRefresh = false } = {}) {
         const canManageComp = hasAdminPerm("competition.manage");
         if (!canManageComp) return "";
         const d = state.adminCompData || {};
@@ -21264,20 +21406,16 @@
         const baseRankChoices = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20];
 
         return `
-          <main class="content">
-            <div class="profile-subbar">
-              <button type="button" id="adminCompBackBtn" class="btn btn-sm">← ${esc(t("compBackToUsers"))}</button>
-              <h2 class="profile-subbar-title">🏆 ${esc(t("compWorkspaceTitle"))}</h2>
-              <button type="button" id="adminCompRefreshBtn" class="btn btn-sm" ${state.adminCompLoading ? "disabled" : ""}>↻</button>
-            </div>
-
             <div class="comp-workspace-card">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                 <div>
                   <div style="font-size:14px;font-weight:900;">⚙️ ${esc(t("compRulesHeading"))}</div>
                   <div class="row-sub" style="margin-top:2px;">${esc(format(t("compRoundLabel"), { n: Math.max(1, Number(cfg.round_id || 1)) }))}</div>
                 </div>
-                ${renderCompWindowStatusPill(win)}
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${renderCompWindowStatusPill(win)}
+                  ${showInlineRefresh ? `<button type="button" id="adminCompRefreshBtn" class="btn btn-sm" ${state.adminCompLoading ? "disabled" : ""}>↻</button>` : ""}
+                </div>
               </div>
 
               <div class="admin-presence-bar" style="margin-bottom:10px;background:var(--surface-2);">
@@ -21564,6 +21702,20 @@
                       .join("")}
                   </div>`
             }
+        `;
+      }
+
+      function renderAdminCompView() {
+        const canManageComp = hasAdminPerm("competition.manage");
+        if (!canManageComp) return "";
+        return `
+          <main class="content">
+            <div class="profile-subbar">
+              <button type="button" id="adminCompBackBtn" class="btn btn-sm">← ${esc(t("compBackToUsers"))}</button>
+              <h2 class="profile-subbar-title">🏆 ${esc(t("compWorkspaceTitle"))}</h2>
+              <button type="button" id="adminCompRefreshBtn" class="btn btn-sm" ${state.adminCompLoading ? "disabled" : ""}>↻</button>
+            </div>
+            ${renderAdminCompWorkspaceBody({ showInlineRefresh: false })}
           </main>
         `;
       }
@@ -23554,9 +23706,13 @@
             texts.push(ctrl.maintenance_message);
           }
 
-          const isAdminSettings = state.view === "profile" && state.profileSection === "admin" && state.adminSection === "settings";
-          if (state.view === "browse" || state.view === "post" || isAdminSettings) {
-            const camp = isAdminSettings && state.settingsDraft?.plans?.campaign
+          const isAdminPricingSettings =
+            state.view === "profile" &&
+            state.profileSection === "admin" &&
+            state.adminSection === "finance" &&
+            getActiveAdminSubTab("finance") === "pricing_methods";
+          if (state.view === "browse" || state.view === "post" || isAdminPricingSettings) {
+            const camp = isAdminPricingSettings && state.settingsDraft?.plans?.campaign
               ? state.settingsDraft.plans.campaign
               : getCampaignConfigClient();
             if (camp && camp.notice_message && !isDefaultCampaignNoticeTemplate(camp.notice_message)) {
@@ -23567,7 +23723,7 @@
 
           const showPkgs =
             (state.view === "post" && (state.post?.step === 4 || state.post?.step === 6)) ||
-            (state.view === "profile" && state.profileSection === "admin" && state.adminSection === "settings");
+            isAdminPricingSettings;
           if (showPkgs) {
             ["starter", "premium", "vip_elite"].forEach((k) => {
               const p = getPackageConfig(k);
@@ -29219,6 +29375,7 @@
 
       function loadCurrentAdminSection() {
         if (!state.me || !state.me.isAdmin) return;
+        const isOwner = Boolean(state.me && state.me.isOwner);
         const allowedSections = getAllowedAdminSections();
         if (allowedSections.length === 0) {
           syncMeAndEnforceAdminAccess(true);
@@ -29227,39 +29384,71 @@
         if (!allowedSections.some((s) => s.id === state.adminSection)) {
           state.adminSection = allowedSections[0].id;
         }
-        if (state.adminSection === "announcements") return loadAdminAnnouncements();
-        if (state.adminSection === "feedback") return loadAdminFeedback();
-        if (state.adminSection === "contacts_policy") return loadAdminContactsPolicy();
-        if (state.adminSection === "services") return loadAdminServices();
-        if (state.adminSection === "users") {
+        const mainId = state.adminSection;
+        const subTab = getActiveAdminSubTab(mainId);
+
+        if (mainId === "analytics") {
+          if (hasAnyAdminPerm(["analytics.view", "wallet.view"])) return loadAdminAnalytics();
+          renderApp();
+          return;
+        }
+
+        if (mainId === "moderation") {
+          if (subTab === "security") return loadAdminSecurity();
+          if (subTab === "feedback") return loadAdminFeedback();
+          return loadAdminItems();
+        }
+
+        if (mainId === "users_growth") {
+          if (subTab === "competitions") return loadAdminCompetition();
+          if (subTab === "announcements") return loadAdminAnnouncements();
           if (hasAnyAdminPerm(["users.view", "users.moderate"])) return loadAdminUsers(false);
           renderApp();
           return;
         }
-        if (state.adminSection === "security") return loadAdminSecurity();
-        if (state.adminSection === "analytics") return loadAdminAnalytics();
-        if (state.adminSection === "app_control") {
-          state.adminMaintenanceMsgDraft = null;
-          renderApp();
-          return api("/api/config")
-            .then((cfg) => {
-              if (cfg && typeof cfg === "object") {
-                state.config = cfg;
-                writeOfflineCache(OFFLINE_CACHE_KEYS.config, cfg);
-              }
-              renderApp();
-            })
-            .catch(() => renderApp());
+
+        if (mainId === "finance") {
+          if (subTab === "wallet_topups") return loadAdminWalletTopups();
+          if (subTab === "payment_records") {
+            if (!state.analytics) return loadAdminAnalytics();
+            renderApp();
+            return;
+          }
+          if (subTab === "pricing_methods") return loadAdminSettings();
         }
-        if (state.adminSection === "audit" && state.me && state.me.isOwner) return loadAdminAudit(false);
-        if (state.adminSection === "settings") return loadAdminSettings();
-        const canItems = hasAnyAdminPerm(["items.view", "items.moderate"]);
-        const canWallet = hasAnyAdminPerm(["wallet.view", "wallet.manage"]);
-        if (!canItems && !hasAdminPerm("reseller.manage") && canWallet) {
-          state.adminTab = "wallet_topups";
+
+        if (mainId === "system") {
+          if (subTab === "app_control") {
+            state.adminMaintenanceMsgDraft = null;
+            renderApp();
+            return api("/api/config")
+              .then((cfg) => {
+                if (cfg && typeof cfg === "object") {
+                  state.config = cfg;
+                  writeOfflineCache(OFFLINE_CACHE_KEYS.config, cfg);
+                }
+                renderApp();
+              })
+              .catch(() => renderApp());
+          }
+          if (subTab === "ai_services") {
+            const p = [];
+            if (hasAdminPerm("services.manage")) p.push(loadAdminServices());
+            if (isOwner || hasAdminPerm("settings.view")) p.push(loadAdminSettings());
+            if (p.length) return Promise.all(p);
+            renderApp();
+            return;
+          }
+          if (subTab === "contacts_policy") return loadAdminContactsPolicy();
+          if (subTab === "settings_audit") {
+            const p = [];
+            if (isOwner || hasAdminPerm("settings.view")) p.push(loadAdminSettings());
+            if (isOwner) p.push(loadAdminAudit(false));
+            if (p.length) return Promise.all(p);
+            renderApp();
+            return;
+          }
         }
-        if (state.adminTab === "wallet_topups") return loadAdminWalletTopups();
-        return loadAdminItems();
       }
 
       function validateSettingsSectionDraft(section) {
@@ -30511,11 +30700,22 @@
           });
         });
 
+        document.querySelectorAll("[data-admin-subtab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const subId = btn.getAttribute("data-admin-subtab");
+            if (!subId) return;
+            if (!state.adminSubTabs || typeof state.adminSubTabs !== "object") {
+              state.adminSubTabs = { moderation: "items", users_growth: "users", finance: "wallet_topups", system: "app_control" };
+            }
+            state.adminSubTabs[state.adminSection] = subId;
+            loadCurrentAdminSection();
+          });
+        });
+
         document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
             state.adminTab = btn.getAttribute("data-admin-tab");
-            if (state.adminTab === "wallet_topups") loadAdminWalletTopups();
-            else loadAdminItems();
+            loadAdminItems();
           });
         });
 
@@ -30768,7 +30968,11 @@
           adminCompBackBtn.addEventListener("click", () => {
             state.view = "profile";
             state.profileSection = "admin";
-            state.adminSection = "users";
+            state.adminSection = "users_growth";
+            if (!state.adminSubTabs || typeof state.adminSubTabs !== "object") {
+              state.adminSubTabs = { moderation: "items", users_growth: "users", finance: "wallet_topups", system: "app_control" };
+            }
+            state.adminSubTabs.users_growth = "users";
             loadAdminUsers(false);
           });
         }
@@ -32588,7 +32792,7 @@
           adminAgentBackBtn.addEventListener("click", () => {
             state.view = "profile";
             state.profileSection = "admin";
-            state.adminSection = "settings";
+            state.adminSection = "analytics";
             renderApp();
           });
         }
@@ -33830,8 +34034,11 @@
           state.view = "profile";
           if (notif.ref_type === "wallet_topup") {
             state.profileSection = "admin";
-            state.adminSection = "items";
-            state.adminTab = "wallet_topups";
+            state.adminSection = "finance";
+            if (!state.adminSubTabs || typeof state.adminSubTabs !== "object") {
+              state.adminSubTabs = { moderation: "items", users_growth: "users", finance: "wallet_topups", system: "app_control" };
+            }
+            state.adminSubTabs.finance = "wallet_topups";
             loadCurrentAdminSection();
             return;
           }
