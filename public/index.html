@@ -452,8 +452,11 @@
     .card.card-list .card-media {
       width: 126px;
       min-width: 126px;
+      height: 126px;
+      max-height: 126px;
       aspect-ratio: 1 / 1;
-      border-bottom: 0;
+      align-self: flex-start;
+      border-bottom: 1px solid rgba(46, 57, 51, 0.85);
       border-right: 1px solid rgba(46, 57, 51, 0.85);
       flex-shrink: 0;
     }
@@ -516,7 +519,7 @@
     .card-media {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 5;
+      aspect-ratio: 1 / 1;
       background: #16221c;
       border-bottom: 1px solid rgba(46, 57, 51, 0.85);
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -595,6 +598,21 @@
       padding: 3px 8px;
       border-radius: 999px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-media .badge-star,
+    .card-media .badge-starter,
+    .card-media .badge-plan {
+      max-width: calc(100% - 52px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card.card-list .card-media .badge-star,
+    .card.card-list .card-media .badge-starter,
+    .card.card-list .card-media .badge-plan {
+      max-width: calc(100% - 44px);
     }
 
     .vip-badge {
@@ -690,6 +708,7 @@
 
     .card-body {
       padding: 10px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -702,6 +721,7 @@
       justify-content: space-between;
       gap: 6px;
       margin-bottom: 2px;
+      min-width: 0;
     }
 
     .price-tag {
@@ -714,6 +734,10 @@
       padding: 3px 8px;
       border-radius: 7px;
       margin-bottom: 2px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .card-price-row .price-tag {
@@ -1085,6 +1109,7 @@
       background: var(--surface);
       border-radius: 20px 20px 0 0;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 14px 16px calc(20px + var(--safe-bottom));
       box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
     }
@@ -1452,6 +1477,8 @@
 
     .detail-desc {
       white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
       background: var(--surface-2);
       padding: 12px;
       border-radius: var(--radius-sm);
@@ -1549,6 +1576,17 @@
 
     .action-row > .btn {
       flex: 1 1 120px;
+    }
+
+    .detail-sticky-cta {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      margin: 12px -16px calc(-20px - var(--safe-bottom));
+      padding: 10px 16px calc(14px + var(--safe-bottom));
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.16);
     }
 
     .wizard-card {
@@ -6738,7 +6776,7 @@
     }
 
     html[data-app-theme] .card.card-list .card-media {
-      border-bottom: 0;
+      border-bottom-color: var(--border);
       border-right-color: var(--border);
     }
 
@@ -16669,6 +16707,10 @@
         const summary = getCardSummary(item);
         const regionLbl = item.region ? getRegionLabel(item.region) : "";
         const cityDisplay = item.city || item.place || "";
+        const locationLine =
+          cityDisplay && regionLbl && cityDisplay.toLowerCase() !== regionLbl.toLowerCase()
+            ? `${cityDisplay}, ${regionLbl}`
+            : cityDisplay || regionLbl;
         const views = Number(item.views || 0);
         const listedTxt = formatListedDays(getItemListedDays(item));
         const seller = item.seller || {};
@@ -16686,6 +16728,7 @@
         const isOwnCard = Boolean(state.me && state.me.id && sellerId === String(state.me.id));
         const cardFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
         const cardFollowed = sellerId ? isShopFollowed(sellerId) : false;
+        const showCardFollowRow = Boolean(sellerId && !isOwnCard && (isList || (opts && opts.showSavedRemove)));
         const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
         const badgeLabel = badgeInfo.label;
         return `
@@ -16710,12 +16753,11 @@
                 </div>
               </div>
               <div class="card-title" data-tr-title>${esc(itemDisp.title)}</div>
-              ${cityDisplay ? `<div class="card-meta">📍 ${esc(cityDisplay)}</div>` : ""}
-              ${regionLbl ? `<div class="card-region">${esc(regionLbl)}</div>` : ""}
+              ${locationLine ? `<div class="card-meta">📍 ${esc(locationLine)}</div>` : ""}
               <div class="card-stats">👁 <span data-card-views="${esc(item.id)}">${esc(views)}</span> · ${esc(listedTxt)} · ${esc(ratingShort)}</div>
               ${summary ? `<div class="card-summary">${esc(summary)}</div>` : ""}
               ${
-                sellerId && !isOwnCard
+                showCardFollowRow
                   ? `<div class="card-follow-row">
                        <span class="card-follow-cnt">👥 ${esc(cardFollowers)}</span>
                        <button type="button" class="card-follow-chip${cardFollowed ? " active" : ""}" data-card-follow="${esc(sellerId)}" aria-pressed="${cardFollowed ? "true" : "false"}">${esc(cardFollowed ? t("shopFollowingBtn") : t("shopFollowBtn"))}</button>
@@ -26292,6 +26334,8 @@
         const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
         const ratingFull = formatRatingText(seller.avg_rating, seller.review_count);
         const detailBadgeInfo = resolveItemDisplayBadge(item);
+        const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+        const descText = String(itemDisp.body || "").trim();
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -26310,7 +26354,7 @@
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
             ${detailBadgeInfo.text ? `<span class="${detailBadgeInfo.cls}" style="position:static;margin-left:auto;">${esc(detailBadgeInfo.label)}</span>` : ""}
           </div>
-          <h2 class="detail-title">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).title)}</h2>
+          <h2 class="detail-title">${esc(itemDisp.title)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
 
           <div class="listing-stats-strip">
@@ -26365,7 +26409,12 @@
               : ""
           }
 
-          <div class="detail-desc">${esc(appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" }).body)}</div>
+          ${
+            descText
+              ? `<h4 style="margin:0 0 8px;">${esc(t("descLabel"))}</h4>
+                 <div class="detail-desc">${esc(descText)}</div>`
+              : ""
+          }
           ${
             detailGridHtml
               ? `<h4 style="margin:0 0 10px;">${esc(t("detailsHeading"))}</h4>
@@ -26388,31 +26437,26 @@
                  </div>`
               : ""
           }
-          <div class="action-stack">
-            ${
-              cleanTg || item.phone
-                ? `<button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))}${cleanTg ? " (@" + esc(cleanTg) + ")" : ""}</button>`
-                : ""
-            }
-            ${
-              (() => {
-                const isSelfSellerSheet = Boolean(state.me && state.me.id && sellerId && String(sellerId) === String(state.me.id));
-                const wp = Number(item.wholesale_price || 0);
-                if (!isAdminPreview && item.status === "approved" && item.allow_resell && !item.parent_product_id && wp > 0 && !isSelfSellerSheet) {
-                  return `<button type="button" id="sheetResellBtn" class="btn" style="width:100%;font-weight:700;border-color:var(--primary);color:var(--primary);">${esc(t("resellItemBtn", { price: wp.toLocaleString("en-US") }))}</button>`;
-                }
-                return "";
-              })()
-            }
-            <div class="action-row">
-              ${
-                !isAdminPreview && item.status === "approved"
-                  ? `<button type="button" id="sheetShareBtn" class="btn">📤 ${esc(t("shareBtn"))}</button>`
-                  : ""
-              }
-              ${
-                !isAdminPreview
-                  ? `<button type="button" id="sheetSaveBtn" class="btn">${esc(saved ? t("unsave") : t("save"))}</button>
+          ${
+            !isAdminPreview
+              ? `<div class="action-stack">
+                   ${
+                     (() => {
+                       const isSelfSellerSheet = Boolean(state.me && state.me.id && sellerId && String(sellerId) === String(state.me.id));
+                       const wp = Number(item.wholesale_price || 0);
+                       if (item.status === "approved" && item.allow_resell && !item.parent_product_id && wp > 0 && !isSelfSellerSheet) {
+                         return `<button type="button" id="sheetResellBtn" class="btn" style="width:100%;font-weight:700;border-color:var(--primary);color:var(--primary);">${esc(t("resellItemBtn", { price: wp.toLocaleString("en-US") }))}</button>`;
+                       }
+                       return "";
+                     })()
+                   }
+                   <div class="action-row">
+                     ${
+                       item.status === "approved"
+                         ? `<button type="button" id="sheetShareBtn" class="btn">📤 ${esc(t("shareBtn"))}</button>`
+                         : ""
+                     }
+                     <button type="button" id="sheetSaveBtn" class="btn">${esc(saved ? t("unsave") : t("save"))}</button>
                      ${
                        item.status === "approved" && !(state.me && state.me.id && sellerId && String(sellerId) === String(state.me.id))
                          ? (() => {
@@ -26421,11 +26465,18 @@
                            })()
                          : ""
                      }
-                     <button type="button" id="sheetReportBtn" class="btn btn-danger">${esc(t("report"))}</button>`
-                  : ""
-              }
-            </div>
-          </div>
+                     <button type="button" id="sheetReportBtn" class="btn btn-danger">${esc(t("report"))}</button>
+                   </div>
+                 </div>`
+              : ""
+          }
+          ${
+            cleanTg || item.phone
+              ? `<div class="detail-sticky-cta">
+                   <button type="button" id="msgSellerBtn" class="btn btn-primary" style="width:100%;">💬 ${esc(t("messageSeller"))}${cleanTg ? " (@" + esc(cleanTg) + ")" : ""}</button>
+                 </div>`
+              : ""
+          }
         `;
 
         state.itemReviewFormOpen = false;
