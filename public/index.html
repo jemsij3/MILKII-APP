@@ -13613,32 +13613,100 @@
         return lines.join("\n");
       }
 
+      function resolveClientListingShareItem(rawItem) {
+        if (!rawItem || !rawItem.id) return rawItem || null;
+        const targetId = Number(rawItem.id);
+        const pools = [
+          state.openSheetItem,
+          ...(Array.isArray(state.items) ? state.items : []),
+          ...(Array.isArray(state.mine) ? state.mine : []),
+          ...(Array.isArray(state.sellerProfile?.items) ? state.sellerProfile.items : []),
+          ...(Array.isArray(state.saved) ? state.saved : [])
+        ];
+        const matched = pools.find((x) => x && Number(x.id) === targetId);
+        if (!matched) return rawItem;
+        const hasMedia = (v) => parseClientMediaArray(v).length > 0;
+        return {
+          ...matched,
+          ...rawItem,
+          title: String(rawItem.title || matched.title || "").trim(),
+          media: hasMedia(rawItem.media) ? rawItem.media : matched.media,
+          attrs: rawItem.attrs && Object.keys(rawItem.attrs).length ? rawItem.attrs : matched.attrs,
+          desc: rawItem.desc || matched.desc || ""
+        };
+      }
+
+      function resolveClientListingShareImageUrl(item) {
+        if (!item) return "";
+        const cover = getCoverImage(item.media);
+        if (cover) {
+          const candidates = getListingMediaCandidates(cover, "full");
+          const directHttps = candidates.find((u) => /^https:\/\//i.test(u));
+          if (directHttps) return directHttps;
+          if (candidates[0]) {
+            try {
+              return new URL(candidates[0], window.location.origin).href;
+            } catch {
+              return candidates[0];
+            }
+          }
+        }
+        return "";
+      }
+
+      async function prepareTelegramShareWithRetry(endpointPath) {
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            return await api(endpointPath, { method: "POST" });
+          } catch (e) {
+            lastErr = e;
+            const status = Number(e?.status || 0);
+            if (status >= 400 && status < 500) break;
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 260));
+            }
+          }
+        }
+        if (lastErr) throw lastErr;
+        return null;
+      }
+
       let shareInFlight = false;
-      async function shareListing(item) {
+      async function shareListing(rawItem, shareBtnEl = null) {
+        const item = resolveClientListingShareItem(rawItem);
         if (!item || !item.id || item.status !== "approved") {
           showToast(t("shareUnavailable"));
           return;
         }
         if (shareInFlight) return;
         shareInFlight = true;
+        const btn = shareBtnEl && typeof shareBtnEl === "object" ? shareBtnEl : null;
+        const prevDisabled = btn ? Boolean(btn.disabled) : false;
+        if (btn) {
+          btn.disabled = true;
+          btn.setAttribute("aria-busy", "true");
+        }
 
         try {
           let shareUrl = getShareUrl(item);
+          let resolvedImageUrl = resolveClientListingShareImageUrl(item);
           let prep = null;
 
-          if (getTg()?.shareMessage) {
+          if (typeof getTg()?.shareMessage === "function") {
             try {
-              prep = await api(`/api/items/${encodeURIComponent(String(item.id))}/share-prepare`, {
-                method: "POST"
-              });
+              prep = await prepareTelegramShareWithRetry(`/api/items/${encodeURIComponent(String(item.id))}/share-prepare`);
               if (prep && prep.bot_username && state.config) {
                 state.config.bot_username = prep.bot_username;
               }
               if (prep && prep.deep_link) {
                 shareUrl = prep.deep_link;
               }
+              if (prep && prep.image_url) {
+                resolvedImageUrl = prep.image_url;
+              }
               if (prep && prep.ok && prep.prepared_id) {
-                getTg()?.shareMessage?.(prep.prepared_id);
+                getTg().shareMessage(prep.prepared_id);
                 return;
               }
             } catch {}
@@ -13683,12 +13751,16 @@
           }
 
           try {
-            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}${resolvedImageUrl ? "" : ""}`);
             showToast(t("shareCopied"));
           } catch {
             window.location.href = tgShareUrl;
           }
         } finally {
+          if (btn) {
+            btn.disabled = prevDisabled;
+            btn.removeAttribute("aria-busy");
+          }
           shareInFlight = false;
         }
       }
@@ -13775,17 +13847,53 @@
         }
       }
 
-      async function shareShop(seller) {
-        const sellerId = String(seller?.id || seller?.user_id || "").trim();
-        if (!sellerId || shareInFlight) return;
+      async function resolveClientShopShareTarget(rawSeller) {
+        const sellerId = String(rawSeller?.id || rawSeller?.user_id || "").trim();
+        if (!sellerId) return rawSeller || null;
+        let merged = { ...(rawSeller || {}) };
+        const cachedSeller = state.sellerProfile?.seller && String(state.sellerProfile.seller.id || "") === sellerId
+          ? state.sellerProfile.seller
+          : null;
+        const mallCachedSeller = state.mall?.sellerCache?.[sellerId]?.seller || null;
+        const selfSeller = state.me && String(state.me.id || "") === sellerId ? state.me : null;
+        for (const src of [mallCachedSeller, selfSeller, cachedSeller]) {
+          if (!src) continue;
+          merged = {
+            ...src,
+            ...merged,
+            shopName: String(merged.shopName || src.shopName || "").trim(),
+            shopTagline: String(merged.shopTagline || src.shopTagline || "").trim(),
+            shopBannerUrl: String(merged.shopBannerUrl || src.shopBannerUrl || "").trim()
+          };
+        }
+        if (!merged.shopName && !merged.shopBannerUrl && !merged.username) {
+          try {
+            const fresh = await api(`/api/sellers/${encodeURIComponent(sellerId)}`);
+            if (fresh && fresh.seller) {
+              merged = { ...merged, ...fresh.seller };
+            }
+          } catch {}
+        }
+        return merged;
+      }
+
+      async function shareShop(rawSeller, shareBtnEl = null) {
+        const initialSellerId = String(rawSeller?.id || rawSeller?.user_id || "").trim();
+        if (!initialSellerId || shareInFlight) return;
         shareInFlight = true;
+        const btn = shareBtnEl && typeof shareBtnEl === "object" ? shareBtnEl : null;
+        const prevDisabled = btn ? Boolean(btn.disabled) : false;
+        if (btn) {
+          btn.disabled = true;
+          btn.setAttribute("aria-busy", "true");
+        }
         try {
+          const seller = (await resolveClientShopShareTarget(rawSeller)) || rawSeller || {};
+          const sellerId = String(seller?.id || seller?.user_id || initialSellerId).trim();
           let shareUrl = getShopShareUrl(sellerId);
-          if (getTg()?.shareMessage) {
+          if (typeof getTg()?.shareMessage === "function") {
             try {
-              const prep = await api(`/api/shops/${encodeURIComponent(sellerId)}/share-prepare`, {
-                method: "POST"
-              });
+              const prep = await prepareTelegramShareWithRetry(`/api/shops/${encodeURIComponent(sellerId)}/share-prepare`);
               if (prep && prep.bot_username && state.config) {
                 state.config.bot_username = prep.bot_username;
               }
@@ -13793,7 +13901,7 @@
                 shareUrl = prep.deep_link;
               }
               if (prep && prep.ok && prep.prepared_id) {
-                getTg()?.shareMessage?.(prep.prepared_id);
+                getTg().shareMessage(prep.prepared_id);
                 return;
               }
             } catch {}
@@ -13848,6 +13956,10 @@
             window.location.href = tgShareUrl;
           }
         } finally {
+          if (btn) {
+            btn.disabled = prevDisabled;
+            btn.removeAttribute("aria-busy");
+          }
           shareInFlight = false;
         }
       }
@@ -25997,7 +26109,7 @@
 
         const sellerShareBtn = document.getElementById("sellerShareShopBtn");
         if (sellerShareBtn) {
-          sellerShareBtn.addEventListener("click", () => shareShop(s));
+          sellerShareBtn.addEventListener("click", () => shareShop(s, sellerShareBtn));
         }
 
 
@@ -27120,7 +27232,7 @@
         const shareBtn = document.getElementById("sheetShareBtn");
         if (shareBtn) {
           shareBtn.addEventListener("click", () => {
-            shareListing(item);
+            shareListing(item, shareBtn);
           });
         }
 
@@ -30466,7 +30578,7 @@
 
         const shareMyShopBtn = document.getElementById("shareMyShopBtn");
         if (shareMyShopBtn && state.me) {
-          shareMyShopBtn.addEventListener("click", () => shareShop(state.me));
+          shareMyShopBtn.addEventListener("click", () => shareShop(state.me, shareMyShopBtn));
         }
 
         const viewMyFullShopBtn = document.getElementById("viewMyFullShopBtn");
@@ -31147,9 +31259,11 @@
             e.stopPropagation();
             const id = Number(btn.getAttribute("data-share-item"));
             const item =
-              state.items.find((x) => x.id === id) ||
-              state.saved.find((x) => x.id === id);
-            if (item) shareListing(item);
+              state.items.find((x) => Number(x.id) === id) ||
+              (state.mine || []).find((x) => Number(x.id) === id) ||
+              (state.saved || []).find((x) => Number(x.id) === id) ||
+              (state.sellerProfile?.items || []).find((x) => Number(x.id) === id);
+            if (item) shareListing(item, btn);
           });
         });
 

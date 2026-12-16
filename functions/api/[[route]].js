@@ -3834,10 +3834,170 @@ function escTelegramHtml(value) {
 function sanitizeShareMediaId(id) {
   if (typeof id !== "string") return "";
   const trimmed = id.trim();
-  if (!trimmed || trimmed.includes("..") || !/^[a-zA-Z0-9/_-]+$/.test(trimmed)) {
+  if (!trimmed || trimmed.includes("..") || !/^[a-zA-Z0-9/_-]+(?:\.(?:jpg|jpeg|png|webp|mp4|mov|webm))?$/i.test(trimmed)) {
     return "";
   }
   return trimmed;
+}
+
+function buildCloudinaryJpegShareUrls(cloudName, publicId, { thumbW = 400, thumbH = 400, isVideo = false } = {}) {
+  const cleanCloud = normalizeCloudinaryCloudName(cloudName);
+  const cleanId = sanitizeShareMediaId(String(publicId || "").replace(/^\/+/, ""));
+  if (!cleanCloud || !cleanId) {
+    return { photoUrl: "", thumbUrl: "" };
+  }
+  const encodedCloud = encodeURIComponent(cleanCloud);
+  const strippedExtId = cleanId.replace(/\.(?:jpg|jpeg|png|webp|mp4|mov|webm)$/i, "");
+  const cleanPath = encodePublicIdPath(strippedExtId);
+  if (!cleanPath) return { photoUrl: "", thumbUrl: "" };
+  if (isVideo) {
+    return {
+      photoUrl: `https://res.cloudinary.com/${encodedCloud}/video/upload/so_0,w_1200,h_630,c_fill,f_jpg/${cleanPath}.jpg`,
+      thumbUrl: `https://res.cloudinary.com/${encodedCloud}/video/upload/so_0,w_${thumbW},h_${thumbH},c_fill,f_jpg/${cleanPath}.jpg`
+    };
+  }
+  return {
+    photoUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_limit,w_1200,q_auto:good,f_jpg/${cleanPath}`,
+    thumbUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_fill,w_${thumbW},h_${thumbH},q_auto:good,f_jpg/${cleanPath}`
+  };
+}
+
+function normalizeDirectSharePhotoUrl(rawUrl, fallbackCloudName = "", opts = {}) {
+  const s = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  if (!s) return { photoUrl: "", thumbUrl: "" };
+  const cld = extractCloudinaryPublicIdFromUrl(s, "");
+  if (cld) {
+    return buildCloudinaryJpegShareUrls(cld.cloudName, cld.publicId, opts);
+  }
+  const transformedCld = s.match(
+    /^https:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(?:[^/]+\/)*?(?:v\d+\/)?(milkii\/[a-zA-Z0-9/_-]+?)(?:\.(?:jpg|jpeg|png|webp))?(?:[?#].*)?$/i
+  );
+  if (transformedCld && transformedCld[1] && transformedCld[2]) {
+    let urlCloud = transformedCld[1].trim();
+    try { urlCloud = decodeURIComponent(urlCloud).trim(); } catch {}
+    return buildCloudinaryJpegShareUrls(urlCloud, transformedCld[2], opts);
+  }
+  if (/^https:\/\//i.test(s) && !/^https:\/\/(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(s)) {
+    return { photoUrl: s, thumbUrl: s };
+  }
+  if (fallbackCloudName) {
+    const fromId = buildCloudinaryJpegShareUrls(fallbackCloudName, s, opts);
+    if (fromId.photoUrl) return fromId;
+  }
+  return { photoUrl: "", thumbUrl: "" };
+}
+
+function resolveTelegramShareMediaUrls(rawMedia, cloudName = "", originUrl = "") {
+  const cleanCloud = normalizeCloudinaryCloudName(cloudName);
+  const parsedEntries = parseMediaListValue(rawMedia);
+  const normalizedEntries = normalizePublicMedia(rawMedia, cleanCloud);
+  const combined = [...normalizedEntries, ...parsedEntries];
+  const resolveEntry = (entry, wantVideo = false) => {
+    if (!entry) return null;
+    if (typeof entry === "string") {
+      const isVid = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(entry);
+      if (isVid !== wantVideo) return null;
+      const res = normalizeDirectSharePhotoUrl(entry, cleanCloud, { isVideo: wantVideo });
+      return res.photoUrl ? res : null;
+    }
+    if (typeof entry !== "object") return null;
+    const tp = String(entry.type || entry.resource_type || "").trim().toLowerCase();
+    const rawId = String(entry.id ?? entry.public_id ?? entry.publicId ?? "").trim();
+    const isVid = tp === "video" || (!tp && /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(rawId));
+    if (isVid !== wantVideo) return null;
+
+    if (wantVideo) {
+      const posterRes = normalizeDirectSharePhotoUrl(entry.poster_url || "", cleanCloud, { isVideo: false });
+      if (posterRes.photoUrl) return posterRes;
+      if (rawId && cleanCloud) {
+        const vidRes = buildCloudinaryJpegShareUrls(cleanCloud, rawId, { isVideo: true });
+        if (vidRes.photoUrl) return vidRes;
+      }
+      return null;
+    }
+
+    for (const candidate of [entry.id, entry.public_id, entry.publicId, entry.full_url, entry.url, entry.secure_url, entry.thumb_url, entry.src]) {
+      const s = typeof candidate === "string" ? candidate.trim() : "";
+      if (!s) continue;
+      if (s.startsWith("/api/") && typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost")) {
+        const absUrl = `${originUrl.replace(/\/+$/, "")}${s}`;
+        return { photoUrl: absUrl, thumbUrl: absUrl };
+      }
+      const res = normalizeDirectSharePhotoUrl(s, cleanCloud, { isVideo: false });
+      if (res.photoUrl) return res;
+    }
+    return null;
+  };
+
+  for (const e of combined) {
+    const found = resolveEntry(e, false);
+    if (found) return found;
+  }
+  for (const e of combined) {
+    const found = resolveEntry(e, true);
+    if (found) return found;
+  }
+  return { photoUrl: "", thumbUrl: "" };
+}
+
+function resolvePublicHttpsOrigin(request, env) {
+  const candidates = [];
+  if (env && (env.PUBLIC_ORIGIN || env.APP_URL)) {
+    candidates.push(String(env.PUBLIC_ORIGIN || env.APP_URL || "").trim());
+  }
+  if (request) {
+    const xfProto = String(request.headers.get("X-Forwarded-Proto") || "").split(",")[0].trim().toLowerCase();
+    const xfHost = String(request.headers.get("X-Forwarded-Host") || request.headers.get("Host") || "").split(",")[0].trim();
+    if (xfHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(xfHost)) {
+      const proto = xfProto === "http" ? "https" : (xfProto || "https");
+      candidates.push(`${proto}://${xfHost}`);
+    }
+    try {
+      const u = new URL(request.url);
+      if (u.origin) candidates.push(u.origin);
+    } catch {}
+  }
+  for (const cand of candidates) {
+    if (typeof cand === "string" && cand.startsWith("https://") && !cand.includes("localhost") && !cand.includes("127.0.0.1")) {
+      return cand.replace(/\/+$/, "");
+    }
+  }
+  return "";
+}
+
+async function saveTelegramPreparedShareWithFallback(env, tgUserId, primaryResult, fallbackResults = []) {
+  const token = getBotToken(env);
+  if (!token || !Number.isSafeInteger(tgUserId) || tgUserId <= 0) {
+    return { ok: false, preparedId: "" };
+  }
+  const candidates = [primaryResult, ...(Array.isArray(fallbackResults) ? fallbackResults : [])].filter(Boolean);
+  for (const result of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7500);
+    try {
+      const tgRes = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          user_id: tgUserId,
+          result,
+          allow_user_chats: true,
+          allow_bot_chats: true,
+          allow_group_chats: true,
+          allow_channel_chats: true
+        })
+      });
+      clearTimeout(timer);
+      const tgJson = await tgRes.json().catch(() => null);
+      if (tgRes.ok && tgJson && tgJson.ok && tgJson.result && tgJson.result.id) {
+        return { ok: true, preparedId: String(tgJson.result.id) };
+      }
+    } catch {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, preparedId: "" };
 }
 
 function formatShareAttrValue(catKey, field, rawVal, lang) {
@@ -3858,7 +4018,7 @@ function formatShareAttrValue(catKey, field, rawVal, lang) {
   return String(rawVal);
 }
 
-function buildTelegramShareMessage(row, botUsername, cloudName, lang = "en") {
+function buildTelegramShareMessage(row, botUsername, cloudName, lang = "en", originUrl = "") {
   const safeLang = lang === "om" || lang === "am" ? lang : "en";
   const deepLink = `https://t.me/${encodeURIComponent(botUsername)}?startapp=listing_${encodeURIComponent(String(row.id))}`;
   const title = String(row.title || "MILKII APP Listing").trim();
@@ -3942,55 +4102,62 @@ function buildTelegramShareMessage(row, botUsername, cloudName, lang = "en") {
   }
 
   const caption = `${headerBlock}${descBlock}${footerBlock}`.slice(0, 1020);
-
-  const media = safeJsonParse(row.media, []);
-  let photoUrl = "";
-  let thumbUrl = "";
-  if (cloudName && Array.isArray(media)) {
-    const firstImg = media.find((m) => m && m.type === "image" && sanitizeShareMediaId(m.id));
-    if (firstImg) {
-      const cleanPath = encodePublicIdPath(sanitizeShareMediaId(firstImg.id));
-      photoUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/w_1200,q_auto,f_jpg/${cleanPath}`;
-      thumbUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/image/upload/c_fill,w_400,h_400,q_auto,f_jpg/${cleanPath}`;
-    } else {
-      const firstVid = media.find((m) => m && m.type === "video" && sanitizeShareMediaId(m.id));
-      if (firstVid) {
-        const cleanPath = encodePublicIdPath(sanitizeShareMediaId(firstVid.id));
-        photoUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/so_0,w_1200,h_630,c_fill/${cleanPath}.jpg`;
-        thumbUrl = `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/so_0,w_400,h_400,c_fill/${cleanPath}.jpg`;
-      }
-    }
-  }
+  const { photoUrl, thumbUrl } = resolveTelegramShareMediaUrls(row.media, cloudName, originUrl);
 
   const uniqueId = `milkii_${row.id}_${Date.now()}`;
   const replyMarkup = {
     inline_keyboard: [[{ text: btnLbl, url: deepLink }]]
   };
 
-  const result = photoUrl
-    ? {
-        type: "photo",
-        id: uniqueId,
-        photo_url: photoUrl,
-        thumbnail_url: thumbUrl || photoUrl,
-        caption,
-        parse_mode: "HTML",
-        reply_markup: replyMarkup
-      }
-    : {
-        type: "article",
-        id: uniqueId,
-        title: `${title} — ${priceText}`.slice(0, 140),
-        description: (locationText || rawDesc || "MILKII APP").slice(0, 160),
-        input_message_content: {
-          message_text: caption,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
-        },
-        reply_markup: replyMarkup
-      };
+  const articleResult = {
+    type: "article",
+    id: `${uniqueId}_a`,
+    title: `${title} — ${priceText}`.slice(0, 140),
+    description: (locationText || rawDesc || "MILKII APP").slice(0, 160),
+    ...(thumbUrl || photoUrl ? { thumbnail_url: thumbUrl || photoUrl } : {}),
+    input_message_content: {
+      message_text: caption,
+      parse_mode: "HTML",
+      disable_web_page_preview: true
+    },
+    reply_markup: replyMarkup
+  };
 
-  return { deepLink, result };
+  if (!photoUrl) {
+    return {
+      deepLink,
+      imageUrl: "",
+      result: { ...articleResult, id: uniqueId },
+      fallbackResults: []
+    };
+  }
+
+  const primaryPhoto = {
+    type: "photo",
+    id: uniqueId,
+    photo_url: photoUrl,
+    thumbnail_url: thumbUrl || photoUrl,
+    caption,
+    parse_mode: "HTML",
+    reply_markup: replyMarkup
+  };
+  const fallbackResults = [];
+  if (thumbUrl && thumbUrl !== photoUrl) {
+    fallbackResults.push({
+      ...primaryPhoto,
+      id: `${uniqueId}_t`,
+      photo_url: thumbUrl,
+      thumbnail_url: thumbUrl
+    });
+  }
+  fallbackResults.push(articleResult);
+
+  return {
+    deepLink,
+    imageUrl: photoUrl,
+    result: primaryPhoto,
+    fallbackResults
+  };
 }
 
 function getWebhookSecret(env) {
@@ -4936,7 +5103,7 @@ async function recordShopBuyerServed(db, shopOwnerId, buyerId, source = "chat", 
   } catch {}
 }
 
-function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang = "en") {
+function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang = "en", cloudName = "", fallbackItemRows = []) {
   const safeLang = lang === "om" || lang === "am" ? lang : "en";
   const sellerId = String(sellerRow.user_id || "");
   const deepLink = `https://t.me/${encodeURIComponent(botUsername)}?startapp=shop_${encodeURIComponent(sellerId)}`;
@@ -4968,42 +5135,99 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
 
   const caption = lines.join("\n").slice(0, 1020);
   const bannerPath = String(sellerRow.shop_banner_url || "").trim();
-  const hasPublicHttpsOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost");
-  const photoUrl = /^https:\/\//i.test(bannerPath)
-    ? bannerPath
-    : bannerPath && hasPublicHttpsOrigin
-    ? `${originUrl.replace(/\/+$/, "")}${bannerPath}`
-    : "";
+  const hasPublicHttpsOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost") && !originUrl.includes("127.0.0.1");
+
+  let photoUrl = "";
+  let thumbUrl = "";
+  if (bannerPath) {
+    const directBanner = normalizeDirectSharePhotoUrl(bannerPath, "", { thumbW: 600, thumbH: 315, isVideo: false });
+    if (directBanner.photoUrl) {
+      photoUrl = directBanner.photoUrl;
+      thumbUrl = directBanner.thumbUrl || directBanner.photoUrl;
+    } else if (bannerPath.startsWith("/") && hasPublicHttpsOrigin) {
+      const sep = bannerPath.includes("?") ? "&" : "?";
+      photoUrl = `${originUrl.replace(/\/+$/, "")}${bannerPath}${bannerPath.startsWith("/api/shops/") ? `${sep}format=jpg` : ""}`;
+      thumbUrl = photoUrl;
+    }
+  }
+
+  let fallbackItemPhoto = { photoUrl: "", thumbUrl: "" };
+  if (Array.isArray(fallbackItemRows)) {
+    for (const itemRow of fallbackItemRows) {
+      const fallbackMedia = resolveTelegramShareMediaUrls(itemRow?.media, cloudName, originUrl);
+      if (fallbackMedia.photoUrl) {
+        fallbackItemPhoto = fallbackMedia;
+        break;
+      }
+    }
+  }
+  if (!photoUrl && fallbackItemPhoto.photoUrl) {
+    photoUrl = fallbackItemPhoto.photoUrl;
+    thumbUrl = fallbackItemPhoto.thumbUrl || fallbackItemPhoto.photoUrl;
+  }
 
   const uniqueId = `milkii_shop_${sellerId}_${Date.now()}`;
   const replyMarkup = {
     inline_keyboard: [[{ text: btnLbl, url: deepLink }]]
   };
 
-  const result = photoUrl
-    ? {
-        type: "photo",
-        id: uniqueId,
-        photo_url: photoUrl,
-        thumbnail_url: photoUrl,
-        caption,
-        parse_mode: "HTML",
-        reply_markup: replyMarkup
-      }
-    : {
-        type: "article",
-        id: uniqueId,
-        title: `${shopName} — Official Shop`.slice(0, 140),
-        description: (tagline || "Explore verified products on MILKII APP").slice(0, 160),
-        input_message_content: {
-          message_text: caption,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
-        },
-        reply_markup: replyMarkup
-      };
+  const articleResult = {
+    type: "article",
+    id: `${uniqueId}_a`,
+    title: `${shopName} — Official Shop`.slice(0, 140),
+    description: (tagline || "Explore verified products on MILKII APP").slice(0, 160),
+    ...(thumbUrl || photoUrl ? { thumbnail_url: thumbUrl || photoUrl } : {}),
+    input_message_content: {
+      message_text: caption,
+      parse_mode: "HTML",
+      disable_web_page_preview: true
+    },
+    reply_markup: replyMarkup
+  };
 
-  return { deepLink, result };
+  if (!photoUrl) {
+    return {
+      deepLink,
+      imageUrl: "",
+      result: { ...articleResult, id: uniqueId },
+      fallbackResults: []
+    };
+  }
+
+  const primaryPhoto = {
+    type: "photo",
+    id: uniqueId,
+    photo_url: photoUrl,
+    thumbnail_url: thumbUrl || photoUrl,
+    caption,
+    parse_mode: "HTML",
+    reply_markup: replyMarkup
+  };
+  const fallbackResults = [];
+  if (thumbUrl && thumbUrl !== photoUrl) {
+    fallbackResults.push({
+      ...primaryPhoto,
+      id: `${uniqueId}_t`,
+      photo_url: thumbUrl,
+      thumbnail_url: thumbUrl
+    });
+  }
+  if (fallbackItemPhoto.photoUrl && fallbackItemPhoto.photoUrl !== photoUrl) {
+    fallbackResults.push({
+      ...primaryPhoto,
+      id: `${uniqueId}_item`,
+      photo_url: fallbackItemPhoto.photoUrl,
+      thumbnail_url: fallbackItemPhoto.thumbUrl || fallbackItemPhoto.photoUrl
+    });
+  }
+  fallbackResults.push(articleResult);
+
+  return {
+    deepLink,
+    imageUrl: photoUrl,
+    result: primaryPhoto,
+    fallbackResults
+  };
 }
 
 function normalizeLimitsConfig(rawLimits) {
@@ -13316,8 +13540,14 @@ export async function onRequest(context) {
       }
       const bannerUrl = String(row.shop_banner_url || "").trim();
       const cloud = getCloudinaryConfig(env);
-      if (extractCloudinaryPublicIdFromUrl(bannerUrl, cloud.cloudName || "")) {
-        const upRes = await fetch(bannerUrl, { headers: { Accept: "image/*" } });
+      const cldParsed = extractCloudinaryPublicIdFromUrl(bannerUrl, cloud.cloudName || "");
+      if (cldParsed) {
+        const reqUrlObj = new URL(request.url);
+        const wantJpg = String(reqUrlObj.searchParams.get("format") || "").toLowerCase() === "jpg";
+        const fetchUrl = wantJpg
+          ? buildCloudinaryJpegShareUrls(cldParsed.cloudName, cldParsed.publicId, { isVideo: false }).photoUrl || bannerUrl
+          : bannerUrl;
+        const upRes = await fetch(fetchUrl, { headers: { Accept: "image/*" } });
         if (upRes.ok && upRes.body) {
           const ct = String(upRes.headers.get("content-type") || "image/jpeg").toLowerCase();
           if (ct.startsWith("image/")) {
@@ -14517,45 +14747,55 @@ export async function onRequest(context) {
       if (!botUsername) {
         return err("Bot username is not available.", 503);
       }
-      const reqUrl = new URL(request.url);
-      const headerLang = parseHeaderLang(request) || "en";
-      const { deepLink, result } = buildTelegramShopShareMessage(sellerRow, botUsername, reqUrl.origin, headerLang);
-      const token = getBotToken(env);
-      const tgUserId = Number(user.id);
-      if (!token || !Number.isSafeInteger(tgUserId) || tgUserId <= 0) {
-        return json({ ok: false, fallback: true, deep_link: deepLink, bot_username: botUsername });
-      }
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
-        const tgRes = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
-          body: JSON.stringify({
-            user_id: tgUserId,
-            result,
-            allow_user_chats: true,
-            allow_bot_chats: true,
-            allow_group_chats: true,
-            allow_channel_chats: true
-          })
-        });
-        clearTimeout(timer);
-        const tgJson = await tgRes.json().catch(() => null);
-        if (tgRes.ok && tgJson && tgJson.ok && tgJson.result && tgJson.result.id) {
-          return json({
-            ok: true,
-            prepared_id: String(tgJson.result.id),
-            deep_link: deepLink,
-            bot_username: botUsername
-          });
+      const cloudCfg = getCloudinaryConfig(env);
+      const originUrl = resolvePublicHttpsOrigin(request, env);
+      let fallbackItemRows = [];
+      const rawShopBanner = String(sellerRow.shop_banner_url || "").trim();
+      if (!rawShopBanner || !/^https:\/\/res\.cloudinary\.com\//i.test(rawShopBanner)) {
+        try {
+          const itemsRes = await env.DB.prepare(
+            `SELECT media
+             FROM items
+             WHERE owner_id = ?
+               AND status = 'approved'
+               AND media IS NOT NULL
+               AND TRIM(media) != ''
+               AND TRIM(media) != '[]'
+             ORDER BY COALESCE(approved_at, created_at) DESC
+             LIMIT 6`
+          )
+            .bind(sellerId)
+            .all();
+          fallbackItemRows = Array.isArray(itemsRes?.results) ? itemsRes.results : [];
+        } catch {
+          fallbackItemRows = [];
         }
-      } catch {}
+      }
+      const headerLang = parseHeaderLang(request) || "en";
+      const { deepLink, imageUrl, result, fallbackResults } = buildTelegramShopShareMessage(
+        sellerRow,
+        botUsername,
+        originUrl,
+        headerLang,
+        cloudCfg.cloudName,
+        fallbackItemRows
+      );
+      const tgUserId = Number(user.id);
+      const saved = await saveTelegramPreparedShareWithFallback(env, tgUserId, result, fallbackResults);
+      if (saved.ok && saved.preparedId) {
+        return json({
+          ok: true,
+          prepared_id: saved.preparedId,
+          deep_link: deepLink,
+          image_url: imageUrl,
+          bot_username: botUsername
+        });
+      }
       return json({
         ok: false,
         fallback: true,
         deep_link: deepLink,
+        image_url: imageUrl,
         bot_username: botUsername
       });
     }
@@ -15667,52 +15907,33 @@ export async function onRequest(context) {
         }
 
         const cloudCfg = getCloudinaryConfig(env);
+        const originUrl = resolvePublicHttpsOrigin(request, env);
         const headerLang = parseHeaderLang(request) || "en";
-        const { deepLink, result } = buildTelegramShareMessage(
+        const { deepLink, imageUrl, result, fallbackResults } = buildTelegramShareMessage(
           row,
           botUsername,
           cloudCfg.cloudName,
-          headerLang
+          headerLang,
+          originUrl
         );
 
-        const token = getBotToken(env);
         const tgUserId = Number(user.id);
-        if (!token || !Number.isSafeInteger(tgUserId) || tgUserId <= 0) {
-          return json({ ok: false, fallback: true, deep_link: deepLink, bot_username: botUsername });
-        }
-
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4000);
-          const tgRes = await fetch(`https://api.telegram.org/bot${token}/savePreparedInlineMessage`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              user_id: tgUserId,
-              result,
-              allow_user_chats: true,
-              allow_bot_chats: true,
-              allow_group_chats: true,
-              allow_channel_chats: true
-            })
+        const saved = await saveTelegramPreparedShareWithFallback(env, tgUserId, result, fallbackResults);
+        if (saved.ok && saved.preparedId) {
+          return json({
+            ok: true,
+            prepared_id: saved.preparedId,
+            deep_link: deepLink,
+            image_url: imageUrl,
+            bot_username: botUsername
           });
-          clearTimeout(timer);
-          const tgJson = await tgRes.json().catch(() => null);
-          if (tgRes.ok && tgJson && tgJson.ok && tgJson.result && tgJson.result.id) {
-            return json({
-              ok: true,
-              prepared_id: String(tgJson.result.id),
-              deep_link: deepLink,
-              bot_username: botUsername
-            });
-          }
-        } catch {}
+        }
 
         return json({
           ok: false,
           fallback: true,
           deep_link: deepLink,
+          image_url: imageUrl,
           bot_username: botUsername
         });
       }
