@@ -17155,12 +17155,12 @@
         const cardFollowers = getDisplayFollowersCount(sellerId, seller.followers_count || 0);
         const cardFollowed = sellerId ? isShopFollowed(sellerId) : false;
         const showCardFollowRow = Boolean(sellerId && !isOwnCard && (isList || (opts && opts.showSavedRemove)));
-        const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
+        const cardTitleText = String(item.title || "").trim();
         const badgeLabel = badgeInfo.label;
         return `
           <article class="${cardCls}" data-open-item="${esc(item.id)}" data-tr-item-card="${esc(item.id)}">
             <div class="card-media">
-              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itemDisp.title, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
+              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: cardTitleText, emoji: cat ? cat.emoji : "📦", fallbackCls: "card-emoji" })}
               ${badgeText ? `<span class="${badgeCls}">${esc(badgeLabel)}</span>` : ""}
               <button type="button" class="card-heart-btn${saved ? " saved" : ""}" data-toggle-save="${esc(item.id)}" aria-label="${esc(saved ? t("unsaveItemAria") : t("saveItemAria"))}" aria-pressed="${saved ? "true" : "false"}">${saved ? "❤️" : "♡"}</button>
               ${hasVid ? `<span class="badge-play">▶</span>` : ""}
@@ -17178,7 +17178,7 @@
                   }
                 </div>
               </div>
-              <div class="card-title" data-tr-title>${esc(itemDisp.title)}</div>
+              <div class="card-title">${esc(cardTitleText)}</div>
               ${locationLine ? `<div class="card-meta">📍 ${esc(locationLine)}</div>` : ""}
               <div class="card-stats">👁 <span data-card-views="${esc(item.id)}">${esc(views)}</span> · ${esc(listedTxt)} · ${esc(ratingShort)}</div>
               ${summary ? `<div class="card-summary">${esc(summary)}</div>` : ""}
@@ -25673,14 +25673,14 @@
         const renderProductCardHtml = (it) => {
           const cover = getCoverImage(it.media);
           const cat = cats[it.cat];
-          const sItDisp = appTranslator.getDisplay("seller_items", it, { bodyField: "desc", langField: "text_lang" });
+          const cardTitleText = String(it.title || "").trim();
           return `
             <button type="button" class="shop-product-card" data-seller-open-item="${esc(it.id)}">
               <div class="shop-product-thumb">
-                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: sItDisp.title || "", emoji: cat ? cat.emoji : "📦" })}
+                ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: cardTitleText, emoji: cat ? cat.emoji : "📦" })}
               </div>
               <div class="shop-product-body">
-                <div class="shop-product-title" data-seller-tr-title="${esc(it.id)}">${esc(sItDisp.title)}</div>
+                <div class="shop-product-title">${esc(cardTitleText)}</div>
                 <div class="shop-product-price">${esc(formatPrice(it.price))}</div>
                 <div class="shop-product-meta">👁 ${esc(it.views || 0)} · ${esc(formatListedDays(getItemListedDays(it)))}</div>
               </div>
@@ -26979,8 +26979,8 @@
         const ratingShort = formatShortRating(seller.avg_rating, seller.review_count);
         const ratingFull = formatRatingText(seller.avg_rating, seller.review_count);
         const detailBadgeInfo = resolveItemDisplayBadge(item);
-        const itemDisp = appTranslator.getDisplay("items", item, { bodyField: "desc", langField: "text_lang" });
-        const descText = String(itemDisp.body || "").trim();
+        const itemTitleText = String(item.title || "").trim();
+        const descText = String(item.desc || "").trim();
 
         sheet.innerHTML = `
           <div class="sheet-handle"></div>
@@ -26999,7 +26999,7 @@
             ${item.negotiable ? `<span class="neg-badge">${esc(t("negotiable"))}</span>` : ""}
             ${detailBadgeInfo.text ? `<span class="${detailBadgeInfo.cls}" style="position:static;margin-left:auto;">${esc(detailBadgeInfo.label)}</span>` : ""}
           </div>
-          <h2 class="detail-title">${esc(itemDisp.title)}</h2>
+          <h2 class="detail-title">${esc(itemTitleText)}</h2>
           <div class="detail-place">📍 ${esc(locSummary || "-")}${cleanTg ? ` · @${esc(cleanTg)}` : ""}</div>
 
           <div class="listing-stats-strip">
