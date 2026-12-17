@@ -8230,6 +8230,7 @@
         vipShopManageBtn: "Manage My Shop",
         vipShopViewFullBtn: "View Full Shop",
         vipShopShareBtn: "Share Shop",
+        vipShopShareOwnerOnly: "Only the shop owner can share this VIP shop.",
         vipShopTiktokBtn: "TikTok",
         vipShopTgChannelBtn: "Telegram Channel",
         vipShopInvitedFollowers: "Invited Followers",
@@ -9672,6 +9673,7 @@
         vipShopManageBtn: "Suuqii Koo Bulchi",
         vipShopViewFullBtn: "Suuqii Guutuu Ilaali",
         vipShopShareBtn: "Suuqii Qoodi",
+        vipShopShareOwnerOnly: "Abbaa suuqii VIP qofatu liinkii suuqii kanaa qooduu danda'a.",
         vipShopTiktokBtn: "TikTok",
         vipShopTgChannelBtn: "Chaanala Telegram",
         vipShopInvitedFollowers: "Hordoftoota Affeeraman",
@@ -11114,6 +11116,7 @@
         vipShopManageBtn: "ሱቄን አስተዳድር",
         vipShopViewFullBtn: "ሙሉ ሱቅ ይመልከቱ",
         vipShopShareBtn: "ሱቅ አጋራ",
+        vipShopShareOwnerOnly: "የዚህን VIP ሱቅ ሊንክ ማጋራት የሚችለው የሱቁ ባለቤት ብቻ ነው።",
         vipShopTiktokBtn: "TikTok",
         vipShopTgChannelBtn: "የቴሌግራም ቻናል",
         vipShopInvitedFollowers: "የተጋበዙ ተከታዮች",
@@ -13639,9 +13642,11 @@
 
       function resolveClientListingShareImageUrl(item) {
         if (!item) return "";
-        const cover = getCoverImage(item.media);
-        if (cover) {
-          const candidates = getListingMediaCandidates(cover, "full");
+        const mediaFallback = item.media || item.images || item.image_url || item.photo_url || "";
+        const cover = getCoverImage(mediaFallback);
+        const targetEntry = cover || (typeof item.image_url === "string" ? item.image_url : typeof item.photo_url === "string" ? item.photo_url : "");
+        if (targetEntry) {
+          const candidates = getListingMediaCandidates(targetEntry, "full");
           const directHttps = candidates.find((u) => /^https:\/\//i.test(u));
           if (directHttps) return directHttps;
           if (candidates[0]) {
@@ -13848,6 +13853,17 @@
         }
       }
 
+      function isClientShopOwner(seller) {
+        if (!seller || !state.me || !state.me.id) return false;
+        const sellerId = String(seller.id || seller.user_id || "").trim();
+        const myId = String(state.me.id || "").trim();
+        if (!sellerId || !myId || sellerId !== myId) return false;
+        const sellerUsername = String(seller.username || "").trim().replace(/^@+/, "").toLowerCase();
+        const myUsername = String(state.me.username || "").trim().replace(/^@+/, "").toLowerCase();
+        if (sellerUsername && myUsername && sellerUsername !== myUsername) return false;
+        return true;
+      }
+
       async function resolveClientShopShareTarget(rawSeller) {
         const sellerId = String(rawSeller?.id || rawSeller?.user_id || "").trim();
         if (!sellerId) return rawSeller || null;
@@ -13864,7 +13880,7 @@
             ...merged,
             shopName: String(merged.shopName || src.shopName || "").trim(),
             shopTagline: String(merged.shopTagline || src.shopTagline || "").trim(),
-            shopBannerUrl: String(merged.shopBannerUrl || src.shopBannerUrl || "").trim()
+            shopBannerUrl: String(merged.shopBannerUrl || merged.shop_banner_url || merged.banner_url || src.shopBannerUrl || src.shop_banner_url || "").trim()
           };
         }
         if (!merged.shopName && !merged.shopBannerUrl && !merged.username) {
@@ -13881,6 +13897,10 @@
       async function shareShop(rawSeller, shareBtnEl = null) {
         const initialSellerId = String(rawSeller?.id || rawSeller?.user_id || "").trim();
         if (!initialSellerId || shareInFlight) return;
+        if (!isClientShopOwner({ id: initialSellerId, username: rawSeller?.username })) {
+          showToast(t("vipShopShareOwnerOnly"));
+          return;
+        }
         shareInFlight = true;
         const btn = shareBtnEl && typeof shareBtnEl === "object" ? shareBtnEl : null;
         const prevDisabled = btn ? Boolean(btn.disabled) : false;
@@ -13890,8 +13910,18 @@
         }
         try {
           const seller = (await resolveClientShopShareTarget(rawSeller)) || rawSeller || {};
+          if (!isClientShopOwner(seller)) {
+            showToast(t("vipShopShareOwnerOnly"));
+            return;
+          }
           const sellerId = String(seller?.id || seller?.user_id || initialSellerId).trim();
           let shareUrl = getShopShareUrl(sellerId);
+          let resolvedBannerUrl = isSafeMallBannerUrl(seller.shopBannerUrl || seller.shop_banner_url || seller.banner_url);
+          if (resolvedBannerUrl && !/^https:\/\//i.test(resolvedBannerUrl)) {
+            try {
+              resolvedBannerUrl = new URL(resolvedBannerUrl, window.location.origin).href;
+            } catch {}
+          }
           if (typeof getTg()?.shareMessage === "function") {
             try {
               const prep = await prepareTelegramShareWithRetry(`/api/shops/${encodeURIComponent(sellerId)}/share-prepare`);
@@ -13901,11 +13931,19 @@
               if (prep && prep.deep_link) {
                 shareUrl = prep.deep_link;
               }
+              if (prep && (prep.banner_url || prep.shop_banner_url || prep.image_url)) {
+                resolvedBannerUrl = prep.banner_url || prep.shop_banner_url || prep.image_url;
+              }
               if (prep && prep.ok && prep.prepared_id) {
                 getTg().shareMessage(prep.prepared_id);
                 return;
               }
-            } catch {}
+            } catch (prepErr) {
+              if (Number(prepErr?.status || 0) === 403) {
+                showToast(prepErr.message || t("vipShopShareOwnerOnly"));
+                return;
+              }
+            }
           }
 
           if (!shareUrl) {
@@ -18416,7 +18454,7 @@
             </div>
             <div class="action-row" style="margin-bottom:14px;">
               <button type="button" id="openManageShopBtn" class="btn btn-sm btn-primary">⚙️ ${esc(t("vipShopManageBtn"))}</button>
-              <button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>
+              ${isClientShopOwner(me) ? `<button type="button" id="shareMyShopBtn" class="btn btn-sm">📤 ${esc(t("vipShopShareBtn"))}</button>` : ""}
               <button type="button" id="copyInviteLinkOverviewBtn" class="btn btn-sm">🔗 ${esc(t("copyInviteLinkBtn"))}</button>
               <button type="button" id="viewMyFullShopBtn" class="btn btn-sm">🏬 ${esc(t("vipShopViewFullBtn"))}</button>
             </div>
@@ -25728,7 +25766,11 @@
             <div class="shop-nav-center">
               <div class="shop-nav-title">${esc(shopDisplayName)}</div>
             </div>
-            <button type="button" id="sellerShareShopBtn" class="btn btn-sm" aria-label="${esc(t("vipShopShareBtn"))}" title="${esc(t("vipShopShareBtn"))}">📤</button>
+            ${
+              isClientShopOwner(s)
+                ? `<button type="button" id="sellerShareShopBtn" class="btn btn-sm" aria-label="${esc(t("vipShopShareBtn"))}" title="${esc(t("vipShopShareBtn"))}">📤</button>`
+                : `<div class="shop-nav-spacer"></div>`
+            }
           </div>
 
           <!-- Top 3 Storefront Tabs (Home | Products | About) -->
@@ -26141,7 +26183,7 @@
         }
 
         const sellerShareBtn = document.getElementById("sellerShareShopBtn");
-        if (sellerShareBtn) {
+        if (sellerShareBtn && isClientShopOwner(s)) {
           sellerShareBtn.addEventListener("click", () => shareShop(s, sellerShareBtn));
         }
 
@@ -30610,7 +30652,7 @@
         }
 
         const shareMyShopBtn = document.getElementById("shareMyShopBtn");
-        if (shareMyShopBtn && state.me) {
+        if (shareMyShopBtn && isClientShopOwner(state.me)) {
           shareMyShopBtn.addEventListener("click", () => shareShop(state.me, shareMyShopBtn));
         }
 

@@ -3857,8 +3857,8 @@ function buildCloudinaryJpegShareUrls(cloudName, publicId, { thumbW = 400, thumb
     };
   }
   return {
-    photoUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_limit,w_1200,q_auto:good,f_jpg/${cleanPath}`,
-    thumbUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_fill,w_${thumbW},h_${thumbH},q_auto:good,f_jpg/${cleanPath}`
+    photoUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_limit,w_1200,q_auto:good,f_jpg/${cleanPath}.jpg`,
+    thumbUrl: `https://res.cloudinary.com/${encodedCloud}/image/upload/c_fill,w_${thumbW},h_${thumbH},q_auto:good,f_jpg/${cleanPath}.jpg`
   };
 }
 
@@ -3877,10 +3877,18 @@ function normalizeDirectSharePhotoUrl(rawUrl, fallbackCloudName = "", opts = {})
     try { urlCloud = decodeURIComponent(urlCloud).trim(); } catch {}
     return buildCloudinaryJpegShareUrls(urlCloud, transformedCld[2], opts);
   }
+  const versionedGenericCld = s.match(
+    /^https:\/\/res\.cloudinary\.com\/([^/]+)\/image\/upload\/(?:[^/]+\/)*?v\d+\/([a-zA-Z0-9/_-]+?)(?:\.(?:jpg|jpeg|png|webp))?(?:[?#].*)?$/i
+  );
+  if (versionedGenericCld && versionedGenericCld[1] && versionedGenericCld[2]) {
+    let urlCloud = versionedGenericCld[1].trim();
+    try { urlCloud = decodeURIComponent(urlCloud).trim(); } catch {}
+    return buildCloudinaryJpegShareUrls(urlCloud, versionedGenericCld[2], opts);
+  }
   if (/^https:\/\//i.test(s) && !/^https:\/\/(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(s)) {
     return { photoUrl: s, thumbUrl: s };
   }
-  if (fallbackCloudName) {
+  if (fallbackCloudName && !/^(?:https?:|data:|\/)/i.test(s)) {
     const fromId = buildCloudinaryJpegShareUrls(fallbackCloudName, s, opts);
     if (fromId.photoUrl) return fromId;
   }
@@ -3892,13 +3900,23 @@ function resolveTelegramShareMediaUrls(rawMedia, cloudName = "", originUrl = "")
   const parsedEntries = parseMediaListValue(rawMedia);
   const normalizedEntries = normalizePublicMedia(rawMedia, cleanCloud);
   const combined = [...normalizedEntries, ...parsedEntries];
+  const hasOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost") && !originUrl.includes("127.0.0.1");
+  const resolveCandidate = (candidate) => {
+    const s = typeof candidate === "string" ? candidate.trim() : "";
+    if (!s) return null;
+    if (s.startsWith("/api/") && hasOrigin) {
+      const absUrl = `${originUrl.replace(/\/+$/, "")}${s}`;
+      return { photoUrl: absUrl, thumbUrl: absUrl };
+    }
+    const res = normalizeDirectSharePhotoUrl(s, cleanCloud, { isVideo: false });
+    return res.photoUrl ? res : null;
+  };
   const resolveEntry = (entry, wantVideo = false) => {
     if (!entry) return null;
     if (typeof entry === "string") {
       const isVid = /\.(?:mp4|mov|webm)(?:[?#].*)?$/i.test(entry);
       if (isVid !== wantVideo) return null;
-      const res = normalizeDirectSharePhotoUrl(entry, cleanCloud, { isVideo: wantVideo });
-      return res.photoUrl ? res : null;
+      return resolveCandidate(entry);
     }
     if (typeof entry !== "object") return null;
     const tp = String(entry.type || entry.resource_type || "").trim().toLowerCase();
@@ -3916,15 +3934,20 @@ function resolveTelegramShareMediaUrls(rawMedia, cloudName = "", originUrl = "")
       return null;
     }
 
-    for (const candidate of [entry.id, entry.public_id, entry.publicId, entry.full_url, entry.url, entry.secure_url, entry.thumb_url, entry.src]) {
-      const s = typeof candidate === "string" ? candidate.trim() : "";
-      if (!s) continue;
-      if (s.startsWith("/api/") && typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost")) {
-        const absUrl = `${originUrl.replace(/\/+$/, "")}${s}`;
-        return { photoUrl: absUrl, thumbUrl: absUrl };
-      }
-      const res = normalizeDirectSharePhotoUrl(s, cleanCloud, { isVideo: false });
-      if (res.photoUrl) return res;
+    for (const candidate of [
+      entry.full_url,
+      entry.secure_url,
+      entry.url,
+      entry.image_url,
+      entry.photo_url,
+      entry.src,
+      entry.thumb_url,
+      entry.id,
+      entry.public_id,
+      entry.publicId
+    ]) {
+      const resolved = resolveCandidate(candidate);
+      if (resolved) return resolved;
     }
     return null;
   };
@@ -4074,35 +4097,55 @@ function buildTelegramShareMessage(row, botUsername, cloudName, lang = "en", ori
       ? "🛍️ በ MILKII APP ይመልከቱ"
       : "🛍️ Open in MILKII APP";
 
-  const headerLines = [
-    `✨ <b>${escTelegramHtml(title)}</b>`,
-    `💰 ${escTelegramHtml(priceLbl)}: <b>${escTelegramHtml(priceText)}</b>${escTelegramHtml(negText)}`
-  ];
-  if (locationText) {
-    headerLines.push(`📍 ${escTelegramHtml(locLbl)}: ${escTelegramHtml(locationText)}`);
-  }
-  if (specLines.length) {
-    headerLines.push(...specLines);
-  }
+  const safeTitle = title.length > 140 ? title.slice(0, 139).trimEnd() + "…" : title;
+  const safeLocation = locationText.length > 120 ? locationText.slice(0, 119).trimEnd() + "…" : locationText;
   const footerBlock = `\n\n🛍️ <b>MILKII APP</b>\n<a href="${escTelegramHtml(deepLink)}">${escTelegramHtml(footerLbl)}</a>\n${escTelegramHtml(deepLink)}`;
-  const headerBlock = headerLines.join("\n");
+  const maxCaptionLen = 990;
+
+  let activeSpecs = specLines.slice();
+  let includeLoc = Boolean(safeLocation);
+  const buildHeader = () => {
+    const lines = [
+      `✨ <b>${escTelegramHtml(safeTitle)}</b>`,
+      `💰 ${escTelegramHtml(priceLbl)}: <b>${escTelegramHtml(priceText)}</b>${escTelegramHtml(negText)}`
+    ];
+    if (includeLoc && safeLocation) {
+      lines.push(`📍 ${escTelegramHtml(locLbl)}: ${escTelegramHtml(safeLocation)}`);
+    }
+    if (activeSpecs.length) {
+      lines.push(...activeSpecs);
+    }
+    return lines.join("\n");
+  };
+
+  let headerBlock = buildHeader();
+  while (headerBlock.length + footerBlock.length > maxCaptionLen && activeSpecs.length > 0) {
+    activeSpecs.pop();
+    headerBlock = buildHeader();
+  }
+  if (headerBlock.length + footerBlock.length > maxCaptionLen && includeLoc) {
+    includeLoc = false;
+    headerBlock = buildHeader();
+  }
 
   const rawDesc = String(row.descr || "").replace(/\s+/g, " ").trim();
   let descBlock = "";
-  const maxTotal = 980;
-  const remainingForDesc = maxTotal - headerBlock.length - footerBlock.length - 6;
+  const remainingForDesc = maxCaptionLen - headerBlock.length - footerBlock.length - 6;
   if (rawDesc && remainingForDesc > 24) {
     let clipped = rawDesc.length > 180 ? rawDesc.slice(0, 179).trimEnd() + "…" : rawDesc;
     let escapedDesc = escTelegramHtml(clipped);
-    if (escapedDesc.length > remainingForDesc) {
-      clipped = clipped.slice(0, Math.max(12, remainingForDesc - 12)).trimEnd() + "…";
+    while (escapedDesc.length > remainingForDesc && clipped.length > 12) {
+      clipped = clipped.slice(0, Math.max(8, Math.floor(clipped.length * 0.75))).trimEnd() + "…";
       escapedDesc = escTelegramHtml(clipped);
     }
-    descBlock = `\n\n📝 ${escapedDesc}`;
+    if (escapedDesc.length <= remainingForDesc) {
+      descBlock = `\n\n📝 ${escapedDesc}`;
+    }
   }
 
-  const caption = `${headerBlock}${descBlock}${footerBlock}`.slice(0, 1020);
-  const { photoUrl, thumbUrl } = resolveTelegramShareMediaUrls(row.media, cloudName, originUrl);
+  const caption = `${headerBlock}${descBlock}${footerBlock}`;
+  const mediaSource = row.media ?? row.images ?? row.image_url ?? row.photo_url;
+  const { photoUrl, thumbUrl } = resolveTelegramShareMediaUrls(mediaSource, cloudName, originUrl);
 
   const uniqueId = `milkii_${row.id}_${Date.now()}`;
   const replyMarkup = {
@@ -5126,28 +5169,45 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
       : "Visit Shop in MILKII APP";
 
   const isOfficialApproved = Number(sellerRow.vip_shop_access || 0) === 1;
-  const lines = [`🏬 <b>${escTelegramHtml(shopName)}</b>${isOfficialApproved ? " · <i>OFFICIAL SHOP</i>" : ""}`];
+  const safeShopName = shopName.length > 120 ? shopName.slice(0, 119).trimEnd() + "…" : shopName;
+  const titleLine = `🏬 <b>${escTelegramHtml(safeShopName)}</b>${isOfficialApproved ? " · <i>OFFICIAL SHOP</i>" : ""}`;
+  const footerLine = `🛍️ <b>MILKII APP</b>\n<a href="${escTelegramHtml(deepLink)}">${escTelegramHtml(footerLbl)}</a>\n${escTelegramHtml(deepLink)}`;
+  const lines = [titleLine];
   if (tagline) {
-    lines.push(`✨ ${escTelegramHtml(tagline)}`);
+    const budget = 990 - titleLine.length - footerLine.length - 12;
+    if (budget > 20) {
+      let clippedTag = tagline.length > 180 ? tagline.slice(0, 179).trimEnd() + "…" : tagline;
+      let escapedTag = escTelegramHtml(clippedTag);
+      while (escapedTag.length > budget && clippedTag.length > 12) {
+        clippedTag = clippedTag.slice(0, Math.max(8, Math.floor(clippedTag.length * 0.75))).trimEnd() + "…";
+        escapedTag = escTelegramHtml(clippedTag);
+      }
+      if (escapedTag.length <= budget) {
+        lines.push(`✨ ${escapedTag}`);
+      }
+    }
   }
   lines.push("");
-  lines.push(`🛍️ <b>MILKII APP</b>\n<a href="${escTelegramHtml(deepLink)}">${escTelegramHtml(footerLbl)}</a>\n${escTelegramHtml(deepLink)}`);
+  lines.push(footerLine);
 
-  const caption = lines.join("\n").slice(0, 1020);
-  const bannerPath = String(sellerRow.shop_banner_url || "").trim();
+  const caption = lines.join("\n");
+  const bannerPath = String(sellerRow.shop_banner_url || sellerRow.banner_url || "").trim();
   const hasPublicHttpsOrigin = typeof originUrl === "string" && originUrl.startsWith("https://") && !originUrl.includes("localhost") && !originUrl.includes("127.0.0.1");
 
+  let bannerPhotoUrl = "";
   let photoUrl = "";
   let thumbUrl = "";
   if (bannerPath) {
-    const directBanner = normalizeDirectSharePhotoUrl(bannerPath, "", { thumbW: 600, thumbH: 315, isVideo: false });
+    const directBanner = normalizeDirectSharePhotoUrl(bannerPath, cloudName, { thumbW: 600, thumbH: 315, isVideo: false });
     if (directBanner.photoUrl) {
+      bannerPhotoUrl = directBanner.photoUrl;
       photoUrl = directBanner.photoUrl;
       thumbUrl = directBanner.thumbUrl || directBanner.photoUrl;
     } else if (bannerPath.startsWith("/") && hasPublicHttpsOrigin) {
       const sep = bannerPath.includes("?") ? "&" : "?";
-      photoUrl = `${originUrl.replace(/\/+$/, "")}${bannerPath}${bannerPath.startsWith("/api/shops/") ? `${sep}format=jpg` : ""}`;
-      thumbUrl = photoUrl;
+      bannerPhotoUrl = `${originUrl.replace(/\/+$/, "")}${bannerPath}${bannerPath.startsWith("/api/shops/") ? `${sep}format=jpg` : ""}`;
+      photoUrl = bannerPhotoUrl;
+      thumbUrl = bannerPhotoUrl;
     }
   }
 
@@ -5174,7 +5234,7 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
   const articleResult = {
     type: "article",
     id: `${uniqueId}_a`,
-    title: `${shopName} — Official Shop`.slice(0, 140),
+    title: `${safeShopName} — Official Shop`.slice(0, 140),
     description: (tagline || "Explore verified products on MILKII APP").slice(0, 160),
     ...(thumbUrl || photoUrl ? { thumbnail_url: thumbUrl || photoUrl } : {}),
     input_message_content: {
@@ -5188,6 +5248,7 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
   if (!photoUrl) {
     return {
       deepLink,
+      bannerUrl: "",
       imageUrl: "",
       result: { ...articleResult, id: uniqueId },
       fallbackResults: []
@@ -5224,6 +5285,7 @@ function buildTelegramShopShareMessage(sellerRow, botUsername, originUrl, lang =
 
   return {
     deepLink,
+    bannerUrl: bannerPhotoUrl,
     imageUrl: photoUrl,
     result: primaryPhoto,
     fallbackResults
@@ -14732,11 +14794,15 @@ export async function onRequest(context) {
       return json({ ok: true });
     }
 
-    // POST /api/shops/:id/share-prepare
+    // POST /api/shops/:id/share-prepare (VIP shop owner only)
     if (method === "POST" && route.length === 3 && route[0] === "shops" && route[2] === "share-prepare") {
       const sellerId = String(route[1] || "").trim();
       if (!/^\d{1,20}$/.test(sellerId)) {
         return err("Invalid shop ID.");
+      }
+      const authUserId = String(user?.id || "").trim();
+      if (!authUserId || authUserId !== sellerId) {
+        return err("Only the VIP shop owner can share this shop link.", 403);
       }
       const shareLim = await checkRateLimit(env.DB, `share_shop:${user.id}`, 30, 600);
       if (!shareLim.allowed) {
@@ -14784,7 +14850,7 @@ export async function onRequest(context) {
         }
       }
       const headerLang = parseHeaderLang(request) || "en";
-      const { deepLink, imageUrl, result, fallbackResults } = buildTelegramShopShareMessage(
+      const { deepLink, bannerUrl, imageUrl, result, fallbackResults } = buildTelegramShopShareMessage(
         sellerRow,
         botUsername,
         originUrl,
@@ -14792,6 +14858,7 @@ export async function onRequest(context) {
         cloudCfg.cloudName,
         fallbackItemRows
       );
+      const resolvedBannerUrl = bannerUrl || imageUrl || "";
       const tgUserId = Number(user.id);
       const saved = await saveTelegramPreparedShareWithFallback(env, tgUserId, result, fallbackResults);
       if (saved.ok && saved.preparedId) {
@@ -14800,6 +14867,8 @@ export async function onRequest(context) {
           prepared_id: saved.preparedId,
           deep_link: deepLink,
           image_url: imageUrl,
+          banner_url: resolvedBannerUrl,
+          shop_banner_url: resolvedBannerUrl,
           bot_username: botUsername
         });
       }
@@ -14808,6 +14877,8 @@ export async function onRequest(context) {
         fallback: true,
         deep_link: deepLink,
         image_url: imageUrl,
+        banner_url: resolvedBannerUrl,
+        shop_banner_url: resolvedBannerUrl,
         bot_username: botUsername
       });
     }
@@ -15941,6 +16012,7 @@ export async function onRequest(context) {
             prepared_id: saved.preparedId,
             deep_link: deepLink,
             image_url: imageUrl,
+            photo_url: imageUrl,
             bot_username: botUsername
           });
         }
@@ -15950,6 +16022,7 @@ export async function onRequest(context) {
           fallback: true,
           deep_link: deepLink,
           image_url: imageUrl,
+          photo_url: imageUrl,
           bot_username: botUsername
         });
       }
