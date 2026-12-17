@@ -4082,9 +4082,9 @@
     .mall-section-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 8px;
-      margin: 12px 0 8px;
+      margin: 12px 0 10px;
     }
 
     .mall-section-title {
@@ -4108,102 +4108,7 @@
       padding: 2px 8px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
-    }
-
-    .mall-spotlight-row {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      padding: 2px 2px 6px;
-      margin-bottom: 4px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .mall-spotlight-row::-webkit-scrollbar { display: none; }
-
-    .mall-spotlight-card {
-      flex: 0 0 84%;
-      max-width: 310px;
-      scroll-snap-align: start;
-      background: linear-gradient(155deg, rgba(245, 158, 11, 0.14) 0%, var(--surface) 48%, rgba(16, 185, 129, 0.08) 100%);
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      border-radius: var(--radius);
-      padding: 12px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .mall-spotlight-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .mall-tier-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 900;
-      letter-spacing: 0.35px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.18) 100%);
-      border: 1px solid rgba(245, 158, 11, 0.55);
-      color: #fcd34d;
-      white-space: nowrap;
-    }
-
-    .mall-verified-tag {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--primary);
-      white-space: nowrap;
-    }
-
-    .mall-spotlight-name {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.25;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .mall-spotlight-tagline {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.38;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      min-height: 32px;
-    }
-
-    .mall-spotlight-meta {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .mall-spotlight-actions {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 8px;
-      margin-top: auto;
-      padding-top: 2px;
+      line-height: 1.3;
     }
 
     .mall-brand-grid {
@@ -4220,11 +4125,12 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
+      min-width: 0;
     }
 
     .mall-brand-cover {
       width: 100%;
-      height: 68px;
+      height: 70px;
       position: relative;
       background: linear-gradient(135deg, #2b2109 0%, #7c5812 52%, #134e32 100%);
       border-bottom: 1px solid rgba(245, 158, 11, 0.28);
@@ -4275,12 +4181,12 @@
     }
 
     .mall-brand-body {
-      padding: 6px 9px 10px;
+      padding: 8px 9px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 5px;
+      gap: 6px;
       flex: 1;
       min-width: 0;
     }
@@ -4291,11 +4197,12 @@
       font-size: 13.5px;
       font-weight: 800;
       color: var(--text);
-      line-height: 1.25;
+      line-height: 1.28;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      word-break: break-word;
       min-height: 34px;
       cursor: pointer;
     }
@@ -4304,7 +4211,7 @@
       font-size: 10.5px;
       font-weight: 800;
       color: #fcd34d;
-      line-height: 1.25;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -4315,11 +4222,33 @@
       color: var(--primary);
     }
 
-    .mall-brand-meta {
+    .mall-brand-meta-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .mall-brand-meta,
+    .mall-brand-items {
       width: 100%;
       font-size: 11px;
       font-weight: 600;
       color: var(--text-muted);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mall-brand-rating {
+      width: 100%;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fbbf24;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -4337,10 +4266,11 @@
     .mall-brand-btn {
       min-width: 0;
       min-height: 30px;
-      padding: 4px 6px;
+      padding: 4px 5px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
+      letter-spacing: -0.1px;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
@@ -4366,6 +4296,16 @@
       border: 1px solid rgba(44, 163, 104, 0.55);
       background: rgba(44, 163, 104, 0.16);
       color: #4ade80;
+    }
+
+    @media (max-width: 350px) {
+      .mall-brand-body {
+        padding: 7px 7px 9px;
+      }
+      .mall-brand-btn {
+        font-size: 10px;
+        padding: 4px 4px;
+      }
     }
 
     .mall-loc-trigger {
@@ -7478,7 +7418,6 @@
     html[data-app-theme="clean_daylight_market"] .shop-merchant-name,
     html[data-app-theme="clean_daylight_market"] .shop-stat-link-btn,
     html[data-app-theme="clean_daylight_market"] .mall-pro-shop-name,
-    html[data-app-theme="clean_daylight_market"] .mall-spotlight-name,
     html[data-app-theme="clean_daylight_market"] .mall-brand-name,
     html[data-app-theme="clean_daylight_market"] .mall-prod-title,
     html[data-app-theme="clean_daylight_market"] .channel-post-title,
@@ -7598,21 +7537,21 @@
     }
 
     html[data-app-theme="clean_daylight_market"] .pkg-tier-badge.tier-vip,
-    html[data-app-theme="clean_daylight_market"] .vip-chip-sm,
-    html[data-app-theme="clean_daylight_market"] .mall-tier-pill {
+    html[data-app-theme="clean_daylight_market"] .vip-chip-sm {
       background: rgba(245, 158, 11, 0.18);
       color: #92400E;
       border-color: rgba(217, 119, 6, 0.45);
     }
 
     html[data-app-theme="clean_daylight_market"] .mall-section-title,
-    html[data-app-theme="clean_daylight_market"] .mall-brand-badges {
-      color: #B45309;
+    html[data-app-theme="clean_daylight_market"] .mall-brand-badges,
+    html[data-app-theme="clean_daylight_market"] .mall-brand-rating {
+      color: #92400E;
     }
 
     html[data-app-theme="clean_daylight_market"] .mall-brand-btn-visit {
       background: rgba(5, 150, 105, 0.12);
-      border-color: rgba(5, 150, 105, 0.45);
+      border-color: #059669;
       color: #047857;
     }
 
@@ -7691,23 +7630,6 @@
     html[data-app-theme="clean_daylight_market"] .shop-compact-stats-row,
     html[data-app-theme="clean_daylight_market"] .mall-trust-line {
       border-color: #E5E7EB;
-    }
-
-    html[data-app-theme="clean_daylight_market"] .mall-section-title,
-    html[data-app-theme="clean_daylight_market"] .mall-tier-pill,
-    html[data-app-theme="clean_daylight_market"] .mall-brand-badges {
-      color: #92400E;
-    }
-
-    html[data-app-theme="clean_daylight_market"] .mall-spotlight-card {
-      background: linear-gradient(155deg, #FFFBEB 0%, #FFFFFF 55%, #ECFDF5 100%);
-      border-color: rgba(217, 119, 6, 0.35);
-    }
-
-    html[data-app-theme="clean_daylight_market"] .mall-brand-btn-visit {
-      background: rgba(5, 150, 105, 0.12);
-      border-color: #059669;
-      color: #047857;
     }
 
     html[data-app-theme="clean_daylight_market"] .shop-cover-slogan {
@@ -18709,13 +18631,10 @@
           const activeCount = Number(sh.activeItemsCount || 0);
           const activeLbl = activeCount === 1 ? t("mallActiveItemSingle") : t("mallActiveItems", { n: activeCount });
           const locStr = formatExplicitShopLocation(sh);
-          const ratingStr = Number(sh.review_count || 0) > 0 && sh.avg_rating !== null
-            ? `★ ${Number(sh.avg_rating).toFixed(1)} (${Number(sh.review_count)})`
-            : "";
-          const taglineText = sh.shopTagline
-            ? getLocalizedTextCached(sh.shopTagline, "shop_tagline", Number(sh.id))
-            : t("shopNoTaglineHint");
-          const isElite = Boolean(sh.vipShopAccess);
+          const reviewCount = Number(sh.review_count || 0);
+          const avgRatingNum = Number(sh.avg_rating);
+          const hasReviews = reviewCount > 0 && sh.avg_rating !== null && sh.avg_rating !== undefined && Number.isFinite(avgRatingNum);
+          const ratingStr = hasReviews ? `⭐ ${avgRatingNum.toFixed(1)} (${reviewCount})` : "";
           const isVerified = Boolean(sh.tg_verified || sh.vipShopAccess);
           const isFollowed = isShopFollowed(sh.id);
           return {
@@ -18725,22 +18644,12 @@
             avatarUrl,
             activeLbl,
             locStr,
+            hasReviews,
             ratingStr,
-            taglineText,
-            isElite,
             isVerified,
             isFollowed
           };
         };
-
-        const spotlightShops = filteredShops
-          .slice()
-          .sort((a, b) => {
-            const aScore = (a.vipShopAccess ? 1000 : 0) + (a.shopBannerUrl ? 50 : 0) + Number(a.review_count || 0) * 5 + Number(a.activeItemsCount || 0);
-            const bScore = (b.vipShopAccess ? 1000 : 0) + (b.shopBannerUrl ? 50 : 0) + Number(b.review_count || 0) * 5 + Number(b.activeItemsCount || 0);
-            return bScore - aScore;
-          })
-          .slice(0, 6);
 
         return `
           <main class="content mall-content">
@@ -18786,38 +18695,6 @@
                    </div>`
                 : `
                   <div class="mall-section-head">
-                    <h3 class="mall-section-title">👑 ${esc(t("mallSpotlightTitle"))}</h3>
-                  </div>
-                  <div class="mall-spotlight-row" role="region" aria-label="${esc(t("mallSpotlightTitle"))}">
-                    ${spotlightShops
-                      .map((shRaw) => {
-                        const info = renderShopMetaSummary(shRaw);
-                        const metaParts = [
-                          info.locStr ? `📍 ${info.locStr}` : "",
-                          info.ratingStr,
-                          `📦 ${info.activeLbl}`
-                        ].filter(Boolean);
-                        const tierText = info.isElite ? "VIP ELITE" : "VIP";
-                        return `
-                          <article class="mall-spotlight-card">
-                            <div class="mall-spotlight-top">
-                              <span class="mall-tier-pill">👑 ${esc(tierText)}</span>
-                              ${info.isVerified ? `<span class="mall-verified-tag">✓ ${esc(t("shopVerifiedShort"))}</span>` : ""}
-                            </div>
-                            <h4 class="mall-spotlight-name" role="button" tabindex="0" data-mall-visit-shop="${esc(info.sh.id)}">${esc(info.shopTitle)}</h4>
-                            <div class="mall-spotlight-tagline">${esc(info.taglineText)}</div>
-                            <div class="mall-spotlight-meta">${esc(metaParts.join(" · "))}</div>
-                            <div class="mall-spotlight-actions">
-                              <button type="button" class="mall-follow-btn${info.isFollowed ? " active" : ""}" data-mall-follow="${esc(info.sh.id)}" aria-pressed="${info.isFollowed ? "true" : "false"}">${esc(info.isFollowed ? t("shopFollowingBtn") : "+ " + t("shopFollowBtn"))}</button>
-                              <button type="button" class="mall-visit-pill" style="justify-content:center;" data-mall-visit-shop="${esc(info.sh.id)}">${esc(t("mallVisitShopArrow"))}</button>
-                            </div>
-                          </article>
-                        `;
-                      })
-                      .join("")}
-                  </div>
-
-                  <div class="mall-section-head">
                     <h3 class="mall-section-title">🏬 ${esc(t("mallAllVerifiedShopsTitle"))}</h3>
                     <span class="mall-section-count">${esc(filteredShops.length)}</span>
                   </div>
@@ -18825,8 +18702,6 @@
                     ${filteredShops
                       .map((shRaw) => {
                         const info = renderShopMetaSummary(shRaw);
-                        const compactMeta = [info.locStr ? `📍 ${info.locStr}` : "", info.activeLbl].filter(Boolean).join(" · ");
-                        const tierText = info.isElite ? "VIP ELITE" : "VIP";
                         return `
                           <article class="mall-brand-card">
                             <div class="mall-brand-cover" role="button" tabindex="0" data-mall-visit-shop="${esc(info.sh.id)}">
@@ -18848,9 +18723,13 @@
                             <div class="mall-brand-body">
                               <h4 class="mall-brand-name" role="button" tabindex="0" data-mall-visit-shop="${esc(info.sh.id)}">${esc(info.shopTitle)}</h4>
                               <div class="mall-brand-badges">
-                                <span>${esc(tierText)}</span>${info.isVerified ? ` <span class="is-ver">· ✓ ${esc(t("shopVerifiedShort"))}</span>` : ""}
+                                <span>👑 VIP</span>${info.isVerified ? ` <span class="is-ver">· ✓ ${esc(t("shopVerifiedShort"))}</span>` : ""}
                               </div>
-                              <div class="mall-brand-meta">${esc(compactMeta)}</div>
+                              <div class="mall-brand-meta-group">
+                                ${info.locStr ? `<div class="mall-brand-meta">📍 ${esc(info.locStr)}</div>` : ""}
+                                <div class="mall-brand-items">${esc(info.activeLbl)}</div>
+                                ${info.hasReviews ? `<div class="mall-brand-rating">${esc(info.ratingStr)}</div>` : ""}
+                              </div>
                               <div class="mall-brand-actions">
                                 <button type="button" class="mall-brand-btn mall-brand-btn-follow${info.isFollowed ? " active" : ""}" data-mall-follow="${esc(info.sh.id)}" aria-pressed="${info.isFollowed ? "true" : "false"}">${esc(info.isFollowed ? t("shopFollowingBtn") : "+ " + t("shopFollowBtn"))}</button>
                                 <button type="button" class="mall-brand-btn mall-brand-btn-visit" data-mall-visit-shop="${esc(info.sh.id)}">${esc(t("mallVisitShortBtn"))}</button>
