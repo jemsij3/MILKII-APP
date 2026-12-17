@@ -5373,7 +5373,7 @@ function normalizeAppControlConfig(rawCtrl) {
 
 async function getSettings(db) {
   const { results } = await db
-    .prepare("SELECT key, value FROM settings WHERE key IN ('plans', 'payment', 'limits', 'ai', 'app_control')")
+    .prepare("SELECT key, value FROM settings WHERE key IN ('plans', 'payment', 'limits', 'ai', 'app_control', 'show_admin_vip')")
     .all();
 
   const map = new Map();
@@ -5418,8 +5418,10 @@ async function getSettings(db) {
   };
 
   const app_control = normalizeAppControlConfig(map.get("app_control"));
+  const rawShowAdminVip = map.get("show_admin_vip");
+  const show_admin_vip = rawShowAdminVip === undefined || rawShowAdminVip === null ? true : Boolean(rawShowAdminVip);
 
-  return { plans, payment, limits, ai, app_control };
+  return { plans, payment, limits, ai, app_control, show_admin_vip };
 }
 
 function addDaysToIsoDate(dateStr, days) {
@@ -6970,7 +6972,7 @@ function validateSettingsPayload(body, existingSettings) {
 
   if (typeof body.section === "string") {
     const section = body.section.trim();
-    if (!["plans", "payment", "limits", "ai", "app_control"].includes(section)) {
+    if (!["plans", "payment", "limits", "ai", "app_control", "show_admin_vip"].includes(section)) {
       return { error: "Invalid settings section." };
     }
     const payload = body.data !== undefined ? body.data : body[section];
@@ -6981,6 +6983,15 @@ function validateSettingsPayload(body, existingSettings) {
     if (section === "app_control") {
       const res = validateAppControlSection(payload, existingSettings?.app_control);
       return res.error ? res : { section, data: res.data, adminAllowed: true };
+    }
+    if (section === "show_admin_vip") {
+      const rawVal = payload && typeof payload === "object"
+        ? (payload.show_admin_vip ?? payload.enabled ?? payload.value)
+        : payload;
+      if (typeof rawVal !== "boolean") {
+        return { error: "show_admin_vip must be a boolean." };
+      }
+      return { section, data: rawVal };
     }
     if (section === "payment") {
       const res = validatePaymentSection(payload);
@@ -13692,6 +13703,7 @@ export async function onRequest(context) {
         categories: CATEGORIES,
         plans: settings.plans,
         app_control: settings.app_control || DEFAULT_APP_CONTROL,
+        show_admin_vip: settings.show_admin_vip !== false,
         competition: {
           public_enabled: Boolean(compCfg.public_enabled),
           campaign_mode: compCfg.campaign_mode || "activity",
@@ -15130,7 +15142,7 @@ export async function onRequest(context) {
     // GET /api/mall/shops (directory of active VIP ELITE merchants with live active item counts, categories, and explicit shop locations)
     if (method === "GET" && route.length === 2 && route[0] === "mall" && route[1] === "shops") {
       const nowSec = Math.floor(Date.now() / 1000);
-      const [vipUsersRes, approvedItemsRes, reviewsRes] = await Promise.all([
+      const [vipUsersRes, approvedItemsRes, reviewsRes, showAdminVipRow] = await Promise.all([
         runWithShopSchemaRetry(
           env.DB,
           () =>
@@ -15235,7 +15247,8 @@ export async function onRequest(context) {
             )
               .bind(nowSec)
               .all()
-        )
+        ),
+        env.DB.prepare("SELECT value FROM settings WHERE key = 'show_admin_vip'").first().catch(() => null)
       ]);
 
       const cloudCfg = getCloudinaryConfig(env);
@@ -15284,11 +15297,14 @@ export async function onRequest(context) {
         user.id
       );
 
+      const { adminSet } = getRoleSets(env);
+      const showAdminVip = showAdminVipRow ? safeJsonParse(showAdminVipRow.value, true) !== false : true;
       const shops = [];
       for (const r of vipUsersRes.results || []) {
         if (!isUserPublicVipActive(r, nowSec)) continue;
         const uid = String(r.user_id || "");
         if (!uid) continue;
+        if (!showAdminVip && adminSet.has(uid)) continue;
         const st = statsByOwner.get(uid);
         const rev = reviewsBySeller.get(uid);
         const targetHideOnline = isHideOnlineEnabled(r);
@@ -20200,6 +20216,10 @@ export async function onRequest(context) {
             }
             checked.data.maintenance_mode = oldCtrl.maintenance_mode;
             checked.data.maintenance_message = oldCtrl.maintenance_message;
+          }
+        } else if (checked.section === "show_admin_vip") {
+          if (!user.isOwner && !(user.isAdmin && !user.isDelegatedAdmin)) {
+            return err("Admin access required.", 403);
           }
         } else if (!user.isOwner) {
           return err("Owner access required.", 403);

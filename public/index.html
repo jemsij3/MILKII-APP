@@ -12013,6 +12013,7 @@
         adminLoading: false,
         adminMaintenanceSaving: false,
         adminThemeSaving: false,
+        adminShowVipSaving: false,
         adminMaintenanceMsgDraft: null,
         maintenanceRefreshing: false,
         users: [],
@@ -21025,6 +21026,16 @@
         };
       }
 
+      function getShowAdminVipSetting() {
+        if (state.settingsDraft && typeof state.settingsDraft.show_admin_vip === "boolean") {
+          return state.settingsDraft.show_admin_vip;
+        }
+        if (state.config && typeof state.config.show_admin_vip === "boolean") {
+          return state.config.show_admin_vip;
+        }
+        return true;
+      }
+
       function renderAdminAppControlSection() {
         const ctrl = getAppControlState();
         const isMaintOn = ctrl.maintenance_mode;
@@ -21034,7 +21045,29 @@
           : ctrl.maintenance_message;
         const saving = Boolean(state.adminMaintenanceSaving);
         const themeSaving = Boolean(state.adminThemeSaving);
+        const canShowAdminVipToggle = Boolean(
+          state.me && (state.me.isOwner || (state.me.isAdmin && !state.me.isDelegatedAdmin))
+        );
+        const showAdminVipOn = getShowAdminVipSetting();
+        const showAdminVipSaving = Boolean(state.adminShowVipSaving);
         return `
+          ${
+            canShowAdminVipToggle
+              ? `<div class="cmp-card">
+                   <div class="cmp-card-head">
+                     <div style="min-width:0;flex:1;">
+                       <div class="cmp-card-title">🏬 Show My Verified VIP Shop in Directory</div>
+                       <div class="row-sub" style="margin-top:3px;">Controls whether your admin/owner VIP shop appears under the VERIFIED VIP tab (independent of your Online/Offline status).</div>
+                     </div>
+                     <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                       <input id="toggleShowAdminVipInput" type="checkbox"${showAdminVipOn ? " checked" : ""} ${showAdminVipSaving ? "disabled" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                       <span class="cmp-switch${showAdminVipOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                       <span class="cmp-switch-text" style="color:${showAdminVipOn ? "#4ade80" : "var(--text-muted)"};">${esc(showAdminVipOn ? t("toggleOn") : t("toggleOff"))}</span>
+                     </label>
+                   </div>
+                 </div>`
+              : ""
+          }
           <div class="cmp-card">
             <div class="cmp-card-head" style="margin-bottom:8px;">
               <div style="min-width:0;flex:1;">
@@ -31485,6 +31518,48 @@
               showToast(e.message || t("appCtrlMaintToggleErrToast"));
             } finally {
               state.adminMaintenanceSaving = false;
+              renderApp();
+            }
+          });
+        }
+
+        const toggleShowAdminVipInput = document.getElementById("toggleShowAdminVipInput");
+        if (toggleShowAdminVipInput) {
+          toggleShowAdminVipInput.addEventListener("change", async () => {
+            if (state.adminShowVipSaving) return;
+            const prevVal = getShowAdminVipSetting();
+            const nextVal = Boolean(toggleShowAdminVipInput.checked);
+            state.adminShowVipSaving = true;
+            if (!state.config || typeof state.config !== "object") state.config = {};
+            state.config.show_admin_vip = nextVal;
+            if (state.settingsDraft && typeof state.settingsDraft === "object") {
+              state.settingsDraft.show_admin_vip = nextVal;
+            }
+            renderApp();
+            try {
+              const savedRes = await api("/api/admin/settings", {
+                method: "PUT",
+                body: JSON.stringify({
+                  section: "show_admin_vip",
+                  data: { show_admin_vip: nextVal }
+                })
+              });
+              const persistedVal = typeof savedRes?.show_admin_vip === "boolean" ? savedRes.show_admin_vip : nextVal;
+              state.config.show_admin_vip = persistedVal;
+              if (state.settingsDraft && typeof state.settingsDraft === "object") {
+                state.settingsDraft.show_admin_vip = persistedVal;
+              }
+              writeOfflineCache(OFFLINE_CACHE_KEYS.config, state.config);
+              loadMallShops({ background: true });
+              showToast(`Show My Verified VIP Shop in Directory: ${persistedVal ? t("toggleOn") : t("toggleOff")}`);
+            } catch (e) {
+              state.config.show_admin_vip = prevVal;
+              if (state.settingsDraft && typeof state.settingsDraft === "object") {
+                state.settingsDraft.show_admin_vip = prevVal;
+              }
+              showToast(e.message || "Failed to update VIP directory visibility.");
+            } finally {
+              state.adminShowVipSaving = false;
               renderApp();
             }
           });
