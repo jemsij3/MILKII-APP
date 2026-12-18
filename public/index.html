@@ -3961,7 +3961,141 @@
 
     .ai-analytics-answer-body {
       font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .vip-ai-h {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin: 14px 0 6px;
+      line-height: 1.35;
+    }
+
+    .vip-ai-h:first-child {
+      margin-top: 0;
+    }
+
+    .vip-ai-p {
+      margin: 0 0 10px;
+      line-height: 1.6;
+    }
+
+    .vip-ai-p:last-child {
+      margin-bottom: 0;
+    }
+
+    .vip-ai-list {
+      margin: 0 0 12px;
+      padding-left: 18px;
+    }
+
+    .vip-ai-list:last-child {
+      margin-bottom: 0;
+    }
+
+    .vip-ai-list li {
+      margin: 6px 0;
       line-height: 1.55;
+    }
+
+    .vip-ai-hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 12px 0;
+    }
+
+    .vip-ai-code-block {
+      margin: 8px 0 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+    }
+
+    .vip-ai-ba-row {
+      margin: 6px 0 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      line-height: 1.5;
+    }
+
+    .vip-ai-ba-row.is-after {
+      border-color: rgba(44, 163, 104, 0.45);
+      background: rgba(44, 163, 104, 0.08);
+    }
+
+    .vip-ai-ba-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      vertical-align: middle;
+    }
+
+    .vip-ai-ba-row.is-after .vip-ai-ba-tag {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .vip-ai-ba-text {
+      font-size: 13px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-word;
+    }
+
+    .vip-ai-table-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+
+    .vip-ai-table-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vip-ai-table-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      line-height: 1.45;
+    }
+
+    .vip-ai-table-k {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--primary);
+    }
+
+    .vip-ai-table-v {
+      font-size: 13px;
       color: var(--text);
       word-break: break-word;
     }
@@ -30213,6 +30347,209 @@
         }
       }
 
+      function formatVipAnalyticsAnswerHtml(raw) {
+        const text = String(raw || "").replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim();
+        if (!text) return "";
+
+        const formatInline = (line) => {
+          const codeTokens = [];
+          let safe = esc(String(line || "")).replace(/`([^`\n]+)`/g, (_m, code) => {
+            const idx = codeTokens.length;
+            codeTokens.push(`<code class="ai-md-code">${code}</code>`);
+            return `\u0000VAICODE${idx}\u0000`;
+          });
+          safe = safe.replace(/\*\*([^\n]+?)\*\*/g, "<strong>$1</strong>");
+          safe = safe.replace(/(^|[\s(>])__([^\n_][^\n]*?)__(?=[\s.,;:!?)]|$)/g, "$1<strong>$2</strong>");
+          safe = safe.replace(/\*\*/g, "");
+          safe = safe.replace(/(^|[\s(>])\*([^\s*\n][^*\n]*?[^\s*\n]|[^\s*\n])\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>");
+          safe = safe.replace(/\u0000VAICODE(\d+)\u0000/g, (_m, idx) => codeTokens[Number(idx)] || "");
+          return safe;
+        };
+
+        const isSepRow = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
+        const splitRow = (line) =>
+          String(line || "")
+            .trim()
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((cell) => cell.trim());
+
+        const parseBeforeAfter = (line) => {
+          const cleaned = String(line || "")
+            .trim()
+            .replace(/^[-*•]\s+/, "")
+            .replace(/^\*\*|\*\*$/g, "");
+          const m = cleaned.match(/^(Before|After)\s*\*?\*?\s*:\s*\*?\*?\s*(.+)$/i);
+          if (!m) return null;
+          return {
+            kind: m[1].toLowerCase() === "after" ? "after" : "before",
+            label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(),
+            text: m[2].replace(/^`|`$/g, "").trim()
+          };
+        };
+
+        const renderTableAsCards = (rawRows) => {
+          if (!rawRows.length) return "";
+          const headerCells = rawRows[0];
+          const bodyRows = rawRows.slice(1);
+          if (!bodyRows.length) {
+            return `<div class="vip-ai-table-cards"><div class="vip-ai-table-card"><div class="vip-ai-table-v">${headerCells.map((c) => formatInline(c)).join(" · ")}</div></div></div>`;
+          }
+          const cardsHtml = bodyRows
+            .map((row) => {
+              const kvHtml = headerCells
+                .map((h, idx) => {
+                  const val = row[idx] !== undefined ? String(row[idx]).trim() : "";
+                  if (!val) return "";
+                  return `<div class="vip-ai-table-kv"><span class="vip-ai-table-k">${formatInline(h)}</span><span class="vip-ai-table-v">${formatInline(val)}</span></div>`;
+                })
+                .filter(Boolean)
+                .join("");
+              return kvHtml ? `<div class="vip-ai-table-card">${kvHtml}</div>` : "";
+            })
+            .filter(Boolean)
+            .join("");
+          return cardsHtml ? `<div class="vip-ai-table-cards">${cardsHtml}</div>` : "";
+        };
+
+        const expandedText = text.replace(/\|\s*\|\s*(?=(?:[^|\n]*\|))/g, "|\n|");
+        const lines = expandedText.split("\n");
+        const out = [];
+        let i = 0;
+
+        while (i < lines.length) {
+          const line = lines[i];
+          const trimmed = line.trim();
+          if (!trimmed) {
+            i += 1;
+            continue;
+          }
+
+          const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+          if (fenceMatch) {
+            const codeLines = [];
+            i += 1;
+            while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+              codeLines.push(lines[i]);
+              i += 1;
+            }
+            if (i < lines.length) i += 1;
+            out.push(`<pre class="vip-ai-code-block"><code>${esc(codeLines.join("\n"))}</code></pre>`);
+            continue;
+          }
+
+          if (trimmed.includes("|") && i + 1 < lines.length) {
+            const nextTrimmed = lines[i + 1].trim();
+            const isHeaderWithSep = isSepRow(nextTrimmed);
+            const isMultiRowPipeTable =
+              !isHeaderWithSep &&
+              nextTrimmed.includes("|") &&
+              splitRow(trimmed).length >= 2 &&
+              splitRow(nextTrimmed).length >= 2 &&
+              (/^\s*\|/.test(line) || (line.match(/\|/g) || []).length >= 2);
+            if (isHeaderWithSep || isMultiRowPipeTable) {
+              const rawRows = [];
+              let j = i;
+              while (j < lines.length && lines[j].trim().includes("|")) {
+                const rowLine = lines[j].trim();
+                if (!isSepRow(rowLine)) {
+                  rawRows.push(splitRow(rowLine));
+                }
+                j += 1;
+              }
+              if (rawRows.length > 0) {
+                out.push(renderTableAsCards(rawRows));
+              }
+              i = j;
+              continue;
+            }
+          }
+
+          if (trimmed.includes("|") && isSepRow(trimmed)) {
+            i += 1;
+            continue;
+          }
+
+          if (/^\s*[-*_]{3,}\s*$/.test(trimmed)) {
+            out.push(`<hr class="vip-ai-hr" />`);
+            i += 1;
+            continue;
+          }
+
+          const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+          if (headingMatch) {
+            out.push(`<div class="vip-ai-h">${formatInline(headingMatch[1])}</div>`);
+            i += 1;
+            continue;
+          }
+
+          const ba = parseBeforeAfter(trimmed);
+          if (ba) {
+            out.push(`<div class="vip-ai-ba-row${ba.kind === "after" ? " is-after" : ""}"><span class="vip-ai-ba-tag">${esc(ba.label)}:</span><span class="vip-ai-ba-text">${formatInline(ba.text)}</span></div>`);
+            i += 1;
+            continue;
+          }
+
+          if (/^\s*[-*•]\s+(.+)$/.test(line)) {
+            const items = [];
+            while (i < lines.length) {
+              const ulLine = lines[i];
+              const ulMatch = ulLine.match(/^\s*[-*•]\s+(.+)$/);
+              if (!ulMatch) break;
+              if (parseBeforeAfter(ulLine)) break;
+              items.push(`<li>${formatInline(ulMatch[1])}</li>`);
+              i += 1;
+            }
+            if (items.length) {
+              out.push(`<ul class="vip-ai-list">${items.join("")}</ul>`);
+              continue;
+            }
+          }
+
+          if (/^\s*\d+[.)]\s+(.+)$/.test(line)) {
+            const items = [];
+            while (i < lines.length) {
+              const olLine = lines[i];
+              const olMatch = olLine.match(/^\s*\d+[.)]\s+(.+)$/);
+              if (!olMatch) break;
+              if (parseBeforeAfter(olLine)) break;
+              items.push(`<li>${formatInline(olMatch[1])}</li>`);
+              i += 1;
+            }
+            if (items.length) {
+              out.push(`<ol class="vip-ai-list">${items.join("")}</ol>`);
+              continue;
+            }
+          }
+
+          const paraLines = [];
+          while (i < lines.length) {
+            const cur = lines[i];
+            const curTrim = cur.trim();
+            if (!curTrim) break;
+            if (
+              /^```/.test(curTrim) ||
+              /^\s*[-*_]{3,}\s*$/.test(curTrim) ||
+              /^#{1,4}\s+/.test(curTrim) ||
+              /^\s*[-*•]\s+/.test(cur) ||
+              /^\s*\d+[.)]\s+/.test(cur) ||
+              Boolean(parseBeforeAfter(curTrim)) ||
+              (curTrim.includes("|") && i + 1 < lines.length && isSepRow(lines[i + 1].trim()))
+            ) {
+              break;
+            }
+            paraLines.push(formatInline(cur));
+            i += 1;
+          }
+          if (paraLines.length) {
+            out.push(`<p class="vip-ai-p">${paraLines.join("<br />")}</p>`);
+          }
+        }
+
+        return out.join("");
+      }
+
       function renderAiAnalyticsModal() {
         const bd = document.getElementById("aiAnalyticsBackdrop");
         const page = document.getElementById("aiAnalyticsPage");
@@ -30247,7 +30584,7 @@
         } else if (aState.answer) {
           answerAreaHtml = `
             ${aState.question ? `<div class="ai-analytics-q-label">${esc(aState.question)}</div>` : ""}
-            <div class="ai-analytics-answer-body ai-md-bubble">${formatAiMessageHtml(aState.answer)}</div>
+            <div class="ai-analytics-answer-body">${formatVipAnalyticsAnswerHtml(aState.answer)}</div>
           `;
         } else if (aState.error) {
           answerAreaHtml = `
@@ -30353,17 +30690,14 @@
           return;
         }
 
-        const hasStatsToken = /\b(my listings?|my items?|my views?|how many views|my ads?|performance|deals?)\b|view.*my|meeshaa koo|ilaalcha|የኔ.*ዕቃ|እይታ/i.test(question);
         const hasGeez = /[\u1200-\u137f]/.test(question);
-        const scopedPrompt = (
-          hasStatsToken
-            ? question
-            : hasGeez
-            ? `${question} (የኔ ዕቃ እይታ)`
-            : state.lang === "om"
-            ? `${question} (meeshaa koo ilaalcha)`
-            : `${question} (my listings performance)`
-        ).slice(0, 1000);
+        const vipAnalystPrefix = hasGeez
+          ? "ሚና፡ ለVIP ነጋዴ የግል የሱቅ ትንታኔ። የኔ ዕቃ እይታ እና ዋጋ በቀጥታ ተጠቀም (እንድልክ አትጠይቅ)። አጭር ነጥቦች እና Before:/After: ብቻ፤ ሰንጠረዥ አትጠቀም። VIP ወይም Boost ማስታወቂያ/ጥቆማ አታድርግ።"
+          : state.lang === "om"
+          ? "Gahee: Xiinxalaa dhuunfaa suuqii VIP. Daataa meeshaa koo ilaalcha fi gatii kallattiin fayyadami (na hin gaafatin). Qabxiilee gabaabaa fi Before:/After: qofa; gabatee hin fayyadamin. Karoora VIP ykn Boost hin beeksisin."
+          : "Role: Private VIP Shop Performance Analyst for an active paying VIP merchant. Use my actual listings/shop data directly (quote & rewrite real titles/prices; do not ask me to paste them). Format for mobile: short bullets and Before:/After: blocks only. NO Markdown tables. Do NOT suggest or upsell VIP plans, Starter/Premium Boosts, or pricing tiers. Be concise and actionable.";
+        const maxQuestionChars = Math.max(120, 1000 - vipAnalystPrefix.length - 12);
+        const scopedPrompt = `${vipAnalystPrefix}\nQ: ${question.slice(0, maxQuestionChars)}`.slice(0, 1000);
 
         aState.lastReqAt = nowMs;
         aState.busy = true;
