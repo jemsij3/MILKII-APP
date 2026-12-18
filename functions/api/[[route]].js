@@ -3383,6 +3383,57 @@ async function ensureSalesTrustSchema(db) {
   return salesTrustSchemaPromise;
 }
 
+let boostRequestsSchemaReady = false;
+let boostRequestsSchemaPromise = null;
+
+async function ensureBoostRequestsSchema(db) {
+  if (boostRequestsSchemaReady) return true;
+  if (!db || typeof db.prepare !== "function") return false;
+  if (!boostRequestsSchemaPromise) {
+    boostRequestsSchemaPromise = (async () => {
+      try {
+        await db.batch([
+          db.prepare(
+            `CREATE TABLE IF NOT EXISTS item_boost_requests (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              item_id INTEGER NOT NULL,
+              user_id TEXT NOT NULL,
+              username TEXT,
+              item_title TEXT,
+              from_plan TEXT NOT NULL DEFAULT 'free',
+              target_plan TEXT NOT NULL,
+              action_type TEXT NOT NULL DEFAULT 'upgrade',
+              amount INTEGER NOT NULL,
+              pay_source TEXT NOT NULL DEFAULT 'manual',
+              pay_method TEXT,
+              pay_ref TEXT,
+              receipt TEXT,
+              receipt_hash TEXT,
+              prev_boost_expires_at INTEGER,
+              new_boost_expires_at INTEGER,
+              status TEXT NOT NULL DEFAULT 'pending',
+              reject_reason TEXT,
+              reviewed_by TEXT,
+              reviewed_at INTEGER,
+              created_at INTEGER NOT NULL
+            )`
+          ),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_boost_reqs_status ON item_boost_requests(status, created_at)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_boost_reqs_item ON item_boost_requests(item_id, status)"),
+          db.prepare("CREATE INDEX IF NOT EXISTS idx_boost_reqs_user ON item_boost_requests(user_id, created_at)")
+        ]);
+        boostRequestsSchemaReady = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        boostRequestsSchemaPromise = null;
+      }
+    })();
+  }
+  return boostRequestsSchemaPromise;
+}
+
 function resolveRenewalDurationDays(plansCfg, itemPlan, sellerRow, nowSec = Math.floor(Date.now() / 1000)) {
   const planName = String(itemPlan || "free").toLowerCase();
   const vipActive = isUserVipActive(sellerRow, nowSec);
@@ -7791,7 +7842,14 @@ function normalizePayRef(raw) {
   return raw.trim().toUpperCase().replace(/\s+/g, "");
 }
 
-async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = null, excludeTopupId = null) {
+async function checkDuplicatePaymentRef(
+  db,
+  payMethod,
+  normRef,
+  excludeItemId = null,
+  excludeTopupId = null,
+  excludeBoostReqId = null
+) {
   if (!payMethod || !normRef) return { duplicate: false };
 
   // 1. Check completed payments in income_records
@@ -7832,7 +7890,7 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
   if (excludeItemId) {
     refSql += ` AND (item_id IS NULL OR item_id != ?)`;
     refParams.push(excludeItemId);
-  } else if (excludeTopupId) {
+  } else if (excludeTopupId || excludeBoostReqId) {
     refSql += ` AND item_id IS NOT NULL`;
   }
   refSql += ` LIMIT 1`;
@@ -7860,7 +7918,102 @@ async function checkDuplicatePaymentRef(db, payMethod, normRef, excludeItemId = 
     };
   }
 
+  // 5. Check item_boost_requests table
+  try {
+    let boostSql = `SELECT id, status FROM item_boost_requests WHERE pay_method = ? AND UPPER(REPLACE(TRIM(pay_ref), ' ', '')) = ? AND status IN ('pending', 'approved', 'completed')`;
+    const boostParams = [payMethod, normRef];
+    if (excludeBoostReqId) {
+      boostSql += ` AND id != ?`;
+      boostParams.push(excludeBoostReqId);
+    }
+    boostSql += ` LIMIT 1`;
+    const existingBoost = await db.prepare(boostSql).bind(...boostParams).first();
+    if (existingBoost) {
+      return {
+        duplicate: true,
+        message: `This payment transaction reference (${normRef}) is already associated with boost request #${existingBoost.id} (${existingBoost.status}).`
+      };
+    }
+  } catch {
+    // Table may not exist yet on fresh DB before first boost request
+  }
+
   return { duplicate: false };
+}
+
+const BOOST_TIER_RANK = {
+  free: 0,
+  standard: 0,
+  starter: 1,
+  premium: 2,
+  featured: 2,
+  vip_elite: 3,
+  vip_unlimited: 3
+};
+
+function normalizeBoostTierKey(rawPlan) {
+  const p = String(rawPlan || "free").trim().toLowerCase();
+  if (p === "vip_elite" || p === "vip_unlimited") return "vip_elite";
+  if (p === "premium" || p === "featured") return "premium";
+  if (p === "starter" || p === "standard") return "starter";
+  return "free";
+}
+
+function resolveItemCurrentBoostState(row, plansCfg = null, nowSec = Math.floor(Date.now() / 1000)) {
+  const normalizedPlan = normalizeBoostTierKey(row?.plan);
+  if (normalizedPlan === "free") {
+    return { activeTier: "free", rank: 0, boostActive: false, boostExpiresAt: 0 };
+  }
+  const storedBoostExp = Number(row?.boost_expires_at || 0);
+  const publishedAt = Number(row?.approved_at || row?.created_at || 0);
+  const boostDays = getPlanPublicationDays(plansCfg, normalizedPlan);
+  const isZeroFeeReward =
+    Number(row?.fee || 0) === 0 &&
+    !row?.pay_method &&
+    (normalizedPlan === "starter" || normalizedPlan === "premium" || normalizedPlan === "vip_elite");
+
+  let boostExpiresAt = 0;
+  if (storedBoostExp > 0) {
+    boostExpiresAt = storedBoostExp;
+  } else if (!isZeroFeeReward && publishedAt > 0 && boostDays > 0) {
+    boostExpiresAt = publishedAt + boostDays * 86400;
+  }
+  const boostActive = boostExpiresAt > nowSec;
+  if (!boostActive) {
+    return { activeTier: "free", rank: 0, boostActive: false, boostExpiresAt: 0 };
+  }
+  return {
+    activeTier: normalizedPlan,
+    rank: BOOST_TIER_RANK[normalizedPlan] || 0,
+    boostActive: true,
+    boostExpiresAt
+  };
+}
+
+function computeBoostUpgradeWindow(itemRow, targetPlan, plansCfg, ownerRow, nowSec = Math.floor(Date.now() / 1000)) {
+  const current = resolveItemCurrentBoostState(itemRow, plansCfg, nowSec);
+  const targetRank = BOOST_TIER_RANK[targetPlan] || 0;
+  if (targetRank < current.rank) {
+    return { ok: false, error: "Cannot downgrade below your current active boost tier." };
+  }
+  const actionType = current.boostActive && targetRank === current.rank ? "renew" : "upgrade";
+  const boostDays = getPlanPublicationDays(plansCfg, targetPlan);
+  const stayDays = resolveRenewalDurationDays(plansCfg, targetPlan, ownerRow, nowSec);
+  const baseBoostStart = actionType === "renew" ? Math.max(nowSec, current.boostExpiresAt) : nowSec;
+  const newBoostExpiresAt = baseBoostStart + boostDays * 86400;
+  const curItemExp = Number(itemRow?.expires_at || 0);
+  const newExpiresAt = Math.max(nowSec + stayDays * 86400, curItemExp, newBoostExpiresAt);
+  const featuredFlag = targetPlan === "premium" || targetPlan === "vip_elite" ? 1 : 0;
+  return {
+    ok: true,
+    current,
+    actionType,
+    boostDays,
+    stayDays,
+    newBoostExpiresAt,
+    newExpiresAt,
+    featuredFlag
+  };
 }
 
 function serializePublicItem(row, plansCfg = null, cloudName = "") {
@@ -7948,6 +8101,8 @@ function serializePublicItem(row, plansCfg = null, cloudName = "") {
   const boostRemainingSec = boostActive ? Math.max(0, boostExpiresAt - nowSec) : 0;
   const boostDaysLeft = boostActive ? Math.max(1, Math.ceil(boostRemainingSec / 86400)) : 0;
   const hasTierBoostWindow = isZeroFeeBoostTier
+    ? boostExpiresAt > nowSec
+    : storedBoostExpiresAt > 0
     ? boostExpiresAt > nowSec
     : boostDurationDays > 0 && elapsedDays <= boostDurationDays;
 
@@ -15105,9 +15260,10 @@ export async function onRequest(context) {
       await Promise.all([
         ensureResellerSchema(env.DB),
         ensureSalesTrustSchema(env.DB),
+        ensureBoostRequestsSchema(env.DB).catch(() => {}),
         ensureCompetitionSchema(env.DB).catch(() => {})
       ]);
-      const [settings, { results }, { results: dealRows }, { results: hiddenRows }, compBoostRow] = await Promise.all([
+      const [settings, { results }, { results: dealRows }, { results: hiddenRows }, compBoostRow, boostReqRowsRes] = await Promise.all([
         getSettings(env.DB),
         runWithShopSchemaRetry(env.DB, () =>
           env.DB.prepare(
@@ -15161,7 +15317,16 @@ export async function onRequest(context) {
         )
           .bind(user.id)
           .first()
-          .catch(() => null)
+          .catch(() => null),
+        env.DB.prepare(
+          `SELECT id, item_id, target_plan, action_type, amount, pay_method, pay_ref, created_at
+           FROM item_boost_requests
+           WHERE user_id = ? AND status = 'pending'
+           ORDER BY created_at DESC, id DESC`
+        )
+          .bind(user.id)
+          .all()
+          .catch(() => ({ results: [] }))
       ]);
 
       const dealsByItem = new Map();
@@ -15179,10 +15344,28 @@ export async function onRequest(context) {
         });
       }
 
+      const pendingBoostByItem = new Map();
+      for (const br of boostReqRowsRes?.results || []) {
+        const iid = Number(br.item_id);
+        if (!pendingBoostByItem.has(iid)) {
+          pendingBoostByItem.set(iid, {
+            id: br.id,
+            item_id: iid,
+            target_plan: br.target_plan,
+            action_type: br.action_type,
+            amount: Number(br.amount || 0),
+            pay_method: br.pay_method || "",
+            pay_ref: br.pay_ref || "",
+            created_at: br.created_at
+          });
+        }
+      }
+
       const myCompBoostUntil = Number(compBoostRow?.promo_boost_until || 0);
       const items = (results || []).map((row) => ({
         ...serializeOwnerItem({ ...row, comp_promo_boost_until: myCompBoostUntil }, settings?.plans, cloudCfg.cloudName),
-        deals: dealsByItem.get(row.id) || []
+        deals: dealsByItem.get(row.id) || [],
+        pending_boost_request: pendingBoostByItem.get(row.id) || null
       }));
       const hiddenUpdateIds = (hiddenRows || []).map((r) => Number(r.item_id)).filter((id) => Number.isInteger(id) && id > 0);
       return json({ items, hidden_update_ids: hiddenUpdateIds, cloud_name: cloudCfg.cloudName });
@@ -16235,6 +16418,396 @@ export async function onRequest(context) {
           days_left: tierDays,
           already_sold_flags: 0
         });
+      }
+
+      if (action === "boost") {
+        if (item.owner_id !== user.id) {
+          return err("Forbidden.", 403);
+        }
+        if (await isUserBanned(env.DB, user.id)) {
+          return err("Your account has been banned.", 403);
+        }
+        const sec = await getUserSecurityState(env.DB, user.id);
+        if (sec.isBlocked) {
+          return err("Your account is blocked pending security review.", 403);
+        }
+        if (item.status !== "approved") {
+          return err("Only approved live listings can be boosted.", 400);
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        await Promise.all([
+          ensureSalesTrustSchema(env.DB),
+          ensureBoostRequestsSchema(env.DB),
+          ensureAnalyticsItemsSchema(env.DB).catch(() => {})
+        ]);
+        const [settings, ownerRow] = await Promise.all([
+          getSettings(env.DB),
+          env.DB.prepare("SELECT user_id, username, vip_status, vip_expires_at, wallet_balance_etb, can_dm FROM users WHERE user_id = ?")
+            .bind(user.id)
+            .first()
+        ]);
+        const serializedBefore = serializeOwnerItem(item, settings?.plans, getCloudinaryConfig(env).cloudName);
+        if (serializedBefore.is_expired) {
+          return err("This listing has expired. Renew it first before boosting.", 400);
+        }
+
+        const body = await readJsonBody(request);
+        const targetPlan = typeof body?.target_plan === "string" ? body.target_plan.trim() : "";
+        if (!["starter", "premium", "vip_elite"].includes(targetPlan)) {
+          return err("Please select a valid boost tier (Starter, Premium, or VIP).", 400);
+        }
+
+        const win = computeBoostUpgradeWindow(item, targetPlan, settings?.plans, ownerRow, nowSec);
+        if (!win.ok) {
+          return err(win.error, 400);
+        }
+
+        const pkgCfg = settings?.plans?.packages?.[targetPlan] || DEFAULT_PACKAGES[targetPlan];
+        const fee = Math.max(0, Number(pkgCfg?.price ?? DEFAULT_PACKAGES[targetPlan].price) || 0);
+        const pkgTitle = String(pkgCfg?.title || targetPlan);
+        const paySource = body?.pay_source === "wallet" ? "wallet" : "manual";
+
+        if (paySource === "wallet") {
+          const rate = await checkRateLimit(env.DB, `item_boost_wallet:${user.id}`, 20, 600);
+          if (!rate.allowed) {
+            return err("Too many boost requests. Please wait a moment.", 429);
+          }
+
+          let walletBalanceAfter = Number(ownerRow?.wallet_balance_etb || 0);
+          if (fee > 0) {
+            const debitRow = await env.DB.prepare(
+              `UPDATE users
+               SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) - ?
+               WHERE user_id = ? AND COALESCE(wallet_balance_etb, 0) >= ?
+               RETURNING COALESCE(wallet_balance_etb, 0) AS bal`
+            )
+              .bind(fee, user.id, fee)
+              .first();
+            if (!debitRow) {
+              return err("Insufficient MILKII Wallet balance. Please top up your wallet or submit a manual payment receipt.", 402);
+            }
+            walletBalanceAfter = Number(debitRow.bal || 0);
+          }
+
+          const walletRef = `WALLET_BOOST_${itemId}_${nowSec}_${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+          let boostReqId = null;
+          try {
+            const ins = await env.DB.prepare(
+              `INSERT INTO item_boost_requests (
+                 item_id, user_id, username, item_title, from_plan, target_plan, action_type,
+                 amount, pay_source, pay_method, pay_ref, prev_boost_expires_at, new_boost_expires_at,
+                 status, reviewed_by, reviewed_at, created_at
+               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'wallet', 'Wallet', ?, ?, ?, 'completed', 'wallet_instant', ?, ?)`
+            )
+              .bind(
+                itemId,
+                user.id,
+                user.username || null,
+                item.title || `Listing #${itemId}`,
+                win.current.activeTier,
+                targetPlan,
+                win.actionType,
+                fee,
+                walletRef,
+                win.current.boostExpiresAt || null,
+                win.newBoostExpiresAt,
+                nowSec,
+                nowSec
+              )
+              .run();
+            boostReqId = ins?.meta?.last_row_id || null;
+
+            const stmts = [
+              env.DB.prepare(
+                `UPDATE items
+                 SET plan = ?, featured = ?, boost_expires_at = ?, expires_at = ?, fee = COALESCE(fee, 0) + ?, verified = 1
+                 WHERE id = ? AND owner_id = ?`
+              ).bind(
+                targetPlan,
+                win.featuredFlag,
+                win.newBoostExpiresAt,
+                win.newExpiresAt,
+                fee,
+                itemId,
+                user.id
+              ),
+              env.DB.prepare(
+                `UPDATE analytics_items
+                 SET plan = ?, fee = COALESCE(fee, 0) + ?
+                 WHERE item_id = ?`
+              ).bind(targetPlan, fee, itemId)
+            ];
+
+            if (fee > 0) {
+              stmts.push(
+                env.DB.prepare(
+                  `INSERT INTO wallet_transactions (
+                     user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+                   ) VALUES (?, 'spend', ?, ?, 'item_boost', ?, ?, 'Wallet', ?, ?)`
+                ).bind(
+                  user.id,
+                  -fee,
+                  walletBalanceAfter,
+                  String(itemId),
+                  `${win.actionType === "renew" ? "Boost Renew" : "Boost Upgrade"}: ${pkgTitle} (${item.title})`,
+                  walletRef,
+                  nowSec
+                ),
+                env.DB.prepare(
+                  `INSERT INTO income_records (
+                     item_id, seller_id, seller_username, item_title, item_cat, plan,
+                     amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+                   ) VALUES (NULL, ?, ?, ?, ?, ?, ?, 'Wallet', ?, 'completed', 'wallet_instant', ?, ?)`
+                ).bind(
+                  user.id,
+                  user.username || null,
+                  `Boost (${win.actionType === "renew" ? "Renew" : "Upgrade"}): ${item.title || `#${itemId}`}`,
+                  item.cat || null,
+                  targetPlan,
+                  fee,
+                  walletRef,
+                  nowSec,
+                  nowSec
+                ),
+                prepareLedgerEventStmt(env.DB, {
+                  eventKey: `payment_completed:boost:${boostReqId || walletRef}`,
+                  eventType: "payment_completed",
+                  itemId: item.id,
+                  ownerId: user.id,
+                  cat: item.cat,
+                  region: item.region,
+                  city: item.city,
+                  plan: targetPlan,
+                  amountBirr: fee,
+                  eventAt: nowSec,
+                  createdAt: nowSec
+                }),
+                prepareLedgerEventStmt(env.DB, {
+                  eventKey: `wallet_spend:boost:${boostReqId || walletRef}`,
+                  eventType: "wallet_spend",
+                  itemId: item.id,
+                  ownerId: user.id,
+                  cat: item.cat,
+                  region: item.region,
+                  city: item.city,
+                  plan: targetPlan,
+                  amountBirr: fee,
+                  eventAt: nowSec,
+                  createdAt: nowSec
+                })
+              );
+            }
+
+            let vipDays = 0;
+            if (targetPlan === "vip_elite") {
+              vipDays = getPlanPublicationDays(settings?.plans, "vip_elite");
+              const curExp = Number(ownerRow?.vip_expires_at || 0);
+              const baseExp = Number(ownerRow?.vip_status || 0) === 1 && curExp > nowSec ? curExp : nowSec;
+              const newVipExp = baseExp + vipDays * 86400;
+              stmts.push(
+                env.DB.prepare("UPDATE users SET vip_status = 1, vip_expires_at = ? WHERE user_id = ?")
+                  .bind(newVipExp, user.id)
+              );
+            }
+
+            await env.DB.batch(stmts);
+
+            safeWaitUntil(
+              context,
+              createNotification(env.DB, {
+                userId: user.id,
+                scope: "user",
+                kind: vipDays > 0 ? "vip_activated" : "plan_activated",
+                title: vipDays > 0 ? "VIP Boost Activated 👑" : "Listing Boost Activated ⚡",
+                body:
+                  vipDays > 0
+                    ? `Paid ${fee} ETB from your MILKII Wallet. "${item.title}" is boosted to ${pkgTitle} and your VIP status is active for ${vipDays} days.`
+                    : `Paid ${fee} ETB from your MILKII Wallet. "${item.title}" is now boosted (${pkgTitle}) for ${win.boostDays} days.`,
+                refType: "item",
+                refId: String(itemId)
+              })
+            );
+          } catch (e) {
+            if (fee > 0) {
+              await env.DB.prepare(
+                "UPDATE users SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ? WHERE user_id = ?"
+              )
+                .bind(fee, user.id)
+                .run()
+                .catch(() => {});
+            }
+            if (boostReqId) {
+              await env.DB.prepare("DELETE FROM item_boost_requests WHERE id = ?")
+                .bind(boostReqId)
+                .run()
+                .catch(() => {});
+            }
+            throw e;
+          }
+
+          const freshItem = await runWithShopSchemaRetry(env.DB, () =>
+            env.DB.prepare(
+              `SELECT i.*, u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name,
+                      u.tg_verified AS u_tg_verified, u.vip_status AS u_vip_status, u.vip_expires_at AS u_vip_expires_at,
+                      COALESCE(u.vip_display, 1) AS u_vip_display, u.shop_working_hours AS u_shop_working_hours,
+                      COALESCE(u.sold_on_milkii_count, 0) AS u_sold_on_milkii_count
+               FROM items i LEFT JOIN users u ON u.user_id = i.owner_id WHERE i.id = ?`
+            ).bind(itemId).first()
+          );
+
+          return json({
+            ok: true,
+            id: boostReqId,
+            status: "completed",
+            paid_via: "wallet",
+            action_type: win.actionType,
+            target_plan: targetPlan,
+            amount: fee,
+            balance_after: walletBalanceAfter,
+            item: freshItem ? serializeOwnerItem(freshItem, settings?.plans, getCloudinaryConfig(env).cloudName) : null
+          });
+        }
+
+        // Manual payment submission (stays pending for Admin approval; current listing & boost remain live)
+        const rate = await checkRateLimit(env.DB, `item_boost_manual:${user.id}`, 10, 600);
+        if (!rate.allowed) {
+          return err("Too many boost payment submissions. Please wait a few minutes.", 429);
+        }
+
+        const existingPending = await env.DB.prepare(
+          "SELECT id, target_plan FROM item_boost_requests WHERE item_id = ? AND status = 'pending' LIMIT 1"
+        )
+          .bind(itemId)
+          .first();
+        if (existingPending) {
+          return err("A boost request for this listing is already pending Admin approval.", 409);
+        }
+
+        const payMethod = typeof body?.pay_method === "string" ? body.pay_method.trim() : "";
+        if (!PAYMENT_METHOD_META[payMethod]) {
+          return err("Please select a valid payment method.", 400);
+        }
+        const pmCfg = settings?.payment?.[payMethod];
+        if (!pmCfg || pmCfg.enabled !== true || !pmCfg.number || !pmCfg.holder) {
+          return err(`${pmCfg?.label || payMethod} is currently unavailable.`, 400);
+        }
+
+        const payRef = normalizePayRef(typeof body?.pay_ref === "string" ? body.pay_ref : "");
+        if (!payRef || payRef.length < 3 || payRef.length > 60) {
+          return err("Please enter a valid transaction reference ID (3–60 chars).", 400);
+        }
+
+        const dupCheck = await checkDuplicatePaymentRef(env.DB, payMethod, payRef);
+        if (dupCheck.duplicate) {
+          return err(dupCheck.message, 409);
+        }
+
+        const rawReceipt = typeof body?.receipt === "string" ? body.receipt.trim() : "";
+        if (!rawReceipt) {
+          return err("Please upload your payment receipt photo.", 400);
+        }
+        if (rawReceipt.startsWith("data:")) {
+          return err("Please upload the receipt image via Cloudinary.", 400);
+        }
+        const verifiedReceipt = await verifyCloudinaryImageUrlAsset(env, rawReceipt, user.id, "receipts", { fetchBytes: true });
+        if (!verifiedReceipt.ok) {
+          return err(verifiedReceipt.error || "Invalid receipt image.", 400);
+        }
+        const receiptData = verifiedReceipt.url;
+        const receiptHash = await sha256Hex(verifiedReceipt.bytes);
+
+        try {
+          await env.DB.prepare(
+            `INSERT INTO payment_references (pay_method, norm_ref, user_id, status, created_at)
+             VALUES (?, ?, ?, 'reserved', ?)`
+          )
+            .bind(payMethod, payRef, user.id, nowSec)
+            .run();
+        } catch (e) {
+          const msg = String(e && e.message ? e.message : e).toLowerCase();
+          if (msg.includes("unique") || msg.includes("constraint")) {
+            return err(`This transaction reference (${payRef}) has already been submitted.`, 409);
+          }
+          throw e;
+        }
+
+        let boostReqId = null;
+        try {
+          const ins = await env.DB.prepare(
+            `INSERT INTO item_boost_requests (
+               item_id, user_id, username, item_title, from_plan, target_plan, action_type,
+               amount, pay_source, pay_method, pay_ref, receipt, receipt_hash,
+               prev_boost_expires_at, status, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?, 'pending', ?)`
+          )
+            .bind(
+              itemId,
+              user.id,
+              user.username || null,
+              item.title || `Listing #${itemId}`,
+              win.current.activeTier,
+              targetPlan,
+              win.actionType,
+              fee,
+              payMethod,
+              payRef,
+              receiptData,
+              receiptHash,
+              win.current.boostExpiresAt || null,
+              nowSec
+            )
+            .run();
+          boostReqId = ins?.meta?.last_row_id || null;
+        } catch (e) {
+          await env.DB.prepare("DELETE FROM payment_references WHERE pay_method = ? AND norm_ref = ?")
+            .bind(payMethod, payRef)
+            .run()
+            .catch(() => {});
+          throw e;
+        }
+
+        const who = user.username ? `@${user.username}` : `#${user.id}`;
+        safeWaitUntil(
+          context,
+          notifyAdmins(
+            env,
+            `⚡ Listing Boost Request #${boostReqId || ""}\nItem: ${item.title} (#${itemId})\nAction: ${win.actionType === "renew" ? "Renew / Extend" : "Upgrade"} -> ${pkgTitle}\nSeller: ${who}\nAmount: ${fee} ETB · ${pmCfg.label} · Ref: ${payRef}`
+          )
+        );
+        safeWaitUntil(
+          context,
+          createAdminNotifications(
+            env,
+            "new_payment",
+            "New Listing Boost Request ⚡",
+            `${who} requested ${pkgTitle} boost (${fee.toLocaleString("en-US")} ETB) for "${item.title}" via ${pmCfg.label} (Ref: ${payRef}).`,
+            "item_boost",
+            boostReqId ? String(boostReqId) : String(itemId)
+          )
+        );
+
+        return json(
+          {
+            ok: true,
+            id: boostReqId,
+            status: "pending",
+            paid_via: "manual",
+            action_type: win.actionType,
+            target_plan: targetPlan,
+            amount: fee,
+            pending_boost_request: {
+              id: boostReqId,
+              item_id: itemId,
+              target_plan: targetPlan,
+              action_type: win.actionType,
+              amount: fee,
+              pay_method: payMethod,
+              pay_ref: payRef,
+              created_at: nowSec
+            }
+          },
+          201
+        );
       }
 
       const executeCloseAsSold = async (soldReason, buyerId = "") => {
@@ -18201,7 +18774,7 @@ export async function onRequest(context) {
           ).all()
         );
 
-        const [settings, statsRow, incomeRow] = await Promise.all([
+        const [settings, statsRow, boostPendingRow, incomeRow] = await Promise.all([
           getSettings(env.DB),
           runWithShopSchemaRetry(env.DB, () =>
             env.DB.prepare(
@@ -18215,6 +18788,11 @@ export async function onRequest(context) {
                FROM items`
             ).first()
           ),
+          ensureBoostRequestsSchema(env.DB)
+            .then(() =>
+              env.DB.prepare("SELECT COALESCE(COUNT(*), 0) AS boost_pending FROM item_boost_requests WHERE status = 'pending'").first()
+            )
+            .catch(() => ({ boost_pending: 0 })),
           env.DB.prepare(
             "SELECT COALESCE(SUM(amount_birr), 0) AS income FROM analytics_ledger WHERE event_type = 'payment_completed'"
           ).first()
@@ -18231,9 +18809,301 @@ export async function onRequest(context) {
             sold: Number(statsRow?.sold || 0),
             reported: Number(statsRow?.reported || 0),
             reseller_posts: Number(statsRow?.reseller_posts || 0),
+            boost_pending: Number(boostPendingRow?.boost_pending || 0),
             income: Number(incomeRow?.income || 0)
           }
         });
+      }
+
+      // GET /api/admin/boost-requests?tab=pending|all
+      if (method === "GET" && route.length === 2 && route[1] === "boost-requests") {
+        const permErr = requireAnyRbacPerm(user, ["items.view", "items.moderate"]);
+        if (permErr) return permErr;
+        await ensureBoostRequestsSchema(env.DB);
+        const url = new URL(request.url);
+        const tab = url.searchParams.get("tab") === "all" ? "all" : "pending";
+        const whereSql = tab === "all" ? "" : "WHERE br.status = 'pending'";
+        const [rowsRes, statsRow] = await Promise.all([
+          env.DB.prepare(
+            `SELECT br.*, i.title AS current_item_title, i.price AS item_price, i.status AS item_status,
+                    i.plan AS item_plan, i.media AS item_media, i.expires_at AS item_expires_at,
+                    i.boost_expires_at AS item_boost_expires_at,
+                    u.username AS u_username, u.first_name AS u_first_name, u.last_name AS u_last_name
+             FROM item_boost_requests br
+             LEFT JOIN items i ON i.id = br.item_id
+             LEFT JOIN users u ON u.user_id = br.user_id
+             ${whereSql}
+             ORDER BY CASE WHEN br.status = 'pending' THEN 0 ELSE 1 END, br.created_at DESC, br.id DESC
+             LIMIT 200`
+          ).all(),
+          env.DB.prepare(
+            `SELECT COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_count,
+                    COUNT(*) AS total_count
+             FROM item_boost_requests`
+          ).first()
+        ]);
+        const cloudCfg = getCloudinaryConfig(env);
+        return json({
+          requests: (rowsRes.results || []).map((r) => ({
+            id: r.id,
+            item_id: r.item_id,
+            user_id: r.user_id,
+            username: r.username || r.u_username || "",
+            user_name: [r.u_first_name, r.u_last_name].filter(Boolean).join(" ").trim(),
+            item_title: r.current_item_title || r.item_title || `Listing #${r.item_id}`,
+            item_price: r.item_price !== null && r.item_price !== undefined ? Number(r.item_price) : null,
+            item_status: r.item_status || "",
+            item_plan: r.item_plan || r.from_plan || "free",
+            item_media: normalizePublicMedia(r.item_media, cloudCfg.cloudName),
+            from_plan: r.from_plan || "free",
+            target_plan: r.target_plan,
+            action_type: r.action_type || "upgrade",
+            amount: Number(r.amount || 0),
+            pay_source: r.pay_source || "manual",
+            pay_method: r.pay_method || "",
+            pay_ref: r.pay_ref || "",
+            has_receipt: Boolean(r.receipt),
+            status: r.status,
+            reject_reason: r.reject_reason || null,
+            created_at: r.created_at,
+            reviewed_at: r.reviewed_at || null
+          })),
+          stats: {
+            pending: Number(statsRow?.pending_count || 0),
+            total: Number(statsRow?.total_count || 0)
+          }
+        });
+      }
+
+      // GET /api/admin/boost-receipt/:id
+      if (method === "GET" && route.length === 3 && route[1] === "boost-receipt") {
+        const permErr = requireAnyRbacPerm(user, ["items.view", "items.moderate"]);
+        if (permErr) return permErr;
+        await ensureBoostRequestsSchema(env.DB);
+        const reqId = Number(route[2]);
+        if (!Number.isInteger(reqId) || reqId <= 0) {
+          return err("Invalid boost request ID.");
+        }
+        const row = await env.DB.prepare("SELECT item_title, receipt FROM item_boost_requests WHERE id = ?")
+          .bind(reqId)
+          .first();
+        if (!row || !row.receipt) {
+          return err("Receipt not found.", 404);
+        }
+        const resolved = await resolveStoredReceiptImage(env, row.receipt);
+        if (!resolved.ok) {
+          return err(resolved.error || "Invalid receipt data.", resolved.status || 500);
+        }
+        await audit(env.DB, user, "boost_receipt_view", "item_boost_request", reqId, row.item_title || null);
+        return new Response(resolved.bytes, {
+          status: 200,
+          headers: {
+            "Content-Type": resolved.mime,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff"
+          }
+        });
+      }
+
+      // POST /api/admin/boost-requests/:id/(approve|reject)
+      if (method === "POST" && route.length === 4 && route[1] === "boost-requests") {
+        const permErr = requireRbacPerm(user, "items.moderate");
+        if (permErr) return permErr;
+        await Promise.all([
+          ensureBoostRequestsSchema(env.DB),
+          ensureSalesTrustSchema(env.DB).catch(() => {}),
+          ensureAnalyticsItemsSchema(env.DB).catch(() => {})
+        ]);
+        const reqId = Number(route[2]);
+        const action = route[3];
+        if (!Number.isInteger(reqId) || reqId <= 0 || !["approve", "reject"].includes(action)) {
+          return err("Invalid boost request action.");
+        }
+        const row = await env.DB.prepare("SELECT * FROM item_boost_requests WHERE id = ?").bind(reqId).first();
+        if (!row) {
+          return err("Boost request not found.", 404);
+        }
+        if (row.status !== "pending") {
+          return err(`Boost request #${reqId} is already ${row.status}.`, 409);
+        }
+        const nowSec = Math.floor(Date.now() / 1000);
+        const normRef = normalizePayRef(row.pay_ref || "");
+
+        if (action === "approve") {
+          if (row.pay_method && normRef) {
+            const dupCheck = await checkDuplicatePaymentRef(env.DB, row.pay_method, normRef, null, null, reqId);
+            if (dupCheck.duplicate) {
+              return err(`Cannot approve boost: ${dupCheck.message}`, 409);
+            }
+          }
+          const [item, settings, ownerRow] = await Promise.all([
+            env.DB.prepare("SELECT * FROM items WHERE id = ?").bind(Number(row.item_id)).first(),
+            getSettings(env.DB),
+            env.DB.prepare("SELECT user_id, username, vip_status, vip_expires_at, can_dm FROM users WHERE user_id = ?")
+              .bind(String(row.user_id))
+              .first()
+          ]);
+          if (!item) {
+            return err("Listing no longer exists.", 404);
+          }
+
+          const win = computeBoostUpgradeWindow(item, row.target_plan, settings?.plans, ownerRow, nowSec);
+          if (!win.ok) {
+            return err(win.error, 409);
+          }
+
+          const claimRes = await env.DB.prepare(
+            "UPDATE item_boost_requests SET status = 'approved', new_boost_expires_at = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+          )
+            .bind(win.newBoostExpiresAt, user.id, nowSec, reqId)
+            .run();
+          if (!claimRes.meta || claimRes.meta.changes === 0) {
+            return err("Boost request was already processed.", 409);
+          }
+
+          const paidAmount = Math.max(0, Number(row.amount || 0));
+          const pkgTitle = settings?.plans?.packages?.[row.target_plan]?.title || row.target_plan;
+
+          const stmts = [
+            env.DB.prepare(
+              `UPDATE items
+               SET status = CASE WHEN status = 'expired' THEN 'approved' ELSE status END,
+                   plan = ?,
+                   featured = ?,
+                   boost_expires_at = ?,
+                   expires_at = ?,
+                   fee = COALESCE(fee, 0) + ?,
+                   verified = 1
+               WHERE id = ?`
+            ).bind(
+              row.target_plan,
+              win.featuredFlag,
+              win.newBoostExpiresAt,
+              win.newExpiresAt,
+              paidAmount,
+              item.id
+            ),
+            env.DB.prepare(
+              "UPDATE analytics_items SET plan = ?, fee = COALESCE(fee, 0) + ?, status = CASE WHEN status = 'expired' THEN 'approved' ELSE status END WHERE item_id = ?"
+            ).bind(row.target_plan, paidAmount, item.id),
+            prepareAuditStmt(env.DB, user, "boost_approve", "item_boost_request", reqId, `${row.target_plan} (${paidAmount} ETB) -> item #${item.id}`)
+          ];
+
+          if (paidAmount > 0) {
+            stmts.push(
+              env.DB.prepare(
+                `INSERT INTO income_records (
+                   item_id, seller_id, seller_username, item_title, item_cat, plan,
+                   amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
+                 ) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`
+              ).bind(
+                String(row.user_id),
+                row.username || item.tg || null,
+                `Boost (${win.actionType === "renew" ? "Renew" : "Upgrade"}): ${item.title || `#${item.id}`}`,
+                item.cat || null,
+                row.target_plan,
+                paidAmount,
+                row.pay_method || null,
+                normRef || row.pay_ref || null,
+                user.id,
+                nowSec,
+                Number(row.created_at || nowSec)
+              ),
+              prepareLedgerEventStmt(env.DB, {
+                eventKey: `payment_completed:boost:${reqId}`,
+                eventType: "payment_completed",
+                itemId: item.id,
+                ownerId: String(row.user_id),
+                cat: item.cat,
+                region: item.region,
+                city: item.city,
+                plan: row.target_plan,
+                amountBirr: paidAmount,
+                eventAt: nowSec,
+                createdAt: Number(row.created_at || nowSec)
+              })
+            );
+          }
+
+          if (row.pay_method && normRef) {
+            stmts.push(
+              env.DB.prepare(
+                `UPDATE payment_references SET status = 'completed', updated_at = ?
+                 WHERE pay_method = ? AND norm_ref = ?`
+              ).bind(nowSec, row.pay_method, normRef)
+            );
+          }
+
+          let vipDays = 0;
+          if (row.target_plan === "vip_elite") {
+            vipDays = getPlanPublicationDays(settings?.plans, "vip_elite");
+            const curExp = Number(ownerRow?.vip_expires_at || 0);
+            const baseExp = Number(ownerRow?.vip_status || 0) === 1 && curExp > nowSec ? curExp : nowSec;
+            const newVipExp = baseExp + vipDays * 86400;
+            stmts.push(
+              env.DB.prepare(
+                `INSERT INTO users (user_id, username, first_seen, last_seen, vip_status, vip_expires_at)
+                 VALUES (?, ?, ?, ?, 1, ?)
+                 ON CONFLICT(user_id) DO UPDATE SET
+                   vip_status = 1,
+                   vip_expires_at = excluded.vip_expires_at`
+              ).bind(String(row.user_id), row.username || item.tg || null, nowSec, nowSec, newVipExp)
+            );
+          }
+
+          await env.DB.batch(stmts);
+
+          safeWaitUntil(
+            context,
+            createNotification(env.DB, {
+              userId: row.user_id,
+              scope: "user",
+              kind: vipDays > 0 ? "vip_activated" : "plan_activated",
+              title: vipDays > 0 ? "VIP Boost Approved 👑" : "Listing Boost Approved ⚡",
+              body: `Your ${pkgTitle} boost (${paidAmount.toLocaleString("en-US")} ETB) for "${item.title}" is now active for ${win.boostDays} days!`,
+              refType: "item",
+              refId: String(item.id)
+            })
+          );
+          if (ownerRow && Number(ownerRow.can_dm) === 1) {
+            safeWaitUntil(
+              context,
+              sendTelegramMessage(
+                env,
+                row.user_id,
+                `⚡ Listing Boost Approved!\nItem: ${item.title}\nTier: ${pkgTitle} (${win.boostDays} days active)`
+              )
+            );
+          }
+          return json({ ok: true, id: reqId, status: "approved", new_boost_expires_at: win.newBoostExpiresAt });
+        }
+
+        const body = await readJsonBody(request);
+        const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
+        await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE item_boost_requests SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+          ).bind(reason || null, user.id, nowSec, reqId),
+          env.DB.prepare(
+            "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
+          ).bind(nowSec, row.pay_method || "", normRef),
+          prepareAuditStmt(env.DB, user, "boost_reject", "item_boost_request", reqId, reason || null)
+        ]);
+        safeWaitUntil(
+          context,
+          createNotification(env.DB, {
+            userId: row.user_id,
+            scope: "user",
+            kind: "payment_rejected",
+            title: "Boost Request Rejected ⚡",
+            body:
+              `Your boost payment for "${row.item_title || `#${row.item_id}`}" was rejected.` +
+              (reason ? ` Reason: ${reason}` : ""),
+            refType: "item",
+            refId: String(row.item_id)
+          })
+        );
+        return json({ ok: true, id: reqId, status: "rejected" });
       }
 
       // GET /api/admin/receipt/:id (supports both Cloudinary URLs and legacy Base64)

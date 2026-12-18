@@ -2292,6 +2292,12 @@
       margin-top: 10px;
     }
 
+    .row-actions .btn-sm {
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6149,6 +6155,115 @@
       background: var(--primary-soft);
     }
 
+    /* My Items Boost Button & Modal */
+    .btn-boost {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--yellow);
+      font-weight: 800;
+    }
+
+    .btn-boost:hover {
+      background: rgba(245, 158, 11, 0.22);
+    }
+
+    .boost-sheet-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .boost-tier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .boost-tier-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .boost-tier-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .boost-tier-card.is-disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .boost-action-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .boost-action-pill.is-upgrade {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .boost-action-pill.is-renew {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--yellow);
+    }
+
+    .boost-action-pill.is-locked {
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+
+    .boost-summary-line {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 10px;
+      margin-bottom: 12px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .boost-sheet-actions {
+      display: flex;
+      gap: 8px;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .boost-sheet-actions .btn {
+      flex: 1;
+      min-width: 0;
+    }
+
     /* Wallet Hero & Ledger */
     .wallet-hero {
       background: linear-gradient(135deg, #064e3b, #065f46);
@@ -7447,6 +7562,22 @@
 
     html[data-app-theme="clean_daylight_market"] .btn-warn {
       color: var(--warn);
+    }
+
+    html[data-app-theme="clean_daylight_market"] .btn-boost {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(217, 119, 6, 0.55);
+      color: #92400E;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .boost-tier-card,
+    html[data-app-theme="clean_daylight_market"] .boost-sheet-status,
+    html[data-app-theme="clean_daylight_market"] .boost-summary-line {
+      color: #111827;
+    }
+
+    html[data-app-theme="clean_daylight_market"] .boost-action-pill.is-renew {
+      color: #92400E;
     }
 
     html[data-app-theme="clean_daylight_market"] input,
@@ -8777,6 +8908,34 @@
         statAdminWalletTotal: "MILKII Wallet (Birr)",
         statApprovedTopups: "Top-Ups (Birr)",
         paidViaWalletBadge: "💳 Wallet Paid",
+        boostBtnShort: "Boost",
+        boostSheetTitle: "Boost Item: {title}",
+        boostCurrentLabel: "Current",
+        boostTierStandard: "Standard",
+        boostActionUpgrade: "Upgrade",
+        boostActionRenew: "Renew / Extend",
+        boostActionLowerLocked: "Higher Active",
+        boostPendingNotice: "Pending Admin Approval: {tier} boost ({method} · Ref: {ref}). Your listing & current boost stay live until approved.",
+        boostSelectTierLabel: "Choose Boost Tier",
+        boostTierDurationLine: "{days}d boost · {stayDays}d listing stay",
+        boostPayMethodLabel: "Payment Method",
+        boostWalletAvailLabel: "Wallet Balance ({bal} Birr available)",
+        boostWalletAvailDesc: "Instant activation · Deducted immediately from Wallet.",
+        boostManualDesc: "Transfer & upload receipt for Admin approval.",
+        boostSummaryWalletUpgrade: "Upgrading to {tier} · {amount} Birr deducted from Wallet",
+        boostSummaryWalletRenew: "Renewing {tier} · {amount} Birr deducted from Wallet",
+        boostSummaryManualUpgrade: "Upgrading to {tier} · {amount} Birr · Pending Admin Approval via Manual Payment",
+        boostSummaryManualRenew: "Renewing {tier} · {amount} Birr · Pending Admin Approval via Manual Payment",
+        boostSubmitBtn: "Continue / Submit",
+        boostSubmittingBtn: "Submitting...",
+        boostActivatedToast: "⚡ Listing boost activated!",
+        boostPendingSubmittedToast: "⏳ Boost payment submitted for Admin approval!",
+        boostErrReceipt: "Please upload your payment receipt photo.",
+        boostErrPendingLocked: "A manual boost request is already pending Admin approval for this listing.",
+        adminTabBoostRequests: "Boost Requests",
+        adminBoostEmpty: "No listing boost requests in this queue.",
+        adminBoostApprovedOk: "Listing boost approved & activated!",
+        adminBoostRejectedOk: "Boost request rejected.",
         walletBalShort: "Bal:",
         adminMilkiiWalletBalanceLabel: "MILKII Wallet Balance",
         adminWalletBalancesTitle: "User Wallet Balances",
@@ -10232,6 +10391,34 @@
         statAdminWalletTotal: "Wallet MILKII (Birrii)",
         statApprovedTopups: "Guutinsa (Birrii)",
         paidViaWalletBadge: "💳 Wallet'n Kaffalame",
+        boostBtnShort: "Boost",
+        boostSheetTitle: "Meeshaa Ol-kaasi: {title}",
+        boostCurrentLabel: "Amma",
+        boostTierStandard: "Idilee (Standard)",
+        boostActionUpgrade: "Ol-guddisi (Upgrade)",
+        boostActionRenew: "Haaromsuu / Dheeressuu",
+        boostActionLowerLocked: "Sadarkaa Olaanaa",
+        boostPendingNotice: "Hayyama Bulchaa Eegaa Jira: Boostii {tier} ({method} · Ref: {ref}). Hanga mirkanaa'utti beeksisni keessan ni tura.",
+        boostSelectTierLabel: "Sadarkaa Boost Filadhu",
+        boostTierDurationLine: "Boostii {days}g · Turtii {stayDays}g",
+        boostPayMethodLabel: "Haala Kaffaltii",
+        boostWalletAvailLabel: "Haftee Wallet ({bal} Birr jira)",
+        boostWalletAvailDesc: "Battalumatti hojjeta · Wallet irraa hir'ifama.",
+        boostManualDesc: "Nagahee erguun hayyama bulchaa eegi.",
+        boostSummaryWalletUpgrade: "Gara {tier}'tti ol-guddisuu · {amount} Birr Wallet irraa hir'ifama",
+        boostSummaryWalletRenew: "{tier} haaromsuu · {amount} Birr Wallet irraa hir'ifama",
+        boostSummaryManualUpgrade: "Gara {tier}'tti ol-guddisuu · {amount} Birr · Hayyama Bulchaa Eega",
+        boostSummaryManualRenew: "{tier} haaromsuu · {amount} Birr · Hayyama Bulchaa Eega",
+        boostSubmitBtn: "Itti Fufi / Ergi",
+        boostSubmittingBtn: "Ergaa jira...",
+        boostActivatedToast: "⚡ Boost meeshaa hojii jalqabeera!",
+        boostPendingSubmittedToast: "⏳ Kaffaltiin boost hayyama bulchaaf ergameera!",
+        boostErrReceipt: "Maaloo suuraa nagahee kaffaltii ol-kaa'i.",
+        boostErrPendingLocked: "Gaaffiin boost harkaan kaffalame hayyama bulchaa eegaa jira.",
+        adminTabBoostRequests: "Gaaffii Boost",
+        adminBoostEmpty: "Gaaffiin boost meeshaa hin jiru.",
+        adminBoostApprovedOk: "Boost meeshaa hayyamamee hojii jalqabeera!",
+        adminBoostRejectedOk: "Gaaffiin boost haqameera.",
         walletBalShort: "Haftee:",
         adminMilkiiWalletBalanceLabel: "Madaallii Wallet MILKII",
         adminWalletBalancesTitle: "Madaallii Wallet Fayyadamtootaa",
@@ -11687,6 +11874,34 @@
         statAdminWalletTotal: "MILKII ዋሌት (ብር)",
         statApprovedTopups: "የተሞላ (ብር)",
         paidViaWalletBadge: "💳 በዋሌት የተከፈለ",
+        boostBtnShort: "አሳድግ",
+        boostSheetTitle: "ማስታወቂያ አሳድግ: {title}",
+        boostCurrentLabel: "አሁን",
+        boostTierStandard: "መደበኛ (Standard)",
+        boostActionUpgrade: "አሻሽል (Upgrade)",
+        boostActionRenew: "አድስ / አራዝም",
+        boostActionLowerLocked: "ከፍተኛው ንቁ ነው",
+        boostPendingNotice: "የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ: {tier} ({method} · Ref: {ref})። እስኪጸድቅ የአሁኑ ማስታወቂያ እንደነበረ ይቀጥላል።",
+        boostSelectTierLabel: "የማሳደጊያ ደረጃ ይምረጡ",
+        boostTierDurationLine: "{days} ቀን ማሳደጊያ · {stayDays} ቀን ቆይታ",
+        boostPayMethodLabel: "የክፍያ ዘዴ",
+        boostWalletAvailLabel: "የዋሌት ቀሪ ({bal} ብር አለ)",
+        boostWalletAvailDesc: "ወዲያውኑ ይጀምራል · ከዋሌትዎ ይቀነሳል።",
+        boostManualDesc: "ደረሰኝ በመላክ የአስተዳዳሪ ማረጋገጫ ይጠብቁ።",
+        boostSummaryWalletUpgrade: "ወደ {tier} ማሻሻል · {amount} ብር ከዋሌት ይቀነሳል",
+        boostSummaryWalletRenew: "{tier} ማደስ · {amount} ብር ከዋሌት ይቀነሳል",
+        boostSummaryManualUpgrade: "ወደ {tier} ማሻሻል · {amount} ብር · በእጅ ክፍያ ማረጋገጫ ይጠብቃል",
+        boostSummaryManualRenew: "{tier} ማደስ · {amount} ብር · በእጅ ክፍያ ማረጋገጫ ይጠብቃል",
+        boostSubmitBtn: "ቀጥል / ላክ",
+        boostSubmittingBtn: "በመላክ ላይ...",
+        boostActivatedToast: "⚡ የማስታወቂያ ማሳደጊያ ተጀምሯል!",
+        boostPendingSubmittedToast: "⏳ የማሳደጊያ ክፍያ ለአስተዳዳሪ ማረጋገጫ ተልኳል!",
+        boostErrReceipt: "እባክዎ የክፍያ ደረሰኝ ፎቶ ይጫኑ።",
+        boostErrPendingLocked: "ለዚህ ማስታወቂያ በእጅ ክፍያ የቀረበ ጥያቄ ማረጋገጫ በመጠባበቅ ላይ ነው።",
+        adminTabBoostRequests: "የማሳደጊያ ጥያቄዎች",
+        adminBoostEmpty: "ምንም የማሳደጊያ ጥያቄ የለም።",
+        adminBoostApprovedOk: "የማስታወቂያ ማሳደጊያው ጸድቆ ተጀምሯል!",
+        adminBoostRejectedOk: "የማሳደጊያ ጥያቄው ውድቅ ተደርጓል።",
         walletBalShort: "ቀሪ:",
         adminMilkiiWalletBalanceLabel: "የMILKII ዋሌት ቀሪ ሂሳብ",
         adminWalletBalancesTitle: "የተጠቃሚዎች ዋሌት ቀሪ ሂሳብ",
@@ -12686,6 +12901,10 @@
         runtimeCloudName: "",
         openSheetItem: null,
         openSheetIsAdminPreview: false,
+        boostSheet: null,
+        adminBoostRequests: [],
+        adminBoostLoading: false,
+        adminBoostPendingCount: 0,
         flaggedSoldItemIds: new Set(),
         channelViewedIds: new Set(),
         channel: createEmptyChannelState(),
@@ -17997,6 +18216,8 @@
                           : t("statusPending");
                       const daysLeft = Number(it.days_left || 0);
                       const boostBadgeTxt = formatMyItemBoostBadge(it);
+                      const isLiveApproved = it.status === "approved" && !isExpired;
+                      const pendingBoost = it.pending_boost_request || null;
                       const canRenew = (it.status === "approved" || it.status === "expired") && (isExpired || Number(it.already_sold_flags || 0) > 0);
                       const views = Number(it.views || 0);
                       const listedTxt = formatListedDays(getItemListedDays(it));
@@ -18012,20 +18233,31 @@
                         <div class="row-card" data-tr-item-card="${esc(it.id)}">
                           <div class="row-main">
                             <div class="row-thumb">
-                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: itDisp.title || "", emoji: cat ? cat.emoji : "📦" })}
+                              ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: it.title || "", emoji: cat ? cat.emoji : "📦" })}
                             </div>
                             <div class="row-info">
-                              <div class="row-title" data-tr-title>${esc(itDisp.title)}</div>
+                              <div class="row-title">${esc(it.title)}</div>
                               <div class="row-sub">${esc(formatPrice(it.price))}${loc ? " · " + esc(loc) : ""}</div>
                               <div class="row-sub">👁 ${esc(views)} ${esc(t("statViews"))} · ${esc(t("statListedFor"))}: ${esc(listedTxt)} · ${esc(ratingTxt)}</div>
                               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 <span class="status-badge ${stClass}">${esc(stText)}</span>
                                 ${
-                                  it.status === "approved" && !isExpired && daysLeft > 0
+                                  isLiveApproved && daysLeft > 0
                                     ? `<span class="row-sub" style="margin:0;font-weight:700;">⏳ ${esc(t("daysLeftLabel", { n: daysLeft }))}${boostBadgeTxt ? ` · ⚡ ${esc(boostBadgeTxt)}` : ""}</span>`
                                     : ""
                                 }
                               </div>
+                              ${
+                                pendingBoost
+                                  ? `<div class="row-sub" style="margin-top:5px;color:var(--warn);font-weight:700;line-height:1.35;">
+                                       ⏳ ${esc(t("boostPendingNotice", {
+                                         tier: getBoostTierDisplayNameClient(pendingBoost.target_plan),
+                                         method: pendingBoost.pay_method || "Manual",
+                                         ref: pendingBoost.pay_ref || "-"
+                                       }))}
+                                     </div>`
+                                  : ""
+                              }
                               ${
                                 isRepost
                                   ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.28);font-size:12px;">
@@ -18072,6 +18304,11 @@
                               : ""
                           }
                           <div class="row-actions">
+                            ${
+                              isLiveApproved
+                                ? `<button type="button" class="btn btn-sm btn-boost" data-mine-boost="${esc(it.id)}">⚡ ${esc(t("boostBtnShort"))}</button>`
+                                : ""
+                            }
                             ${
                               isRepost && supplierTgClean
                                 ? `<button type="button" class="btn btn-sm btn-primary" data-msg-supplier="${esc(supplierTgClean)}">💬 ${esc(t("msgSupplierBtn"))}</button>`
@@ -19755,8 +19992,10 @@
         const canBanUser = hasAdminPerm("users.moderate");
 
         const itemTabs = [];
+        const boostPendingCnt = Number(state.adminBoostPendingCount ?? state.adminStats?.boost_pending ?? 0);
         if (canItemsView) {
           itemTabs.push({ id: "pending", label: t("tabPending") });
+          itemTabs.push({ id: "boosts", label: `⚡ ${t("adminTabBoostRequests")}${boostPendingCnt > 0 ? " (" + boostPendingCnt + ")" : ""}` });
           itemTabs.push({ id: "reported", label: t("tabReported") });
           itemTabs.push({ id: "all", label: t("tabAll") });
         }
@@ -19771,6 +20010,65 @@
         }
         const readOnlyNotice = !canItemsMod && !(state.adminTab === "reseller" && canResellerManage);
 
+        const renderBoostRequestsQueueHtml = () => {
+          if (state.adminBoostLoading) {
+            return `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`;
+          }
+          const reqs = Array.isArray(state.adminBoostRequests) ? state.adminBoostRequests : [];
+          if (reqs.length === 0) {
+            return `<div class="state-box"><span class="emoji">⚡</span>${esc(t("adminBoostEmpty"))}</div>`;
+          }
+          return `<div class="list-stack">
+            ${reqs
+              .map((req) => {
+                const cover = getCoverImage(req.item_media);
+                const who = req.username ? `@${req.username}` : req.user_name || `#${req.user_id}`;
+                const stCls =
+                  req.status === "approved" || req.status === "completed"
+                    ? "st-approved"
+                    : req.status === "rejected"
+                    ? "st-rejected"
+                    : "st-pending";
+                const actionTxt = req.action_type === "renew" ? t("boostActionRenew") : t("boostActionUpgrade");
+                const fromLbl = getBoostTierDisplayNameClient(req.from_plan);
+                const toLbl = getBoostTierDisplayNameClient(req.target_plan);
+                return `
+                  <div class="row-card">
+                    <div class="row-main">
+                      <div class="row-thumb">
+                        ${renderListingMediaImgHtml(cover, { variant: "thumb", alt: req.item_title || "", emoji: "⚡" })}
+                      </div>
+                      <div class="row-info">
+                        <div class="row-title">${esc(req.item_title || `#${req.item_id}`)}</div>
+                        <div class="row-sub">⚡ ${esc(actionTxt)}: ${esc(fromLbl)} → <strong>${esc(toLbl)}</strong> · ${esc(Number(req.amount || 0).toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+                        <div class="row-sub">${esc(who)} · ${esc(req.pay_source === "wallet" ? "Wallet" : `${req.pay_method || "-"}: ${req.pay_ref || "-"}`)}</div>
+                        <div class="row-sub" style="margin-top:4px;">
+                          <span class="status-badge ${stCls}">${esc(req.status)}</span>
+                          ${req.created_at ? ` · ${esc(formatDateTime(req.created_at))}` : ""}
+                        </div>
+                        ${req.status === "rejected" && req.reject_reason ? `<div class="field-error">${esc(t("reasonPrefix") + req.reject_reason)}</div>` : ""}
+                      </div>
+                    </div>
+                    ${
+                      req.status === "pending"
+                        ? `<div class="row-actions">
+                             ${req.has_receipt ? `<button type="button" class="btn btn-sm" data-admin-boost-receipt="${esc(req.id)}">${esc(t("btnReceipt"))}</button>` : ""}
+                             ${canItemsMod ? `<button type="button" class="btn btn-sm btn-primary" data-admin-boost-approve="${esc(req.id)}">${esc(t("btnApprove"))}</button>` : ""}
+                             ${canItemsMod ? `<button type="button" class="btn btn-sm btn-warn" data-admin-boost-reject="${esc(req.id)}">${esc(t("btnReject"))}</button>` : ""}
+                           </div>`
+                        : req.has_receipt
+                        ? `<div class="row-actions">
+                             <button type="button" class="btn btn-sm" data-admin-boost-receipt="${esc(req.id)}">${esc(t("btnReceipt"))}</button>
+                           </div>`
+                        : ""
+                    }
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>`;
+        };
+
         return `
           <div class="chips-wrap" style="padding:0 0 10px;">
             ${itemTabs
@@ -19782,7 +20080,9 @@
           </div>
           ${readOnlyNotice ? `<div class="info-box">${esc(t("rbacReadOnlyBanner"))}</div>` : ""}
           ${
-            state.adminLoading
+            state.adminTab === "boosts"
+              ? renderBoostRequestsQueueHtml()
+              : state.adminLoading
               ? `<div class="state-box"><span class="emoji">⏳</span>${esc(t("loading"))}</div>`
               : state.adminItems.length === 0
               ? `<div class="state-box"><span class="emoji">✅</span>${esc(t("emptyAdmin"))}</div>`
@@ -27987,6 +28287,10 @@
         state.openSheetIsAdminPreview = false;
         state.sellerCatDrawerOpen = false;
         state.sellerOwnProfileMenu = false;
+        if (state.boostSheet?.receiptPreviewUrl) {
+          try { URL.revokeObjectURL(state.boostSheet.receiptPreviewUrl); } catch {}
+        }
+        state.boostSheet = null;
         setSheetFullscreen(false);
         const backdrop = document.getElementById("sheetBackdrop");
         const sheet = document.getElementById("sheetContent");
@@ -28453,6 +28757,537 @@
             bodyEl.textContent = e?.message || "Failed to load wallet balances.";
           }
         }
+      }
+
+      const CLIENT_BOOST_RANK = {
+        free: 0,
+        standard: 0,
+        starter: 1,
+        premium: 2,
+        featured: 2,
+        vip_elite: 3,
+        vip_unlimited: 3
+      };
+
+      function normalizeBoostTierClient(rawPlan) {
+        const p = String(rawPlan || "free").trim().toLowerCase();
+        if (p === "vip_elite" || p === "vip_unlimited") return "vip_elite";
+        if (p === "premium" || p === "featured") return "premium";
+        if (p === "starter" || p === "standard") return "starter";
+        return "free";
+      }
+
+      function getBoostTierDisplayNameClient(rawPlan) {
+        const key = normalizeBoostTierClient(rawPlan);
+        if (key === "free") return t("boostTierStandard");
+        const disp = getLocalizedPackageDisplay(key, getPackageConfig(key));
+        return disp?.tier || key;
+      }
+
+      function getItemBoostStateClient(it) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const tierKey = normalizeBoostTierClient(it?.plan);
+        if (tierKey === "free") {
+          return { tierKey: "free", rank: 0, active: false, boostExpiresAt: 0, remainingText: "" };
+        }
+        const boostExpSec = Number(it?.boost_expires_at || 0);
+        const isReward =
+          Boolean(it?.is_engagement_boost) ||
+          (Number(it?.pay?.fee ?? -1) === 0 && !it?.pay?.method);
+        const legacyActive = !isReward && !(boostExpSec > 0) && Boolean(it?.featured || it?.starter_boost || it?.vip_spotlight) && !it?.is_expired;
+        const active = boostExpSec > nowSec || legacyActive;
+        if (!active) {
+          return { tierKey: "free", rank: 0, active: false, boostExpiresAt: 0, remainingText: "" };
+        }
+        let remainingText = "";
+        if (boostExpSec > nowSec) {
+          const remSec = boostExpSec - nowSec;
+          if (remSec < 3600) remainingText = t("boostMinsLeftLabel", { n: Math.max(1, Math.floor(remSec / 60)) });
+          else if (remSec < 86400) remainingText = t("boostHoursLeftLabel", { n: Math.max(1, Math.floor(remSec / 3600)) });
+          else remainingText = t("boostDaysLeftLabel", { n: Math.max(1, Math.ceil(remSec / 86400)) });
+        }
+        return {
+          tierKey,
+          rank: CLIENT_BOOST_RANK[tierKey] || 0,
+          active: true,
+          boostExpiresAt: boostExpSec > nowSec ? boostExpSec : 0,
+          remainingText
+        };
+      }
+
+      function openBoostItemSheet(itemId) {
+        const it = state.mine.find((x) => Number(x.id) === Number(itemId));
+        if (!it || it.status !== "approved" || it.is_expired) return;
+        const curBoost = getItemBoostStateClient(it);
+        const tiers = ["starter", "premium", "vip_elite"];
+        const defaultTier =
+          curBoost.rank === 0
+            ? "starter"
+            : curBoost.rank === 1
+            ? "premium"
+            : curBoost.rank === 2
+            ? "vip_elite"
+            : "vip_elite";
+        const pkgPrice = Number(getPackageConfig(defaultTier)?.price || 0);
+        const walletBal = getWalletBalance();
+        const activeMethods = getActivePaymentMethods();
+        state.boostSheet = {
+          itemId: Number(it.id),
+          targetPlan: tiers.includes(defaultTier) ? defaultTier : "starter",
+          paySource: walletBal >= pkgPrice ? "wallet" : "manual",
+          payMethod: activeMethods[0]?.key || "",
+          payRef: "",
+          receiptDataUrl: "",
+          receiptPreviewUrl: "",
+          receiptUploading: false,
+          submitting: false,
+          error: ""
+        };
+        if (!state.me || state.me.wallet_balance_etb === undefined) {
+          api("/api/wallet")
+            .then((w) => {
+              if (w && w.balance_etb !== undefined) {
+                state.wallet = { ...state.wallet, balance_etb: Number(w.balance_etb || 0) };
+                if (state.me) state.me.wallet_balance_etb = Number(w.balance_etb || 0);
+                if (state.boostSheet && document.getElementById("sheetBackdrop")?.classList.contains("open")) {
+                  renderBoostItemSheet();
+                }
+              }
+            })
+            .catch(() => {});
+        }
+        renderBoostItemSheet();
+        const sheetEl = document.getElementById("sheetContent");
+        if (sheetEl) sheetEl.scrollTop = 0;
+      }
+
+      function buildBoostSummaryText(bs, curBoost) {
+        if (!bs) return "";
+        const targetPkg = getPackageConfig(bs.targetPlan);
+        const targetAmount = Math.max(0, Number(targetPkg?.price || 0));
+        const targetRank = CLIENT_BOOST_RANK[bs.targetPlan] || 1;
+        const isRenew = Boolean(curBoost?.active && targetRank === curBoost.rank);
+        const tierName = getBoostTierDisplayNameClient(bs.targetPlan);
+        const amtStr = targetAmount.toLocaleString("en-US");
+        if (bs.paySource === "wallet") {
+          return t(isRenew ? "boostSummaryWalletRenew" : "boostSummaryWalletUpgrade", { tier: tierName, amount: amtStr });
+        }
+        return t(isRenew ? "boostSummaryManualRenew" : "boostSummaryManualUpgrade", { tier: tierName, amount: amtStr });
+      }
+
+      function renderBoostItemSheet() {
+        const bs = state.boostSheet;
+        if (!bs) return;
+        const it = state.mine.find((x) => Number(x.id) === Number(bs.itemId));
+        if (!it) return;
+        const backdrop = document.getElementById("sheetBackdrop");
+        const sheet = document.getElementById("sheetContent");
+        if (!backdrop || !sheet) return;
+        setSheetFullscreen(false);
+
+        const curBoost = getItemBoostStateClient(it);
+        const currentTierName = getBoostTierDisplayNameClient(curBoost.tierKey);
+        const pendingBoost = it.pending_boost_request || null;
+        const tierKeys = ["starter", "premium", "vip_elite"];
+
+        const activeMethods = getActivePaymentMethods();
+        if (activeMethods.length > 0 && !activeMethods.some((m) => m.key === bs.payMethod)) {
+          bs.payMethod = activeMethods[0].key;
+        }
+        const selectedPm = activeMethods.find((m) => m.key === bs.payMethod) || null;
+        const selectedPkg = getPackageConfig(bs.targetPlan);
+        const selectedPrice = Math.max(0, Number(selectedPkg?.price || 0));
+        const walletBal = getWalletBalance();
+        const walletEnough = walletBal >= selectedPrice;
+        const numLbl = selectedPm && selectedPm.kind === "wallet" ? t("walletNumber") : t("accountNumber");
+        const holderLbl = selectedPm && selectedPm.kind === "wallet" ? t("walletHolder") : t("accountHolder");
+
+        const manualLocked = Boolean(pendingBoost) && bs.paySource === "manual";
+        const submitDisabled =
+          Boolean(bs.submitting) ||
+          Boolean(bs.receiptUploading) ||
+          manualLocked ||
+          (bs.paySource === "wallet" ? !walletEnough : (!selectedPm || !String(bs.payRef || "").trim() || !bs.receiptDataUrl));
+
+        const summaryText = buildBoostSummaryText(bs, curBoost);
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;font-size:16px;line-height:1.3;word-break:break-word;flex:1;min-width:0;">⚡ ${esc(t("boostSheetTitle", { title: it.title }))}</h3>
+            <button type="button" id="boostCloseXBtn" class="btn btn-sm" aria-label="${esc(t("close"))}">×</button>
+          </div>
+
+          <div class="boost-sheet-status">
+            <div>
+              <span style="color:var(--text-muted);font-weight:700;">${esc(t("boostCurrentLabel"))}:</span>
+              <strong style="margin-left:4px;">${esc(currentTierName)}</strong>
+            </div>
+            ${
+              curBoost.remainingText
+                ? `<span class="status-badge st-approved" style="margin-top:0;">⚡ ${esc(curBoost.remainingText)}</span>`
+                : `<span class="status-badge st-sold" style="margin-top:0;">${esc(t("boostTierStandard"))}</span>`
+            }
+          </div>
+
+          ${
+            pendingBoost
+              ? `<div class="notice-box" style="margin-bottom:12px;font-size:12.5px;">
+                   ⏳ ${esc(t("boostPendingNotice", {
+                     tier: getBoostTierDisplayNameClient(pendingBoost.target_plan),
+                     method: pendingBoost.pay_method || "Manual",
+                     ref: pendingBoost.pay_ref || "-"
+                   }))}
+                 </div>`
+              : ""
+          }
+
+          <div class="field-group" style="margin-bottom:12px;">
+            <label class="field-label"><span>${esc(t("boostSelectTierLabel"))}</span></label>
+            <div class="boost-tier-list">
+              ${tierKeys
+                .map((k) => {
+                  const pkg = getPackageConfig(k);
+                  const disp = getLocalizedPackageDisplay(k, pkg);
+                  const tierRank = CLIENT_BOOST_RANK[k] || 1;
+                  const isLower = tierRank < curBoost.rank;
+                  const isRenew = curBoost.active && tierRank === curBoost.rank;
+                  const isSelected = !isLower && bs.targetPlan === k;
+                  const price = Math.max(0, Number(pkg?.price || 0));
+                  const days = Number(pkg?.duration_days || 7);
+                  const stayDays = Math.max(days, Number(pkg?.stay_days || days));
+                  const pillClass = isLower ? "is-locked" : isRenew ? "is-renew" : "is-upgrade";
+                  const pillLabel = isLower
+                    ? t("boostActionLowerLocked")
+                    : isRenew
+                    ? t("boostActionRenew")
+                    : t("boostActionUpgrade");
+                  return `
+                    <button
+                      type="button"
+                      class="boost-tier-card${isSelected ? " selected" : ""}${isLower ? " is-disabled" : ""}"
+                      data-boost-tier="${esc(k)}"
+                      ${isLower ? "disabled aria-disabled=\"true\"" : ""}
+                    >
+                      <div style="min-width:0;flex:1;">
+                        <div style="font-weight:800;font-size:14px;">
+                          ${esc(disp.tier)}
+                          <span class="boost-action-pill ${pillClass}">${esc(pillLabel)}</span>
+                        </div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+                          ${esc(t("boostTierDurationLine", { days, stayDays }))}
+                        </div>
+                      </div>
+                      <div style="font-weight:800;font-size:13.5px;white-space:nowrap;">
+                        ${esc(price.toLocaleString("en-US"))} ${esc(t("birr"))}
+                      </div>
+                    </button>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-bottom:10px;">
+            <label class="field-label"><span>${esc(t("boostPayMethodLabel"))}</span></label>
+            <div class="dual-pay-list" style="margin-bottom:8px;">
+              <button type="button" class="dual-pay-card${bs.paySource === "wallet" ? " selected" : ""}" data-boost-pay-source="wallet">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;font-size:13.5px;">💳 ${esc(t("boostWalletAvailLabel", { bal: walletBal.toLocaleString("en-US") }))}</div>
+                  <div style="font-size:12px;color:${walletEnough ? "var(--primary)" : "var(--danger)"};margin-top:3px;">
+                    ${esc(walletEnough ? t("boostWalletAvailDesc") : t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: selectedPrice.toLocaleString("en-US") }))}
+                  </div>
+                </div>
+                <div style="font-weight:800;font-size:13px;white-space:nowrap;">${esc(selectedPrice.toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+              </button>
+              <button type="button" class="dual-pay-card${bs.paySource === "manual" ? " selected" : ""}" data-boost-pay-source="manual">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:800;font-size:13.5px;">${esc(t("dualPayManualTitle"))}</div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${esc(t("boostManualDesc"))}</div>
+                </div>
+                <div style="font-weight:800;font-size:13px;white-space:nowrap;">${esc(selectedPrice.toLocaleString("en-US"))} ${esc(t("birr"))}</div>
+              </button>
+            </div>
+          </div>
+
+          ${
+            bs.paySource === "wallet"
+              ? !walletEnough
+                ? `<div class="notice-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                     <span>${esc(t("walletInsufficient", { bal: walletBal.toLocaleString("en-US"), fee: selectedPrice.toLocaleString("en-US") }))}</span>
+                     <button type="button" id="boostGoTopUpBtn" class="btn btn-sm btn-primary">${esc(t("topUpNowBtn"))}</button>
+                   </div>`
+                : ""
+              : pendingBoost
+              ? `<div class="field-error" style="margin-bottom:10px;">${esc(t("boostErrPendingLocked"))}</div>`
+              : `
+                <div class="field-group" style="margin-bottom:10px;">
+                  <label class="field-label"><span>${esc(t("chooseMethod"))}<span class="req">*</span></span></label>
+                  ${
+                    activeMethods.length > 0
+                      ? `<div class="action-row">
+                           ${activeMethods
+                             .map(
+                               (m) =>
+                                 `<button type="button" class="btn btn-sm${bs.payMethod === m.key ? " btn-primary" : ""}" data-boost-pay-method="${esc(m.key)}">${esc(m.label)}</button>`
+                             )
+                             .join("")}
+                         </div>`
+                      : `<div class="notice-box">⚠️ ${esc(t("payNotConfigured"))}</div>`
+                  }
+                </div>
+                ${
+                  selectedPm
+                    ? `<div class="pay-box" style="margin-bottom:10px;">
+                         <div style="font-weight:800;margin-bottom:4px;">${esc(t("payToAccount", { amount: selectedPrice.toLocaleString("en-US") }))}</div>
+                         <div style="font-size:12.5px;color:var(--text-muted);">${esc(selectedPm.label)}</div>
+                         <div class="pay-account-row">
+                           <div>
+                             <div style="font-size:11.5px;color:var(--text-muted);">${esc(numLbl)}</div>
+                             <div style="font-size:16px;font-weight:800;">${esc(selectedPm.number)}</div>
+                           </div>
+                           <button type="button" id="boostCopyPayBtn" class="btn btn-sm">${esc(t("copyNumber"))}</button>
+                         </div>
+                         <div style="font-size:12.5px;">
+                           <span style="color:var(--text-muted);">${esc(holderLbl)}:</span>
+                           <strong>${esc(selectedPm.holder)}</strong>
+                         </div>
+                         ${
+                           selectedPm.instructions
+                             ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;"><strong>${esc(t("payInstructionsLabel"))}:</strong> ${esc(selectedPm.instructions)}</div>`
+                             : ""
+                         }
+                       </div>`
+                    : ""
+                }
+                <div class="field-group" style="margin-bottom:10px;">
+                  <label class="field-label"><span>${esc(t("payRefLabel"))}<span class="req">*</span></span></label>
+                  <input id="boostPayRefInput" class="input" type="text" maxlength="60" value="${esc(bs.payRef)}" placeholder="${esc(t("payRefPlaceholder"))}" />
+                </div>
+                <div class="field-group" style="margin-bottom:10px;">
+                  <label class="field-label"><span>${esc(t("receiptLabel"))}<span class="req">*</span></span></label>
+                  <label class="btn btn-sm" style="width:100%;">
+                    🧾 ${esc(t("chooseReceipt"))}
+                    <input id="boostReceiptPicker" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" />
+                  </label>
+                  ${
+                    bs.receiptUploading
+                      ? `<div style="margin-top:8px;">
+                           <span class="neg-badge">${esc(t("channelPostUploading"))}</span>
+                           ${bs.receiptPreviewUrl ? `<img src="${esc(bs.receiptPreviewUrl)}" class="receipt-preview" alt="" />` : ""}
+                         </div>`
+                      : bs.receiptDataUrl
+                      ? `<div style="margin-top:8px;">
+                           <span class="neg-badge">${esc(t("receiptReady"))}</span>
+                           <img src="${esc(bs.receiptPreviewUrl || bs.receiptDataUrl)}" class="receipt-preview" alt="" />
+                         </div>`
+                      : ""
+                  }
+                </div>
+              `
+          }
+
+          ${bs.error ? `<div class="field-error" style="margin-bottom:8px;">${esc(bs.error)}</div>` : ""}
+
+          <div id="boostSummaryLine" class="boost-summary-line">${esc(summaryText)}</div>
+
+          <div class="boost-sheet-actions">
+            <button type="button" id="boostCancelBtn" class="btn"${bs.submitting ? " disabled" : ""}>${esc(t("cancel"))}</button>
+            <button type="button" id="boostSubmitBtn" class="btn btn-primary"${submitDisabled ? " disabled" : ""}>
+              ${esc(bs.submitting ? t("boostSubmittingBtn") : t("boostSubmitBtn"))}
+            </button>
+          </div>
+        `;
+
+        backdrop.classList.add("open");
+        backdrop.setAttribute("aria-hidden", "false");
+
+        const syncBoostSubmitState = () => {
+          const btn = document.getElementById("boostSubmitBtn");
+          if (!btn || !state.boostSheet) return;
+          const b = state.boostSheet;
+          const canGo =
+            !b.submitting &&
+            !b.receiptUploading &&
+            !(Boolean(pendingBoost) && b.paySource === "manual") &&
+            (b.paySource === "wallet"
+              ? getWalletBalance() >= selectedPrice
+              : Boolean(selectedPm && String(b.payRef || "").trim().length >= 3 && b.receiptDataUrl));
+          btn.disabled = !canGo;
+        };
+
+        document.getElementById("boostCloseXBtn")?.addEventListener("click", closeSheet);
+        document.getElementById("boostCancelBtn")?.addEventListener("click", closeSheet);
+
+        sheet.querySelectorAll("[data-boost-tier]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (btn.disabled || !state.boostSheet) return;
+            const tier = btn.getAttribute("data-boost-tier");
+            if (!tier) return;
+            state.boostSheet.targetPlan = tier;
+            state.boostSheet.error = "";
+            renderBoostItemSheet();
+          });
+        });
+
+        sheet.querySelectorAll("[data-boost-pay-source]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!state.boostSheet) return;
+            state.boostSheet.paySource = btn.getAttribute("data-boost-pay-source") === "wallet" ? "wallet" : "manual";
+            state.boostSheet.error = "";
+            renderBoostItemSheet();
+          });
+        });
+
+        sheet.querySelectorAll("[data-boost-pay-method]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (!state.boostSheet) return;
+            state.boostSheet.payMethod = btn.getAttribute("data-boost-pay-method") || "";
+            state.boostSheet.error = "";
+            renderBoostItemSheet();
+          });
+        });
+
+        document.getElementById("boostGoTopUpBtn")?.addEventListener("click", () => {
+          closeSheet();
+          state.view = "profile";
+          state.profileSection = "wallet";
+          state.topUpForm.open = true;
+          loadWallet();
+        });
+
+        document.getElementById("boostCopyPayBtn")?.addEventListener("click", async () => {
+          if (!selectedPm || !selectedPm.number) return;
+          try {
+            await navigator.clipboard.writeText(selectedPm.number);
+            showToast(t("copied"));
+          } catch {
+            showToast(selectedPm.number);
+          }
+        });
+
+        const payRefInp = document.getElementById("boostPayRefInput");
+        if (payRefInp) {
+          payRefInp.addEventListener("input", () => {
+            if (!state.boostSheet) return;
+            state.boostSheet.payRef = payRefInp.value;
+            state.boostSheet.error = "";
+            syncBoostSubmitState();
+          });
+        }
+
+        const recPicker = document.getElementById("boostReceiptPicker");
+        if (recPicker) {
+          recPicker.addEventListener("change", async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = "";
+            if (!file || !state.boostSheet) return;
+            try {
+              const blob = await compressImageFile(file, 1200, 0.78);
+              if (blob.size > 10 * 1024 * 1024) {
+                showToast(t("errPhotoBig"));
+                return;
+              }
+              if (state.boostSheet.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.boostSheet.receiptPreviewUrl); } catch {}
+              }
+              state.boostSheet.receiptPreviewUrl = URL.createObjectURL(blob);
+              state.boostSheet.receiptDataUrl = "";
+              state.boostSheet.receiptUploading = true;
+              state.boostSheet.error = "";
+              renderBoostItemSheet();
+              const uploadedUrl = await uploadImageBlobToCloudinary(blob, {
+                purpose: "receipt",
+                fileName: "receipt.jpg"
+              });
+              if (!state.boostSheet) return;
+              state.boostSheet.receiptDataUrl = uploadedUrl;
+              state.boostSheet.receiptUploading = false;
+              renderBoostItemSheet();
+            } catch (err) {
+              if (!state.boostSheet) return;
+              if (state.boostSheet.receiptPreviewUrl) {
+                try { URL.revokeObjectURL(state.boostSheet.receiptPreviewUrl); } catch {}
+              }
+              state.boostSheet.receiptPreviewUrl = "";
+              state.boostSheet.receiptDataUrl = "";
+              state.boostSheet.receiptUploading = false;
+              const msg = (err && err.message) || t("errUpload");
+              state.boostSheet.error = msg;
+              showToast(msg);
+              renderBoostItemSheet();
+            }
+          });
+        }
+
+        document.getElementById("boostSubmitBtn")?.addEventListener("click", async () => {
+          const b = state.boostSheet;
+          if (!b || b.submitting || b.receiptUploading) return;
+          if (b.paySource === "manual") {
+            const cleanRef = String(b.payRef || "").trim();
+            if (cleanRef.length < 3) {
+              b.error = t("topUpErrRef");
+              renderBoostItemSheet();
+              return;
+            }
+            if (!b.receiptDataUrl) {
+              b.error = t("boostErrReceipt");
+              renderBoostItemSheet();
+              return;
+            }
+          }
+          b.submitting = true;
+          b.error = "";
+          renderBoostItemSheet();
+          try {
+            const payload = {
+              target_plan: b.targetPlan,
+              pay_source: b.paySource
+            };
+            if (b.paySource === "manual") {
+              payload.pay_method = b.payMethod;
+              payload.pay_ref = b.payRef.trim();
+              payload.receipt = b.receiptDataUrl;
+            }
+            const res = await api(`/api/items/${b.itemId}/boost`, {
+              method: "POST",
+              body: JSON.stringify(payload)
+            });
+            if (res.paid_via === "wallet" && res.balance_after !== undefined) {
+              if (state.me) state.me.wallet_balance_etb = Number(res.balance_after || 0);
+              if (state.wallet) state.wallet.balance_etb = Number(res.balance_after || 0);
+            }
+            if (res.item) {
+              const idx = state.mine.findIndex((x) => Number(x.id) === Number(b.itemId));
+              if (idx >= 0) {
+                state.mine[idx] = { ...res.item, deals: state.mine[idx].deals || [], pending_boost_request: null };
+              }
+            } else if (res.pending_boost_request) {
+              const idx = state.mine.findIndex((x) => Number(x.id) === Number(b.itemId));
+              if (idx >= 0) {
+                state.mine[idx].pending_boost_request = res.pending_boost_request;
+              }
+            }
+            state.boostSheet = null;
+            closeSheet();
+            showToast(res.status === "pending" ? t("boostPendingSubmittedToast") : t("boostActivatedToast"));
+            loadMineItems();
+            if (res.status !== "pending") {
+              loadItems();
+              if (res.paid_via === "wallet" && state.wallet && Array.isArray(state.wallet.transactions)) {
+                api("/api/wallet").then((w) => { if (w) state.wallet = w; }).catch(() => {});
+              }
+            }
+          } catch (e) {
+            if (state.boostSheet) {
+              state.boostSheet.submitting = false;
+              state.boostSheet.error = e?.message || t("errUpload");
+              renderBoostItemSheet();
+            } else {
+              showToast(e?.message || t("errUpload"));
+            }
+          }
+        });
       }
 
       async function openReceiptDialog(itemId, opts = {}) {
@@ -29725,12 +30560,30 @@
       }
 
       async function loadAdminItems() {
+        if (state.adminTab === "boosts") {
+          state.adminBoostLoading = true;
+          renderApp();
+          try {
+            const data = await api("/api/admin/boost-requests?tab=all");
+            state.adminBoostRequests = Array.isArray(data.requests) ? data.requests : [];
+            state.adminBoostPendingCount = Number(data.stats?.pending || 0);
+          } catch (e) {
+            showToast(e.message);
+          } finally {
+            state.adminBoostLoading = false;
+            renderApp();
+          }
+          return;
+        }
         state.adminLoading = true;
         renderApp();
         try {
           const data = await api(`/api/admin/items?tab=${encodeURIComponent(state.adminTab)}`);
           state.adminItems = Array.isArray(data.items) ? data.items : [];
           state.adminStats = data.stats || null;
+          if (data.stats && data.stats.boost_pending !== undefined) {
+            state.adminBoostPendingCount = Number(data.stats.boost_pending || 0);
+          }
         } catch (e) {
           showToast(e.message);
         } finally {
@@ -31851,6 +32704,13 @@
           });
         });
 
+        document.querySelectorAll("[data-mine-boost]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-mine-boost"));
+            if (id) openBoostItemSheet(id);
+          });
+        });
+
         document.querySelectorAll("[data-mine-renew]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const id = Number(btn.getAttribute("data-mine-renew"));
@@ -32086,6 +32946,50 @@
             } catch (e) {
               showToast(e.message);
             }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-boost-receipt]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-admin-boost-receipt"));
+            if (id) openGenericReceiptDialog(`/api/admin/boost-receipt/${id}`, t("receiptTitle"));
+          });
+        });
+
+        document.querySelectorAll("[data-admin-boost-approve]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = Number(btn.getAttribute("data-admin-boost-approve"));
+            if (!id || btn.disabled) return;
+            btn.disabled = true;
+            try {
+              await api(`/api/admin/boost-requests/${id}/approve`, { method: "POST" });
+              state.analytics = null;
+              showToast(t("adminBoostApprovedOk"));
+              loadAdminItems();
+            } catch (e) {
+              btn.disabled = false;
+              showToast(e.message);
+            }
+          });
+        });
+
+        document.querySelectorAll("[data-admin-boost-reject]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-admin-boost-reject"));
+            if (!id) return;
+            openRejectDialog(async (reason) => {
+              try {
+                await api(`/api/admin/boost-requests/${id}/reject`, {
+                  method: "POST",
+                  body: JSON.stringify({ reason })
+                });
+                state.analytics = null;
+                showToast(t("adminBoostRejectedOk"));
+                loadAdminItems();
+              } catch (e) {
+                showToast(e.message);
+              }
+            });
           });
         });
 
