@@ -8907,11 +8907,11 @@ async function handleCreateItem(context, request, env, user) {
     }
   }
 
-  // Listing always starts pending for Admin approval, even when boost payment is instant via Wallet.
+  // Listing and Wallet boost hold always stay pending for Admin approval; income & VIP activate only upon Admin approval.
   await ensureSalesTrustSchema(env.DB);
   const initialStatus = "pending";
   const initialApprovedAt = null;
-  const initialVerified = isWalletPayment ? 1 : 0;
+  const initialVerified = 0;
   const initialStayDays = resolveRenewalDurationDays(
     settings?.plans,
     plan,
@@ -9034,91 +9034,28 @@ async function handleCreateItem(context, request, env, user) {
 
   if (isWalletPayment && newId) {
     const pkgTitle = settings.plans?.packages?.[plan]?.title || plan;
-    const postStmts = [
-      env.DB.prepare(
-        `INSERT INTO wallet_transactions (
-           user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
-         ) VALUES (?, 'spend', ?, ?, 'item', ?, ?, 'Wallet', ?, ?)`
-      ).bind(
-        user.id,
-        -fee,
-        walletBalanceAfter ?? 0,
-        String(newId),
-        `Listing Tier: ${pkgTitle} (${title})`,
-        payRef,
-        createdAt
-      ),
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO income_records (
-           item_id, seller_id, seller_username, item_title, item_cat, plan,
-           amount, pay_method, pay_ref, status, approved_by, paid_at, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Wallet', ?, 'completed', 'wallet_instant', ?, ?)`
-      ).bind(
-        newId,
-        user.id,
-        user.username || null,
-        title,
-        cat,
-        plan,
-        fee,
-        payRef,
-        createdAt,
-        createdAt
-      ),
-      prepareLedgerEventStmt(env.DB, {
-        eventKey: `payment_completed:item:${newId}`,
-        eventType: "payment_completed",
-        itemId: newId,
-        ownerId: user.id,
-        cat,
-        region: region || null,
-        city: city || null,
-        plan: plan || "standard",
-        amountBirr: fee,
-        eventAt: createdAt,
-        createdAt
-      }),
-      prepareLedgerEventStmt(env.DB, {
-        eventKey: `wallet_spend:item:${newId}`,
-        eventType: "wallet_spend",
-        itemId: newId,
-        ownerId: user.id,
-        cat,
-        region: region || null,
-        city: city || null,
-        plan: plan || "standard",
-        amountBirr: fee,
-        eventAt: createdAt,
-        createdAt
-      })
-    ];
+    await env.DB.prepare(
+      `INSERT INTO wallet_transactions (
+         user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+       ) VALUES (?, 'spend', ?, ?, 'item', ?, ?, 'Wallet', ?, ?)`
+    ).bind(
+      user.id,
+      -fee,
+      walletBalanceAfter ?? 0,
+      String(newId),
+      `Listing Tier: ${pkgTitle} (${title})`,
+      payRef,
+      createdAt
+    ).run();
 
-    let vipDays = 0;
-    if (plan === "vip_elite") {
-      const ownerVipRow = await env.DB.prepare("SELECT vip_status, vip_expires_at FROM users WHERE user_id = ?")
-        .bind(user.id)
-        .first();
-      vipDays = getPlanPublicationDays(settings.plans, "vip_elite");
-      const curExp = Number(ownerVipRow?.vip_expires_at || 0);
-      const baseExp = (Number(ownerVipRow?.vip_status || 0) === 1 && curExp > createdAt) ? curExp : createdAt;
-      const newVipExp = baseExp + vipDays * 86400;
-      postStmts.push(
-        env.DB.prepare("UPDATE users SET vip_status = 1, vip_expires_at = ? WHERE user_id = ?")
-          .bind(newVipExp, user.id)
-      );
-    }
-
-    await env.DB.batch(postStmts);
     safeWaitUntil(
       context,
       createNotification(env.DB, {
         userId: user.id,
         scope: "user",
-        kind: vipDays > 0 ? "vip_activated" : "plan_activated",
-        title: vipDays > 0 ? "VIP Membership & Wallet Payment Received 👑" : "Wallet Payment Confirmed 💳",
-        body: vipDays > 0
-          ? `Paid ${fee} ETB from your MILKII Wallet. Your VIP membership is active for ${vipDays} days, and "${title}" is submitted for Admin approval.`
-          : `Paid ${fee} ETB from your MILKII Wallet. Your listing "${title}" is submitted and pending Admin approval.`,
+        kind: "payment_pending",
+        title: "Wallet Payment Reserved 💳",
+        body: `Reserved ${fee} ETB from your MILKII Wallet for "${title}". Your listing is pending Admin approval (automatically refunded if rejected).`,
         refType: "item",
         refId: String(newId)
       })
@@ -16140,10 +16077,18 @@ export async function onRequest(context) {
       });
     }
 
-    // POST /api/items/:id/(view|report|sold|delete|share-prepare)
-    if (method === "POST" && route.length === 3 && route[0] === "items") {
-      const itemId = Number(route[1]);
-      const action = route[2];
+    // POST /api/items/:id/(view|report|sold|delete|share-prepare|renew|boost) or POST /api/items/boost
+    if (
+      method === "POST" &&
+      route[0] === "items" &&
+      (route.length === 3 || (route.length === 2 && route[1] === "boost"))
+    ) {
+      const isBodyBoostRoute = route.length === 2 && route[1] === "boost";
+      const preParsedBoostBody = isBodyBoostRoute ? await readJsonBody(request) : null;
+      const itemId = isBodyBoostRoute
+        ? Number(preParsedBoostBody?.listing_id ?? preParsedBoostBody?.item_id)
+        : Number(route[1]);
+      const action = isBodyBoostRoute ? "boost" : route[2];
       if (!Number.isInteger(itemId) || itemId <= 0) {
         return err("Invalid item ID.");
       }
@@ -16215,7 +16160,7 @@ export async function onRequest(context) {
         ensureSalesTrustSchema(env.DB).catch(() => {})
       ]);
       const item = await env.DB.prepare(
-        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count, parent_product_id, sold_channel, COALESCE(already_sold_flags, 0) AS already_sold_flags, COALESCE(flagged_by_users, '[]') AS flagged_by_users, expires_at
+        `SELECT id, owner_id, tg, title, cat, region, city, plan, fee, pay_method, pay_ref, verified, created_at, approved_at, status, COALESCE(reports, 0) AS reports, media, COALESCE(views_count, 0) AS views_count, parent_product_id, sold_channel, COALESCE(already_sold_flags, 0) AS already_sold_flags, COALESCE(flagged_by_users, '[]') AS flagged_by_users, expires_at, boost_expires_at
          FROM items WHERE id = ?`
       )
         .bind(itemId)
@@ -16451,7 +16396,7 @@ export async function onRequest(context) {
           return err("This listing has expired. Renew it first before boosting.", 400);
         }
 
-        const body = await readJsonBody(request);
+        const body = isBodyBoostRoute ? preParsedBoostBody : await readJsonBody(request);
         const targetPlan = typeof body?.target_plan === "string" ? body.target_plan.trim() : "";
         if (!["starter", "premium", "vip_elite"].includes(targetPlan)) {
           return err("Please select a valid boost tier (Starter, Premium, or VIP).", 400);
@@ -17184,7 +17129,60 @@ export async function onRequest(context) {
           );
         }
         const feeNum = Number(item.fee || 0);
-        const isPaidCompleted = feeNum > 0 && (Number(item.verified || 0) === 1 || item.status === "approved" || item.status === "sold");
+        const isPendingWalletRefundDelete =
+          item.status === "pending" &&
+          Number(item.verified || 0) === 0 &&
+          item.pay_method === "Wallet" &&
+          feeNum > 0;
+        let refundedAmount = 0;
+        let refundBalanceAfter = null;
+
+        if (isPendingWalletRefundDelete) {
+          const delClaim = await env.DB.prepare(
+            "DELETE FROM items WHERE id = ? AND status = 'pending' AND COALESCE(verified, 0) = 0"
+          )
+            .bind(itemId)
+            .run();
+          if (!delClaim.meta || delClaim.meta.changes === 0) {
+            return err("Listing was already deleted or processed.", 409);
+          }
+          const existingRefund = await env.DB.prepare(
+            "SELECT id FROM wallet_transactions WHERE user_id = ? AND kind = 'refund' AND ref_type = 'item_boost_refund' AND ref_id = ? LIMIT 1"
+          )
+            .bind(String(item.owner_id), String(item.id))
+            .first();
+          if (!existingRefund) {
+            const creditRow = await env.DB.prepare(
+              `UPDATE users
+               SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ?
+               WHERE user_id = ?
+               RETURNING COALESCE(wallet_balance_etb, 0) AS bal`
+            )
+              .bind(feeNum, String(item.owner_id))
+              .first();
+            if (creditRow) {
+              refundedAmount = feeNum;
+              refundBalanceAfter = Number(creditRow.bal || 0);
+              stmts.push(
+                env.DB.prepare(
+                  `INSERT INTO wallet_transactions (
+                     user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+                   ) VALUES (?, 'refund', ?, ?, 'item_boost_refund', ?, ?, 'Wallet', ?, ?)`
+                ).bind(
+                  String(item.owner_id),
+                  feeNum,
+                  refundBalanceAfter,
+                  String(item.id),
+                  `Boost Refund (Cancelled Listing): ${item.title || `#${item.id}`}`,
+                  item.pay_ref || `WLT-REFUND-${item.id}`,
+                  nowSec
+                )
+              );
+            }
+          }
+        }
+
+        const isPaidCompleted = !isPendingWalletRefundDelete && feeNum > 0 && (Number(item.verified || 0) === 1 || item.status === "approved" || item.status === "sold");
         if (isPaidCompleted) {
           stmts.push(
             prepareLedgerEventStmt(env.DB, {
@@ -17245,8 +17243,12 @@ export async function onRequest(context) {
           ).bind(String(itemId)),
           env.DB.prepare("DELETE FROM reports WHERE item_id = ?").bind(itemId),
           env.DB.prepare("DELETE FROM item_views WHERE item_id = ?").bind(itemId),
-          env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId),
-          env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId),
+          env.DB.prepare("DELETE FROM hidden_listing_updates WHERE item_id = ?").bind(itemId)
+        );
+        if (!isPendingWalletRefundDelete) {
+          stmts.push(env.DB.prepare("DELETE FROM items WHERE id = ?").bind(itemId));
+        }
+        stmts.push(
           env.DB.prepare(
             "UPDATE items SET status = 'rejected', reject_reason = 'Original supplier listing was removed.' WHERE parent_product_id = ? AND status IN ('pending', 'approved')"
           ).bind(String(itemId)),
@@ -17259,7 +17261,7 @@ export async function onRequest(context) {
         }
         await env.DB.batch(stmts);
         await destroyUnreferencedMediaList(env.DB, env, media);
-        return json({ ok: true });
+        return json({ ok: true, refunded_amount: refundedAmount, balance_after: refundBalanceAfter });
       }
     }
 
@@ -19080,10 +19082,13 @@ export async function onRequest(context) {
 
         const body = await readJsonBody(request);
         const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
+        const rejectClaim = await env.DB.prepare(
+          "UPDATE item_boost_requests SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+        ).bind(reason || null, user.id, nowSec, reqId).run();
+        if (!rejectClaim.meta || rejectClaim.meta.changes === 0) {
+          return err("Boost request was already processed.", 409);
+        }
         await env.DB.batch([
-          env.DB.prepare(
-            "UPDATE item_boost_requests SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
-          ).bind(reason || null, user.id, nowSec, reqId),
           env.DB.prepare(
             "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
           ).bind(nowSec, row.pay_method || "", normRef),
@@ -19199,7 +19204,16 @@ export async function onRequest(context) {
           const wasVerified = Boolean(Number(item.verified || 0));
           const normRef = normalizePayRef(item.pay_ref);
 
-          if (paidAmount > 0 && !wasVerified && item.pay_method && normRef) {
+          if (item.status === "rejected" && item.pay_method === "Wallet" && paidAmount > 0) {
+            const refundedRow = await env.DB.prepare(
+              "SELECT id FROM wallet_transactions WHERE user_id = ? AND kind = 'refund' AND ref_type = 'item_boost_refund' AND ref_id = ? LIMIT 1"
+            ).bind(String(item.owner_id), String(item.id)).first();
+            if (refundedRow) {
+              return err("This listing's MILKII Wallet payment was already refunded on rejection. The seller must submit a new listing.", 409);
+            }
+          }
+
+          if (paidAmount > 0 && !wasVerified && item.pay_method && item.pay_method !== "Wallet" && normRef) {
             const dupCheck = await checkDuplicatePaymentRef(env.DB, item.pay_method, normRef, item.id);
             if (dupCheck.duplicate) {
               return err(`Cannot approve listing: ${dupCheck.message}`, 409);
@@ -19346,7 +19360,25 @@ export async function onRequest(context) {
               )
             );
 
-            if (item.pay_method && normRef) {
+            if (item.pay_method === "Wallet") {
+              stmts.push(
+                prepareLedgerEventStmt(env.DB, {
+                  eventKey: `wallet_spend:item:${item.id}`,
+                  eventType: "wallet_spend",
+                  itemId: item.id,
+                  ownerId: item.owner_id,
+                  cat: item.cat,
+                  region: item.region,
+                  city: item.city,
+                  plan: item.plan || "standard",
+                  amountBirr: paidAmount,
+                  eventAt: paidAt,
+                  createdAt: Number(item.created_at || nowSec)
+                })
+              );
+            }
+
+            if (item.pay_method && item.pay_method !== "Wallet" && normRef) {
               stmts.push(
                 env.DB.prepare(
                   `INSERT INTO payment_references (pay_method, norm_ref, user_id, item_id, status, created_at, updated_at)
@@ -19440,6 +19472,9 @@ export async function onRequest(context) {
         }
 
         if (action === "reject") {
+          if (item.status === "rejected") {
+            return err(`Listing #${itemId} is already rejected.`, 409);
+          }
           await ensureAnalyticsItemsSchema(env.DB).catch(() => {});
           const nowSec = Math.floor(Date.now() / 1000);
           const body = await readJsonBody(request);
@@ -19447,10 +19482,15 @@ export async function onRequest(context) {
             body && typeof body.reason === "string"
               ? body.reason.trim().slice(0, 200)
               : "";
+
+          const rejectClaim = await env.DB.prepare(
+            "UPDATE items SET status = 'rejected', reject_reason = ?, verified = CASE WHEN status = 'pending' AND pay_method = 'Wallet' THEN 0 ELSE verified END WHERE id = ? AND status != 'rejected'"
+          ).bind(reason || null, itemId).run();
+          if (!rejectClaim.meta || rejectClaim.meta.changes === 0) {
+            return err(`Listing #${itemId} is already rejected.`, 409);
+          }
+
           const rejectStmts = [
-            env.DB.prepare(
-              "UPDATE items SET status = 'rejected', reject_reason = ? WHERE id = ?"
-            ).bind(reason || null, itemId),
             env.DB.prepare(
               `INSERT INTO analytics_items (
                  item_id, owner_id, cat, region, city, plan, fee, status,
@@ -19504,7 +19544,8 @@ export async function onRequest(context) {
             }),
             prepareAuditStmt(env.DB, user, "item_reject", "item", itemId, reason || null)
           ];
-          if (item.pay_method && item.pay_ref) {
+
+          if (item.pay_method && item.pay_method !== "Wallet" && item.pay_ref) {
             const normRef = normalizePayRef(item.pay_ref);
             if (normRef) {
               rejectStmts.push(
@@ -19515,21 +19556,91 @@ export async function onRequest(context) {
               );
             }
           }
+
+          let refundedAmount = 0;
+          let refundBalanceAfter = null;
+          let refundOwnerCanDm = false;
+          const refundAmt = Math.max(0, Number(item.fee || 0));
+          if (item.pay_method === "Wallet" && refundAmt > 0 && item.status === "pending") {
+            const existingRefund = await env.DB.prepare(
+              "SELECT id FROM wallet_transactions WHERE user_id = ? AND kind = 'refund' AND ref_type = 'item_boost_refund' AND ref_id = ? LIMIT 1"
+            ).bind(String(item.owner_id), String(item.id)).first();
+            if (!existingRefund) {
+              const creditRow = await env.DB.prepare(
+                `UPDATE users
+                 SET wallet_balance_etb = COALESCE(wallet_balance_etb, 0) + ?
+                 WHERE user_id = ?
+                 RETURNING COALESCE(wallet_balance_etb, 0) AS bal, can_dm`
+              ).bind(refundAmt, String(item.owner_id)).first();
+              if (creditRow) {
+                refundedAmount = refundAmt;
+                refundBalanceAfter = Number(creditRow.bal || 0);
+                refundOwnerCanDm = Number(creditRow.can_dm || 0) === 1;
+                rejectStmts.push(
+                  env.DB.prepare(
+                    `INSERT INTO wallet_transactions (
+                       user_id, kind, amount, balance_after, ref_type, ref_id, title, pay_method, pay_ref, created_at
+                     ) VALUES (?, 'refund', ?, ?, 'item_boost_refund', ?, ?, 'Wallet', ?, ?)`
+                  ).bind(
+                    String(item.owner_id),
+                    refundAmt,
+                    refundBalanceAfter,
+                    String(item.id),
+                    `Boost Refund (Rejected Listing): ${item.title || `#${item.id}`}`,
+                    item.pay_ref || `WLT-REFUND-${item.id}`,
+                    nowSec
+                  ),
+                  env.DB.prepare(
+                    "DELETE FROM income_records WHERE item_id = ?"
+                  ).bind(item.id),
+                  env.DB.prepare(
+                    "DELETE FROM analytics_ledger WHERE item_id = ? AND event_type IN ('payment_completed', 'wallet_spend')"
+                  ).bind(item.id),
+                  prepareAuditStmt(env.DB, user, "item_wallet_refund", "item", itemId, {
+                    amount: refundAmt,
+                    balance_after: refundBalanceAfter,
+                    reason: reason || null
+                  })
+                );
+              }
+            }
+          }
+
           await env.DB.batch(rejectStmts);
           safeWaitUntil(context, notifySeller(env, item.owner_id, "rejected", [item.title, reason]));
+          if (refundedAmount > 0 && refundOwnerCanDm) {
+            safeWaitUntil(
+              context,
+              sendTelegramMessage(
+                env,
+                item.owner_id,
+                `💳 Wallet Refund Issued!\n+${refundedAmount.toLocaleString("en-US")} ETB has been refunded to your MILKII Wallet because "${item.title}" was not approved.` +
+                  (reason ? `\nReason: ${reason}` : "") +
+                  `\nCurrent Balance: ${Number(refundBalanceAfter || 0).toLocaleString("en-US")} ETB.`
+              )
+            );
+          }
           safeWaitUntil(
             context,
             createNotification(env.DB, {
               userId: item.owner_id,
               scope: "user",
               kind: "listing_rejected",
-              title: "Listing Not Approved ❌",
-              body: `Your listing "${item.title}" was not approved.` + (reason ? ` Reason: ${reason}` : ""),
+              title: refundedAmount > 0 ? "Listing Not Approved · Wallet Refunded 💳" : "Listing Not Approved ❌",
+              body:
+                refundedAmount > 0
+                  ? `Your listing "${item.title}" was not approved. ${refundedAmount.toLocaleString("en-US")} ETB has been refunded to your MILKII Wallet (Balance: ${Number(refundBalanceAfter || 0).toLocaleString("en-US")} ETB).` +
+                    (reason ? ` Reason: ${reason}` : "")
+                  : `Your listing "${item.title}" was not approved.` + (reason ? ` Reason: ${reason}` : ""),
               refType: "item",
               refId: String(item.id)
             })
           );
-          return json({ ok: true });
+          return json({
+            ok: true,
+            refunded_amount: refundedAmount,
+            balance_after: refundBalanceAfter
+          });
         }
 
         if (action === "ban") {
@@ -21693,10 +21804,13 @@ export async function onRequest(context) {
         const body = await readJsonBody(request);
         const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 200) : "";
         const normRef = normalizePayRef(row.pay_ref);
+        const rejectClaim = await env.DB.prepare(
+          "UPDATE wallet_topups SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ? AND status = 'pending'"
+        ).bind(reason || null, user.id, nowSec, topupId).run();
+        if (!rejectClaim.meta || rejectClaim.meta.changes === 0) {
+          return err("Top-up request was already processed.", 409);
+        }
         await env.DB.batch([
-          env.DB.prepare(
-            "UPDATE wallet_topups SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?"
-          ).bind(reason || null, user.id, nowSec, topupId),
           env.DB.prepare(
             "UPDATE payment_references SET status = 'released', updated_at = ? WHERE pay_method = ? AND norm_ref = ? AND status = 'reserved'"
           ).bind(nowSec, row.pay_method, normRef),
