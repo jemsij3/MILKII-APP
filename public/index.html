@@ -1147,6 +1147,19 @@
       background: var(--bg);
     }
 
+    .sheet.sheet-fullscreen.sheet-profile-page {
+      height: 100vh;
+      height: 100dvh;
+      max-height: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
     .item-fs-topbar {
       position: sticky;
       top: 0;
@@ -5685,6 +5698,31 @@
       flex-shrink: 0;
       box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.32);
       z-index: 6;
+    }
+
+    .shop-subtabs.single-tab {
+      grid-template-columns: 1fr;
+    }
+
+    .nonvip-profile-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      flex-shrink: 0;
+      padding-top: calc(10px + var(--safe-top));
+    }
+
+    .nonvip-profile-body {
+      flex: 1 0 auto;
+      padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .nonvip-profile-bottombar {
+      position: sticky;
+      bottom: 0;
+      z-index: 12;
+      flex-shrink: 0;
+      padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
     }
 
     .shop-sticky-cats-btn {
@@ -16302,6 +16340,7 @@
         if (sheet) {
           sheet.classList.toggle("sheet-fullscreen", Boolean(isFull));
           sheet.classList.toggle("sheet-item-page", Boolean(isFull && opts && opts.itemPage));
+          sheet.classList.toggle("sheet-profile-page", Boolean(isFull && opts && opts.profilePage));
         }
       }
 
@@ -26617,7 +26656,6 @@
         const sheet = document.getElementById("sheetContent");
         const data = state.sellerProfile;
         if (!sheet || !data || !data.seller) return;
-        setSheetFullscreen(true);
         const s = applyDeletedShopMask(data.seller, data.seller.id);
         const adminUser = data.adminUser || (Array.isArray(state.users) ? state.users.find((u) => u && String(u.user_id) === String(s.id)) : null);
         const viewerIsAdmin = hasAdminPerm("users.moderate");
@@ -26724,6 +26762,270 @@
           `;
         };
 
+        const adminTogglesBarHtml = showOwnAdminToggles
+          ? `<div class="admin-presence-bar">
+               <div style="min-width:0;flex:1;">
+                 <div style="font-size:13px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
+                 <div class="row-sub" style="margin-top:2px;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
+               </div>
+               <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                 <input id="toggleAdminPresenceSheetInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                 <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                 <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
+               </label>
+             </div>
+             <div class="admin-presence-bar">
+               <div style="min-width:0;flex:1;">
+                 <div style="font-size:13px;font-weight:800;">👑 ${esc(t("vipDisplayToggleLabel"))}</div>
+                 <div class="row-sub" style="margin-top:2px;">${esc(vipDisplayToggleOn ? t("vipDisplayHintOn") : t("vipDisplayHintOff"))}</div>
+               </div>
+               <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
+                 <input id="toggleVipProfileDisplaySheetInput" type="checkbox"${vipDisplayToggleOn ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                 <span class="cmp-switch${vipDisplayToggleOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                 <span class="cmp-switch-text" style="color:${vipDisplayToggleOn ? "#4ade80" : "var(--text-muted)"};">${esc(vipDisplayToggleOn ? t("vipDisplayStateOn") : t("vipDisplayStateOff"))}</span>
+               </label>
+             </div>`
+          : "";
+
+        const adminModCardHtml = viewerIsAdmin
+          ? `<div class="section-card admin-mod-card" style="margin-bottom:10px;">
+               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                 <div style="font-size:13.5px;font-weight:800;">🛡️ ${esc(t("adminModActionsTitle"))}</div>
+                 <div class="row-sub" style="margin:0;">${esc(t("usersItemsCount"))}: ${esc(totalItemsCount)} (${esc(t("usersApprovedCount"))}: ${esc(approvedItemsCount)})</div>
+               </div>
+               ${
+                 pendingBannerRep > 0
+                   ? `<div class="admin-mod-kv" style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                          <strong style="color:var(--danger-ink, #fca5a5);">🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
+                          <button type="button" id="adminModDismissReportsBtn" class="btn btn-sm">${esc(t("adminDismissBannerReportsBtn"))}</button>
+                        </div>
+                        ${latestBannerRepReason ? `<div class="row-sub">${esc(t("reasonPrefix") + latestBannerRepReason)}</div>` : ""}
+                      </div>`
+                   : ""
+               }
+               ${
+                 hasSubmittedSocials
+                   ? `<div class="admin-mod-kv">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                          <strong>${esc(t("socialMediaLinksTitle"))}</strong>
+                          <span class="status-badge ${socialStatus === "approved" ? "st-approved" : socialStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
+                            ${esc(socialStatus === "approved" ? t("vipShopSocialApprovedBadge") : socialStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
+                          </span>
+                        </div>
+                        ${s.shopTelegramChannelUrl ? `<div class="row-sub" style="word-break:break-all;">📢 ${esc(s.shopTelegramChannelUrl)}</div>` : ""}
+                        ${s.shopTiktokUrl ? `<div class="row-sub" style="word-break:break-all;">🎵 ${esc(s.shopTiktokUrl)}</div>` : ""}
+                      </div>`
+                   : ""
+               }
+               <div class="admin-mod-grid">
+                 <button type="button" id="adminModDeleteBannerBtn" class="btn btn-sm btn-danger"${!rawBannerUrl ? " disabled" : ""}>🗑️ ${esc(t("adminModDeleteBannerBtn"))}</button>
+                 <button type="button" id="adminModApproveSocialBtn" class="btn btn-sm btn-primary"${!hasSubmittedSocials || socialStatus === "approved" ? " disabled" : ""}>✓ ${esc(t("adminModApproveSocialBtn"))}</button>
+                 <button type="button" id="adminModDeleteSocialBtn" class="btn btn-sm btn-danger"${!hasSubmittedSocials ? " disabled" : ""}>✕ ${esc(t("adminModDeleteSocialBtn"))}</button>
+                 <button type="button" id="adminModDeleteShopBtn" class="btn btn-sm btn-danger">🏬 ${esc(t("adminModDeleteShopBtn"))}</button>
+                 <button type="button" id="adminModWriteWarningBtn" class="btn btn-sm btn-warn">⚠️ ${esc(t("adminModWriteWarningBtn"))}</button>
+                 <button type="button" id="adminModRemoveWarningBtn" class="btn btn-sm"${!(activeWarning || s.bannerRemovalReason) ? " disabled" : ""}>🧹 ${esc(t("adminModRemoveWarningBtn"))}</button>
+                 ${
+                   s.banned
+                     ? `<button type="button" id="adminModUnbanBtn" class="btn btn-sm btn-primary" style="grid-column:1 / -1;">✓ ${esc(t("btnUnban"))}</button>`
+                     : `<button type="button" id="adminModBanBtn" class="btn btn-sm btn-danger" style="grid-column:1 / -1;"${isTargetStaff || isSelf ? " disabled" : ""}>🚫 ${esc(t("btnBan"))}</button>`
+                 }
+               </div>
+               ${
+                 (isTargetStaff || isSelf) && !s.banned
+                   ? `<div class="row-sub" style="margin-top:6px;">${esc(t("adminModStaffBanNote"))}</div>`
+                   : ""
+               }
+             </div>`
+          : "";
+
+        if (!sellerVipActive) {
+          setSheetFullscreen(true, { profilePage: true });
+          const nonVipStatusParts = [
+            isTargetVerified ? `✓ ${t("shopVerifiedShort")}` : "",
+            sellerPresence.label
+          ].filter(Boolean);
+          const showTelegramId = Boolean(isSelf || viewerIsAdmin);
+
+          sheet.innerHTML = `
+            <!-- Sticky Top Bar -->
+            <div class="shop-fs-topbar nonvip-profile-topbar">
+              <button type="button" id="sellerBackBtn" class="btn btn-sm">← ${esc(t("shopBackBtn"))}</button>
+              <div class="shop-nav-center">
+                <div class="shop-nav-title">${esc(displayName)}</div>
+              </div>
+              <div class="shop-nav-spacer"></div>
+            </div>
+
+            <!-- Single About Tab -->
+            <div class="shop-fs-tabs-bar">
+              <div class="shop-subtabs single-tab" role="tablist" aria-label="${esc(t("shopTabAbout"))}">
+                <button type="button" class="shop-subtab-btn active" data-seller-tab="about" role="tab" aria-selected="true">
+                  ℹ️ ${esc(t("shopTabAbout"))}
+                </button>
+              </div>
+            </div>
+
+            <!-- Full-Page Scrollable Body -->
+            <div class="nonvip-profile-body">
+              ${adminTogglesBarHtml}
+
+              <!-- Clean Gradient Banner (Name/Username Only, No AI Button) -->
+              <div class="shop-cover-card">
+                <div class="shop-cover-media">
+                  <span class="shop-banner-fallback-label">${esc(displayName)}</span>
+                </div>
+              </div>
+
+              <!-- User Summary Card -->
+              <div class="shop-merchant-card">
+                <div class="shop-merchant-top">
+                  <div class="shop-merchant-id">
+                    <div class="shop-avatar-badge" aria-hidden="true">
+                      <span>${esc(getShopInitials(displayName))}</span>
+                    </div>
+                    <div style="min-width:0;flex:1;">
+                      <h3 class="shop-merchant-name">${esc(displayName)}</h3>
+                    </div>
+                  </div>
+                  ${
+                    !isSelf
+                      ? `<div class="shop-merchant-cta">
+                           <button type="button" id="sellerFollowBtn" class="btn btn-sm shop-follow-btn${isFollowed ? " active" : ""}" aria-pressed="${isFollowed ? "true" : "false"}">${esc(isFollowed ? t("shopFollowingBtn") : "+ " + t("shopFollowBtn"))}</button>
+                         </div>`
+                      : ""
+                  }
+                </div>
+
+                <div class="shop-status-tier-row">
+                  <span>${esc(nonVipStatusParts.join(" · "))}</span>
+                  ${viewerIsAdmin && isTargetStaff ? `<span class="neg-badge">${esc(t("staffBadge"))}</span>` : ""}
+                  ${s.banned ? `<span class="user-badge-banned">${esc(t("bannedBadge"))}</span>` : ""}
+                </div>
+
+                <div class="shop-compact-stats-row">
+                  <button type="button" class="shop-stat-link-btn" id="sellerFollowersStatBtn">
+                    👥 <strong>${esc(followerCount)}</strong> ${esc(followerCount === 1 ? t("shopFollowerSingle") : t("shopFollowersLabel"))}
+                  </button>
+                  <span>⭐ ${esc(ratingText)}</span>
+                  ${showTelegramId ? `<span>ID: ${esc(s.id)}</span>` : ""}
+                </div>
+
+                ${
+                  (viewerIsAdmin || isSelf) && s.banned && banReasonText
+                    ? `<div class="field-error" style="margin-top:2px;">${esc(t("reasonPrefix") + banReasonText)}</div>`
+                    : ""
+                }
+                ${
+                  (isSelf || viewerIsAdmin) && activeWarning
+                    ? `<div class="admin-mod-warning-box" style="margin-top:2px;margin-bottom:0;">
+                         <strong>⚠️ ${esc(t("adminModWarningActiveTitle"))}:</strong> ${esc(activeWarning.text)}
+                       </div>`
+                    : ""
+                }
+              </div>
+
+              ${adminModCardHtml}
+
+              <!-- Full-Width User Info Rows -->
+              <div class="shop-info-stack">
+                <div class="shop-info-group-card">
+                  <div class="shop-about-list">
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("profFullName"))}</div>
+                        <div class="shop-about-value">${esc(fullName || displayName)}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("profUsername"))}</div>
+                        <div class="shop-about-value">${s.username ? "@" + esc(s.username) : esc(t("profUsernameMissing"))}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("shopLocationLabel"))}</div>
+                        <div class="shop-about-value">${shopLocationStr ? esc(shopLocationStr) : "—"}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("vipShopBuyersServed"))}</div>
+                        <div class="shop-about-value">${esc(Number(s.sold_on_milkii_count ?? s.buyersServedCount ?? 0))}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("vipShopResponseTime"))}</div>
+                        <div class="shop-about-value">${esc(respLabel)}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("profMemberSince"))}</div>
+                        <div class="shop-about-value">${esc(formatDateOnly(s.member_since))}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("profPublishedAds"))}</div>
+                        <div class="shop-about-value">${esc(Number(s.total_listings || 0))}</div>
+                      </div>
+                    </div>
+                    <div class="shop-about-row">
+                      <div class="shop-about-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      </div>
+                      <div class="shop-about-content">
+                        <div class="shop-about-label">${esc(t("profSellerRating"))}</div>
+                        <div class="shop-about-value">${esc(ratingText)}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Telegram Authentication Notice -->
+                <div class="shop-info-group-card">
+                  <div class="verified-hint" style="margin-top:0;">${esc(t("verifiedTgHint"))}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Single Pinned Bottom CTA Bar -->
+            <div class="shop-fs-bottombar nonvip-profile-bottombar">
+              ${
+                isSelf
+                  ? `<button type="button" id="sellerPostItemBtn" class="btn btn-primary shop-sticky-cta-btn">+ ${esc(t("navPost"))}</button>`
+                  : cleanSellerTg
+                  ? `<button type="button" id="sellerTgChatBtn" class="btn btn-primary shop-sticky-cta-btn">💬 ${esc(t("mallChatTelegramBtn"))}</button>`
+                  : `<button type="button" class="btn btn-primary shop-sticky-cta-btn" disabled>💬 ${esc(t("mallChatTelegramBtn"))}</button>`
+              }
+            </div>
+          `;
+        } else {
+        setSheetFullscreen(true);
         sheet.innerHTML = `
           <!-- Sticky Top Bar -->
           <div class="shop-fs-topbar">
@@ -26752,32 +27054,7 @@
 
           <!-- Scrollable Tab Body -->
           <div id="shopFsScroll" class="shop-fs-scroll">
-            ${
-              showOwnAdminToggles
-                ? `<div class="admin-presence-bar">
-                     <div style="min-width:0;flex:1;">
-                       <div style="font-size:13px;font-weight:800;">👁️ ${esc(t("adminPresenceToggleLabel"))}</div>
-                       <div class="row-sub" style="margin-top:2px;">${esc(adminOffline ? t("adminPresenceHintOffline") : t("adminPresenceHintActive"))}</div>
-                     </div>
-                     <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
-                       <input id="toggleAdminPresenceSheetInput" type="checkbox"${!adminOffline ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                       <span class="cmp-switch${!adminOffline ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                       <span class="cmp-switch-text" style="color:${!adminOffline ? "#4ade80" : "var(--text-muted)"};">${esc(!adminOffline ? t("presenceActive") : t("presenceAdminOfflineLabel"))}</span>
-                     </label>
-                   </div>
-                   <div class="admin-presence-bar">
-                     <div style="min-width:0;flex:1;">
-                       <div style="font-size:13px;font-weight:800;">👑 ${esc(t("vipDisplayToggleLabel"))}</div>
-                       <div class="row-sub" style="margin-top:2px;">${esc(vipDisplayToggleOn ? t("vipDisplayHintOn") : t("vipDisplayHintOff"))}</div>
-                     </div>
-                     <label class="cmp-switch-wrap" style="flex-shrink:0;cursor:pointer;">
-                       <input id="toggleVipProfileDisplaySheetInput" type="checkbox"${vipDisplayToggleOn ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                       <span class="cmp-switch${vipDisplayToggleOn ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                       <span class="cmp-switch-text" style="color:${vipDisplayToggleOn ? "#4ade80" : "var(--text-muted)"};">${esc(vipDisplayToggleOn ? t("vipDisplayStateOn") : t("vipDisplayStateOff"))}</span>
-                     </label>
-                   </div>`
-                : ""
-            }
+            ${adminTogglesBarHtml}
 
             <!-- Clean Cover Banner & Slogan (Zero Overlapping Badges or Buttons) -->
             <div class="shop-cover-card">
@@ -26874,59 +27151,7 @@
               }
             </div>
 
-            ${
-              viewerIsAdmin
-                ? `<div class="section-card admin-mod-card" style="margin-bottom:10px;">
-                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                       <div style="font-size:13.5px;font-weight:800;">🛡️ ${esc(t("adminModActionsTitle"))}</div>
-                       <div class="row-sub" style="margin:0;">${esc(t("usersItemsCount"))}: ${esc(totalItemsCount)} (${esc(t("usersApprovedCount"))}: ${esc(approvedItemsCount)})</div>
-                     </div>
-                     ${
-                       pendingBannerRep > 0
-                         ? `<div class="admin-mod-kv" style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);">
-                              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                                <strong style="color:var(--danger-ink, #fca5a5);">🚩 ${esc(t("adminBannerReportsCount", { n: pendingBannerRep }))}</strong>
-                                <button type="button" id="adminModDismissReportsBtn" class="btn btn-sm">${esc(t("adminDismissBannerReportsBtn"))}</button>
-                              </div>
-                              ${latestBannerRepReason ? `<div class="row-sub">${esc(t("reasonPrefix") + latestBannerRepReason)}</div>` : ""}
-                            </div>`
-                         : ""
-                     }
-                     ${
-                       hasSubmittedSocials
-                         ? `<div class="admin-mod-kv">
-                              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                                <strong>${esc(t("socialMediaLinksTitle"))}</strong>
-                                <span class="status-badge ${socialStatus === "approved" ? "st-approved" : socialStatus === "rejected" ? "st-rejected" : "st-pending"}" style="margin-top:0;">
-                                  ${esc(socialStatus === "approved" ? t("vipShopSocialApprovedBadge") : socialStatus === "rejected" ? t("vipShopSocialRejectedBadge") : t("vipShopSocialPendingBadge"))}
-                                </span>
-                              </div>
-                              ${s.shopTelegramChannelUrl ? `<div class="row-sub" style="word-break:break-all;">📢 ${esc(s.shopTelegramChannelUrl)}</div>` : ""}
-                              ${s.shopTiktokUrl ? `<div class="row-sub" style="word-break:break-all;">🎵 ${esc(s.shopTiktokUrl)}</div>` : ""}
-                            </div>`
-                         : ""
-                     }
-                     <div class="admin-mod-grid">
-                       <button type="button" id="adminModDeleteBannerBtn" class="btn btn-sm btn-danger"${!rawBannerUrl ? " disabled" : ""}>🗑️ ${esc(t("adminModDeleteBannerBtn"))}</button>
-                       <button type="button" id="adminModApproveSocialBtn" class="btn btn-sm btn-primary"${!hasSubmittedSocials || socialStatus === "approved" ? " disabled" : ""}>✓ ${esc(t("adminModApproveSocialBtn"))}</button>
-                       <button type="button" id="adminModDeleteSocialBtn" class="btn btn-sm btn-danger"${!hasSubmittedSocials ? " disabled" : ""}>✕ ${esc(t("adminModDeleteSocialBtn"))}</button>
-                       <button type="button" id="adminModDeleteShopBtn" class="btn btn-sm btn-danger">🏬 ${esc(t("adminModDeleteShopBtn"))}</button>
-                       <button type="button" id="adminModWriteWarningBtn" class="btn btn-sm btn-warn">⚠️ ${esc(t("adminModWriteWarningBtn"))}</button>
-                       <button type="button" id="adminModRemoveWarningBtn" class="btn btn-sm"${!(activeWarning || s.bannerRemovalReason) ? " disabled" : ""}>🧹 ${esc(t("adminModRemoveWarningBtn"))}</button>
-                       ${
-                         s.banned
-                           ? `<button type="button" id="adminModUnbanBtn" class="btn btn-sm btn-primary" style="grid-column:1 / -1;">✓ ${esc(t("btnUnban"))}</button>`
-                           : `<button type="button" id="adminModBanBtn" class="btn btn-sm btn-danger" style="grid-column:1 / -1;"${isTargetStaff || isSelf ? " disabled" : ""}>🚫 ${esc(t("btnBan"))}</button>`
-                       }
-                     </div>
-                     ${
-                       (isTargetStaff || isSelf) && !s.banned
-                         ? `<div class="row-sub" style="margin-top:6px;">${esc(t("adminModStaffBanNote"))}</div>`
-                         : ""
-                     }
-                   </div>`
-                : ""
-            }
+            ${adminModCardHtml}
 
             ${
               activeTab === "storefront"
@@ -27153,6 +27378,7 @@
               : ""
           }
         `;
+        }
 
         const sellerBackBtn = document.getElementById("sellerBackBtn");
         if (sellerBackBtn) {
@@ -27239,6 +27465,7 @@
 
         sheet.querySelectorAll("[data-seller-tab]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            if (!sellerVipActive) return;
             const rawTab = btn.getAttribute("data-seller-tab");
             const tab = rawTab === "about" ? "about" : "storefront";
             if (state.sellerProfileTab === tab) return;
