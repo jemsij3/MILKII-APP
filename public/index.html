@@ -3849,6 +3849,123 @@
       font-weight: 600;
     }
 
+    .ai-analytics-backdrop {
+      z-index: 49;
+      padding: 0;
+      align-items: stretch;
+      justify-content: center;
+      background: var(--bg);
+    }
+
+    .ai-analytics-page {
+      width: 100%;
+      max-width: 560px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .ai-analytics-header {
+      flex-shrink: 0;
+      background: var(--surface);
+      padding-top: calc(14px + var(--safe-top));
+    }
+
+    .ai-analytics-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ai-analytics-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ai-analytics-input-row .input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+    }
+
+    .ai-analytics-input-row .btn {
+      min-height: 44px;
+      flex-shrink: 0;
+      padding: 0 16px;
+      font-weight: 800;
+    }
+
+    .ai-analytics-samples {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ai-analytics-sample-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ai-analytics-sample-btn:active:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .ai-analytics-sample-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .ai-analytics-answer-area {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 200px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .ai-analytics-q-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      word-break: break-word;
+    }
+
+    .ai-analytics-answer-body {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+      word-break: break-word;
+    }
+
     .banner-warning-box {
       background: rgba(239, 68, 68, 0.12);
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -8032,6 +8149,10 @@
     <div id="aiShopBannerCard" class="dialog-card ai-banner-modal-card" role="dialog" aria-modal="true"></div>
   </div>
 
+  <div id="aiAnalyticsBackdrop" class="backdrop ai-analytics-backdrop" aria-hidden="true">
+    <div id="aiAnalyticsPage" class="ai-analytics-page" role="dialog" aria-modal="true" aria-labelledby="aiAnalyticsTitle"></div>
+  </div>
+
   <div id="photoLightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-hidden="true"></div>
 
   <div id="imageSearchBackdrop" class="backdrop" aria-hidden="true" style="align-items:flex-end;">
@@ -8994,6 +9115,17 @@
         aiBannerQuotaPill: "Daily AI Uses Left: {remaining} / {limit}",
         aiBannerQuotaExhausted: "Daily AI limit reached for today ({used}/{limit}). Your limit resets tomorrow, or upgrade to VIP Elite for {vipLimit}/day.",
         aiBannerQuotaExhaustedVip: "Daily AI limit reached for today ({used}/{limit}). Your limit resets tomorrow.",
+        vipAiAnalyticsMenuTitle: "AI Performance Analytics",
+        vipAiAnalyticsSubtitle: "Private VIP shop insights — uses your own shop data only.",
+        vipAiAnalyticsPlaceholder: "Ask AI about your shop performance...",
+        vipAiAnalyticsSendBtn: "Send",
+        vipAiAnalyticsEmptyTitle: "Ask a question above or tap a suggestion to analyze your shop.",
+        vipAiAnalyticsLoading: "Analyzing your shop performance...",
+        vipAiAnalyticsErrFallback: "Could not load analytics right now. Please try again.",
+        vipAiAnalyticsSample1: "Which of my listings have the most views?",
+        vipAiAnalyticsSample2: "Why aren't some of my items selling fast?",
+        vipAiAnalyticsSample3: "How can I improve my listing titles and prices?",
+        vipAiAnalyticsSample4: "Give me a quick summary of my shop performance.",
         vipShopTiktokLabel: "TikTok Profile URL",
         vipShopTgChannelLabel: "Telegram Channel URL",
         vipShopSocialPendingBadge: "Pending Admin Approval",
@@ -10484,6 +10616,17 @@
         aiBannerQuotaPill: "Carraa AI Guyyaa Hafe: {remaining} / {limit}",
         aiBannerQuotaExhausted: "Daangaan AI guyyaa har'aa guuteera ({used}/{limit}). Boru ni haaromfama ykn guyyaatti {vipLimit} argachuuf gara VIP Elite ol-guddisaa.",
         aiBannerQuotaExhaustedVip: "Daangaan AI guyyaa har'aa guuteera ({used}/{limit}). Boru ni haaromfama.",
+        vipAiAnalyticsMenuTitle: "AI Performance Analytics",
+        vipAiAnalyticsSubtitle: "Odeeffannoo suuqii VIP dhuunfaa — daataa suuqii keetii qofa fayyadama.",
+        vipAiAnalyticsPlaceholder: "Ask AI about your shop performance...",
+        vipAiAnalyticsSendBtn: "Ergi",
+        vipAiAnalyticsEmptyTitle: "Suuqii kee xiinxaluuf gaaffii armaan olitti barreessi ykn yaada tokko cuqaasi.",
+        vipAiAnalyticsLoading: "Hojii suuqii kee xiinxalaa jira...",
+        vipAiAnalyticsErrFallback: "Amma xiinxala fiduu hin dandeenye. Maaloo irra deebi'ii yaali.",
+        vipAiAnalyticsSample1: "Beeksisa koo kamtu ilaalcha baay'ee argate?",
+        vipAiAnalyticsSample2: "Meeshaaleen koo tokko tokko maaliif dafanii hin gurguramne?",
+        vipAiAnalyticsSample3: "Mata-duree fi gatii meeshaalee koo akkamiin fooyyessuu danda'a?",
+        vipAiAnalyticsSample4: "Gabaasa gabaabaa raawwii suuqii koo naaf kenni.",
         vipShopTiktokLabel: "Liinkii TikTok",
         vipShopTgChannelLabel: "Liinkii Chaanala Telegram",
         vipShopSocialPendingBadge: "Eeyyama Admin Eegaa Jira",
@@ -11974,6 +12117,17 @@
         aiBannerQuotaPill: "የቀን AI ቀሪ እድል፡ {remaining} / {limit}",
         aiBannerQuotaExhausted: "የዛሬው የ AI አጠቃቀም ገደብ ደርሷል ({used}/{limit})። ነገ ይታደሳል ወይም በቀን {vipLimit} ለማግኘት ወደ VIP Elite ያሻሽሉ።",
         aiBannerQuotaExhaustedVip: "የዛሬው የ AI አጠቃቀም ገደብ ደርሷል ({used}/{limit})። ነገ ይታደሳል።",
+        vipAiAnalyticsMenuTitle: "AI Performance Analytics",
+        vipAiAnalyticsSubtitle: "የግል VIP የሱቅ ትንታኔ — የራስዎን የሱቅ መረጃ ብቻ ይጠቀማል።",
+        vipAiAnalyticsPlaceholder: "Ask AI about your shop performance...",
+        vipAiAnalyticsSendBtn: "ላክ",
+        vipAiAnalyticsEmptyTitle: "የሱቅዎን አፈጻጸም ለመተንተን ከላይ ጥያቄ ይጻፉ ወይም ከተጠቆሙት አንዱን ይጫኑ።",
+        vipAiAnalyticsLoading: "የሱቅዎን አፈጻጸም በመተንተን ላይ...",
+        vipAiAnalyticsErrFallback: "ትንታኔውን አሁን ማምጣት አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+        vipAiAnalyticsSample1: "የትኞቹ ማስታወቂያዎቼ ብዙ እይታ አግኝተዋል?",
+        vipAiAnalyticsSample2: "አንዳንድ እቃዎቼ ለምን በፍጥነት እየተሸጡ አይደለም?",
+        vipAiAnalyticsSample3: "የማስታወቂያ ርዕሶቼን እና ዋጋዎቼን እንዴት ማሻሻል እችላለሁ?",
+        vipAiAnalyticsSample4: "የሱቄን አፈጻጸም አጭር ማጠቃለያ ስጠኝ።",
         vipShopTiktokLabel: "የቲክቶክ ሊንክ",
         vipShopTgChannelLabel: "የቴሌግራም ቻናል ሊንክ",
         vipShopSocialPendingBadge: "የአድሚን ፍቃድ በመጠባበቅ ላይ",
@@ -13021,6 +13175,15 @@
         adminAgentError: "",
         adminAgentSnapshot: null,
         adminAgentLastReqAt: 0,
+        aiAnalytics: {
+          open: false,
+          input: "",
+          busy: false,
+          lastReqAt: 0,
+          question: "",
+          answer: "",
+          error: ""
+        },
         browseAiQuery: "",
         viewedIds: new Set(),
         sellerProfile: null,
@@ -20049,12 +20212,24 @@
           state.profileSection = "menu";
         }
 
+        const isVip = isClientVipActive(me);
+        const aiQuotaInfo = isVip ? getClientAiDailyQuotaInfo() : null;
         const totalNotifUnread = getTotalNotifUnread();
         const notifMeta = totalNotifUnread > 0 ? String(totalNotifUnread) : (me.canDm ? "" : "!");
         const walletMeta = `${getWalletBalance().toLocaleString("en-US")} ${t("birr")}`;
+        const vipAnalyticsMenuRow = isVip
+          ? [{
+              id: "ai_analytics",
+              label: t("vipAiAnalyticsMenuTitle"),
+              icon: "✨",
+              vipBadge: true,
+              meta: `${aiQuotaInfo.remaining}/${aiQuotaInfo.dailyLimit}`
+            }]
+          : [];
         const menuItems = isAdmin
           ? [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
+              ...vipAnalyticsMenuRow,
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
               { id: "wallet", label: t("walletMenuTitle"), icon: "💳", meta: walletMeta },
               { id: "saved", label: t("profMenuSavedItems"), icon: "💛", meta: String(state.saved.length) },
@@ -20066,6 +20241,7 @@
             ]
           : [
               { id: "overview", label: t("profMenuProfile"), icon: "👤", meta: "" },
+              ...vipAnalyticsMenuRow,
               { id: "notifications", label: t("profMenuNotifications"), icon: "🔔", meta: notifMeta },
               { id: "wallet", label: t("walletMenuTitle"), icon: "💳", meta: walletMeta },
               { id: "mine", label: t("profMenuMyItems"), icon: "📦", meta: state.mineLoadedOnce ? String(state.mine.length) : "" },
@@ -20110,6 +20286,7 @@
                         <span class="profile-menu-left">
                           <span class="profile-menu-icon">${m.icon}</span>
                           <span>${esc(m.label)}</span>
+                          ${m.vipBadge ? `<span class="vip-chip-sm">VIP</span>` : ""}
                         </span>
                         <span class="profile-menu-right">
                           ${m.meta ? `<span>${esc(m.meta)}</span>` : ""}
@@ -30020,6 +30197,235 @@
         if (card) card.innerHTML = "";
       }
 
+      function closeAiAnalyticsModal() {
+        if (state.aiAnalytics) {
+          state.aiAnalytics.open = false;
+        }
+        const bd = document.getElementById("aiAnalyticsBackdrop");
+        const page = document.getElementById("aiAnalyticsPage");
+        if (bd) {
+          bd.classList.remove("open");
+          bd.setAttribute("aria-hidden", "true");
+        }
+        if (page) page.innerHTML = "";
+        if (state.view === "profile" && state.profileSection === "menu") {
+          renderApp();
+        }
+      }
+
+      function renderAiAnalyticsModal() {
+        const bd = document.getElementById("aiAnalyticsBackdrop");
+        const page = document.getElementById("aiAnalyticsPage");
+        if (!bd || !page) return;
+        if (!isClientVipActive(state.me)) {
+          closeAiAnalyticsModal();
+          return;
+        }
+        const aState = state.aiAnalytics;
+        const quota = getClientAiDailyQuotaInfo();
+        const quotaPillText = t("aiBannerQuotaPill")
+          .replace("{remaining}", String(quota.remaining))
+          .replace("{limit}", String(quota.dailyLimit));
+        const limitReachedMsg = t("limitNoticeAiVip")
+          .replace("{count}", String(quota.dailyLimit));
+        const samples = [
+          t("vipAiAnalyticsSample1"),
+          t("vipAiAnalyticsSample2"),
+          t("vipAiAnalyticsSample3"),
+          t("vipAiAnalyticsSample4")
+        ];
+        const controlsDisabled = Boolean(aState.busy || quota.limitReached);
+
+        let answerAreaHtml = "";
+        if (aState.busy) {
+          answerAreaHtml = `
+            ${aState.question ? `<div class="ai-analytics-q-label">${esc(aState.question)}</div>` : ""}
+            <div class="state-box" style="margin:auto 0;padding:24px 10px;">
+              <span class="emoji">⏳</span>${esc(t("vipAiAnalyticsLoading"))}
+            </div>
+          `;
+        } else if (aState.answer) {
+          answerAreaHtml = `
+            ${aState.question ? `<div class="ai-analytics-q-label">${esc(aState.question)}</div>` : ""}
+            <div class="ai-analytics-answer-body ai-md-bubble">${formatAiMessageHtml(aState.answer)}</div>
+          `;
+        } else if (aState.error) {
+          answerAreaHtml = `
+            ${aState.question ? `<div class="ai-analytics-q-label">${esc(aState.question)}</div>` : ""}
+            <div class="ai-banner-limit-alert">${esc(aState.error)}</div>
+          `;
+        } else if (quota.limitReached) {
+          answerAreaHtml = `<div class="ai-banner-limit-alert">${esc(limitReachedMsg)}</div>`;
+        } else {
+          answerAreaHtml = `
+            <div class="state-box" style="margin:auto 0;padding:24px 10px;color:var(--text-muted);font-size:13px;">
+              <span class="emoji">📊</span>${esc(t("vipAiAnalyticsEmptyTitle"))}
+            </div>
+          `;
+        }
+
+        page.innerHTML = `
+          <div class="follows-modal-header ai-analytics-header">
+            <div style="min-width:0;">
+              <h3 id="aiAnalyticsTitle" style="margin:0;font-size:15.5px;">✨ ${esc(t("vipAiAnalyticsMenuTitle"))}</h3>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(t("vipAiAnalyticsSubtitle"))}</div>
+              <div id="aiAnalyticsQuotaPill" class="ai-banner-quota-pill${quota.limitReached ? " exhausted" : ""}">
+                ⚡ ${esc(quotaPillText)}
+              </div>
+            </div>
+            <button type="button" id="aiAnalyticsCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+          <div class="ai-analytics-scroll">
+            <div class="ai-analytics-input-row">
+              <input id="aiAnalyticsInput" class="input" type="text" maxlength="900" value="${esc(aState.input || "")}" placeholder="${esc(t("vipAiAnalyticsPlaceholder"))}"${controlsDisabled ? " disabled" : ""} />
+              <button type="button" id="aiAnalyticsSendBtn" class="btn btn-primary"${controlsDisabled ? " disabled" : ""}>${esc(t("vipAiAnalyticsSendBtn"))}</button>
+            </div>
+            <div class="ai-analytics-samples">
+              ${samples
+                .map(
+                  (q, idx) => `<button type="button" class="ai-analytics-sample-btn" data-ai-analytics-sample="${idx}"${controlsDisabled ? " disabled" : ""}>${esc(q)}</button>`
+                )
+                .join("")}
+            </div>
+            <div id="aiAnalyticsAnswerArea" class="ai-analytics-answer-area">
+              ${answerAreaHtml}
+            </div>
+          </div>
+        `;
+
+        const closeBtn = document.getElementById("aiAnalyticsCloseBtn");
+        if (closeBtn) closeBtn.addEventListener("click", closeAiAnalyticsModal);
+
+        const inputEl = document.getElementById("aiAnalyticsInput");
+        const sendBtn = document.getElementById("aiAnalyticsSendBtn");
+        if (inputEl) {
+          inputEl.addEventListener("input", () => {
+            aState.input = inputEl.value;
+          });
+          inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              sendAiAnalyticsQuestion(inputEl.value);
+            }
+          });
+        }
+        if (sendBtn) {
+          sendBtn.addEventListener("click", () => {
+            sendAiAnalyticsQuestion(inputEl ? inputEl.value : aState.input);
+          });
+        }
+        page.querySelectorAll("[data-ai-analytics-sample]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-ai-analytics-sample"));
+            const chosen = samples[idx] || "";
+            if (!chosen) return;
+            aState.input = chosen;
+            if (inputEl) inputEl.value = chosen;
+            sendAiAnalyticsQuestion(chosen);
+          });
+        });
+      }
+
+      async function sendAiAnalyticsQuestion(rawText) {
+        const aState = state.aiAnalytics;
+        if (!aState || aState.busy) return;
+        if (!isClientVipActive(state.me)) {
+          closeAiAnalyticsModal();
+          renderApp();
+          return;
+        }
+        const question = String(rawText || "").trim().slice(0, 900);
+        if (!question) return;
+
+        const nowMs = Date.now();
+        if (nowMs - Number(aState.lastReqAt || 0) < 2000) {
+          showToast(t("aiCooldownWait"));
+          return;
+        }
+
+        const quota = getClientAiDailyQuotaInfo();
+        if (quota.limitReached) {
+          const limitMsg = t("limitNoticeAiVip").replace("{count}", String(quota.dailyLimit));
+          aState.error = limitMsg;
+          aState.answer = "";
+          showToast(limitMsg);
+          renderAiAnalyticsModal();
+          return;
+        }
+
+        const hasStatsToken = /\b(my listings?|my items?|my views?|how many views|my ads?|performance|deals?)\b|view.*my|meeshaa koo|ilaalcha|የኔ.*ዕቃ|እይታ/i.test(question);
+        const hasGeez = /[\u1200-\u137f]/.test(question);
+        const scopedPrompt = (
+          hasStatsToken
+            ? question
+            : hasGeez
+            ? `${question} (የኔ ዕቃ እይታ)`
+            : state.lang === "om"
+            ? `${question} (meeshaa koo ilaalcha)`
+            : `${question} (my listings performance)`
+        ).slice(0, 1000);
+
+        aState.lastReqAt = nowMs;
+        aState.busy = true;
+        aState.input = question;
+        aState.question = question;
+        aState.answer = "";
+        aState.error = "";
+        renderAiAnalyticsModal();
+
+        try {
+          const res = await api("/api/ai", {
+            method: "POST",
+            body: JSON.stringify({
+              task: "chat",
+              messages: [{ role: "user", content: scopedPrompt }]
+            })
+          });
+          if (state.me) {
+            if (!state.me.usage || typeof state.me.usage !== "object") {
+              state.me.usage = {};
+            }
+            state.me.usage.ai_requests_today = Number(state.me.usage.ai_requests_today || 0) + 1;
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          }
+          aState.answer = String(res?.text || "").trim() || t("vipAiAnalyticsErrFallback");
+          aState.input = "";
+        } catch (err) {
+          const errMsg = (err && err.message) || t("vipAiAnalyticsErrFallback");
+          if (state.me && err && Number(err.status) === 429 && /limit/i.test(errMsg)) {
+            if (!state.me.usage || typeof state.me.usage !== "object") {
+              state.me.usage = {};
+            }
+            const uLim = getClientUserLimits();
+            state.me.usage.ai_requests_today = Math.max(
+              Number(state.me.usage.ai_requests_today || 0),
+              Number(uLim.maxAiDaily || 25)
+            );
+            writeOfflineCache(OFFLINE_CACHE_KEYS.me, state.me);
+          }
+          aState.error = errMsg;
+          showToast(errMsg);
+        } finally {
+          aState.busy = false;
+          if (aState.open) {
+            renderAiAnalyticsModal();
+          }
+        }
+      }
+
+      function openAiAnalyticsModal() {
+        if (!isClientVipActive(state.me)) {
+          closeAiAnalyticsModal();
+          return;
+        }
+        const bd = document.getElementById("aiAnalyticsBackdrop");
+        if (!bd) return;
+        state.aiAnalytics.open = true;
+        renderAiAnalyticsModal();
+        bd.classList.add("open");
+        bd.setAttribute("aria-hidden", "false");
+      }
+
       document.getElementById("followsModalBackdrop").addEventListener("click", (e) => {
         if (e.target.id === "followsModalBackdrop") closeFollowsModal();
       });
@@ -30028,6 +30434,11 @@
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const aiAnalyticsBd = document.getElementById("aiAnalyticsBackdrop");
+          if (aiAnalyticsBd && aiAnalyticsBd.classList.contains("open")) {
+            closeAiAnalyticsModal();
+            return;
+          }
           const aiBd = document.getElementById("aiShopBannerBackdrop");
           if (aiBd && aiBd.classList.contains("open")) {
             closeAiShopBannerModal();
@@ -32319,6 +32730,11 @@
             const isAdmin = Boolean(state.me && state.me.isAdmin);
             if (sec === "admin" && !isAdmin) return;
             if (sec === "mine" && isAdmin) return;
+            if (sec === "ai_analytics") {
+              if (!isClientVipActive(state.me)) return;
+              openAiAnalyticsModal();
+              return;
+            }
             if (sec === "overview") {
               state.view = "profile";
               state.profileSection = "menu";
