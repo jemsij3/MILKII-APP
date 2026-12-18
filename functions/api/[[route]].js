@@ -533,7 +533,7 @@ const CATEGORIES = {
         type: "text",
         required: true,
         maxLength: 80,
-        label: { en: "Brand / Make", om: "Biraandii", am: "ብራንድ / ሞዴል" },
+        label: { en: "Brand / Make", om: "Biraandii", am: "ብራንድ" },
         placeholder: { en: "e.g. Toyota, Hyundai, Suzuki", om: "fkn. Toyota, Hyundai, Suzuki", am: "ምሳሌ፡ Toyota, Hyundai" }
       },
       {
@@ -877,6 +877,7 @@ const CATEGORIES = {
         key: "size",
         type: "text",
         required: true,
+        requiredSubcats: ["mens_clothing", "womens_clothing", "kids_clothing", "shoes"],
         maxLength: 80,
         label: { en: "Size", om: "Safara (Size)", am: "መጠን (Size)" },
         placeholder: { en: "S, M, L, 42, One size", om: "S, M, L, 42, One size", am: "S, M, L, 42" }
@@ -1152,7 +1153,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 80,
-        label: { en: "Size (optional)", om: "Safara", am: "መጠን" },
+        label: { en: "Size (optional)", om: "Safara (dirqama miti)", am: "መጠን (አማራጭ)" },
         placeholder: { en: "e.g. 6-12 months", om: "fkn. Ji'a 6-12", am: "ምሳሌ፡ 6-12 ወር" }
       },
       {
@@ -1485,7 +1486,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 80,
-        label: { en: "Brand (optional)", om: "Biraandii", am: "ብራንድ" },
+        label: { en: "Brand (optional)", om: "Biraandii (dirqama miti)", am: "ብራንድ (አማራጭ)" },
         placeholder: { en: "e.g. Adidas, Giant, Decathlon", om: "fkn. Adidas, Giant", am: "ምሳሌ፡ Adidas, Giant" }
       },
       {
@@ -1493,7 +1494,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 80,
-        label: { en: "Size / Weight (optional)", om: "Safara / Ulfaatina", am: "መጠን / ክብደት" },
+        label: { en: "Size / Weight (optional)", om: "Safara / Ulfaatina (dirqama miti)", am: "መጠን / ክብደት (አማራጭ)" },
         placeholder: { en: "e.g. 10kg, Size 43", om: "fkn. 10kg, Lakk. 43", am: "ምሳሌ፡ 10 ኪሎ፣ ቁጥር 43" }
       },
       {
@@ -1691,7 +1692,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 160,
-        label: { en: "Organizer / Note (optional)", om: "Qopheessaa / Yaadannoo", am: "አዘጋጅ / ማስታወሻ" },
+        label: { en: "Organizer / Note (optional)", om: "Qopheessaa / Yaadannoo (dirqama miti)", am: "አዘጋጅ / ማስታወሻ (አማራጭ)" },
         placeholder: { en: "e.g. Free entry, call or DM on Telegram", om: "fkn. Seensi bilisaa, Telegram irratti dubbisaa", am: "ምሳሌ፡ መግቢያ ነጻ፣ በቴሌግራም ያናግሩ" }
       }
     ]
@@ -1829,7 +1830,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 100,
-        label: { en: "Company / Employer (optional)", om: "Dhaabbata / Hojjechiisaa", am: "ድርጅት / ቀጣሪ" },
+        label: { en: "Company / Employer (optional)", om: "Dhaabbata / Hojjechiisaa (dirqama miti)", am: "ድርጅት / ቀጣሪ (አማራጭ)" },
         placeholder: { en: "e.g. Abay Trading PLC", om: "fkn. Abay Trading PLC", am: "ምሳሌ፡ አባይ ትሬዲንግ" }
       },
       {
@@ -1837,7 +1838,7 @@ const CATEGORIES = {
         type: "text",
         required: false,
         maxLength: 120,
-        label: { en: "Qualification (optional)", om: "Sadarkaa barnootaa", am: "የትምህርት ዝግጅት" },
+        label: { en: "Qualification (optional)", om: "Sadarkaa barnootaa (dirqama miti)", am: "የትምህርት ዝግጅት (አማራጭ)" },
         placeholder: { en: "e.g. BA Degree, Grade 10+", om: "fkn. Digirii, Kutaa 10+", am: "ምሳሌ፡ ዲግሪ፣ 10ኛ ክፍል+" }
       }
     ]
@@ -7327,7 +7328,7 @@ function isValidDateYmd(str) {
   return d.toISOString().slice(0, 10) === str;
 }
 
-function validateAttrs(catKey, rawAttrs) {
+function validateAttrs(catKey, rawAttrs, subcatKey = "") {
   const cat = CATEGORIES[catKey];
   if (!cat) {
     return { error: "Invalid category." };
@@ -7341,10 +7342,14 @@ function validateAttrs(catKey, rawAttrs) {
   for (const field of cat.fields) {
     const rawVal = input[field.key];
     const label = field.label.en;
+    const isReq =
+      Array.isArray(field.requiredSubcats) && subcatKey
+        ? field.requiredSubcats.includes(subcatKey)
+        : Boolean(field.required);
 
     if (field.type === "select") {
       if (rawVal === undefined || rawVal === null || rawVal === "") {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       if (typeof rawVal !== "string") {
@@ -7357,7 +7362,7 @@ function validateAttrs(catKey, rawAttrs) {
       clean[field.key] = rawVal;
     } else if (field.type === "multiselect") {
       if (rawVal === undefined || rawVal === null) {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       if (!Array.isArray(rawVal)) {
@@ -7376,13 +7381,13 @@ function validateAttrs(catKey, rawAttrs) {
         }
       }
       if (deduped.length === 0) {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       clean[field.key] = deduped;
     } else if (field.type === "text") {
       if (rawVal === undefined || rawVal === null) {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       if (typeof rawVal !== "string") {
@@ -7390,7 +7395,7 @@ function validateAttrs(catKey, rawAttrs) {
       }
       const trimmed = rawVal.trim();
       if (!trimmed) {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       if (field.maxLength && trimmed.length > field.maxLength) {
@@ -7399,7 +7404,7 @@ function validateAttrs(catKey, rawAttrs) {
       clean[field.key] = trimmed;
     } else if (field.type === "number") {
       if (rawVal === undefined || rawVal === null || rawVal === "") {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       const num = typeof rawVal === "number" ? rawVal : Number(String(rawVal).trim());
@@ -7415,7 +7420,7 @@ function validateAttrs(catKey, rawAttrs) {
       clean[field.key] = num;
     } else if (field.type === "date") {
       if (rawVal === undefined || rawVal === null || rawVal === "") {
-        if (field.required) return { error: `${label} is required.` };
+        if (isReq) return { error: `${label} is required.` };
         continue;
       }
       if (typeof rawVal !== "string" || !isValidDateYmd(rawVal.trim())) {
@@ -8707,7 +8712,7 @@ async function handleCreateItem(context, request, env, user) {
     return err("Please select the language of your title and description.");
   }
 
-  const attrCheck = validateAttrs(cat, body.attrs);
+  const attrCheck = validateAttrs(cat, body.attrs, subcat);
   if (attrCheck.error) {
     return err(attrCheck.error);
   }
@@ -9216,7 +9221,7 @@ async function handleEditItem(request, env, user, itemId) {
     return err("Please select the language of your title and description.");
   }
 
-  const attrCheck = validateAttrs(cat, body.attrs !== undefined ? body.attrs : safeJsonParse(existing.attrs, {}));
+  const attrCheck = validateAttrs(cat, body.attrs !== undefined ? body.attrs : safeJsonParse(existing.attrs, {}), existing.subcat || "");
   if (attrCheck.error) {
     return err(attrCheck.error);
   }
