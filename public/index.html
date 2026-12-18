@@ -2956,6 +2956,58 @@
       border-top: 1px solid var(--border);
     }
 
+    .choice-reason-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .choice-reason-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .choice-reason-opt.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .choice-reason-radio {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-reason-opt.active .choice-reason-radio {
+      border-color: var(--primary);
+    }
+
+    .choice-reason-opt.active .choice-reason-radio::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
     .rbac-section-block {
       margin-bottom: 14px;
     }
@@ -8238,7 +8290,9 @@
         renewedOkToast: "Listing renewed for {days} days!",
         soldModalTitle: "How did you sell or remove this item?",
         markSoldModalTitle: "Where was this item sold?",
-        soldOnMilkiiBtn: "Sold on Milkii (+5 pts)",
+        soldChoiceSelectHint: "Please select one reason to continue.",
+        confirmDeleteBtn: "Confirm Delete",
+        soldOnMilkiiBtn: "Sold on Milkii",
         soldElsewhereBtn: "Sold Elsewhere",
         removeNotSoldBtn: "Remove / Not Sold",
         soldMilkiiOkToast: "Marked sold on Milkii! +{pts} engagement pts.",
@@ -8908,6 +8962,8 @@
         vipShopSocialApprovedBadge: "Approved",
         vipShopSocialRejectedBadge: "Rejected / Removed",
         vipShopManageBtn: "Manage My Shop",
+        shopFolderIdentityTitle: "Shop Banner & Identity",
+        shopFolderSocialTitle: "Social Media (VIP Only)",
         vipShopViewFullBtn: "View Full Shop",
         vipShopShareBtn: "Share Shop",
         vipShopShareOwnerOnly: "Only the shop owner can share this VIP shop.",
@@ -9724,7 +9780,9 @@
         renewedOkToast: "Beeksisni guyyaa {days}f haaromfameera!",
         soldModalTitle: "Meeshaa kana akkamiin gurgurtan ykn haqxan?",
         markSoldModalTitle: "Meeshaan kun eessatti gurgurame?",
-        soldOnMilkiiBtn: "Milkii irratti gurgurame (+5 qabxii)",
+        soldChoiceSelectHint: "Itti fufuuf sababa tokko filadhaa.",
+        confirmDeleteBtn: "Haquu Mirkaneessi",
+        soldOnMilkiiBtn: "Milkii irratti gurgurame",
         soldElsewhereBtn: "Bakka biraatti gurgurame",
         removeNotSoldBtn: "Haqi / Hin gurguramne",
         soldMilkiiOkToast: "Milkii irratti gurguramuu isaa galmaa'eera! +{pts} qabxii.",
@@ -10394,6 +10452,8 @@
         vipShopSocialApprovedBadge: "Eeyyamameera",
         vipShopSocialRejectedBadge: "Kufame / Haqameera",
         vipShopManageBtn: "Suuqii Koo Bulchi",
+        shopFolderIdentityTitle: "Baanaarii fi Eenyummaa Suuqii",
+        shopFolderSocialTitle: "Miidiyaa Hawaasaa (VIP Qofaaf)",
         vipShopViewFullBtn: "Suuqii Guutuu Ilaali",
         vipShopShareBtn: "Suuqii Qoodi",
         vipShopShareOwnerOnly: "Abbaa suuqii VIP qofatu liinkii suuqii kanaa qooduu danda'a.",
@@ -11210,7 +11270,9 @@
         renewedOkToast: "ማስታወቂያው ለ{days} ቀናት ታድሷል!",
         soldModalTitle: "ይህን እቃ እንዴት ሸጡት ወይም አስወገዱት?",
         markSoldModalTitle: "ይህ እቃ የት ተሸጠ?",
-        soldOnMilkiiBtn: "በMilkii ተሸጠ (+5 ነጥብ)",
+        soldChoiceSelectHint: "ለመቀጠል እባክዎ አንድ ምክንያት ይምረጡ።",
+        confirmDeleteBtn: "መሰረዝን አረጋግጥ",
+        soldOnMilkiiBtn: "በMilkii ተሸጠ",
         soldElsewhereBtn: "ሌላ ቦታ ተሸጠ",
         removeNotSoldBtn: "አስወግድ / አልተሸጠም",
         soldMilkiiOkToast: "በMilkii መሸጡ ተመዝግቧል! +{pts} ነጥብ።",
@@ -11880,6 +11942,8 @@
         vipShopSocialApprovedBadge: "ጸድቋል",
         vipShopSocialRejectedBadge: "ተቀባይነት አላገኘም / ተወግዷል",
         vipShopManageBtn: "ሱቄን አስተዳድር",
+        shopFolderIdentityTitle: "የሱቅ ባነር እና መረጃ",
+        shopFolderSocialTitle: "ማህበራዊ ሚዲያ (ለVIP ብቻ)",
         vipShopViewFullBtn: "ሙሉ ሱቅ ይመልከቱ",
         vipShopShareBtn: "ሱቅ አጋራ",
         vipShopShareOwnerOnly: "የዚህን VIP ሱቅ ሊንክ ማጋራት የሚችለው የሱቁ ባለቤት ብቻ ነው።",
@@ -16517,6 +16581,7 @@
         const vipActive = isClientVipActive(me);
         const savedTiktok = String(me.shopTiktokUrl || "").trim();
         const savedTgChannel = String(me.shopTelegramChannelUrl || "").trim();
+        const defaultOpenFolders = { identity: true, hours: false, social: false };
 
         const draft = draftOverride
           ? Object.assign(
@@ -16524,7 +16589,14 @@
                 cityChipsOpen:
                   draftOverride.cityChipsOpen !== undefined
                     ? Boolean(draftOverride.cityChipsOpen)
-                    : !String(draftOverride.shopCity || "").trim()
+                    : !String(draftOverride.shopCity || "").trim(),
+                openFolders: Object.assign(
+                  {},
+                  defaultOpenFolders,
+                  draftOverride.openFolders && typeof draftOverride.openFolders === "object"
+                    ? draftOverride.openFolders
+                    : {}
+                )
               },
               draftOverride
             )
@@ -16538,9 +16610,15 @@
               shopTelegramChannelUrl: savedTgChannel,
               unlockTiktok: !savedTiktok,
               unlockTgChannel: !savedTgChannel,
-              workingHours: cloneWorkingHours(me.workingHours)
+              workingHours: cloneWorkingHours(me.workingHours),
+              openFolders: Object.assign({}, defaultOpenFolders)
             };
         let shopCityChipsOpen = Boolean(draft.cityChipsOpen);
+        const openFolders = Object.assign(
+          {},
+          defaultOpenFolders,
+          draft.openFolders && typeof draft.openFolders === "object" ? draft.openFolders : {}
+        );
         const wh = cloneWorkingHours(draft.workingHours);
         draft.workingHours = wh;
 
@@ -16563,14 +16641,36 @@
             ? `<span class="status-badge st-rejected" style="margin-top:0;">✕ ${esc(t("vipShopSocialRejectedBadge"))}</span>`
             : "";
 
-        sheet.innerHTML = `
-          <div class="sheet-handle"></div>
-          <div class="sheet-header">
-            <h3 style="margin:0;">🏬 ${esc(t("vipShopManageBtn"))}</h3>
-            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
-          </div>
+        const hoursBadgeText = wh.enabled
+          ? wh.tempClosed
+            ? t("whTempClosedLabel")
+            : t("toggleOn")
+          : t("toggleOff");
+        const socialFolderBadge = vipActive ? "VIP" : "🔒 VIP";
 
-          <div class="section-card">
+        const renderShopFolder = (key, title, badgeText, bodyHtml) => {
+          const isOpen = Boolean(openFolders[key]);
+          return `
+            <div class="settings-folder" data-shop-folder="${esc(key)}">
+              <button type="button" class="settings-folder-head" data-shop-folder-toggle="${esc(key)}" aria-expanded="${isOpen ? "true" : "false"}">
+                <span class="settings-folder-head-left">
+                  <span data-shop-folder-icon style="font-size:18px;flex-shrink:0;">${isOpen ? "📂" : "📁"}</span>
+                  <span class="settings-folder-title">${esc(title)}</span>
+                </span>
+                <span class="settings-folder-right">
+                  ${badgeText ? `<span class="settings-folder-badge">${esc(badgeText)}</span>` : ""}
+                  <span data-shop-folder-arrow style="font-size:13px;color:var(--text-muted);font-weight:800;">${isOpen ? "▾" : "▸"}</span>
+                </span>
+              </button>
+              <div class="settings-folder-body" data-shop-folder-body="${esc(key)}"${isOpen ? "" : ' style="display:none;"'}>
+                ${bodyHtml}
+              </div>
+            </div>
+          `;
+        };
+
+        const identityFolderBody = `
+          <div style="margin-bottom:14px;">
             <label class="field-label"><span>${esc(t("vipShopBannerLabel"))}</span></label>
             <div class="shop-banner-cover">
               ${
@@ -16589,189 +16689,206 @@
             }
             <div class="row-sub" style="margin-bottom:8px;">${esc(t("vipShopBannerHint"))}</div>
             <div class="action-row">
-              <input id="shopBannerFileInput" type="file" accept="image/*" style="display:none;" />
-              <button type="button" id="shopBannerUploadBtn" class="btn btn-sm btn-primary" ${state.shopBannerUploading ? "disabled" : ""}>
-                🖼️ ${esc(state.shopBannerUploading ? t("loading") : t("vipShopUploadBannerBtn"))}
-              </button>
               <button type="button" id="shopBannerAiCreateBtn" class="btn btn-sm" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:var(--warn-ink, #fcd34d);" ${state.shopBannerUploading ? "disabled" : ""}>
                 ✨ ${esc(t("vipShopCreateAiBannerBtn"))}
               </button>
-              ${
-                bannerUrl
-                  ? `<button type="button" id="shopBannerRemoveBtn" class="btn btn-sm btn-danger" ${state.shopBannerUploading ? "disabled" : ""}>${esc(t("vipShopRemoveBannerBtn"))}</button>`
-                  : ""
-              }
             </div>
           </div>
 
-          <div class="section-card" style="margin-bottom:0;">
-            <div class="field-group">
-              <label class="field-label" for="shopNameInput"><span>${esc(t("vipShopNameLabel"))}</span></label>
-              <input id="shopNameInput" class="input" type="text" maxlength="80" value="${esc(draft.shopName)}" placeholder="${esc(t("vipShopNamePlaceholder"))}" />
-            </div>
+          <div class="field-group">
+            <label class="field-label" for="shopNameInput"><span>${esc(t("vipShopNameLabel"))}</span></label>
+            <input id="shopNameInput" class="input" type="text" maxlength="80" value="${esc(draft.shopName)}" placeholder="${esc(t("vipShopNamePlaceholder"))}" />
+          </div>
 
-            <div class="field-group">
-              <label class="field-label" for="shopTaglineInput">
-                <span>${esc(t("vipShopTaglineLabel"))}</span>
-                <span id="shopTaglineCount" class="char-count">${esc(draft.shopTagline.length)}/100</span>
-              </label>
-              <input id="shopTaglineInput" class="input" type="text" maxlength="100" value="${esc(draft.shopTagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
-            </div>
+          <div class="field-group">
+            <label class="field-label" for="shopTaglineInput">
+              <span>${esc(t("vipShopTaglineLabel"))}</span>
+              <span id="shopTaglineCount" class="char-count">${esc(draft.shopTagline.length)}/100</span>
+            </label>
+            <input id="shopTaglineInput" class="input" type="text" maxlength="100" value="${esc(draft.shopTagline)}" placeholder="${esc(t("vipShopTaglinePlaceholder"))}" />
+          </div>
 
-            <div class="field-group">
-              <label class="field-label" for="shopRegionSelect"><span>📍 ${esc(t("shopLocationRegionLabel"))}</span></label>
-              <select id="shopRegionSelect" class="select">
-                <option value="">${esc(t("shopLocationRegionNone"))}</option>
-                ${regionsList
-                  .map(
-                    (r) =>
-                      `<option value="${esc(r.v)}"${draft.shopRegion === r.v ? " selected" : ""}>${esc(lval(r))}</option>`
-                  )
-                  .join("")}
-              </select>
-            </div>
+          <div class="field-group">
+            <label class="field-label" for="shopRegionSelect"><span>📍 ${esc(t("shopLocationRegionLabel"))}</span></label>
+            <select id="shopRegionSelect" class="select">
+              <option value="">${esc(t("shopLocationRegionNone"))}</option>
+              ${regionsList
+                .map(
+                  (r) =>
+                    `<option value="${esc(r.v)}"${draft.shopRegion === r.v ? " selected" : ""}>${esc(lval(r))}</option>`
+                )
+                .join("")}
+            </select>
+          </div>
 
-            <div class="field-group">
-              <label class="field-label" for="shopCityInput">
-                <span>${esc(t("shopLocationCityLabel"))}</span>
-                <span id="shopCityCount" class="char-count">${esc(draft.shopCity.length)}/40</span>
-              </label>
-              <input id="shopCityInput" class="input" type="text" maxlength="40" value="${esc(draft.shopCity)}" placeholder="${esc(t("shopLocationCityPlaceholder"))}" />
-              ${
-                regionCitySuggestions.length
-                  ? `<div id="shopCityQuickPlaces" class="quick-places"${shopCityChipsOpen ? "" : ' style="display:none;"'}>
-                      ${regionCitySuggestions
-                        .map(
-                          (c) => `<button type="button" class="quick-place-btn${draft.shopCity === c ? " active" : ""}" data-shop-pick-city="${esc(c)}">${esc(c)}</button>`
-                        )
-                        .join("")}
-                    </div>`
-                  : ""
-              }
-              <div class="row-sub" style="margin-top:4px;">${esc(t("shopLocationNoApprovalHint"))}</div>
-            </div>
-
-            <div class="wh-manage-box">
-              <div class="wh-manage-head">
-                <div style="min-width:0;flex:1;">
-                  <div style="font-size:13px;font-weight:800;">🕒 ${esc(t("whSectionTitle"))}</div>
-                  <div class="row-sub" style="margin-top:2px;">${esc(t("whToggleHint"))}</div>
-                </div>
-                <label class="cmp-switch-wrap" style="flex-shrink:0;">
-                  <input id="shopWhEnabledInput" type="checkbox"${wh.enabled ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                  <span class="cmp-switch${wh.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                  <span class="cmp-switch-text">${esc(wh.enabled ? t("toggleOn") : t("toggleOff"))}</span>
-                </label>
-              </div>
-              ${
-                wh.enabled
-                  ? `
-                    <div class="wh-preset-row">
-                      <button type="button" class="wh-preset-btn${wh.preset === "24_7" ? " active" : ""}" data-wh-preset="24_7">${esc(t("whPreset247"))}</button>
-                      <button type="button" class="wh-preset-btn${wh.preset === "mon_sat" ? " active" : ""}" data-wh-preset="mon_sat">${esc(t("whPresetMonSat"))}</button>
-                      <button type="button" class="wh-preset-btn${wh.preset === "custom" ? " active" : ""}" data-wh-preset="custom">${esc(t("whPresetCustom"))}</button>
-                    </div>
-                    ${
-                      wh.preset === "24_7"
-                        ? `<div class="row-sub" style="margin-top:8px;">🕒 ${esc(t("whAllDays247Hint"))}</div>`
-                        : wh.preset === "mon_sat"
-                        ? `<div class="wh-time-grid">
-                             <div>
-                               <label class="field-label" for="shopWhOpenTimeInput" style="font-size:11.5px;"><span>${esc(t("whOpenTimeLabel"))}</span></label>
-                               <input id="shopWhOpenTimeInput" class="wh-day-time" type="time" value="${esc(wh.openTime)}" />
-                             </div>
-                             <div>
-                               <label class="field-label" for="shopWhCloseTimeInput" style="font-size:11.5px;"><span>${esc(t("whCloseTimeLabel"))}</span></label>
-                               <input id="shopWhCloseTimeInput" class="wh-day-time" type="time" value="${esc(wh.closeTime)}" />
-                             </div>
-                           </div>
-                           <div class="row-sub" style="margin-top:6px;">${esc(t("whPresetMonSat"))} · ${esc(t("whDaySun"))}: ${esc(t("whDayClosed"))}</div>`
-                        : `<div class="wh-custom-list">
-                             ${WORKING_HOURS_DAY_KEYS.map((dk) => {
-                               const dCfg = wh.days[dk] || { open: false, from: "08:30", to: "18:00" };
-                               return `
-                                 <div class="wh-day-row">
-                                   <label class="wh-day-toggle">
-                                     <input type="checkbox" data-wh-day-toggle="${esc(dk)}"${dCfg.open ? " checked" : ""} />
-                                     <span>${esc(getWorkingHoursDayLabel(dk))}</span>
-                                   </label>
-                                   <input type="time" class="wh-day-time" data-wh-day-from="${esc(dk)}" value="${esc(dCfg.from)}"${!dCfg.open ? " disabled" : ""} />
-                                   <input type="time" class="wh-day-time" data-wh-day-to="${esc(dk)}" value="${esc(dCfg.to)}"${!dCfg.open ? " disabled" : ""} />
-                                 </div>
-                               `;
-                             }).join("")}
-                           </div>`
-                    }
-                    <div class="wh-temp-closed-row">
-                      <div style="min-width:0;flex:1;">
-                        <div style="font-size:12.5px;font-weight:800;color:${wh.tempClosed ? "var(--danger-ink, #fca5a5)" : "var(--text)"};">⏸ ${esc(t("whTempClosedLabel"))}</div>
-                        <div class="row-sub" style="margin-top:2px;">${esc(t("whTempClosedHint"))}</div>
-                      </div>
-                      <label class="cmp-switch-wrap" style="flex-shrink:0;">
-                        <input id="shopWhTempClosedInput" type="checkbox"${wh.tempClosed ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
-                        <span class="cmp-switch${wh.tempClosed ? " on" : ""}" style="${wh.tempClosed ? "background:var(--danger);border-color:var(--danger);" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
-                        <span class="cmp-switch-text">${esc(wh.tempClosed ? t("toggleOn") : t("toggleOff"))}</span>
-                      </label>
-                    </div>
-                  `
-                  : (me.workingHours ? `<div class="row-sub" style="margin-top:6px;">${esc(t("whSavedPausedHint"))}</div>` : "")
-              }
-            </div>
-
+          <div class="field-group" style="margin-bottom:0;">
+            <label class="field-label" for="shopCityInput">
+              <span>${esc(t("shopLocationCityLabel"))}</span>
+              <span id="shopCityCount" class="char-count">${esc(draft.shopCity.length)}/40</span>
+            </label>
+            <input id="shopCityInput" class="input" type="text" maxlength="40" value="${esc(draft.shopCity)}" placeholder="${esc(t("shopLocationCityPlaceholder"))}" />
             ${
-              vipActive
-                ? `
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 6px;">
-                    <strong style="font-size:13px;">🔗 ${esc(t("vipShopTiktokBtn"))} &amp; ${esc(t("vipShopTgChannelBtn"))}</strong>
-                    ${socialBadgeHtml}
-                  </div>
-                  <div class="row-sub" style="margin-bottom:10px;">${esc(t("vipSocialRuleHint"))}</div>
-
-                  <div class="field-group">
-                    <label class="field-label" for="shopTiktokInput"><span>${esc(t("vipShopTiktokLabel"))}</span></label>
-                    ${
-                      savedTiktok && !draft.unlockTiktok
-                        ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                             <input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
-                             <button type="button" id="replaceTiktokBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
-                             <button type="button" id="deleteTiktokBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
-                           </div>`
-                        : `<input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" placeholder="https://www.tiktok.com/@yourshop" />`
-                    }
-                  </div>
-
-                  <div class="field-group">
-                    <label class="field-label" for="shopTgChannelInput"><span>${esc(t("vipShopTgChannelLabel"))}</span></label>
-                    ${
-                      savedTgChannel && !draft.unlockTgChannel
-                        ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                             <input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
-                             <button type="button" id="replaceTgChannelBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
-                             <button type="button" id="deleteTgChannelBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
-                           </div>`
-                        : `<input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" placeholder="https://t.me/yourchannel or @yourchannel" />`
-                    }
-                  </div>
-                `
-                : `
-                  <div class="vip-social-lock-box">
-                    <div style="font-weight:800;font-size:13px;color:var(--warn-ink, #fcd34d);margin-bottom:4px;">🔒 ${esc(t("vipSocialLockedTitle"))}</div>
-                    <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">${esc(t("vipSocialLockedDesc"))}</div>
-                  </div>
-                `
+              regionCitySuggestions.length
+                ? `<div id="shopCityQuickPlaces" class="quick-places"${shopCityChipsOpen ? "" : ' style="display:none;"'}>
+                    ${regionCitySuggestions
+                      .map(
+                        (c) => `<button type="button" class="quick-place-btn${draft.shopCity === c ? " active" : ""}" data-shop-pick-city="${esc(c)}">${esc(c)}</button>`
+                      )
+                      .join("")}
+                  </div>`
+                : ""
             }
-
-            ${state.shopManageError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.shopManageError)}</div>` : ""}
-
-            <button type="button" id="saveShopSettingsBtn" class="btn btn-primary" style="width:100%;" ${state.shopManageSaving ? "disabled" : ""}>
-              ${esc(state.shopManageSaving ? t("loading") : t("vipShopSaveBtn"))}
-            </button>
+            <div class="row-sub" style="margin-top:4px;">${esc(t("shopLocationNoApprovalHint"))}</div>
           </div>
+        `;
+
+        const hoursFolderBody = `
+          <div class="wh-manage-box" style="margin:0;padding:0;border:0;background:transparent;">
+            <div class="wh-manage-head">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:800;">🕒 ${esc(t("whSectionTitle"))}</div>
+                <div class="row-sub" style="margin-top:2px;">${esc(t("whToggleHint"))}</div>
+              </div>
+              <label class="cmp-switch-wrap" style="flex-shrink:0;">
+                <input id="shopWhEnabledInput" type="checkbox"${wh.enabled ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                <span class="cmp-switch${wh.enabled ? " on" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                <span class="cmp-switch-text">${esc(wh.enabled ? t("toggleOn") : t("toggleOff"))}</span>
+              </label>
+            </div>
+            ${
+              wh.enabled
+                ? `
+                  <div class="wh-preset-row">
+                    <button type="button" class="wh-preset-btn${wh.preset === "24_7" ? " active" : ""}" data-wh-preset="24_7">${esc(t("whPreset247"))}</button>
+                    <button type="button" class="wh-preset-btn${wh.preset === "mon_sat" ? " active" : ""}" data-wh-preset="mon_sat">${esc(t("whPresetMonSat"))}</button>
+                    <button type="button" class="wh-preset-btn${wh.preset === "custom" ? " active" : ""}" data-wh-preset="custom">${esc(t("whPresetCustom"))}</button>
+                  </div>
+                  ${
+                    wh.preset === "24_7"
+                      ? `<div class="row-sub" style="margin-top:8px;">🕒 ${esc(t("whAllDays247Hint"))}</div>`
+                      : wh.preset === "mon_sat"
+                      ? `<div class="wh-time-grid">
+                           <div>
+                             <label class="field-label" for="shopWhOpenTimeInput" style="font-size:11.5px;"><span>${esc(t("whOpenTimeLabel"))}</span></label>
+                             <input id="shopWhOpenTimeInput" class="wh-day-time" type="time" value="${esc(wh.openTime)}" />
+                           </div>
+                           <div>
+                             <label class="field-label" for="shopWhCloseTimeInput" style="font-size:11.5px;"><span>${esc(t("whCloseTimeLabel"))}</span></label>
+                             <input id="shopWhCloseTimeInput" class="wh-day-time" type="time" value="${esc(wh.closeTime)}" />
+                           </div>
+                         </div>
+                         <div class="row-sub" style="margin-top:6px;">${esc(t("whPresetMonSat"))} · ${esc(t("whDaySun"))}: ${esc(t("whDayClosed"))}</div>`
+                      : `<div class="wh-custom-list">
+                           ${WORKING_HOURS_DAY_KEYS.map((dk) => {
+                             const dCfg = wh.days[dk] || { open: false, from: "08:30", to: "18:00" };
+                             return `
+                               <div class="wh-day-row">
+                                 <label class="wh-day-toggle">
+                                   <input type="checkbox" data-wh-day-toggle="${esc(dk)}"${dCfg.open ? " checked" : ""} />
+                                   <span>${esc(getWorkingHoursDayLabel(dk))}</span>
+                                 </label>
+                                 <input type="time" class="wh-day-time" data-wh-day-from="${esc(dk)}" value="${esc(dCfg.from)}"${!dCfg.open ? " disabled" : ""} />
+                                 <input type="time" class="wh-day-time" data-wh-day-to="${esc(dk)}" value="${esc(dCfg.to)}"${!dCfg.open ? " disabled" : ""} />
+                               </div>
+                             `;
+                           }).join("")}
+                         </div>`
+                  }
+                  <div class="wh-temp-closed-row">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-size:12.5px;font-weight:800;color:${wh.tempClosed ? "var(--danger-ink, #fca5a5)" : "var(--text)"};">⏸ ${esc(t("whTempClosedLabel"))}</div>
+                      <div class="row-sub" style="margin-top:2px;">${esc(t("whTempClosedHint"))}</div>
+                    </div>
+                    <label class="cmp-switch-wrap" style="flex-shrink:0;">
+                      <input id="shopWhTempClosedInput" type="checkbox"${wh.tempClosed ? " checked" : ""} style="position:absolute;opacity:0;width:1px;height:1px;" />
+                      <span class="cmp-switch${wh.tempClosed ? " on" : ""}" style="${wh.tempClosed ? "background:var(--danger);border-color:var(--danger);" : ""}" aria-hidden="true"><span class="cmp-switch-knob"></span></span>
+                      <span class="cmp-switch-text">${esc(wh.tempClosed ? t("toggleOn") : t("toggleOff"))}</span>
+                    </label>
+                  </div>
+                `
+                : (me.workingHours ? `<div class="row-sub" style="margin-top:6px;">${esc(t("whSavedPausedHint"))}</div>` : "")
+            }
+          </div>
+        `;
+
+        const socialFolderBody = vipActive
+          ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 6px;">
+              <strong style="font-size:13px;">🔗 ${esc(t("vipShopTiktokBtn"))} &amp; ${esc(t("vipShopTgChannelBtn"))}</strong>
+              ${socialBadgeHtml}
+            </div>
+            <div class="row-sub" style="margin-bottom:10px;">${esc(t("vipSocialRuleHint"))}</div>
+
+            <div class="field-group">
+              <label class="field-label" for="shopTiktokInput"><span>${esc(t("vipShopTiktokLabel"))}</span></label>
+              ${
+                savedTiktok && !draft.unlockTiktok
+                  ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       <input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
+                       <button type="button" id="replaceTiktokBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
+                       <button type="button" id="deleteTiktokBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
+                     </div>`
+                  : `<input id="shopTiktokInput" class="input" type="url" maxlength="300" value="${esc(draft.shopTiktokUrl)}" placeholder="https://www.tiktok.com/@yourshop" />`
+              }
+            </div>
+
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="shopTgChannelInput"><span>${esc(t("vipShopTgChannelLabel"))}</span></label>
+              ${
+                savedTgChannel && !draft.unlockTgChannel
+                  ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                       <input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" readonly style="flex:1;min-width:160px;background:var(--surface-2);color:var(--text-muted);" />
+                       <button type="button" id="replaceTgChannelBtn" class="btn btn-sm">✏️ ${esc(t("vipSocialReplaceBtn"))}</button>
+                       <button type="button" id="deleteTgChannelBtn" class="btn btn-sm btn-danger">🗑 ${esc(t("vipSocialDeleteBtn"))}</button>
+                     </div>`
+                  : `<input id="shopTgChannelInput" class="input" type="text" maxlength="300" value="${esc(draft.shopTelegramChannelUrl)}" placeholder="https://t.me/yourchannel or @yourchannel" />`
+              }
+            </div>
+          `
+          : `
+            <div class="vip-social-lock-box" style="margin-top:0;">
+              <div style="font-weight:800;font-size:13px;color:var(--warn-ink, #fcd34d);margin-bottom:4px;">🔒 ${esc(t("vipSocialLockedTitle"))}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45;">${esc(t("vipSocialLockedDesc"))}</div>
+            </div>
+          `;
+
+        sheet.innerHTML = `
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h3 style="margin:0;">🏬 ${esc(t("vipShopManageBtn"))}</h3>
+            <button type="button" id="sheetCloseBtn" class="btn btn-sm">${esc(t("close"))}</button>
+          </div>
+
+          ${renderShopFolder("identity", t("shopFolderIdentityTitle"), "", identityFolderBody)}
+          ${renderShopFolder("hours", t("whSectionTitle"), hoursBadgeText, hoursFolderBody)}
+          ${renderShopFolder("social", t("shopFolderSocialTitle"), socialFolderBadge, socialFolderBody)}
+
+          ${state.shopManageError ? `<div class="field-error" style="margin-bottom:10px;">${esc(state.shopManageError)}</div>` : ""}
+
+          <button type="button" id="saveShopSettingsBtn" class="btn btn-primary" style="width:100%;" ${state.shopManageSaving ? "disabled" : ""}>
+            ${esc(state.shopManageSaving ? t("loading") : t("vipShopSaveBtn"))}
+          </button>
         `;
 
         backdrop.classList.add("open");
         backdrop.setAttribute("aria-hidden", "false");
         document.getElementById("sheetCloseBtn").addEventListener("click", closeSheet);
+
+        sheet.querySelectorAll("[data-shop-folder-toggle]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-shop-folder-toggle");
+            if (!key) return;
+            const nextOpen = !Boolean(openFolders[key]);
+            openFolders[key] = nextOpen;
+            btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+            const iconEl = btn.querySelector("[data-shop-folder-icon]");
+            if (iconEl) iconEl.textContent = nextOpen ? "📂" : "📁";
+            const arrowEl = btn.querySelector("[data-shop-folder-arrow]");
+            if (arrowEl) arrowEl.textContent = nextOpen ? "▾" : "▸";
+            const bodyEl = sheet.querySelector(`[data-shop-folder-body="${key}"]`);
+            if (bodyEl) bodyEl.style.display = nextOpen ? "" : "none";
+          });
+        });
 
         const nameEl = document.getElementById("shopNameInput");
         const taglineEl = document.getElementById("shopTaglineInput");
@@ -16815,7 +16932,8 @@
           shopTelegramChannelUrl: tgChEl ? tgChEl.value : draft.shopTelegramChannelUrl,
           unlockTiktok: Boolean(draft.unlockTiktok),
           unlockTgChannel: Boolean(draft.unlockTgChannel),
-          workingHours: readWorkingHoursFromDom()
+          workingHours: readWorkingHoursFromDom(),
+          openFolders: Object.assign({}, openFolders)
         });
 
         const reopenKeepingScroll = (d) => {
@@ -16998,51 +17116,10 @@
           });
         }
 
-        const fileInput = document.getElementById("shopBannerFileInput");
-        const uploadBtn = document.getElementById("shopBannerUploadBtn");
-        if (uploadBtn && fileInput) {
-          uploadBtn.addEventListener("click", () => fileInput.click());
-          fileInput.addEventListener("change", async () => {
-            const file = fileInput.files && fileInput.files[0];
-            fileInput.value = "";
-            if (!file) return;
-            const currentDraft = getCurrentDraft();
-            try {
-              const { dataUrl } = await compressBannerImage(file);
-              await uploadShopBannerDataUrl(dataUrl, currentDraft);
-            } catch (e) {
-              state.shopManageError = e.message;
-              state.shopBannerUploading = false;
-              openManageShopSheet(currentDraft);
-            }
-          });
-        }
-
         const aiCreateBannerBtn = document.getElementById("shopBannerAiCreateBtn");
         if (aiCreateBannerBtn) {
           aiCreateBannerBtn.addEventListener("click", () => {
             openAiShopBannerModal(getCurrentDraft());
-          });
-        }
-
-        const removeBtn = document.getElementById("shopBannerRemoveBtn");
-        if (removeBtn) {
-          removeBtn.addEventListener("click", async () => {
-            const currentDraft = getCurrentDraft();
-            state.shopBannerUploading = true;
-            state.shopManageError = "";
-            openManageShopSheet(currentDraft);
-            try {
-              await api("/api/shop/banner", { method: "DELETE" });
-              syncShopDataToState({ shopBannerUrl: "", bannerRemovalReason: "", bannerRemovedAt: 0 });
-              showToast(t("vipShopBannerRemovedOk"));
-              renderApp();
-            } catch (e) {
-              state.shopManageError = e.message;
-            } finally {
-              state.shopBannerUploading = false;
-              openManageShopSheet(currentDraft);
-            }
           });
         }
 
@@ -28297,13 +28374,14 @@
         const eligibleDeals = Array.isArray(data.eligible_deals) ? data.eligible_deals : [];
         const viewerDeal = data.viewer_deal || null;
         const itemRating = data.item_rating || { avg_rating: null, review_count: 0 };
+        const reviewCountNum = Number(itemRating.review_count || 0);
         const ratingSummary = formatRatingText(itemRating.avg_rating, itemRating.review_count);
 
         container.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <div>
               <h4 class="section-title" style="margin:0;">${esc(t("listingReviewsHeading"))}</h4>
-              <div class="row-sub" style="margin-top:2px;">${esc(ratingSummary)}</div>
+              ${reviewCountNum > 0 ? `<div class="row-sub" style="margin-top:2px;">${esc(ratingSummary)}</div>` : ""}
             </div>
             ${
               !isSelf
@@ -28496,19 +28574,42 @@
         if (!bd || !dc) return;
         const isDeleteMode = mode === "delete";
         const heading = isDeleteMode ? t("soldModalTitle") : t("markSoldModalTitle");
-        dc.innerHTML = `
-          <div style="font-weight:800;font-size:15.5px;margin-bottom:14px;line-height:1.35;">${esc(heading)}</div>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-            <button type="button" id="dlgChoiceMilkii" class="btn btn-primary" style="width:100%;">✅ ${esc(t("soldOnMilkiiBtn"))}</button>
-            <button type="button" id="dlgChoiceElsewhere" class="btn" style="width:100%;">🔄 ${esc(t("soldElsewhereBtn"))}</button>
-            ${
-              isDeleteMode
-                ? `<button type="button" id="dlgChoiceUnsold" class="btn btn-danger" style="width:100%;">🗑️ ${esc(t("removeNotSoldBtn"))}</button>`
-                : ""
-            }
-          </div>
-          <button type="button" id="dlgChoiceCancel" class="btn btn-sm" style="width:100%;">${esc(t("cancel"))}</button>
-        `;
+        let selectedReason = "";
+
+        if (isDeleteMode) {
+          dc.innerHTML = `
+            <div style="font-weight:800;font-size:15.5px;margin-bottom:6px;line-height:1.35;">${esc(heading)}</div>
+            <div class="row-sub" style="margin-bottom:12px;">${esc(t("soldChoiceSelectHint"))}</div>
+            <div class="choice-reason-list" role="radiogroup" aria-label="${esc(heading)}">
+              <button type="button" id="dlgChoiceMilkii" class="choice-reason-opt" data-delete-reason="milkii" role="radio" aria-checked="false">
+                <span class="choice-reason-radio" aria-hidden="true"></span>
+                <span>✅ ${esc(t("soldOnMilkiiBtn"))}</span>
+              </button>
+              <button type="button" id="dlgChoiceElsewhere" class="choice-reason-opt" data-delete-reason="elsewhere" role="radio" aria-checked="false">
+                <span class="choice-reason-radio" aria-hidden="true"></span>
+                <span>🔄 ${esc(t("soldElsewhereBtn"))}</span>
+              </button>
+              <button type="button" id="dlgChoiceUnsold" class="choice-reason-opt" data-delete-reason="unsold" role="radio" aria-checked="false">
+                <span class="choice-reason-radio" aria-hidden="true"></span>
+                <span>🗑️ ${esc(t("removeNotSoldBtn"))}</span>
+              </button>
+            </div>
+            <div class="action-row">
+              <button type="button" id="dlgChoiceCancel" class="btn" style="flex:1;">${esc(t("cancel"))}</button>
+              <button type="button" id="dlgChoiceConfirm" class="btn btn-danger" style="flex:1;" disabled>${esc(t("confirmDeleteBtn"))}</button>
+            </div>
+          `;
+        } else {
+          dc.innerHTML = `
+            <div style="font-weight:800;font-size:15.5px;margin-bottom:14px;line-height:1.35;">${esc(heading)}</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+              <button type="button" id="dlgChoiceMilkii" class="btn btn-primary" style="width:100%;">✅ ${esc(t("soldOnMilkiiBtn"))}</button>
+              <button type="button" id="dlgChoiceElsewhere" class="btn" style="width:100%;">🔄 ${esc(t("soldElsewhereBtn"))}</button>
+            </div>
+            <button type="button" id="dlgChoiceCancel" class="btn btn-sm" style="width:100%;">${esc(t("cancel"))}</button>
+          `;
+        }
+
         bd.classList.add("open");
         bd.setAttribute("aria-hidden", "false");
         document.getElementById("dlgChoiceCancel").onclick = closeDialog;
@@ -28549,11 +28650,31 @@
           }
         };
 
-        document.getElementById("dlgChoiceMilkii").onclick = () => submitChoice("milkii");
-        document.getElementById("dlgChoiceElsewhere").onclick = () => submitChoice("elsewhere");
-        const unsoldBtn = document.getElementById("dlgChoiceUnsold");
-        if (unsoldBtn) {
-          unsoldBtn.onclick = () => submitChoice("unsold");
+        if (isDeleteMode) {
+          const confirmBtn = document.getElementById("dlgChoiceConfirm");
+          const optionBtns = dc.querySelectorAll("[data-delete-reason]");
+          optionBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const reasonVal = btn.getAttribute("data-delete-reason") || "";
+              if (!reasonVal) return;
+              selectedReason = reasonVal;
+              optionBtns.forEach((other) => {
+                const isSel = other === btn;
+                other.classList.toggle("active", isSel);
+                other.setAttribute("aria-checked", isSel ? "true" : "false");
+              });
+              if (confirmBtn) confirmBtn.disabled = false;
+            });
+          });
+          if (confirmBtn) {
+            confirmBtn.addEventListener("click", () => {
+              if (!selectedReason) return;
+              submitChoice(selectedReason);
+            });
+          }
+        } else {
+          document.getElementById("dlgChoiceMilkii").onclick = () => submitChoice("milkii");
+          document.getElementById("dlgChoiceElsewhere").onclick = () => submitChoice("elsewhere");
         }
       }
 
