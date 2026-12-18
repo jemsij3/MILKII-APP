@@ -3786,6 +3786,91 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 4px;
+      overscroll-behavior: contain;
+    }
+
+    .ai-banner-custom-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .ai-banner-custom-row.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .ai-banner-custom-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-1, var(--bg));
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .ai-banner-custom-toggle.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .ai-banner-custom-pickers {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    .ai-banner-color-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ai-banner-custom-row.active .ai-banner-color-label {
+      color: var(--text);
+    }
+
+    .ai-banner-color-input {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .ai-banner-color-input::-webkit-color-swatch-wrapper {
+      padding: 1px;
+    }
+
+    .ai-banner-color-input::-webkit-color-swatch {
+      border: none;
+      border-radius: 5px;
     }
 
     .ai-banner-theme-btn {
@@ -15401,6 +15486,126 @@
           badgeBorder: "rgba(5, 150, 105, 0.42)",
           badgeText: "#065F46",
           accent: "#10B981"
+        },
+        {
+          id: "imperial_purple_gold",
+          label: "Imperial Purple Gold",
+          swatch: "linear-gradient(135deg, #2E1065 0%, #F59E0B 100%)",
+          bgStops: ["#1E0942", "#3B0764", "#170733"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#F3E8FF",
+          badgeBg: "rgba(245, 158, 11, 0.18)",
+          badgeBorder: "rgba(251, 191, 36, 0.65)",
+          badgeText: "#FDE68A",
+          accent: "#F59E0B"
+        },
+        {
+          id: "forest_jade_classic",
+          label: "Forest Jade Classic",
+          swatch: "linear-gradient(135deg, #064E3B 0%, #34D399 100%)",
+          bgStops: ["#052E24", "#065F46", "#04251D"],
+          headlineColor: "#F0FDF4",
+          taglineColor: "#A7F3D0",
+          badgeBg: "rgba(52, 211, 153, 0.16)",
+          badgeBorder: "rgba(110, 231, 183, 0.55)",
+          badgeText: "#D1FAE5",
+          accent: "#34D399"
+        },
+        {
+          id: "midnight_violet_glow",
+          label: "Midnight Violet Glow",
+          swatch: "linear-gradient(135deg, #0F0A23 0%, #A855F7 100%)",
+          bgStops: ["#090517", "#1E1145", "#0D0720"],
+          headlineColor: "#F8FAFC",
+          taglineColor: "#E9D5FF",
+          badgeBg: "rgba(168, 85, 247, 0.2)",
+          badgeBorder: "rgba(192, 132, 252, 0.62)",
+          badgeText: "#F3E8FF",
+          accent: "#A855F7"
+        },
+        {
+          id: "rose_gold_boutique",
+          label: "Rose Gold Boutique",
+          swatch: "linear-gradient(135deg, #3B1622 0%, #F4A896 100%)",
+          bgStops: ["#290E17", "#4A1C2A", "#230C14"],
+          headlineColor: "#FFF1F2",
+          taglineColor: "#FECDD3",
+          badgeBg: "rgba(244, 168, 150, 0.18)",
+          badgeBorder: "rgba(251, 207, 194, 0.6)",
+          badgeText: "#FFE4E6",
+          accent: "#F4A896"
+        },
+        {
+          id: "ocean_teal_fresh",
+          label: "Ocean Teal Fresh",
+          swatch: "linear-gradient(135deg, #042F2E 0%, #2DD4BF 100%)",
+          bgStops: ["#042426", "#0F4C5C", "#04292B"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#CCFBF1",
+          badgeBg: "rgba(45, 212, 191, 0.16)",
+          badgeBorder: "rgba(94, 234, 212, 0.58)",
+          badgeText: "#CCFBF1",
+          accent: "#2DD4BF"
+        },
+        {
+          id: "mocha_coffee_warm",
+          label: "Mocha Coffee Warm",
+          swatch: "linear-gradient(135deg, #27160C 0%, #D6A574 100%)",
+          bgStops: ["#1C1009", "#3B2314", "#180D07"],
+          headlineColor: "#FEF7EE",
+          taglineColor: "#EBD5BD",
+          badgeBg: "rgba(214, 165, 116, 0.18)",
+          badgeBorder: "rgba(214, 165, 116, 0.58)",
+          badgeText: "#F5E1C8",
+          accent: "#D6A574"
+        },
+        {
+          id: "charcoal_silver_pro",
+          label: "Charcoal Silver Pro",
+          swatch: "linear-gradient(135deg, #18181B 0%, #CBD5E1 100%)",
+          bgStops: ["#111114", "#27272A", "#121215"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#CBD5E1",
+          badgeBg: "rgba(203, 213, 225, 0.14)",
+          badgeBorder: "rgba(226, 232, 240, 0.52)",
+          badgeText: "#F1F5F9",
+          accent: "#CBD5E1"
+        },
+        {
+          id: "coral_sunset_vibe",
+          label: "Coral Sunset Vibe",
+          swatch: "linear-gradient(135deg, #3B0F1A 0%, #FB7185 100%)",
+          bgStops: ["#2C0A15", "#6B1D2C", "#4A1525"],
+          headlineColor: "#FFF1F2",
+          taglineColor: "#FECDD3",
+          badgeBg: "rgba(251, 113, 133, 0.2)",
+          badgeBorder: "rgba(253, 164, 175, 0.62)",
+          badgeText: "#FFE4E6",
+          accent: "#FB7185"
+        },
+        {
+          id: "desert_sand_minimal",
+          label: "Desert Sand Minimal",
+          swatch: "linear-gradient(135deg, #F5EFE6 0%, #B45309 100%)",
+          bgStops: ["#F7F2EA", "#EDE2D0", "#F3EBE0"],
+          headlineColor: "#3F2612",
+          taglineColor: "#6B4A2E",
+          badgeBg: "rgba(180, 83, 9, 0.1)",
+          badgeBorder: "rgba(180, 83, 9, 0.36)",
+          badgeText: "#78350F",
+          accent: "#B45309"
+        },
+        {
+          id: "electric_indigo_tech",
+          label: "Electric Indigo Tech",
+          swatch: "linear-gradient(135deg, #0B102E 0%, #6366F1 100%)",
+          bgStops: ["#070B22", "#1E1B4B", "#0E1338"],
+          headlineColor: "#FFFFFF",
+          taglineColor: "#E0E7FF",
+          badgeBg: "rgba(99, 102, 241, 0.22)",
+          badgeBorder: "rgba(129, 140, 248, 0.65)",
+          badgeText: "#E0E7FF",
+          accent: "#818CF8"
         }
       ];
 
@@ -15477,7 +15682,50 @@
         ctx.closePath();
       }
 
-      function renderAiShopBannerCanvas({ headline, tagline, locationBadge, themeId, variant = 0 }) {
+      function parseBannerHexRgb(hex, fallback = [6, 78, 59]) {
+        const clean = String(hex || "").trim().replace(/^#/, "");
+        const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean;
+        if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallback;
+        return [
+          parseInt(full.slice(0, 2), 16),
+          parseInt(full.slice(2, 4), 16),
+          parseInt(full.slice(4, 6), 16)
+        ];
+      }
+
+      function bannerColorLuminance(rgb) {
+        const lin = rgb.map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      }
+
+      function bannerHexRgba(hex, alpha) {
+        const [r, g, b] = parseBannerHexRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      function buildCustomBannerTheme(bgHex, accentHex) {
+        const bg = /^#[0-9a-fA-F]{6}$/.test(String(bgHex || "")) ? String(bgHex).toUpperCase() : "#064E3B";
+        const accent = /^#[0-9a-fA-F]{6}$/.test(String(accentHex || "")) ? String(accentHex).toUpperCase() : "#FBBF24";
+        const isLightBg = bannerColorLuminance(parseBannerHexRgb(bg)) > 0.42;
+        const isLightAccent = bannerColorLuminance(parseBannerHexRgb(accent)) > 0.45;
+        return {
+          id: "custom_colors",
+          label: "Custom Colors",
+          bgStops: [bg, bg, bg],
+          headlineColor: isLightBg ? "#0F172A" : "#FFFFFF",
+          taglineColor: isLightBg ? "#334155" : "#E2E8F0",
+          badgeBg: bannerHexRgba(accent, isLightBg ? 0.14 : 0.2),
+          badgeBorder: bannerHexRgba(accent, isLightBg ? 0.55 : 0.72),
+          badgeText: isLightBg ? (isLightAccent ? "#0F172A" : accent) : (isLightAccent ? accent : "#FFFFFF"),
+          accent,
+          isLightBg
+        };
+      }
+
+      function renderAiShopBannerCanvas({ headline, tagline, locationBadge, themeId, variant = 0, customColors = null }) {
         const W = 1200;
         const H = 400;
         const canvas = document.createElement("canvas");
@@ -15486,7 +15734,9 @@
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("Canvas context unavailable");
 
-        const theme = AI_SHOP_BANNER_THEMES.find((x) => x.id === themeId) || AI_SHOP_BANNER_THEMES[0];
+        const theme = customColors
+          ? buildCustomBannerTheme(customColors.bg, customColors.accent)
+          : AI_SHOP_BANNER_THEMES.find((x) => x.id === themeId) || AI_SHOP_BANNER_THEMES[0];
         const vShift = ((Number(variant) || 0) % 3);
 
         // Background gradient
@@ -15737,7 +15987,7 @@
           ctx.fillStyle = "#10B981";
           ctx.fillRect(0, 0, W, 5);
           ctx.fillRect(W * 0.34, H - 28, W * 0.32, 4);
-        } else {
+        } else if (theme.id === "boutique_light") {
           // Clean Boutique Light
           const washX = vShift === 1 ? W * 0.28 : vShift === 2 ? W * 0.72 : W * 0.5;
           const wash = ctx.createRadialGradient(washX, H * 0.5, 20, washX, H * 0.5, 500);
@@ -15755,6 +16005,35 @@
           ctx.lineWidth = 1;
           drawRoundedRectPath(ctx, 28, 28, W - 56, H - 56, 12);
           ctx.stroke();
+        } else {
+          // Accent-aware framing for the 10 new presets and Custom Colors mode
+          const isLight = Boolean(theme.isLightBg) || bannerColorLuminance(parseBannerHexRgb(theme.bgStops[1] || theme.bgStops[0])) > 0.42;
+          const gx = vShift === 1 ? W * 0.24 : vShift === 2 ? W * 0.76 : W * 0.5;
+          const glow = ctx.createRadialGradient(gx, H * 0.48, 20, gx, H * 0.48, 520);
+          glow.addColorStop(0, bannerHexRgba(theme.accent, isLight ? 0.1 : 0.18));
+          glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.strokeStyle = bannerHexRgba(theme.accent, isLight ? 0.34 : 0.42);
+          ctx.lineWidth = 2;
+          drawRoundedRectPath(ctx, 22, 22, W - 44, H - 44, 16);
+          ctx.stroke();
+
+          ctx.fillStyle = theme.accent;
+          ctx.fillRect(0, 0, W, 5);
+          ctx.fillRect(W * 0.36, H - 24, W * 0.28, 4);
+
+          ctx.strokeStyle = bannerHexRgba(theme.accent, isLight ? 0.52 : 0.72);
+          ctx.lineWidth = 3;
+          const arm = 24;
+          [[32, 32, 1, 1], [W - 32, 32, -1, 1], [32, H - 32, 1, -1], [W - 32, H - 32, -1, -1]].forEach(([x, y, dx, dy]) => {
+            ctx.beginPath();
+            ctx.moveTo(x, y + dy * arm);
+            ctx.lineTo(x, y);
+            ctx.lineTo(x + dx * arm, y);
+            ctx.stroke();
+          });
         }
 
         const safeHeadline = sanitizeShopBannerInputText(headline, 80) || "MILKII Shop";
@@ -15961,6 +16240,9 @@
           tagline: sanitizeShopBannerInputText(shopDraft?.shopTagline || "", 100),
           locationBadge: sanitizeShopBannerInputText(defaultLocation, 60),
           themeId: "emerald_gold",
+          customMode: false,
+          customBg: "#064E3B",
+          customAccent: "#FBBF24",
           variant: 0,
           lastExport: null,
           submitting: false
@@ -16022,11 +16304,26 @@
               <div class="ai-banner-theme-grid">
                 ${AI_SHOP_BANNER_THEMES.map(
                   (th) => `
-                    <button type="button" class="ai-banner-theme-btn${th.id === designer.themeId ? " active" : ""}" data-ai-banner-theme="${esc(th.id)}">
+                    <button type="button" class="ai-banner-theme-btn${!designer.customMode && th.id === designer.themeId ? " active" : ""}" data-ai-banner-theme="${esc(th.id)}">
                       <span class="ai-banner-theme-swatch" style="background:${esc(th.swatch)};"></span>
                       <span style="min-width:0;line-height:1.25;">${esc((th.labelKey && t(th.labelKey)) || th.label)}</span>
                     </button>`
                 ).join("")}
+              </div>
+              <div id="aiBannerCustomRow" class="ai-banner-custom-row${designer.customMode ? " active" : ""}">
+                <button type="button" id="aiBannerCustomToggleBtn" class="ai-banner-custom-toggle${designer.customMode ? " active" : ""}" aria-pressed="${designer.customMode ? "true" : "false"}">
+                  <span>Custom Colors</span>
+                </button>
+                <div class="ai-banner-custom-pickers">
+                  <label class="ai-banner-color-label" for="aiBannerCustomBgInput">
+                    <span>Background / Primary</span>
+                    <input id="aiBannerCustomBgInput" class="ai-banner-color-input" type="color" value="${esc(designer.customBg)}" />
+                  </label>
+                  <label class="ai-banner-color-label" for="aiBannerCustomAccentInput">
+                    <span>Accent</span>
+                    <input id="aiBannerCustomAccentInput" class="ai-banner-color-input" type="color" value="${esc(designer.customAccent)}" />
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -16080,7 +16377,8 @@
               tagline: designer.tagline,
               locationBadge: designer.locationBadge,
               themeId: designer.themeId,
-              variant: designer.variant
+              variant: designer.variant,
+              customColors: designer.customMode ? { bg: designer.customBg, accent: designer.customAccent } : null
             });
             const exported = exportGeneratedBannerDataUrl(canvas);
             designer.lastExport = exported;
@@ -16095,10 +16393,23 @@
           }
         };
 
+        const customRowEl = document.getElementById("aiBannerCustomRow");
+        const customToggleBtn = document.getElementById("aiBannerCustomToggleBtn");
+        const customBgInp = document.getElementById("aiBannerCustomBgInput");
+        const customAccentInp = document.getElementById("aiBannerCustomAccentInput");
+
         const syncThemeActiveButtons = () => {
           card.querySelectorAll("[data-ai-banner-theme]").forEach((btn) => {
-            btn.classList.toggle("active", btn.getAttribute("data-ai-banner-theme") === designer.themeId);
+            btn.classList.toggle("active", !designer.customMode && btn.getAttribute("data-ai-banner-theme") === designer.themeId);
           });
+        };
+
+        const syncCustomColorUi = () => {
+          if (customRowEl) customRowEl.classList.toggle("active", designer.customMode);
+          if (customToggleBtn) {
+            customToggleBtn.classList.toggle("active", designer.customMode);
+            customToggleBtn.setAttribute("aria-pressed", designer.customMode ? "true" : "false");
+          }
         };
 
         document.getElementById("aiBannerCloseBtn")?.addEventListener("click", closeAiShopBannerModal);
@@ -16137,18 +16448,47 @@
           btn.addEventListener("click", () => {
             const nextTheme = btn.getAttribute("data-ai-banner-theme");
             if (!nextTheme) return;
+            designer.customMode = false;
             designer.themeId = nextTheme;
             syncThemeActiveButtons();
+            syncCustomColorUi();
             refreshBannerPreview();
           });
         });
 
+        customToggleBtn?.addEventListener("click", () => {
+          designer.customMode = !designer.customMode;
+          syncThemeActiveButtons();
+          syncCustomColorUi();
+          refreshBannerPreview();
+        });
+
+        const handleCustomColorChange = () => {
+          if (customBgInp && customBgInp.value) designer.customBg = customBgInp.value;
+          if (customAccentInp && customAccentInp.value) designer.customAccent = customAccentInp.value;
+          designer.customMode = true;
+          syncThemeActiveButtons();
+          syncCustomColorUi();
+          refreshBannerPreview();
+        };
+        customBgInp?.addEventListener("input", handleCustomColorChange);
+        customAccentInp?.addEventListener("input", handleCustomColorChange);
+
         document.getElementById("aiBannerRegenerateBtn")?.addEventListener("click", () => {
-          designer.variant = (designer.variant + 1) % 3;
-          if (designer.variant === 0) {
+          if (designer.customMode) {
+            designer.customMode = false;
             const idx = AI_SHOP_BANNER_THEMES.findIndex((x) => x.id === designer.themeId);
             designer.themeId = AI_SHOP_BANNER_THEMES[(idx + 1) % AI_SHOP_BANNER_THEMES.length].id;
+            designer.variant = 0;
             syncThemeActiveButtons();
+            syncCustomColorUi();
+          } else {
+            designer.variant = (designer.variant + 1) % 3;
+            if (designer.variant === 0) {
+              const idx = AI_SHOP_BANNER_THEMES.findIndex((x) => x.id === designer.themeId);
+              designer.themeId = AI_SHOP_BANNER_THEMES[(idx + 1) % AI_SHOP_BANNER_THEMES.length].id;
+              syncThemeActiveButtons();
+            }
           }
           refreshBannerPreview();
         });
@@ -16177,7 +16517,8 @@
                 tagline: designer.tagline,
                 locationBadge: designer.locationBadge,
                 themeId: designer.themeId,
-                variant: designer.variant
+                variant: designer.variant,
+                customColors: designer.customMode ? { bg: designer.customBg, accent: designer.customAccent } : null
               });
               const { dataUrl } = exportGeneratedBannerDataUrl(canvas);
               const uploadOutcome = await uploadShopBannerDataUrl(dataUrl, shopDraft, { isAiGenerated: true });
